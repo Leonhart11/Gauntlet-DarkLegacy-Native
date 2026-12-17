@@ -1675,8 +1675,8 @@ void show_optmenu(OPTMENU *menu) {
         s32 my;
         s32 oy;
         s32 dy;
-        f32 gap1[4];
-        f32 pos[3];
+        f32 gap1[3];
+        f32 pos[4];
         f32 gap2[5];
 
         if (mx < 0) {

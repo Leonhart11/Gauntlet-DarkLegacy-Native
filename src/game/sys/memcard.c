@@ -791,7 +791,6 @@ static inline s32 resetImageSrcIsStereo(void) {
     return v;
 }
 s32 InitPreferences(s32 chan, s32 slot) {
-    s32 v;
     s32 ret = 0;
 
     if (prefs_loaded == 0) {

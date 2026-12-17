@@ -187,13 +187,12 @@ s32 FileBufReopen(FileBuf* file)
     return result;
 }
 
-/* 0x800D4790  reset the handle and open a file (sceOpen) */
-s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* fo)
+/* Xbox BUFFILE.OBJ _fbOpen(FileBuf *, FILEBUF_OPEN *), 0x53 bytes (PDB); no
+ * GC symbol, inlined into FileBufOpen. Opens the file (sceOpen). */
+static inline s32 _fbOpen(FileBuf* file, FILEBUF_OPEN* fo)
 {
-    u8 scratch[8];
     s32 result;
 
-    FileBufClose(file);
     result = -1;
     file->fd = sceOpen(fo->pathname, 1);
     if (file->fd < 0) {
@@ -204,6 +203,16 @@ s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* fo)
         file->start = fo->start;
         file->size = fo->length;
     }
+    return result;
+}
+
+/* 0x800D4790  reset the handle and open a file */
+s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* fo)
+{
+    s32 result;
+
+    FileBufClose(file);
+    result = _fbOpen(file, fo);
     return result;
 }
 

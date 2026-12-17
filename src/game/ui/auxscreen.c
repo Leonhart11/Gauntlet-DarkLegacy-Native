@@ -482,8 +482,8 @@ void calc_good_wiz_attn(s32 init, s32 newattn) {
     f32 delta;
     f32 maxdyaw;
     s32 i;
-    f32 pad[4];
-    f32 pyr[3];
+    f32 pad[3];
+    f32 pyr[4];
     f32 d[3];
     Player *p;
 

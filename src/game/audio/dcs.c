@@ -83,12 +83,40 @@ void IOPInitSound(void)
     bankInfo.padPools = 0;
 }
 
+/* Xbox DCS.OBJ _streamStop(struct ADS *), 0x6C bytes (PDB); no GC symbol,
+ * inlined twice in IOPWorkerThread. Both callers drop the int it returns, so
+ * the values below are not shown by the code; its result local holds frame
+ * space in the caller. */
+static inline s32 _streamStop(void* stream)
+{
+    s32 count = 0;
+    s32 result;
+
+    AdsKeyVoices(stream);
+    while (AdsGetStatus(stream) == 0x1000) {
+        mathStub0__Fv(1000);
+        count++;
+        if (count > 500) {
+            break;
+        }
+    }
+    if (count > 500) {
+        printf("DCSERROR: ");
+        printf("Ads HARD shutdown\n");
+        AdsQuit();
+        result = -1;
+    } else {
+        result = 0;
+    }
+    AdsClose(ads);
+    AdsDelete(ads);
+    return result;
+}
+
 /* 0x800D49E4  per-frame driver tick: runs the pending gDcsCommand */
 void IOPWorkerThread(void)
 {
-    u8 scratch[12];
-    void* stream;
-    s32 count;
+    u8 scratch[4];
     s32 i;
     s32 reset;
 
@@ -100,23 +128,7 @@ void IOPWorkerThread(void)
             BankInit((u32 *)&bankInfo);
             if (ads != 0) {
                 AdsSetVolumeDirect(ads, 0);
-                stream = ads;
-                count = 0;
-                AdsKeyVoices(stream);
-                while (AdsGetStatus(stream) == 0x1000) {
-                    mathStub0__Fv(1000);
-                    count++;
-                    if (count > 500) {
-                        break;
-                    }
-                }
-                if (count > 500) {
-                    printf("DCSERROR: ");
-                    printf("Ads HARD shutdown\n");
-                    AdsQuit();
-                }
-                AdsClose(ads);
-                AdsDelete(ads);
+                _streamStop(ads);
                 ads = 0;
             }
             for (i = 0; i < 2; i++) {
@@ -145,23 +157,7 @@ void IOPWorkerThread(void)
 
         case 12:
             if (ads != 0) {
-                stream = ads;
-                count = 0;
-                AdsKeyVoices(stream);
-                while (AdsGetStatus(stream) == 0x1000) {
-                    mathStub0__Fv(1000);
-                    count++;
-                    if (count > 500) {
-                        break;
-                    }
-                }
-                if (count > 500) {
-                    printf("DCSERROR: ");
-                    printf("Ads HARD shutdown\n");
-                    AdsQuit();
-                }
-                AdsClose(ads);
-                AdsDelete(ads);
+                _streamStop(ads);
                 ads = 0;
             }
             sConfig = 0;

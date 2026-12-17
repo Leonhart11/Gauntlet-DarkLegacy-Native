@@ -56,14 +56,18 @@ void MovieStreamPopChunk(MovieStream *stream) {
     }
 }
 
-u8 MovieStreamReadAudio(MovieStream *stream, u8 *dst, s32 unused, s32 size) {
-    /* 8 bytes of frame space the plain call lacks. An inline accessor that
-     * stores RingBufUsed's result in a local matches too (tested); with no Xbox
-     * counterpart (the Xbox build has no VQ movie code), the DOL cannot tell
-     * which the source had. */
-    s32 pad[2];
+/* Descriptive name (the Xbox build has no VQ movie code). Its stored result
+ * gives MovieStreamReadAudio 8 bytes of frame space; an unused 8-byte local
+ * there builds the same, so the DOL does not show which the source had. */
+static inline s32 audioBytesQueued(MovieStream *stream) {
+    s32 used;
 
-    if (RingBufUsed(&stream->audio) < size) {
+    used = RingBufUsed(&stream->audio);
+    return used;
+}
+
+u8 MovieStreamReadAudio(MovieStream *stream, u8 *dst, s32 unused, s32 size) {
+    if (audioBytesQueued(stream) < size) {
         memset(dst, 0, size);
         return 0;
     }
@@ -193,8 +197,6 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
     u32 tmp;
     u32 pos;
     s32 tag;
-    u8* p;
-    u32 clen;
 
     if (s->pending != 0 || s->head > s->capacity - 0x800) {
         if (s->pending <= 0x10000) {
@@ -242,7 +244,8 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
             if (n > s->head) {
                 break;
             }
-            switch (readTag(s, c->offset + c->size)) {
+            tag = readTag(s, c->offset + c->size);
+            switch (tag) {
             case 'bd00':
             case 'TSIL':
             case 'KNUJ':

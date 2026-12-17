@@ -373,6 +373,30 @@ void DoHelp(void) {
     }
 }
 
+/* Xbox TUTORIAL.OBJ set_help_displayed(int num, int pidx), 0x41 bytes (PDB);
+ * no GC symbol, inlined in NewHelp. Marks help `num` as shown for player
+ * pidx, or for every active player when pidx < 0. */
+static inline void set_help_displayed(int num, int pidx) {
+    int i;
+    int lo;
+    int hi;
+    Player *p;
+
+    if (pidx < 0) {
+        lo = 0;
+        hi = 3;
+    } else {
+        lo = pidx;
+        hi = pidx;
+    }
+    for (i = lo; i <= hi; i++) {
+        p = &players[i];
+        if (p->state != 0) {
+            p->save.help_disp[num] |= 0x11;
+        }
+    }
+}
+
 int NewHelp(int num, int pnum, void *pos) {
     int col;
     int lines;
@@ -385,11 +409,8 @@ int NewHelp(int num, int pnum, void *pos) {
     int unused;
     int cx;
     int cy;
-    int unused2[3];
     int mode;
-    int i;
-    int hi;
-    int lo;
+    int unused2;
 
     if (num < 0 || num >= num_helps) return 0;
     if (e->msg < 0) return 0;
@@ -472,18 +493,11 @@ int NewHelp(int num, int pnum, void *pos) {
     case 0:
         break;
     case 2:
-        if (pnum < 0) { lo = 0; hi = 3; } else { lo = pnum; hi = pnum; }
-        for (i = lo; i <= hi; i++) {
-            Player *p = &players[i];
-            if (p->state != 0) p->save.help_disp[num] |= 0x11;
-        }
+        set_help_displayed(num, pnum);
         break;
     case 3:
     default:
-        for (i = 0; i < 4; i++) {
-            Player *p = &players[i];
-            if (p->state != 0) p->save.help_disp[num] |= 0x11;
-        }
+        set_help_displayed(num, -1);
         break;
     }
     mode = e->pause;
