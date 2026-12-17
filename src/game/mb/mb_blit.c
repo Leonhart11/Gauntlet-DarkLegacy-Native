@@ -168,11 +168,11 @@ static inline void MBBlitSetPosCopy(MBBlit *blit, s32 x, s32 y, f32 z) {
 s32 MBBlitSetTex(MBBlit *blit, s32 texidx, s32 texadd) {
     void MBBlitSetSize(MBBlit *, s32, s32);
     s32 old;
+    s32 oldw;
+    s32 oldh;
+    s32 cur;
     s32 w;
     s32 h;
-    s32 cur;
-    s32 nw;
-    s32 nh;
     s32 fx;
     s32 fy;
     f32 scale;
@@ -202,22 +202,22 @@ s32 MBBlitSetTex(MBBlit *blit, s32 texidx, s32 texadd) {
     }
     if (old >= 0) {
         info = MBRomTexPtr(old);
-        w = info->width;
-        h = info->height;
+        oldw = info->width;
+        oldh = info->height;
     } else {
-        w = 1;
-        h = 1;
+        oldw = 1;
+        oldh = 1;
     }
     info = MBRomTexPtr(cur);
-    nw = info->width;
-    nh = info->height;
-    if (w != nw) {
-        scale = (f32)nw / (f32)w;
+    w = info->width;
+    h = info->height;
+    if (oldw != w) {
+        scale = (f32)w / (f32)oldw;
         blit->s_left = blit->s_left * scale + 0.5;
         blit->s_right = blit->s_right * scale + 0.5;
     }
-    if (h != nh) {
-        scale = (f32)nh / (f32)h;
+    if (oldh != h) {
+        scale = (f32)h / (f32)oldh;
         blit->t_top = blit->t_top * scale + 0.5;
         blit->t_bot = blit->t_bot * scale + 0.5;
     }
@@ -226,8 +226,8 @@ s32 MBBlitSetTex(MBBlit *blit, s32 texidx, s32 texadd) {
 void MBBlitSetCrop(MBBlit *blit, f32 left, f32 right, f32 top, f32 bot) {
     MBRomTexture *info;
     s16 t;
-    f32 w;
-    f32 h;
+    f32 tex_width;
+    f32 tex_height;
 
     info = MBRomTexPtr(blit->tex_idx);
     if (blit->flags & 0x20) {
@@ -240,19 +240,19 @@ void MBBlitSetCrop(MBBlit *blit, f32 left, f32 right, f32 top, f32 bot) {
         top = bot;
         bot = t;
     }
-    w = info->width;
-    h = info->height;
+    tex_width = info->width;
+    tex_height = info->height;
     if (left >= 0.0f) {
-        blit->s_left = 16.0 * (left * w) + 0.5;
+        blit->s_left = 16.0 * (left * tex_width) + 0.5;
     }
     if (right >= 0.0f) {
-        blit->s_right = 16.0 * (right * w) + 0.5;
+        blit->s_right = 16.0 * (right * tex_width) + 0.5;
     }
     if (top >= 0.0f) {
-        blit->t_top = 16.0 * (top * h) + 0.5;
+        blit->t_top = 16.0 * (top * tex_height) + 0.5;
     }
     if (bot >= 0.0f) {
-        blit->t_bot = 16.0 * (bot * h) + 0.5;
+        blit->t_bot = 16.0 * (bot * tex_height) + 0.5;
     }
 }
 void MBBlitGetPos(MBBlit *blit, s32 *xp, s32 *yp, f32 *zp) {
@@ -456,8 +456,8 @@ static inline void SwapU16(u16 *a, u16 *b) {
 s32 MBBlitSetFlags(MBBlit *blit, s32 mask, s32 add) {
     s32 diff;
     s32 old;
-    s32 sx;
-    s32 sy;
+    s32 x;
+    s32 y;
     s32 w;
     s32 h;
     f32 f = -1.0f;
@@ -470,10 +470,10 @@ s32 MBBlitSetFlags(MBBlit *blit, s32 mask, s32 add) {
         return old;
     }
     if (diff & 0x140) {
-        MBBlitGetPos(blit, &sx, &sy, NULL);
+        MBBlitGetPos(blit, &x, &y, NULL);
         MBBlitGetSize(blit, &w, &h);
         blit->flags = mask;
-        MBBlitSetPosCopy(blit, sx, sy, f);
+        MBBlitSetPosCopy(blit, x, y, f);
         MBBlitSetSize(blit, w, h);
     } else {
         blit->flags = mask;
@@ -838,23 +838,23 @@ void DrawBlit(MBBlit* blit) {
     void GXBegin(s32, s32, u16);
     PBGLOBAL* pbg_p;
     u8 unused[84];
-    s32 textureWidth;
-    s32 textureHeight;
+    s32 TexWidth;
+    s32 TexHeight;
     f32 matrix[3][4];
-    s32 x0i;
-    s32 y0i;
+    s32 left;
+    s32 top;
     s32 flags;
-    s32 x1i;
-    s32 y1i;
+    s32 right;
+    s32 bot;
     s32 lightX;
     s32 lightY;
     s32 light;
     f32 x0;
     f32 x1;
-    f32 v0;
-    f32 v1;
-    f32 u0;
-    f32 u1;
+    f32 TopV;
+    f32 BottomV;
+    f32 LeftU;
+    f32 RightU;
     f32 y1;
     f32 z;
     f32 y0;
@@ -882,10 +882,10 @@ void DrawBlit(MBBlit* blit) {
     pbBlitSetTexture(texture);
     pbBlitSetDrawRegs(flags, 0, drawMode);
 
-    x0i = blit->x + pbg_p->blit_p->screen_left;
-    x1i = x0i + blit->width;
-    y0i = blit->y + pbg_p->blit_p->screen_top;
-    y1i = y0i + blit->height;
+    left = blit->x + pbg_p->blit_p->screen_left;
+    right = left + blit->width;
+    top = blit->y + pbg_p->blit_p->screen_top;
+    bot = top + blit->height;
 
     SetMultiPassTextureParams(0);
     SetCullMode(0);
@@ -894,11 +894,11 @@ void DrawBlit(MBBlit* blit) {
     PSMTXIdentity(matrix);
     GXLoadPosMtxImm(matrix, 0);
 
-    pbGetCurrentTextureDim(&textureWidth, &textureHeight);
-    u0 = ((f32)((s32)blit->s_left + 8) / (f32)textureWidth) / 16.0f;
-    u1 = ((f32)((s32)blit->s_right - 8) / (f32)textureWidth) / 16.0f;
-    v0 = ((f32)((s32)blit->t_top + 8) / (f32)textureHeight) / 16.0f;
-    v1 = ((f32)((s32)blit->t_bot - 8) / (f32)textureHeight) / 16.0f;
+    pbGetCurrentTextureDim(&TexWidth, &TexHeight);
+    LeftU = ((f32)((s32)blit->s_left + 8) / (f32)TexWidth) / 16.0f;
+    RightU = ((f32)((s32)blit->s_right - 8) / (f32)TexWidth) / 16.0f;
+    TopV = ((f32)((s32)blit->t_top + 8) / (f32)TexHeight) / 16.0f;
+    BottomV = ((f32)((s32)blit->t_bot - 8) / (f32)TexHeight) / 16.0f;
 
     x0 = (f32)(blit->x * 2) / (f32)pbg_p->blit_p->screen_width - 1.0f;
     x1 = (f32)((blit->x + blit->width) * 2) /
@@ -918,141 +918,141 @@ void DrawBlit(MBBlit* blit) {
         flags &= 0x4000;
         if (flags != 0) {
             light = corner_hilite(
-                lightX = x0i - pbg_p->blit_p->screen_left,
+                lightX = left - pbg_p->blit_p->screen_left,
                 lightY = pbg_p->blit_p->screen_height -
-                         (y0i - pbg_p->blit_p->screen_top));
+                         (top - pbg_p->blit_p->screen_top));
         }
         {
             s32 color;
             s32 red;
-            s32 alpha;
-            s32 green;
+            s32 a;
+            s32 g;
             s32 blue;
             color = blit->argb[0];
-            alpha = (color >> 23) & 0x1FE;
+            a = (color >> 23) & 0x1FE;
             red = ((color >> 16) & 0xFF) + light;
-            green = ((color >> 8) & 0xFF) + light;
+            g = ((color >> 8) & 0xFF) + light;
             blue = (color & 0xFF) + light;
-            if (alpha > 255) {
-                alpha = 255;
+            if (a > 255) {
+                a = 255;
             }
             GXWGFifo.f32 = x0;
             GXWGFifo.f32 = y0;
             GXWGFifo.f32 = z;
             GXWGFifo.u8 = red;
-            GXWGFifo.u8 = green;
+            GXWGFifo.u8 = g;
             GXWGFifo.u8 = blue;
-            GXWGFifo.u8 = alpha;
-            GXWGFifo.f32 = u0;
-            GXWGFifo.f32 = v0;
+            GXWGFifo.u8 = a;
+            GXWGFifo.f32 = LeftU;
+            GXWGFifo.f32 = TopV;
         }
 
         if (flags != 0) {
-            light = corner_hilite(x1i - pbg_p->blit_p->screen_left, lightY);
+            light = corner_hilite(right - pbg_p->blit_p->screen_left, lightY);
         }
         {
             s32 color;
             s32 red;
-            s32 green;
+            s32 g;
             s32 blue;
-            s32 alpha;
+            s32 a;
             color = blit->argb[1];
-            alpha = (color >> 23) & 0x1FE;
+            a = (color >> 23) & 0x1FE;
             red = ((color >> 16) & 0xFF) + light;
-            green = ((color >> 8) & 0xFF) + light;
+            g = ((color >> 8) & 0xFF) + light;
             blue = (color & 0xFF) + light;
-            if (alpha > 255) {
-                alpha = 255;
+            if (a > 255) {
+                a = 255;
             }
             GXWGFifo.f32 = x1;
             GXWGFifo.f32 = y0;
             GXWGFifo.f32 = z;
             GXWGFifo.u8 = red;
-            GXWGFifo.u8 = green;
+            GXWGFifo.u8 = g;
             GXWGFifo.u8 = blue;
-            GXWGFifo.u8 = alpha;
-            GXWGFifo.f32 = u1;
-            GXWGFifo.f32 = v0;
+            GXWGFifo.u8 = a;
+            GXWGFifo.f32 = RightU;
+            GXWGFifo.f32 = TopV;
         }
 
         if (flags != 0) {
             light = corner_hilite(
-                lightX = x0i - pbg_p->blit_p->screen_left,
+                lightX = left - pbg_p->blit_p->screen_left,
                 lightY = pbg_p->blit_p->screen_height -
-                         (y1i - pbg_p->blit_p->screen_top));
+                         (bot - pbg_p->blit_p->screen_top));
         }
         {
             s32 color;
             s32 red;
-            s32 green;
+            s32 g;
             s32 blue;
-            s32 alpha;
+            s32 a;
             color = blit->argb[2];
-            alpha = (color >> 23) & 0x1FE;
+            a = (color >> 23) & 0x1FE;
             red = ((color >> 16) & 0xFF) + light;
-            green = ((color >> 8) & 0xFF) + light;
+            g = ((color >> 8) & 0xFF) + light;
             blue = (color & 0xFF) + light;
-            if (alpha > 255) {
-                alpha = 255;
+            if (a > 255) {
+                a = 255;
             }
             GXWGFifo.f32 = x0;
             GXWGFifo.f32 = y1;
             GXWGFifo.f32 = z;
             GXWGFifo.u8 = red;
-            GXWGFifo.u8 = green;
+            GXWGFifo.u8 = g;
             GXWGFifo.u8 = blue;
-            GXWGFifo.u8 = alpha;
-            GXWGFifo.f32 = u0;
-            GXWGFifo.f32 = v1;
+            GXWGFifo.u8 = a;
+            GXWGFifo.f32 = LeftU;
+            GXWGFifo.f32 = BottomV;
         }
 
         if (flags != 0) {
-            light = corner_hilite(x1i - pbg_p->blit_p->screen_left, lightY);
+            light = corner_hilite(right - pbg_p->blit_p->screen_left, lightY);
         }
         {
             s32 color;
             s32 red;
-            s32 green;
+            s32 g;
             s32 blue;
-            s32 alpha;
+            s32 a;
             color = blit->argb[3];
-            alpha = (color >> 23) & 0x1FE;
+            a = (color >> 23) & 0x1FE;
             red = ((color >> 16) & 0xFF) + light;
-            green = ((color >> 8) & 0xFF) + light;
+            g = ((color >> 8) & 0xFF) + light;
             blue = (color & 0xFF) + light;
-            if (alpha > 255) {
-                alpha = 255;
+            if (a > 255) {
+                a = 255;
             }
             GXWGFifo.f32 = x1;
             GXWGFifo.f32 = y1;
             GXWGFifo.f32 = z;
             GXWGFifo.u8 = red;
-            GXWGFifo.u8 = green;
+            GXWGFifo.u8 = g;
             GXWGFifo.u8 = blue;
-            GXWGFifo.u8 = alpha;
-            GXWGFifo.f32 = u1;
-            GXWGFifo.f32 = v1;
+            GXWGFifo.u8 = a;
+            GXWGFifo.f32 = RightU;
+            GXWGFifo.f32 = BottomV;
         }
     } else {
         SetVertexFormat(2);
         {
             s32 color;
             s32 red;
-            s32 green;
+            s32 g;
             s32 blue;
-            s32 alpha;
+            s32 a;
             color = blit->argb[0];
-            alpha = (color >> 23) & 0x1FE;
+            a = (color >> 23) & 0x1FE;
             red = (color >> 16) & 0xFF;
-            green = (color >> 8) & 0xFF;
+            g = (color >> 8) & 0xFF;
             blue = color & 0xFF;
-            if (alpha == 256) {
-                alpha--;
+            if (a == 256) {
+                a--;
             }
             channelColor.r = red;
-            channelColor.g = green;
+            channelColor.g = g;
             channelColor.b = blue;
-            channelColor.a = alpha;
+            channelColor.a = a;
             materialColor = channelColor;
             GXSetChanMatColor(4, &materialColor);
         }
@@ -1061,23 +1061,23 @@ void DrawBlit(MBBlit* blit) {
         GXWGFifo.f32 = x0;
         GXWGFifo.f32 = y0;
         GXWGFifo.f32 = z;
-        GXWGFifo.f32 = u0;
-        GXWGFifo.f32 = v0;
+        GXWGFifo.f32 = LeftU;
+        GXWGFifo.f32 = TopV;
         GXWGFifo.f32 = x0;
         GXWGFifo.f32 = y1;
         GXWGFifo.f32 = z;
-        GXWGFifo.f32 = u0;
-        GXWGFifo.f32 = v1;
+        GXWGFifo.f32 = LeftU;
+        GXWGFifo.f32 = BottomV;
         GXWGFifo.f32 = x1;
         GXWGFifo.f32 = y0;
         GXWGFifo.f32 = z;
-        GXWGFifo.f32 = u1;
-        GXWGFifo.f32 = v0;
+        GXWGFifo.f32 = RightU;
+        GXWGFifo.f32 = TopV;
         GXWGFifo.f32 = x1;
         GXWGFifo.f32 = y1;
         GXWGFifo.f32 = z;
-        GXWGFifo.f32 = u1;
-        GXWGFifo.f32 = v1;
+        GXWGFifo.f32 = RightU;
+        GXWGFifo.f32 = BottomV;
     }
 
     pb_draw_count++;

@@ -248,7 +248,7 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* claim) {
     MemListNode* scan;
     s32 merged;
     s32 owner;
-    s32 remaining;
+    s32 borders;
 
     result = NULL;
     if (claim->address == 0) {
@@ -267,7 +267,7 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* claim) {
     gnLock++;
 
     scan = pool->primary.head != NULL ? pool->primary.head->prev : NULL;
-    remaining = 2;
+    borders = 2;
     if (scan != NULL) {
         do {
             candidate = scan;
@@ -282,9 +282,9 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* claim) {
                 } else {
                     candidate->address = 0;
                 }
-                remaining--;
+                borders--;
             }
-        } while (remaining != 0 && candidate != scan);
+        } while (borders != 0 && candidate != scan);
     }
 
     if (result == NULL) {
@@ -325,10 +325,10 @@ MemListNode* pool_free(MemPoolLists* pool, MemListNode* claim) {
 s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
                   u32 addr) {
     u32 endAddress;
-    s32 result;
-    u32 alignedSize;
-    u32 totalSize;
-    u32 lastSize;
+    s32 ret;
+    u32 size2;
+    u32 nTotal;
+    u32 nBiggest;
     MemListNode* freeNode;
     MemListNode* head;
     u32 alignmentMask;
@@ -337,9 +337,9 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
     u32 blockSize;
     s32 owner;
 
-    result = 0;
-    totalSize = 0;
-    lastSize = 0;
+    ret = 0;
+    nTotal = 0;
+    nBiggest = 0;
     if (claim->address != 0) {
         printf(MEMPOOL_STRINGS + 32);
         printf(MEMPOOL_STRINGS + 196, claim->address);
@@ -363,17 +363,17 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
     gnLock++;
 
     alignmentMask = (1 << pool->alignmentShift) - 1;
-    alignedSize = (sizeReq + alignmentMask) & ~alignmentMask;
+    size2 = (sizeReq + alignmentMask) & ~alignmentMask;
     head = pool->primary.head;
     freeNode = head;
     if (head != NULL) {
-        endAddress = addr + alignedSize;
+        endAddress = addr + size2;
         do {
             if (freeNode->address <= addr &&
                 freeNode->address + freeNode->size > endAddress) {
                 u32 blockSize;
 
-                claim->size = alignedSize;
+                claim->size = size2;
                 claim->address = addr;
                 list_insert_tail(&pool->secondary, claim);
                 pool->secondary.head = claim;
@@ -391,15 +391,15 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
                 list_verify(&pool->primary);
 
                 blockSize = freeNode->size;
-                if (blockSize == alignedSize) {
+                if (blockSize == size2) {
                     freeNode->address = 0;
                 } else if (freeNode->address == addr) {
-                    freeNode->address += alignedSize;
-                    freeNode->size -= alignedSize;
+                    freeNode->address += size2;
+                    freeNode->size -= size2;
                     list_insert_size(&pool->primary, freeNode);
                 } else {
                     freeNode->size = addr - freeNode->address;
-                    remainderSize = blockSize - alignedSize;
+                    remainderSize = blockSize - size2;
                     remainderSize -= freeNode->size;
                     list_insert_size(&pool->primary, freeNode);
                     if (remainderSize != 0) {
@@ -411,19 +411,19 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
                         remainderNode->size = remainderSize;
                     }
                 }
-                result = alignedSize;
+                ret = size2;
                 break;
             }
             blockSize = freeNode->size;
             freeNode = freeNode->next;
-            lastSize = blockSize;
-            totalSize += blockSize;
+            nBiggest = blockSize;
+            nTotal += blockSize;
         } while (freeNode != head);
     }
 
-    if (result == 0) {
+    if (ret == 0) {
         printf(MEMPOOL_STRINGS + 32);
-        printf(MEMPOOL_STRINGS + 284, alignedSize, lastSize, totalSize);
+        printf(MEMPOOL_STRINGS + 284, size2, nBiggest, nTotal);
     }
 
     if (--gnLock <= 0) {
@@ -431,7 +431,7 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* claim, s32 sizeReq,
         gLockThid = 0;
         gnLock = 0;
     }
-    return result;
+    return ret;
 }
 
 /* 0x800D5B38  first-fit allocate `size` (aligned) */
@@ -441,14 +441,14 @@ s32 pool_alloc(MemPoolLists* pool, MemListNode* claim, s32 sizeReq) {
     u32 alignmentMask;
     u32 alignedSize;
     u32 blockSize;
-    s32 result;
-    u32 totalSize;
-    u32 lastSize;
+    s32 ret;
+    u32 nTotal;
+    u32 nBiggest;
     MemListNode* freeNode;
 
-    result = 0;
-    totalSize = 0;
-    lastSize = 0;
+    ret = 0;
+    nTotal = 0;
+    nBiggest = 0;
     if (claim->address != 0) {
         printf(MEMPOOL_STRINGS + 32);
         printf(MEMPOOL_STRINGS + 196, claim->address);
@@ -491,18 +491,18 @@ s32 pool_alloc(MemPoolLists* pool, MemListNode* claim, s32 sizeReq) {
                 }
                 list_insert_tail(&pool->secondary, claim);
                 pool->secondary.head = claim;
-                result = alignedSize;
+                ret = alignedSize;
                 break;
             }
             freeNode = freeNode->next;
-            lastSize = blockSize;
-            totalSize += blockSize;
+            nBiggest = blockSize;
+            nTotal += blockSize;
         } while (freeNode != head);
     }
 
-    if (result == 0) {
+    if (ret == 0) {
         printf(MEMPOOL_STRINGS + 32);
-        printf(MEMPOOL_STRINGS + 284, alignedSize, lastSize, totalSize);
+        printf(MEMPOOL_STRINGS + 284, alignedSize, nBiggest, nTotal);
     }
 
     if (--gnLock <= 0) {
@@ -510,7 +510,7 @@ s32 pool_alloc(MemPoolLists* pool, MemListNode* claim, s32 sizeReq) {
         gLockThid = 0;
         gnLock = 0;
     }
-    return result;
+    return ret;
 }
 
 /* 0x800D5D2C  reset the pool: drop all used and free nodes, then one free block

@@ -47,23 +47,23 @@ void MBWindowTo3D(s16* screen, MBCamNode* mat, f32* point, f32 zdist) {
 
 /* 0x800BB8E8 - 3D world point -> screen (s16 x,y), optional eye-space out */
 void MBWindowProject(f32* point, MBCamNode* mat, f32* body, s16* screen) {
-    f32 rel[3];
+    f32 tmp[3];
     f32 scrn[2];
-    f32 eye[3];
+    f32 bdy[3];
     MBWINDOW* w = MboxWinPtr;
     f32 persp;
 
-    rel[0] = point[0] - mat->pos[0];
-    rel[1] = point[1] - mat->pos[1];
-    rel[2] = point[2] - mat->pos[2];
-    BodyVector(rel, eye, mat->mat);
+    tmp[0] = point[0] - mat->pos[0];
+    tmp[1] = point[1] - mat->pos[1];
+    tmp[2] = point[2] - mat->pos[2];
+    BodyVector(tmp, bdy, mat->mat);
 
-    if (eye[2] < 3.0) {
-        eye[2] = 3.0f;
+    if (bdy[2] < 3.0) {
+        bdy[2] = 3.0f;
     }
-    persp = 1.0 / eye[2];
-    scrn[0] = w->wwidth * (eye[0] * persp) + w->hcenter;
-    scrn[1] = w->wheight * (eye[1] * persp) + w->vcenter;
+    persp = 1.0 / bdy[2];
+    scrn[0] = w->wwidth * (bdy[0] * persp) + w->hcenter;
+    scrn[1] = w->wheight * (bdy[1] * persp) + w->vcenter;
 
     screen[0] = (s16)(scrn[0] < -32767.0 ? -32767.0 :
                       scrn[0] > 32767.0 ? 32767.0 : scrn[0]);
@@ -71,9 +71,9 @@ void MBWindowProject(f32* point, MBCamNode* mat, f32* body, s16* screen) {
                       scrn[1] > 32767.0 ? 32767.0 : scrn[1]);
 
     if (body != 0) {
-        body[0] = eye[0];
-        body[1] = eye[1];
-        body[2] = eye[2];
+        body[0] = bdy[0];
+        body[1] = bdy[1];
+        body[2] = bdy[2];
     }
 }
 

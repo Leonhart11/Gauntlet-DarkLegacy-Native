@@ -242,23 +242,23 @@ static inline void CrossVec(f32 *out, f32 *a, f32 *b) {
 
 void TopFaceMat(f32* mat) {
     f32 d[3];
-    f32 side[3];
+    f32 xuv[3];
     f32 length;
 
     d[0] = MboxWinPtr->worldcammat.pos[0] - mat[12];
     d[1] = MboxWinPtr->worldcammat.pos[1] - mat[13];
     d[2] = MboxWinPtr->worldcammat.pos[2] - mat[14];
-    CrossVec(side, d, &mat[8]);
-    length = NormalVector(side);
+    CrossVec(xuv, d, &mat[8]);
+    length = NormalVector(xuv);
     if (length < 0.01) {
         mat[4] = sZero;
         mat[5] = 1.0f;
         mat[6] = sZero;
         CrossVec(&mat[0], &mat[4], &mat[8]);
     } else {
-        mat[0] = side[0];
-        mat[1] = side[1];
-        mat[2] = side[2];
+        mat[0] = xuv[0];
+        mat[1] = xuv[1];
+        mat[2] = xuv[2];
         CrossVec(&mat[4], &mat[8], &mat[0]);
     }
 }
@@ -268,45 +268,45 @@ static inline f32 YawOf(f32 x, f32 z) {
 }
 
 void FaceCamMat(f32* mat, f32 maxpitch) {
-    f32 toCamera[3];
+    f32 dvec[3];
+    f32 yaw0;
+    f32 pitch0;
+    f32 hole;
     f32 yaw;
     f32 pitch;
-    f32 hole;
-    f32 cameraYaw;
-    f32 cameraPitch;
 
-    toCamera[0] = MboxWinPtr->worldcammat.pos[0] - mat[12];
-    toCamera[1] = MboxWinPtr->worldcammat.pos[1] - mat[13];
-    toCamera[2] = MboxWinPtr->worldcammat.pos[2] - mat[14];
+    dvec[0] = MboxWinPtr->worldcammat.pos[0] - mat[12];
+    dvec[1] = MboxWinPtr->worldcammat.pos[1] - mat[13];
+    dvec[2] = MboxWinPtr->worldcammat.pos[2] - mat[14];
     if (feq(maxpitch, sZero)) {
         goto no_pitch;
     } else {
-        GetYawPitch(&mat[8], &yaw, &pitch);
-        GetYawPitch(toCamera, &cameraYaw, &cameraPitch);
-        cameraYaw -= yaw;
-        cameraPitch -= pitch;
+        GetYawPitch(&mat[8], &yaw0, &pitch0);
+        GetYawPitch(dvec, &yaw, &pitch);
+        yaw -= yaw0;
+        pitch -= pitch0;
         if (maxpitch > sZero) {
-            if (cameraPitch > maxpitch) {
-                cameraPitch = maxpitch;
-            } else if (cameraPitch < -maxpitch) {
-                cameraPitch = -maxpitch;
+            if (pitch > maxpitch) {
+                pitch = maxpitch;
+            } else if (pitch < -maxpitch) {
+                pitch = -maxpitch;
             }
         }
         {
-            f32 a = cameraYaw;
+            f32 a = yaw;
             YawMat3(mat, a);
         }
         {
-            f32 b = cameraPitch;
+            f32 b = pitch;
             PitchMat3(mat, b);
         }
         return;
     }
 
 no_pitch:
-    yaw = YawOf(mat[8], mat[10]);
-    cameraYaw = YawOf(toCamera[0], toCamera[2]) - yaw;
-    YawMat3(mat, cameraYaw);
+    yaw0 = YawOf(mat[8], mat[10]);
+    yaw = YawOf(dvec[0], dvec[2]) - yaw0;
+    YawMat3(mat, yaw);
 }
 
 void InitFrontFaceYaw(f32* dv) {

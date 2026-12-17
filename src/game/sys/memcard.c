@@ -238,7 +238,7 @@ s32 saveExists(void) {
     s32 x;
     s32 result;
     s32 *pPresent;
-    char name[64];
+    char fn[64];
     s32 fileNo;
     s32 r;
 
@@ -264,7 +264,7 @@ s32 saveExists(void) {
             r = 0;
             goto check;
         }
-        getSaveFileName(name, fileNo);
+        getSaveFileName(fn, fileNo);
         r = vmu_exists(0, saveName.ptr, &fileNo);
     check:
         if (r != 0) {
@@ -368,8 +368,8 @@ void serve_memcard(void) {
 
 s32 saveLoad(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 *psizebytes) {
     u8 valid;
-    s32 ret;
-    char buf[0x4C];
+    s32 result;
+    char fn[0x4C];
     char name[0x50];
     u8 *top;
     u32 size;
@@ -386,11 +386,11 @@ s32 saveLoad(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 *ps
         return 0;
     }
     if (filenum == -2) {
-        strcpy(buf, sGameOptsName);
+        strcpy(fn, sGameOptsName);
     } else if (filenum == -1) {
-        strcpy(buf, sDirInfoName);
+        strcpy(fn, sDirInfoName);
     } else {
-        sprintf(buf, sSaveNameFmt, filenum + 1);
+        sprintf(fn, sSaveNameFmt, filenum + 1);
     }
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;
@@ -402,9 +402,9 @@ s32 saveLoad(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 *ps
     gCardDirBuf = OSAllocFromHeap(__OSCurrHeap, 0x2D44C0);
     if (loadGauntletSave()) {
         *pbuf = gSaveRecordPtr->files[filenum];
-        ret = 1;
+        result = 1;
     } else {
-        ret = 0;
+        result = 0;
     }
     cardExit();
     cardWaitResult();
@@ -417,11 +417,11 @@ s32 saveLoad(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 *ps
     sysClearFlags(0x40);
     bulletproof_printf(sFinishSaveCache);
     gSaveImageSrc = 0;
-    return (u8)ret;
+    return (u8)result;
 }
 
 s32 saveSave(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 sizebytes) {
-    char buf[0x50];
+    char fn[0x50];
     char name[0xc];
     u8 *top;
     u32 size;
@@ -430,11 +430,11 @@ s32 saveSave(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 siz
         return 0;
     }
     if (filenum == -2) {
-        strcpy(buf, sGameOptsName);
+        strcpy(fn, sGameOptsName);
     } else if (filenum == -1) {
-        strcpy(buf, sDirInfoName);
+        strcpy(fn, sDirInfoName);
     } else {
-        sprintf(buf, sSaveNameFmt, filenum + 1);
+        sprintf(fn, sSaveNameFmt, filenum + 1);
     }
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;

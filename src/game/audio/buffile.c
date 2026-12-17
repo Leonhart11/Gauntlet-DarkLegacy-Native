@@ -43,7 +43,7 @@ s32 FileBufSeek(FileBuf* file, s32 pos, s32 seek)
 {
     s32 result;
     s32 seekMode;
-    s32 position;
+    s32 SeekLoc;
 
     result = 0;
     if (file == 0) {
@@ -79,11 +79,11 @@ s32 FileBufSeek(FileBuf* file, s32 pos, s32 seek)
             break;
         }
 
-        position = sceLseek(file->fd, pos, seekMode);
+        SeekLoc = sceLseek(file->fd, pos, seekMode);
         file->cursor = file->buffer;
         result = 1;
         file->available = 0;
-        file->remaining = file->size - (position - file->start);
+        file->remaining = file->size - (SeekLoc - file->start);
     }
     return result;
 }

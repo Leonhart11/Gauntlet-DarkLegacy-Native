@@ -81,11 +81,11 @@ s32 MBFontHeight(s32 fontidx) {
 }
 
 s32 MBFontStringWidth(const char* ss) {
-    s32 total = 0;
+    s32 width = 0;
     const u8* p = (const u8*)ss;
     MBFont* font;
     s32 c;
-    s32 width;
+    s32 w;
 
     if (current_font_index < 0) {
         current_font_index = 0;
@@ -97,7 +97,7 @@ s32 MBFontStringWidth(const char* ss) {
         case '*':
             if (p[1] >= 'A' && p[1] <= 'Z') {
                 p++;
-                width = scaleX * (f32)fonts[current_font_index]->height;
+                w = scaleX * (f32)fonts[current_font_index]->height;
             }
             break;
         default:
@@ -113,17 +113,17 @@ s32 MBFontStringWidth(const char* ss) {
                     break;
                 }
             }
-            MBBlitGetSize((MBBlit *)&font->cells[c], &width, 0);
-            width = (f32)width * scaleX;
-            if (width == 0 && c == ' ') {
-                width = scaleX * (f32)mbfont_space[current_font_index];
+            MBBlitGetSize((MBBlit *)&font->cells[c], &w, 0);
+            w = (f32)w * scaleX;
+            if (w == 0 && c == ' ') {
+                w = scaleX * (f32)mbfont_space[current_font_index];
             }
             break;
         }
         p++;
-        total += width;
+        width += w;
     }
-    return total;
+    return width;
 }
 
 void MBUnlockMessages(s32 level) {
@@ -503,26 +503,26 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
     s32 i;
     MBGlyphDef* cell;
     MBFont* font;
-    void* base;
+    void* blit;
     s32 max;
     MBBlitCell *item;
     s32 id;
     s32 j;
-    f32 su;
-    f32 sv;
+    f32 invwidth;
+    f32 invheight;
     MBTexDef* tex;
     MBGlyphDef* c;
 
-    su = 0.125f;
+    invwidth = 0.125f;
     tex = NULL;
-    sv = su;
-    base = MBCreateBlit(0, MBOX_FindTexture_Err(font_info->texname, &tex, 1), 0, 0, -1, -1);
-    if (base == NULL) {
+    invheight = invwidth;
+    blit = MBCreateBlit(0, MBOX_FindTexture_Err(font_info->texname, &tex, 1), 0, 0, -1, -1);
+    if (blit == NULL) {
         FatalErrorC("MBNewFont: MBNewBlit failed", 0x800000);
     }
     if (tex != NULL) {
-        su = 1.0 / tex->Width;
-        sv = 1.0 / tex->Height;
+        invwidth = 1.0 / tex->Width;
+        invheight = 1.0 / tex->Height;
     }
 
     c = font_info->glyphs;
@@ -547,15 +547,15 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
     cell = font_info->glyphs;
     for (i = 0; i < font_max && (id = cell->code) != 0; i++, cell++) {
         item = (MBBlitCell *)((u8*)font->cells + id * 0x24);
-        memcpy(item, base, 0x24);
+        memcpy(item, blit, 0x24);
         MBBlitSetTex((MBBlit *)item, -1, i / blit_max);
         MBBlitSetSize((MBBlit *)item, cell->w, font->height);
         item->w = cell->w;
         item->h = font->height;
-        MBBlitSetCrop((MBBlit *)item, (f32)cell->u * su, su * (f32)(cell->u + cell->w),
-                    (f32)cell->v * sv, sv * (f32)(cell->v + font->height));
+        MBBlitSetCrop((MBBlit *)item, (f32)cell->u * invwidth, invwidth * (f32)(cell->u + cell->w),
+                    (f32)cell->v * invheight, invheight * (f32)(cell->v + font->height));
     }
-    MBRemoveBlit(base);
+    MBRemoveBlit(blit);
 
     if (current_font_index < 0) {
         current_font_index = font_count;
@@ -584,12 +584,12 @@ typedef struct MBBlitCellU {
 } MBBlitCellU;
 
 void MBFontUpdateWindow(f32 scalex, f32 scaley) {
-    s32 i, j;
+    s32 f, i;
 
-    for (i = 0; i < font_count; i++) {
-        MBFont* g = fonts[i];
-        for (j = 0; j < g->count; j++) {
-            MBBlitCellU* e = &((MBBlitCellU*)g->cells)[j];
+    for (f = 0; f < font_count; f++) {
+        MBFont* g = fonts[f];
+        for (i = 0; i < g->count; i++) {
+            MBBlitCellU* e = &((MBBlitCellU*)g->cells)[i];
             if (e->width != 0 && !(e->flags & 0x40)) {
                 e->x = (s32)(e->x * scalex);
                 e->y = (s32)(e->y * scaley);

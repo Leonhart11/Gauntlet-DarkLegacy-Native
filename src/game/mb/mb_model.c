@@ -161,7 +161,7 @@ s32 objcmp(const void *obj1, const void *obj2) {
 s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
     PBGLOBAL *g;
     MBObjDef *rec;
-    s32 i;
+    s32 model;
     char key[0x18];
     MBModelHeader *m;
     s32 idx;
@@ -179,9 +179,9 @@ s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
     } else {
         strncpy(key, string, 0x10);
     }
-    for (i = start; i <= end; i++) {
-        if (g->model_p->info[i].unready == 0) {
-            m = (MBModelHeader *)g->model_p->info[i].header;
+    for (model = start; model <= end; model++) {
+        if (g->model_p->info[model].unready == 0) {
+            m = (MBModelHeader *)g->model_p->info[model].header;
             rec = bsearch(key, m->objdefs, m->objdef_cnt, sizeof(MBObjDef), objcmp);
             if (rec != NULL) {
                 break;
@@ -193,9 +193,9 @@ s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
             return -1;
         }
         strcpy(key, "AAANULLOBJ");
-        for (i = 0; i < model_count; i++) {
-            if (g->model_p->info[i].unready == 0) {
-                m = (MBModelHeader *)g->model_p->info[i].header;
+        for (model = 0; model < model_count; model++) {
+            if (g->model_p->info[model].unready == 0) {
+                m = (MBModelHeader *)g->model_p->info[model].header;
                 rec = bsearch(key, m->objdefs, m->objdef_cnt, sizeof(MBObjDef), objcmp);
                 if (rec != NULL) {
                     break;
@@ -206,13 +206,13 @@ s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
     if (rec == NULL) {
         FatalErrorf("MBOX_FindObject: %s(%s)", string, key);
     }
-    m = (MBModelHeader *)g->model_p->info[i].header;
+    m = (MBModelHeader *)g->model_p->info[model].header;
     if (m->objdef_cnt == 0) {
         idx = rec - m->objdefs;
     } else {
         idx = rec->index;
     }
-    return (idx & 0xFFFF) | (i << 16);
+    return (idx & 0xFFFF) | (model << 16);
 }
 
 s32 MBOX_FindObject(const char *string) {
@@ -364,11 +364,11 @@ void MBOX_LockModels(s32 level) {
 
 s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc) {
     PBGLOBAL *g;
-    s32 before;
+    s32 oldcount;
     s32 idx;
-    s32 avail;
-    s32 p;
-    s32 end;
+    s32 bytesfree;
+    s32 base;
+    s32 sizeadd;
 
     g = pbg;
     idx = g->model_p->count++;
@@ -380,27 +380,27 @@ s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc) {
     geosize = (geosize + 0xFF) & ~0xFF;
     texsize = (texsize + 0xF) & ~0xF;
     if (strcmp(desc, "static") != 0) {
-        end = geosize + texsize;
-        avail = BytesFree();
-        before = mem_count;
+        sizeadd = geosize + texsize;
+        bytesfree = BytesFree();
+        oldcount = mem_count;
         if (idx >= 21) {
             FatalErrorC("MBOX_AllocModel: > max models", 0x800000);
         }
-        if (end > avail) {
+        if (sizeadd > bytesfree) {
             FatalErrorC("Not enough mem to alloc model", 0x800000);
         }
-        p = (s32)GetMemBase();
-        end += 0x100 - (p & 0xFF);
-        p += 0x100 - (p & 0xFF);
-        AllocMem(end);
-        texsize = avail - BytesFree() - geosize;
-        g->model_p->info[idx].header = (u8 *)p;
+        base = (s32)GetMemBase();
+        sizeadd += 0x100 - (base & 0xFF);
+        base += 0x100 - (base & 0xFF);
+        AllocMem(sizeadd);
+        texsize = bytesfree - BytesFree() - geosize;
+        g->model_p->info[idx].header = (u8 *)base;
     } else {
         g->model_p->info[idx].header = (u8 *)gStaticModelData;
     }
     g->model_p->info[idx].geo_size = geosize;
     g->model_p->info[idx].tex_size = texsize;
-    bulletproof_printf("==== ALLOC model[%d]=%-16s, MEM:%06dk -> ", idx, desc ? desc : "<NO DESC>", before >> 10);
+    bulletproof_printf("==== ALLOC model[%d]=%-16s, MEM:%06dk -> ", idx, desc ? desc : "<NO DESC>", oldcount >> 10);
     bulletproof_printf("%06dK  [GEO=%dK TEX=%dK]\n", mem_count >> 10, geosize >> 10, texsize >> 10);
     return idx;
 }
@@ -565,7 +565,7 @@ static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
 s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model) {
     PBGLOBAL *mgr = pbg;
     PBMODELINFO *slot;
-    u8 *obj;
+    u8 *mh;
     u32 size;
     s32 off;
 
@@ -574,19 +574,19 @@ s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcoun
     }
     off = model * 16;
     slot = &mgr->model_p->info[model];
-    obj = slot->header;
+    mh = slot->header;
     slot->unready = 2;
     strncpy(model_name[model], dir, 0x20);
     model_name[model][0x1F] = 0;
     if (strcmp(dir, "static") != 0) {
-        size = MLMReadFile(dir, sGeoFileName, obj_size, obj);
+        size = MLMReadFile(dir, sGeoFileName, obj_size, mh);
         bulletproof_printf("=== LFIXED model[%d]=%-15s, size=0x%08x\n", model, dir, slot->geo_size);
         if (size > slot->geo_size) {
             Errorf("model[%d]=%s load size (%x) > alloc size (%x)\n", model, dir, size, slot->geo_size);
         }
     }
-    strncpy((char *)obj + 0x20, dir, 0x20);
-    obj[0x3F] = 0;
+    strncpy((char *)mh + 0x20, dir, 0x20);
+    mh[0x3F] = 0;
     SetupModel(model, dir);
     if (slot->unready != 2) {
         return model;

@@ -629,7 +629,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
     u32 j;
     s32 k;
     u8 unused[0x1c];
-    f32 color[4];
+    f32 RGBA[4];
     s32 pad4;
     GfxEnv savedState;
     GfxEnv savedState2;
@@ -853,8 +853,8 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
             pos[2] += sZMod1 / -8388735.0f;
             if (sLightMapOn) {
                 diffuse = w->unk1F78;
-                __as__4vec4FRC4vec4(color, diffuse);
-                vec3Mul__FR4vec3R4vec3R4vec3(color, color, vcol);
+                __as__4vec4FRC4vec4(RGBA, diffuse);
+                vec3Mul__FR4vec3R4vec3R4vec3(RGBA, RGBA, vcol);
             } else {
                 d = DotProduct__8Math3D_BFR4vec3R4vec3(w->unk1FC8, nrm);
 
@@ -864,14 +864,14 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 if (d > 1.0f) {
                     d = 1.0f;
                 }
-                vec4Scale__FR4vec4R4vec4f(color, w->unk1F48, d);
+                vec4Scale__FR4vec4R4vec4f(RGBA, w->unk1F48, d);
                 diffuse = w->unk1F78;
-                vec4Add__FR4vec4R4vec4R4vec4(color, color, diffuse);
+                vec4Add__FR4vec4R4vec4R4vec4(RGBA, RGBA, diffuse);
             }
-            vec3Clamp__FR4vec4R4vec4ff(color, color, 0.0f, 255.0f);
+            vec3Clamp__FR4vec4R4vec4ff(RGBA, RGBA, 0.0f, 255.0f);
             if (hide) {
-                color[0] = color[1] = color[2] = 0.0f;
-                color[3] = 255.0f;
+                RGBA[0] = RGBA[1] = RGBA[2] = 0.0f;
+                RGBA[3] = 255.0f;
             }
             if (sPointLights != NULL) {
                 for (k = 0; k < sNumPointLights; k++) {
@@ -892,12 +892,12 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                         }
                         vec4Scale__FR4vec4R4vec4f(lit, l->color, d);
                         lit[3] = 0.0f;
-                        vec4Add__FR4vec4R4vec4R4vec4(color, color, lit);
+                        vec4Add__FR4vec4R4vec4R4vec4(RGBA, RGBA, lit);
                     }
                 }
-                vec3Clamp__FR4vec4R4vec4ff(color, color, 0.0f, 255.0f);
+                vec3Clamp__FR4vec4R4vec4ff(RGBA, RGBA, 0.0f, 255.0f);
             }
-            vec4FTOI__FPlR4vec4(icol, color);
+            vec4FTOI__FPlR4vec4(icol, RGBA);
             flip = !flip;
             w->verts[j].color[0] = icol[0];
             w->verts[j].color[1] = icol[1];

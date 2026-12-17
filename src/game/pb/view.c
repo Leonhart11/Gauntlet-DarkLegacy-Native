@@ -608,112 +608,112 @@ void DispAudioMenu(void)
   char buf[128];
   s32 j;
   s32 k;
-  s32 color;
+  s32 selcolor;
   s32 i;
   AudioRomMode *a;
   SndSlots *b;
-  s32 end;
-  s32 start;
+  s32 ymax;
+  s32 ymin;
   s32 sel;
-  s32 n;
-  AudioSubEntry *c;
-  color = (gDiag_D38 == 0) ? (0xFFFF00) : (0xFF00);
+  s32 y;
+  AudioSubEntry *part;
+  selcolor = (gDiag_D38 == 0) ? (0xFFFF00) : (0xFF00);
   for (i = 0; i < AudioData->count; i++)
   {
     sprintf(buf, "%-19s", AudioData->banks[i].name);
-    xyechofc((i == AudViewModeIdx) ? (color) : (0xFFFFFF), 2, i + 5, buf);
+    xyechofc((i == AudViewModeIdx) ? (selcolor) : (0xFFFFFF), 2, i + 5, buf);
   }
 
   a = &AudioData->banks[AudViewModeIdx];
-  color = (gDiag_D38 == 1) ? (0xFFFF00) : (0xFF00);
+  selcolor = (gDiag_D38 == 1) ? (0xFFFF00) : (0xFF00);
   selB = gDiag_D2C;
   sel = -1;
   selC = gDiag_D34;
   cnt = a->bankCount;
-  for (k = 0, n = 0; k < cnt; k++, n++)
+  for (k = 0, y = 0; k < cnt; k++, y++)
   {
-    for (m = 0; m < a->banks[k].numParts; m++, n++)
+    for (m = 0; m < a->banks[k].numParts; m++, y++)
     {
       if ((k == selB) && (m == selC))
       {
-        sel = n;
+        sel = y;
       }
     }
 
   }
 
-  start = ((sel - 15) > 0) ? (sel - 15) : (0);
-  end = start + 29;
-  if (end >= n)
+  ymin = ((sel - 15) > 0) ? (sel - 15) : (0);
+  ymax = ymin + 29;
+  if (ymax >= y)
   {
-    end = n - 1;
-    start = ((end - 29) > 0) ? (end - 29) : (0);
+    ymax = y - 1;
+    ymin = ((ymax - 29) > 0) ? (ymax - 29) : (0);
   }
-  n = 0;
-  for (i = n; i < a->bankCount; i++)
+  y = 0;
+  for (i = y; i < a->bankCount; i++)
   {
     b = &a->banks[i];
-    if ((n >= start) && (n <= end))
+    if ((y >= ymin) && (y <= ymax))
     {
       sprintf(buf, "%-19s", b->name);
-      xyechofc((i == gDiag_D2C) ? (color) : (0xFFFFFF), 10, (n + 5) - start, buf);
+      xyechofc((i == gDiag_D2C) ? (selcolor) : (0xFFFFFF), 10, (y + 5) - ymin, buf);
     }
-    n++;
+    y++;
     for (j = 0; j < b->numParts; j++)
     {
-      c = &AudioData->subs[b->slots[j]];
-      if ((n >= start) && (n <= end))
+      part = &AudioData->subs[b->slots[j]];
+      if ((y >= ymin) && (y <= ymax))
       {
-        sprintf(buf, "  %-17s", c->name);
-        xyechofc(((i == gDiag_D2C) && (j == gDiag_D34)) ? (color) : (0xFFFFFF), 10, (n + 5) - start, buf);
+        sprintf(buf, "  %-17s", part->name);
+        xyechofc(((i == gDiag_D2C) && (j == gDiag_D34)) ? (selcolor) : (0xFFFFFF), 10, (y + 5) - ymin, buf);
       }
-      n++;
+      y++;
     }
 
   }
 
-  for (; n < 30; n++)
+  for (; y < 30; y++)
   {
-    xyechofc(0xFFFFFF, 10, n + 5, "                    ");
+    xyechofc(0xFFFFFF, 10, y + 5, "                    ");
   }
 
   {
     SndSlots *b = &AudioData->banks[AudViewModeIdx].banks[gDiag_D2C];
-    AudioSubEntry *c = &AudioData->subs[b->slots[gDiag_D34]];
+    AudioSubEntry *part = &AudioData->subs[b->slots[gDiag_D34]];
     s32 j;
-    VoiceRec *d = &AudioData->voices[c->firstSound];
-    s32 end;
+    VoiceRec *d = &AudioData->voices[part->firstSound];
+    s32 ymax;
     s32 count;
-    color = (gDiag_D38 == 2) ? (0xFFFF00) : (0xFF00);
-    start = ((start = gDiag_D30 - 15) > 0) ? (start) : (0);
-    end = start + 29;
-    count = c->soundCount;
-    if (end >= count)
+    selcolor = (gDiag_D38 == 2) ? (0xFFFF00) : (0xFF00);
+    ymin = ((ymin = gDiag_D30 - 15) > 0) ? (ymin) : (0);
+    ymax = ymin + 29;
+    count = part->soundCount;
+    if (ymax >= count)
     {
-      end = count - 1;
-      if ((end - 29) > 0)
+      ymax = count - 1;
+      if ((ymax - 29) > 0)
       {
-        start = end - 29;
+        ymin = ymax - 29;
       }
       else
       {
-        start = 0;
+        ymin = 0;
       }
     }
-    n = 0;
-    for (j = 0; j < c->soundCount; j++)
+    y = 0;
+    for (j = 0; j < part->soundCount; j++)
     {
-      if ((n >= start) && (n <= end))
+      if ((y >= ymin) && (y <= ymax))
       {
         sprintf(buf, "%-18s 0x%06x  %05.2Lf  ", d[j].name, ((b->slots[gDiag_D34] & 0x7FFF) << 16) | j, d[j].dur);
-        xyechofc((j == gDiag_D30) ? (color) : (0xFFFFFF), 25, (n + 5) - start, buf);
+        xyechofc((j == gDiag_D30) ? (selcolor) : (0xFFFFFF), 25, (y + 5) - ymin, buf);
       }
-      n++;
+      y++;
     }
 
-    for (; n < 30; n++)
+    for (; y < 30; y++)
     {
-      xyechofc(0xFFFFFF, 25, n + 5, "                                     ");
+      xyechofc(0xFFFFFF, 25, y + 5, "                                     ");
     }
 
   }
@@ -1553,17 +1553,17 @@ static inline s32 DiagObjListWindow(MODELHEADER *list, u32 *count, s32 *end) {
 void DispObjMenu(MODELHEADER *mh) {
     s32 i;
     s32 line = 3;
-    s32 start;
-    s32 end;
+    s32 min;
+    s32 max;
     u32 count;
 
-    start = DiagObjListWindow(mh, &count, &end);
-    for (i = start; i < end; i++) {
+    min = DiagObjListWindow(mh, &count, &max);
+    for (i = min; i < max; i++) {
         if (i == whichobject[whichmodel]) {
             xyechofc(0xFFFF00, 1, line, mh->objdefs[i].name);
-            start = strlen(mh->objdefs[i].name) + 3;
+            min = strlen(mh->objdefs[i].name) + 3;
             if (mh->objdefs[i].nframes > 0) {
-                xyechofc(0xFFFF00, start, line, "%3d  ", gDiag_D0C);
+                xyechofc(0xFFFF00, min, line, "%3d  ", gDiag_D0C);
             }
         } else {
             xyechofc(0xFFFFFF, 1, line, mh->objdefs[i].name);

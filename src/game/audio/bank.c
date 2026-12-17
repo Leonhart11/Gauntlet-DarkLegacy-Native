@@ -467,13 +467,13 @@ static inline s32 bankCount(s32 i) {
 }
 
 s32 BankUnload(s32 bank) {
-    s32 len;
+    s32 nCall;
     s32 i;
     s32 j;
-    s32 start;
+    s32 minCall;
     s32 end;
-    s32 diff;
-    s32 first;
+    s32 nWord;
+    s32 minWord;
     s32 last;
     s32 ret = 0;
 
@@ -486,18 +486,18 @@ s32 BankUnload(s32 bank) {
     if (bank - 1 < 0 || (i = bank - 1) >= 16) {
         return -1;
     }
-    len = bankCount(i);
-    if (len != 0) {
-        start = gBank[i].start;
-        end = start + len;
-        first = sChainStarts[start];
+    nCall = bankCount(i);
+    if (nCall != 0) {
+        minCall = gBank[i].start;
+        end = minCall + nCall;
+        minWord = sChainStarts[minCall];
         if (end < sNumChains) {
             last = sChainStarts[end];
         } else {
             last = sNumChainLinks;
         }
-        diff = last - first;
-        for (j = first; j < last; j++) {
+        nWord = last - minWord;
+        for (j = minWord; j < last; j++) {
             sampleFree(&sChainLinks[j]);
             if (sChainLinks[j] & 0x8000) {
                 j += 3;
@@ -505,18 +505,18 @@ s32 BankUnload(s32 bank) {
         }
         trimSamples();
         if (last < sNumChainLinks) {
-            memmove(&sChainLinks[first], &sChainLinks[last], (sNumChainLinks - last) * 2);
+            memmove(&sChainLinks[minWord], &sChainLinks[last], (sNumChainLinks - last) * 2);
         }
-        sNumChainLinks -= diff;
+        sNumChainLinks -= nWord;
         for (j = end; j < sNumChains; j++) {
-            sChainStarts[j - len] = sChainStarts[j] - diff;
+            sChainStarts[j - nCall] = sChainStarts[j] - nWord;
         }
-        sNumChains -= len;
+        sNumChains -= nCall;
         gBank[i].start = 0;
         gBank[i].count = 0;
         for (j = 0; j < bank_z; j++) {
-            if (gBank[j].start > start) {
-                gBank[j].start -= len;
+            if (gBank[j].start > minCall) {
+                gBank[j].start -= nCall;
             }
         }
         trimBanks();
@@ -704,22 +704,22 @@ s32 readVags(FileBuf* file, BankHeader* vbk) {
 
 /* 0x800D2CEC */
 s32 readCalls(FileBuf* file, BankHeader* hdr) {
-    s32 ret;
+    s32 err;
     u16* dst;
-    s32 count;
+    s32 nCall;
     u32* src;
-    u16* end;
+    u16* callwordEnd;
     s32 swap;
-    s32 type;
+    s32 version;
     s32 n;
     s32 k;
 
-    ret = 1;
-    if (BankParseHeader(hdr, &swap, &type) >= 0) {
-        ret = 0;
+    err = 1;
+    if (BankParseHeader(hdr, &swap, &version) >= 0) {
+        err = 0;
         dst = &sChainLinks[sNumChainLinks];
-        count = hdr->count;
-        switch (type) {
+        nCall = hdr->count;
+        switch (version) {
         case 0x100:
             if ((u32)dst & 3) {
                 src = (u32*)(dst + 1);
@@ -729,11 +729,11 @@ s32 readCalls(FileBuf* file, BankHeader* hdr) {
             if (hdr->size != FileBufGet(file, src, hdr->size)) {
                 printf("DCSERROR: ");
                 printf("BANK End of file in CALL list\n");
-                ret = 1;
+                err = 1;
                 goto done;
             }
-            end = &sChainLinks[sNumChainLinks + hdr->size / 4];
-            while (count-- != 0) {
+            callwordEnd = &sChainLinks[sNumChainLinks + hdr->size / 4];
+            while (nCall-- != 0) {
                 if (sNumChains >= 0x800) {
                     printf("DCSERROR: ");
                     printf("BANK max call index exceeded\n");
@@ -745,7 +745,7 @@ s32 readCalls(FileBuf* file, BankHeader* hdr) {
                     printf("BANK max call instructions exceeded\n");
                     goto done;
                 }
-                if (dst > end) {
+                if (dst > callwordEnd) {
                     printf("DCSERROR: ");
                     printf("BANK nCall exceeds size\n");
                     goto done;
@@ -770,17 +770,17 @@ s32 readCalls(FileBuf* file, BankHeader* hdr) {
             if (hdr->size != FileBufGet(file, dst, hdr->size)) {
                 printf("DCSERROR: ");
                 printf("BANK End of file in CALL list\n");
-                ret = 1;
+                err = 1;
                 goto done;
             }
             n = hdr->size / 2;
-            end = &sChainLinks[sNumChainLinks + n];
+            callwordEnd = &sChainLinks[sNumChainLinks + n];
             if (swap) {
                 for (k = n - 1; k >= 0; k--) {
                     dst[k] = ((dst[k] << 8) & 0xFF00) | ((dst[k] >> 8) & 0xFF);
                 }
             }
-            while (count-- != 0) {
+            while (nCall-- != 0) {
                 if (sNumChains >= 0x800) {
                     printf("DCSERROR: ");
                     printf("BANK max call index exceeded\n");
@@ -793,7 +793,7 @@ s32 readCalls(FileBuf* file, BankHeader* hdr) {
                         printf("BANK max call instructions exceeded\n");
                         goto done;
                     }
-                    if (dst > end) {
+                    if (dst > callwordEnd) {
                         printf("DCSERROR: ");
                         printf("BANK nCall exceeds size\n");
                         goto done;
@@ -806,13 +806,13 @@ s32 readCalls(FileBuf* file, BankHeader* hdr) {
             }
             break;
         }
-        if (dst != end) {
+        if (dst != callwordEnd) {
             printf("DCSERROR: ");
             printf("BANK call list size mismatches header\n");
         }
     }
 done:
-    return ret;
+    return err;
 }
 
 /* 0x800D30B4 */

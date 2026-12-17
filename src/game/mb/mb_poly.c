@@ -447,17 +447,17 @@ static inline f32 mbPolyFactor(void) {
 s32 DoPolyInstSub(PolyInstance* poly, s32 noregs) {
     u8 frameTail[16];
     PBGLOBAL* globals;
-    s32 texScale;
-    s32 unusedScale;
+    s32 TexWidth;
+    s32 TexHeight;
     s32 color;
-    s32 alpha;
-    s32 red;
-    s32 green;
-    s32 blue;
-    s32 depth;
+    s32 a;
+    s32 r;
+    s32 g;
+    s32 b;
+    s32 z;
     s32 i;
     s32 j;
-    f32* scratch;
+    f32* VertBuf;
     f32* out;
     u8 unused[16];
     u8 mtx[0x30];
@@ -474,29 +474,29 @@ s32 DoPolyInstSub(PolyInstance* poly, s32 noregs) {
     PSMTXIdentity(mtx);
     GXLoadPosMtxImm(mtx, 0);
 
-    scratch = VertBufferLoc;
+    VertBuf = VertBufferLoc;
     if (noregs == 0) {
         pbBlitSetTexture(poly->tex_idx);
         pbBlitSetDrawRegs(0, 0, 0);
     }
 
     color = poly->argb;
-    alpha = (color >> 23) & 0x1FE;
-    red = (color >> 16) & 0xFF;
-    green = (color >> 8) & 0xFF;
-    blue = color & 0xFF;
-    if (alpha > 255) {
-        alpha = 255;
+    a = (color >> 23) & 0x1FE;
+    r = (color >> 16) & 0xFF;
+    g = (color >> 8) & 0xFF;
+    b = color & 0xFF;
+    if (a > 255) {
+        a = 255;
     }
 
-    pbGetCurrentTextureDim(&texScale, &unusedScale);
+    pbGetCurrentTextureDim(&TexWidth, &TexHeight);
 
     for (i = 0; i < poly->nverts; i++) {
         PolyVert* vert = &poly->verts[i];
-        if ((depth = vert->sz) <= 0) {
+        if ((z = vert->sz) <= 0) {
             return 0;
         }
-        out = &scratch[i * 5];
+        out = &VertBuf[i * 5];
         out[2] =
             (f32)((vert->sx - 0x6C00) * 2) /
                 (f32)globals->blit_p->screen_width -
@@ -507,17 +507,17 @@ s32 DoPolyInstSub(PolyInstance* poly, s32 noregs) {
                 (f32)globals->blit_p->screen_height;
         out[4] =
             1.0f -
-            (f32)((u32)(globals->frame_p->zmax - depth) * 2) /
+            (f32)((u32)(globals->frame_p->zmax - z) * 2) /
                 (f32)globals->frame_p->zmax;
-        out[0] = ((f32)vert->u / (f32)texScale) * mbPolyFactor();
-        out[1] = ((f32)vert->v / (f32)texScale) * mbPolyFactor();
+        out[0] = ((f32)vert->u / (f32)TexWidth) * mbPolyFactor();
+        out[1] = ((f32)vert->v / (f32)TexWidth) * mbPolyFactor();
     }
 
     GXBegin(0xA0, 0, poly->nverts);
     for (j = 0; j < poly->nverts; j++) {
-        out = &scratch[j * 5];
+        out = &VertBuf[j * 5];
         GXPosition3f32(out[2], out[3], out[4]);
-        GXColor4u8(red, green, blue, alpha);
+        GXColor4u8(r, g, b, a);
         GXTexCoord2f32(out[0], out[1]);
     }
     return 1;

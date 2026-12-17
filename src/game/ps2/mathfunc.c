@@ -45,7 +45,7 @@ static void sceSamp0ZeroVector(SAMPVECTOR v)
 void sceSamp0RotCameraMatrix(SAMPMATRIX m, SAMPVECTOR p, SAMPVECTOR zd, SAMPVECTOR yd)
 {
     SAMPVECTOR pad0; /* unused, matches original frame */
-    Mtx w;
+    Mtx work;
     SAMPVECTOR vc;
     SAMPVECTOR vx;
     SAMPVECTOR vy;
@@ -53,7 +53,7 @@ void sceSamp0RotCameraMatrix(SAMPMATRIX m, SAMPVECTOR p, SAMPVECTOR zd, SAMPVECT
     u8 pad1[0x18]; /* unused, matches original frame */
     Mtx t;
 
-    PSMTXIdentity(MTX(w));
+    PSMTXIdentity(MTX(work));
 
     /* x = normalize(yd x zd) (sceSamp0Normalize written out) */
     PSVECCrossProduct(VEC(yd), VEC(zd), VEC(vc));
@@ -62,9 +62,9 @@ void sceSamp0RotCameraMatrix(SAMPMATRIX m, SAMPVECTOR p, SAMPVECTOR zd, SAMPVECT
     } else {
         sceSamp0ZeroVector(vx);
     }
-    w[0][0] = vx[0];
-    w[1][0] = vx[1];
-    w[2][0] = vx[2];
+    work[0][0] = vx[0];
+    work[1][0] = vx[1];
+    work[2][0] = vx[2];
 
     /* z = normalize(zd) */
     if (zd[0] * zd[0] + zd[1] * zd[1] + zd[2] * zd[2] >= 1e-14f) {
@@ -72,21 +72,21 @@ void sceSamp0RotCameraMatrix(SAMPMATRIX m, SAMPVECTOR p, SAMPVECTOR zd, SAMPVECT
     } else {
         sceSamp0ZeroVector(vz);
     }
-    w[0][2] = vz[0];
-    w[1][2] = vz[1];
-    w[2][2] = vz[2];
+    work[0][2] = vz[0];
+    work[1][2] = vz[1];
+    work[2][2] = vz[2];
 
     /* y = z x x */
     PSVECCrossProduct(VEC(vz), VEC(vx), VEC(vy));
-    w[0][1] = vy[0];
-    w[1][1] = vy[1];
-    w[2][1] = vy[2];
+    work[0][1] = vy[0];
+    work[1][1] = vy[1];
+    work[2][1] = vy[2];
 
-    PSMTXCopy(MTX(w), MTX(w));
-    w[0][3] += p[0];
-    w[1][3] += p[1];
-    w[2][3] += p[2];
-    PSMTXCopy(MTX(w), MTX(t));
+    PSMTXCopy(MTX(work), MTX(work));
+    work[0][3] += p[0];
+    work[1][3] += p[1];
+    work[2][3] += p[2];
+    PSMTXCopy(MTX(work), MTX(t));
     PSMTXTranspose(MTX(t), MTX(m));
     m[0][3] = -(t[0][3] * t[0][0] + t[1][3] * t[1][0] + t[2][3] * t[2][0]);
     m[1][3] = -(t[0][3] * t[0][1] + t[1][3] * t[1][1] + t[2][3] * t[2][1]);
@@ -100,13 +100,13 @@ void sceSamp0MulMatrix(SAMPMATRIX m0, SAMPMATRIX m1, SAMPMATRIX m2)
 
 void sceSamp0ApplyMatrix(SAMPVECTOR v0, SAMPMATRIX m0, SAMPVECTOR v1)
 {
-    SAMPVECTOR t;
+    SAMPVECTOR v;
 
-    __as__4vec3FRC4vec3(t, v1);
-    v0[0] = m0[0][0] * t[0] + m0[1][0] * t[1] + m0[2][0] * t[2];
-    v0[1] = m0[0][1] * t[0] + m0[1][1] * t[1] + m0[2][1] * t[2];
-    v0[2] = m0[0][2] * t[0] + m0[1][2] * t[1] + m0[2][2] * t[2];
-    v0[3] = m0[0][3] * t[0] + m0[1][3] * t[1] + m0[2][3] * t[2];
+    __as__4vec3FRC4vec3(v, v1);
+    v0[0] = m0[0][0] * v[0] + m0[1][0] * v[1] + m0[2][0] * v[2];
+    v0[1] = m0[0][1] * v[0] + m0[1][1] * v[1] + m0[2][1] * v[2];
+    v0[2] = m0[0][2] * v[0] + m0[1][2] * v[1] + m0[2][2] * v[2];
+    v0[3] = m0[0][3] * v[0] + m0[1][3] * v[1] + m0[2][3] * v[2];
 }
 
 void sceSamp0MultVec(SAMPVECTOR v0, SAMPMATRIX m, SAMPVECTOR v1)
@@ -123,14 +123,14 @@ void sceSamp0InversMatrix(SAMPMATRIX m0, SAMPMATRIX m1)
 {
     SAMPVECTOR tv; /* unused, matches original frame */
     u8 pad[4];
-    Mtx t;
+    Mtx m;
     int i;
 
-    PSMTXTranspose(MTX(m1), MTX(t));
+    PSMTXTranspose(MTX(m1), MTX(m));
     for (i = 0; i < 3; i++) {
-        t[i][3] = m1[3][i];
+        m[i][3] = m1[3][i];
     }
-    PSMTXCopy(MTX(t), MTX(m0));
+    PSMTXCopy(MTX(m), MTX(m0));
 }
 
 void sceSamp0CopyMatrix(SAMPMATRIX m0, SAMPMATRIX m1)

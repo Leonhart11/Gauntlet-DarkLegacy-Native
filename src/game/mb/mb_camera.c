@@ -44,7 +44,7 @@ int MBWorldSphereClip(f32* center_w, f32 radius);
  * Xbox mb_camera.obj has MBWorldToScreen, MBScreenToWorld (0xF3 bytes),
  * MBWorldToScreen3D, MBScreenToWorld3D, and GC's order is the reverse, so this
  * function, linked next to MBWorldToScreen, is MBScreenToWorld; the two 3D
- * variants are not linked on GC. projected[3] stays unset: vec4ApplyTrans
+ * variants are not linked on GC. view[3] stays unset: vec4ApplyTrans
  * reads only X/Y/Z. Codegen (each tested): xNumerator as one expression keeps the frame
  * at 136 (split into two statements: 128); centeredX must be summed in this
  * order and stay double until the (f32) cast. */
@@ -62,7 +62,7 @@ void MBScreenToWorld(f32* world, f32* screen)
     f32 yDenomB;
     f64 centeredX;
     f64 centeredY;
-    f32 projected[4];
+    f32 view[4];
 
     if (globals->cwin_p->proj_dirty != 0 ||
         globals->frame_p->dirty != 0) {
@@ -72,7 +72,7 @@ void MBScreenToWorld(f32* world, f32* screen)
         pbCameraCalc();
     }
 
-    projected[2] = screen[2];
+    view[2] = screen[2];
     viewport = globals->frame_p;
     camera = globals->cwin_p;
     xScale = (f32)viewport->width / (f32)viewport->virtual_width;
@@ -90,23 +90,23 @@ void MBScreenToWorld(f32* world, f32* screen)
     yNumerator =
         (f32)((f64)viewport->center_y + centeredY);
     xNumerator =
-        (f32)centeredX * projected[2];
-    yNumerator *= projected[2];
-    projected[0] = (xNumerator - projected[2] * camera->viewport[3][0]) /
+        (f32)centeredX * view[2];
+    yNumerator *= view[2];
+    view[0] = (xNumerator - view[2] * camera->viewport[3][0]) /
         (camera->projection[0][0] * camera->viewport[0][0]);
-    projected[1] = (yNumerator - projected[2] * yDepthScale) /
+    view[1] = (yNumerator - view[2] * yDepthScale) /
         (yDenomA * yDenomB);
 
     vec4ApplyTrans__FR4vec4R4vec4R5mat44(
-        world, projected, (f32*)globals->cwin_p->icamera);
+        world, view, (f32*)globals->cwin_p->icamera);
 }
 
 /* 0x800B5554 - MBWorldToScreen : project a world point to screen space. */
 void MBWorldToScreen(f32* screen, f32* world)
 {
     f32 invW;
-    f32 portWidth;
-    f32 portHeight;
+    f32 width;
+    f32 height;
     PBGLOBAL* globals = pbg;
 
     if (globals->cwin_p->proj_dirty != 0 ||
@@ -120,14 +120,14 @@ void MBWorldToScreen(f32* screen, f32* world)
         screen, world, (f32*)globals->cwin_p->world_screen);
 
     invW = mbFloatOne / screen[3];
-    portWidth = (f32)globals->frame_p->width;
-    portHeight = (f32)globals->frame_p->height;
-    screen[0] = (0.5f * portWidth + screen[0] * invW) -
+    width = (f32)globals->frame_p->width;
+    height = (f32)globals->frame_p->height;
+    screen[0] = (0.5f * width + screen[0] * invW) -
              globals->frame_p->center_x;
-    screen[1] = (0.5f * portHeight + screen[1] * invW) -
+    screen[1] = (0.5f * height + screen[1] * invW) -
              globals->frame_p->center_y;
-    screen[0] *= (f32)globals->frame_p->virtual_width / portWidth;
-    screen[1] *= (f32)globals->frame_p->virtual_height / portHeight;
+    screen[0] *= (f32)globals->frame_p->virtual_width / width;
+    screen[1] *= (f32)globals->frame_p->virtual_height / height;
     screen[2] = screen[3];
     screen[3] = mbFloatOne;
 }
@@ -162,31 +162,31 @@ int MBWorldSphereVisible3(f32* center_w3, f32 radius)
  * only X/Y/Z are read. */
 int MBWorldSphereClip(f32* center_w, f32 radius)
 {
-    f32 transformed[4];
+    f32 center_v[4];
     f32 bound;
     f32 scaled;
     PBGLOBAL* globals = pbg;
     PBWINDOW* camera;
 
     vec4ApplyTrans__FR4vec4R4vec4R5mat44(
-        transformed, center_w, (f32*)globals->cwin_p->camera);
+        center_v, center_w, (f32*)globals->cwin_p->camera);
     camera = globals->cwin_p;
-    if (transformed[2] < camera->near_z - radius) {
+    if (center_v[2] < camera->near_z - radius) {
         return 6;
     }
-    if (transformed[2] > camera->far_z + radius) {
+    if (center_v[2] > camera->far_z + radius) {
         return 5;
     }
-    bound = transformed[2] * camera->hva_sin_x + radius;
-    scaled = transformed[0] * camera->hva_cos_x;
+    bound = center_v[2] * camera->hva_sin_x + radius;
+    scaled = center_v[0] * camera->hva_cos_x;
     if (scaled > bound) {
         return 2;
     }
     if (scaled < -bound) {
         return 1;
     }
-    bound = transformed[2] * camera->hva_sin_y + radius;
-    scaled = transformed[1] * camera->hva_cos_y;
+    bound = center_v[2] * camera->hva_sin_y + radius;
+    scaled = center_v[1] * camera->hva_cos_y;
     if (scaled > bound) {
         return 3;
     }
@@ -201,7 +201,7 @@ void MBCameraUpdate(f32* pos, f32* uvs)
 {
     f32* saved = mb_saved_camera;
     int row;
-    f32 (*copied)[4] = (f32 (*)[4])&MboxWinPtr->worldcammat;
+    f32 (*wcammat)[4] = (f32 (*)[4])&MboxWinPtr->worldcammat;
     f32 (*view3)[4] = (f32 (*)[4])MboxWinPtr->invcammat;
     f32 (*traversal)[4] = (f32 (*)[4])MboxWinPtr->cammat;
     f32 y;
@@ -257,11 +257,11 @@ void MBCameraUpdate(f32* pos, f32* uvs)
     traversal[3][1] = 0.0f;
     traversal[3][2] = 0.0f;
 
-    CopyMat3(uvs, &copied[0][0]);
-    copied[3][0] = pos[0];
-    copied[3][1] = pos[1];
-    copied[3][2] = pos[2];
-    copied[3][3] = mbFloatOne;
+    CopyMat3(uvs, &wcammat[0][0]);
+    wcammat[3][0] = pos[0];
+    wcammat[3][1] = pos[1];
+    wcammat[3][2] = pos[2];
+    wcammat[3][3] = mbFloatOne;
 
     row = 0;
     z = 0.0f;

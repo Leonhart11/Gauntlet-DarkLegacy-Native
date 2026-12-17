@@ -1003,73 +1003,73 @@ static inline void VecScaleAdd(f32 *out, f32 *axis, f32 s, f32 *base) {
 void GXSetChanMatColor(s32, GXColor);
 
 void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width) {
-    unsigned int alpha;
+    unsigned int a;
     u8 red;
-    u8 green;
+    u8 g;
     PBGLOBAL *mgr = pbg;
     f32 *cam = MboxWinPtr->worldcammat.mat;
     f32 p[4];
     f32 q[4];
-    f32 a[4];
-    f32 b[4];
+    f32 xpos_cam1[4];
+    f32 xpos_cam2[4];
     s16 sv;
     s16 tv;
-    s32 w;
-    s32 h;
+    s32 TexWidth;
+    s32 TexHeight;
     GXColor c;
 
     if (psys_num_rendered <= 0x800) {
-        f32 x0;
-        f32 y0;
-        f32 x1;
-        f32 y1;
-        f32 v0;
-        f32 v1;
-        f32 u0;
-        f32 u1;
+        f32 ProjX1;
+        f32 ProjY1;
+        f32 ProjX2;
+        f32 ProjY2;
+        f32 TopV;
+        f32 BottomV;
+        f32 LeftU;
+        f32 RightU;
 
-        alpha = (color >> 24) & 0xFE;
+        a = (color >> 24) & 0xFE;
         red = color >> 16;
-        green = color >> 8;
+        g = color >> 8;
         color &= 0xFF;
-        if (alpha > 0xFF) {
-            alpha = 0xFF;
+        if (a > 0xFF) {
+            a = 0xFF;
         }
         c.r = red;
-        c.g = green;
+        c.g = g;
         c.b = color;
-        c.a = alpha;
+        c.a = a;
         GXSetChanMatColor(4, c);
         width *= 0.5;
         VecScaleAdd(p, cam, -width, pos);
         VecScaleAdd(p, cam + 4, -width, p);
         __as__4vec3FRC4vec3(q, p);
-        sceSamp0MultVec(a, gCameraMtx, q);
-        if (a[2] <= mgr->cwin_p->near_z || a[2] >= mgr->cwin_p->far_z) {
+        sceSamp0MultVec(xpos_cam1, gCameraMtx, q);
+        if (xpos_cam1[2] <= mgr->cwin_p->near_z || xpos_cam1[2] >= mgr->cwin_p->far_z) {
             return;
         }
-        x0 = a[0] * mgr->cwin_p->projection[0][0] / a[2];
-        y0 = a[1] * mgr->cwin_p->projection[1][1] / a[2];
-        if (x0 < psys_proj_left || x0 >= psys_proj_right) {
+        ProjX1 = xpos_cam1[0] * mgr->cwin_p->projection[0][0] / xpos_cam1[2];
+        ProjY1 = xpos_cam1[1] * mgr->cwin_p->projection[1][1] / xpos_cam1[2];
+        if (ProjX1 < psys_proj_left || ProjX1 >= psys_proj_right) {
             return;
         }
-        if (y0 < psys_proj_top || y0 >= psys_proj_bot) {
+        if (ProjY1 < psys_proj_top || ProjY1 >= psys_proj_bot) {
             return;
         }
         VecScaleAdd(p, cam, width, pos);
         VecScaleAdd(p, cam + 4, width, p);
         __as__4vec3FRC4vec3(q, p);
-        sceSamp0MultVec(b, gCameraMtx, q);
-        x1 = b[0] * mgr->cwin_p->projection[0][0] / b[2];
-        y1 = b[1] * mgr->cwin_p->projection[1][1] / b[2];
-        if (x1 < psys_proj_left || x1 >= psys_proj_right) {
+        sceSamp0MultVec(xpos_cam2, gCameraMtx, q);
+        ProjX2 = xpos_cam2[0] * mgr->cwin_p->projection[0][0] / xpos_cam2[2];
+        ProjY2 = xpos_cam2[1] * mgr->cwin_p->projection[1][1] / xpos_cam2[2];
+        if (ProjX2 < psys_proj_left || ProjX2 >= psys_proj_right) {
             return;
         }
-        if (y1 < psys_proj_top || y1 >= psys_proj_bot) {
+        if (ProjY2 < psys_proj_top || ProjY2 >= psys_proj_bot) {
             return;
         }
         {
-            f32 d = x1 - x0;
+            f32 d = ProjX2 - ProjX1;
             if (d < 0.0f) {
                 d = -d;
             }
@@ -1078,7 +1078,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width)
             }
         }
         {
-            f32 d = y1 - y0;
+            f32 d = ProjY2 - ProjY1;
             if (d < 0.0f) {
                 d = -d;
             }
@@ -1086,23 +1086,23 @@ void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width)
                 return;
             }
         }
-        a[2] *= -1.0f;
-        pbGetCurrentTextureDim(&w, &h);
+        xpos_cam1[2] *= -1.0f;
+        pbGetCurrentTextureDim(&TexWidth, &TexHeight);
         sv = 16.0 * texw + 0.5;
         tv = 16.0 * texh + 0.5;
-        u0 = 8.0f / w / 16.0f;
-        u1 = (f32) (sv - 8) / w / 16.0f;
-        v0 = 8.0f / h / 16.0f;
-        v1 = (f32) (tv - 8) / h / 16.0f;
+        LeftU = 8.0f / TexWidth / 16.0f;
+        RightU = (f32) (sv - 8) / TexWidth / 16.0f;
+        TopV = 8.0f / TexHeight / 16.0f;
+        BottomV = (f32) (tv - 8) / TexHeight / 16.0f;
         GXBegin(0x98, 0, 4); /* GX_TRIANGLESTRIP */
-        GXPosition3f32(a[0], a[1], a[2]);
-        GXTexCoord2f32(u0, v0);
-        GXPosition3f32(a[0], b[1], a[2]);
-        GXTexCoord2f32(u0, v1);
-        GXPosition3f32(b[0], a[1], a[2]);
-        GXTexCoord2f32(u1, v0);
-        GXPosition3f32(b[0], b[1], a[2]);
-        GXTexCoord2f32(u1, v1);
+        GXPosition3f32(xpos_cam1[0], xpos_cam1[1], xpos_cam1[2]);
+        GXTexCoord2f32(LeftU, TopV);
+        GXPosition3f32(xpos_cam1[0], xpos_cam2[1], xpos_cam1[2]);
+        GXTexCoord2f32(LeftU, BottomV);
+        GXPosition3f32(xpos_cam2[0], xpos_cam1[1], xpos_cam1[2]);
+        GXTexCoord2f32(RightU, TopV);
+        GXPosition3f32(xpos_cam2[0], xpos_cam2[1], xpos_cam1[2]);
+        GXTexCoord2f32(RightU, BottomV);
         psys_num_rendered++;
     }
 }
@@ -1312,38 +1312,38 @@ static inline PsysVec3 *dirSlotPoint(Psys *e, s32 idx) {
 
 s32 getNewDirConeShare(Psys *psys, s32 mmtx) {
     s32 idx;
-    f32 v38[3];
-    f32 v2C[3];
-    f32 v20[3];
+    f32 o1[3];
+    f32 o2[3];
+    f32 dir[3];
     f32 unused;
-    f32 c2;
-    f32 c1;
+    f32 yaw_cos;
+    f32 pitch_cos;
     PsysVec3 *p;
     f32 scale;
     f32 a;
-    f32 s1;
-    f32 s2;
+    f32 pitch_sin;
+    f32 yaw_sin;
 
     idx = prevDirSlotCopy(psys);
     if (idx < 0) {
         return idx;
     }
-    getCurrentDir(psys, (f32 *)mmtx, v20);
-    getOrthoVecs(v38, v2C, v20);
+    getCurrentDir(psys, (f32 *)mmtx, dir);
+    getOrthoVecs(o1, o2, dir);
     scale = psys->e_angle;
     p = dirSlotPoint(psys, idx);
     a = (1.0 / 32767.0) * scale * (f32)(pbRand() & 0x7FFF);
-    s1 = getSinCos(&c1, a);
+    pitch_sin = getSinCos(&pitch_cos, a);
     a = (3.1415927f / 32767.0) * (f32)(pbRand() & 0x7FFF);
-    s2 = getSinCos(&c2, a);
+    yaw_sin = getSinCos(&yaw_cos, a);
     if (pbRand() & 4) {
-        s2 = -s2;
+        yaw_sin = -yaw_sin;
     }
-    s2 *= s1;
-    c2 *= s1;
-    p->x = c1 * v20[0] + c2 * v38[0] + s2 * v2C[0];
-    p->y = c1 * v20[1] + c2 * v38[1] + s2 * v2C[1];
-    p->z = c1 * v20[2] + c2 * v38[2] + s2 * v2C[2];
+    yaw_sin *= pitch_sin;
+    yaw_cos *= pitch_sin;
+    p->x = pitch_cos * dir[0] + yaw_cos * o1[0] + yaw_sin * o2[0];
+    p->y = pitch_cos * dir[1] + yaw_cos * o1[1] + yaw_sin * o2[1];
+    p->z = pitch_cos * dir[2] + yaw_cos * o1[2] + yaw_sin * o2[2];
     return idx;
 }
 
@@ -1382,17 +1382,17 @@ static inline s32 getRandomIdx(Psys *e) {
 s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
 {
   s32 idx;
-  f32 v38[4];
-  f32 v2C[3];
-  f32 v20[3];
-  f32 c2;
-  f32 c1;
+  f32 o1[4];
+  f32 o2[3];
+  f32 dir[3];
+  f32 yaw_cos;
+  f32 pitch_cos;
   f32 *orthoA;
   f32 unused;
   PsysVec3 *p;
   f32 a;
-  f32 s1;
-  f32 s2;
+  f32 pitch_sin;
+  f32 yaw_sin;
   idx = getRandomIdx(psys);
   if (idx < 0)
   {
@@ -1402,26 +1402,26 @@ s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
   {
     return idx;
   }
-  getCurrentDir(psys, (f32 *)(mmtx & 0xFFFFFFFFFFFFFFFF), v20);
-  orthoA = v38;
-  getOrthoVecs(orthoA, v2C, v20);
+  getCurrentDir(psys, (f32 *)(mmtx & 0xFFFFFFFFFFFFFFFF), dir);
+  orthoA = o1;
+  getOrthoVecs(orthoA, o2, dir);
   p = (PsysVec3 *)psys->init_dir_lst[idx];
   {
     f32 scale = psys->e_angle;
     a = ((1.0 / 32767.0) * scale) * ((f32) (pbRand() & 0x7FFF));
   }
-  s1 = getSinCos(&c1, a);
+  pitch_sin = getSinCos(&pitch_cos, a);
   a = (3.1415927f / 32767.0) * ((f32) (pbRand() & 0x7FFF));
-  s2 = getSinCos(&c2, a);
+  yaw_sin = getSinCos(&yaw_cos, a);
   if (pbRand() & 4)
   {
-    s2 = -s2;
+    yaw_sin = -yaw_sin;
   }
-  s2 *= s1;
-  c2 *= s1;
-  p->x = ((c1 * v20[0]) + (c2 * v38[0])) + (s2 * v2C[0]);
-  p->y = ((c1 * v20[1]) + (c2 * v38[1])) + (s2 * v2C[1]);
-  p->z = ((c1 * v20[2]) + (c2 * v38[2])) + (s2 * v2C[2]);
+  yaw_sin *= pitch_sin;
+  yaw_cos *= pitch_sin;
+  p->x = ((pitch_cos * dir[0]) + (yaw_cos * o1[0])) + (yaw_sin * o2[0]);
+  p->y = ((pitch_cos * dir[1]) + (yaw_cos * o1[1])) + (yaw_sin * o2[1]);
+  p->z = ((pitch_cos * dir[2]) + (yaw_cos * o1[2])) + (yaw_sin * o2[2]);
   return idx;
 }
 
@@ -1436,7 +1436,7 @@ s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
  * getNewDirCone* carry written out, with getSinCos inlined (a call would emit
  * no constants); a bare copy of getSinCos also matches, so the DOL does not
  * fix the body. A shared getConeDir inline does not match both callers
- * (tested: Share needs a frame slot between c2 and the vectors that Unique
+ * (tested: Share needs a frame slot between yaw_cos and the vectors that Unique
  * lacks, and Unique's e/mtx registers swap). */
 static inline f32 getSinCosCopy(f32 *out, f32 x) {
     f32 c = 1.570796327 - x;
@@ -1603,23 +1603,23 @@ void getOrthoVecs(f32 *o1, f32 *o2, f32 *dir) {
 }
 
 void getCurrentDir(Psys *psys, f32 *mmtx, f32 *newdir) {
-    f32 rx, ry, rz;
-    f32 len;
+    f32 x2, y2, z2;
+    f32 m;
     f32 scale;
 
-    rx = psys->e_dir[0] * mmtx[0] + psys->e_dir[1] * mmtx[4] + psys->e_dir[2] * mmtx[8];
-    ry = psys->e_dir[0] * mmtx[1] + psys->e_dir[1] * mmtx[5] + psys->e_dir[2] * mmtx[9];
-    rz = psys->e_dir[0] * mmtx[2] + psys->e_dir[1] * mmtx[6] + psys->e_dir[2] * mmtx[10];
-    len = rx * rx + ry * ry + rz * rz;
+    x2 = psys->e_dir[0] * mmtx[0] + psys->e_dir[1] * mmtx[4] + psys->e_dir[2] * mmtx[8];
+    y2 = psys->e_dir[0] * mmtx[1] + psys->e_dir[1] * mmtx[5] + psys->e_dir[2] * mmtx[9];
+    z2 = psys->e_dir[0] * mmtx[2] + psys->e_dir[1] * mmtx[6] + psys->e_dir[2] * mmtx[10];
+    m = x2 * x2 + y2 * y2 + z2 * z2;
 
-    if (len < 0.7 || len > 1.3) {
-        scale = psys->p_speed * mbInvSqrtLookup(len);
+    if (m < 0.7 || m > 1.3) {
+        scale = psys->p_speed * mbInvSqrtLookup(m);
     } else {
         scale = psys->p_speed;
     }
-    newdir[0] = rx * scale;
-    newdir[1] = ry * scale;
-    newdir[2] = rz * scale;
+    newdir[0] = x2 * scale;
+    newdir[1] = y2 * scale;
+    newdir[2] = z2 * scale;
 }
 
 
@@ -2196,12 +2196,12 @@ static void setupNewPMode(Psys* psys) {
 
 void setupParms(Psys *psys) {
     PBGLOBAL *g = pbg;
-    f32 a;
-    f32 da;
-    f32 b;
-    f32 db;
+    f32 life_start;
+    f32 life_end;
+    f32 fade_start;
+    f32 fade_end;
     f32 m;
-    f32 t;
+    f32 lfratio;
     f32 inv;
     f32 inv2;
     PsysOParm *k;
@@ -2215,19 +2215,19 @@ void setupParms(Psys *psys) {
         inv2 = 1.0 / psys->e_fade;
     }
     inv = 1.0 / psys->e_life;
-    t = (f32)psys->e_life * inv2;
-    a = psys->e_rate.o.life_start;
-    da = psys->e_rate.o.life_slope;
-    b = psys->e_rate.o.fade_start;
-    db = psys->e_rate.o.fade_slope;
-    psys->e_rate.o.life_start = a;
-    psys->e_rate.o.life_slope = inv * (da - a);
+    lfratio = (f32)psys->e_life * inv2;
+    life_start = psys->e_rate.o.life_start;
+    life_end = psys->e_rate.o.life_slope;
+    fade_start = psys->e_rate.o.fade_start;
+    fade_end = psys->e_rate.o.fade_slope;
+    psys->e_rate.o.life_start = life_start;
+    psys->e_rate.o.life_slope = inv * (life_end - life_start);
     if (0.0 == inv2) {
-        psys->e_rate.o.fade_start = b;
+        psys->e_rate.o.fade_start = fade_start;
         psys->e_rate.o.fade_slope = 0.0f;
     } else {
-        psys->e_rate.o.fade_start = t * (b - db) + b;
-        psys->e_rate.o.fade_slope = inv2 * (db - b);
+        psys->e_rate.o.fade_start = lfratio * (fade_start - fade_end) + fade_start;
+        psys->e_rate.o.fade_slope = inv2 * (fade_end - fade_start);
     }
     m = psys->p_parms[4].o.life_start;
     m = psys->p_parms[4].o.life_slope > m ? psys->p_parms[4].o.life_slope : m;
@@ -2244,27 +2244,27 @@ void setupParms(Psys *psys) {
         inv = 1.0 / psys->p_fade;
     }
     inv2 = 1.0 / psys->p_life;
-    t = (f32)psys->p_life * inv;
+    lfratio = (f32)psys->p_life * inv;
     k = &psys->p_parms[5].o;
     while (k-- != &psys->p_parms[0].o) {
         f32 b2;
         f32 db2;
-        a = k->life_start;
-        da = k->life_slope;
+        life_start = k->life_start;
+        life_end = k->life_slope;
         b2 = k->fade_start;
         db2 = k->fade_slope;
-        if (0.0 == inv2 || a == da) {
-            k->life_start = a;
+        if (0.0 == inv2 || life_start == life_end) {
+            k->life_start = life_start;
             *(s32 *)&k->life_slope = 0;
         } else {
-            k->life_start = a;
-            k->life_slope = inv2 * (da - a);
+            k->life_start = life_start;
+            k->life_slope = inv2 * (life_end - life_start);
         }
         if (0.0 == inv || b2 == db2) {
             k->fade_start = b2;
             *(s32 *)&k->fade_slope = 0;
         } else {
-            k->fade_start = t * (b2 - db2) + b2;
+            k->fade_start = lfratio * (b2 - db2) + b2;
             k->fade_slope = inv * (db2 - b2);
         }
     }
@@ -3059,7 +3059,7 @@ void MBPsysScalePParm(mbnode *node, s32 parm, f32 scale) {
 void MBPsysSetPParm(mbnode *node, int parm, float a, float b, float c, float d) {
     Psys *p = node->data.psys;
     PsysDataView *tb = (PsysDataView *)psyspreset_list;
-    float s, lo, hi, v;
+    float s, min, max, v;
     if (p->e_phase > 1) {
         Errorf("Setting PSYS attribute after draw begins");
         return;
@@ -3069,19 +3069,19 @@ void MBPsysSetPParm(mbnode *node, int parm, float a, float b, float c, float d) 
         return;
     }
     s = tb->psi.ranges[parm].scale;
-    lo = tb->psi.ranges[parm].min;
-    hi = tb->psi.ranges[parm].max;
+    min = tb->psi.ranges[parm].min;
+    max = tb->psi.ranges[parm].max;
     v = a * s;
-    if (v < lo) v = lo; else if (v > hi) v = hi;
+    if (v < min) v = min; else if (v > max) v = max;
     p->p_parms[parm].v[0] = v;
     v = b * s;
-    if (v < lo) v = lo; else if (v > hi) v = hi;
+    if (v < min) v = min; else if (v > max) v = max;
     p->p_parms[parm].v[1] = v;
     v = c * s;
-    if (v < lo) v = lo; else if (v > hi) v = hi;
+    if (v < min) v = min; else if (v > max) v = max;
     p->p_parms[parm].v[2] = v;
     v = d * s;
-    if (v < lo) v = lo; else if (v > hi) v = hi;
+    if (v < min) v = min; else if (v > max) v = max;
     p->p_parms[parm].v[3] = v;
 }
 
@@ -3368,7 +3368,7 @@ void freePsysMem(void *ptr) {
     PsysMemBlock *nextCopy;
     PsysMemBlock *next;
     PsysMemPool *heap;
-    unsigned nsize;
+    unsigned nextbytes;
     int size;
     PsysMemBlock *prev;
     PsysMemBlock *blk;
@@ -3376,7 +3376,7 @@ void freePsysMem(void *ptr) {
 
     heap = &psi.pool;
     blk = (PsysMemBlock *)((u8 *)ptr - 0x10);
-    nsize = 0;
+    nextbytes = 0;
     psize = 0;
     size = -blk->bytes;
     next = blk->next;
@@ -3402,7 +3402,7 @@ void freePsysMem(void *ptr) {
             goto error;
         }
         n = next->bytes;
-        nsize = n;
+        nextbytes = n;
         if (n <= 0) {
             if (n == 0) {
                 err = 0xA;
@@ -3449,7 +3449,7 @@ void freePsysMem(void *ptr) {
         } else {
             heap->last = (PsysMemBlock *)((u8 *)ptr - 0x10);
         }
-        size += nsize;
+        size += nextbytes;
         heap->free_cnt--;
     }
     if (prev != NULL) {

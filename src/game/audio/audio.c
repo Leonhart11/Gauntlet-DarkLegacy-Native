@@ -603,8 +603,8 @@ void AudioLoadComplete(DcsResp *dcsresp) {
     SndPart *p;
     SndBank *entry;
     s32 snd;
-    u16 size;
-    u16 extra;
+    u16 first;
+    u16 num;
     s32 id;
 
     p = &CurMode->parts[req->pidx];
@@ -627,8 +627,8 @@ void AudioLoadComplete(DcsResp *dcsresp) {
     } else {
         p->cur = snd;
         entry->bankidx = dcsresp->response;
-        aud_bank_info(entry->bankidx, &size, &extra);
-        entry->handle = size;
+        aud_bank_info(entry->bankidx, &first, &num);
+        entry->handle = first;
         p->handle = entry->handle;
         AudioLoadTimeout = 0;
         AudioLoading--;
@@ -957,7 +957,7 @@ s32 AudioSetMode(const char *s) {
 s32 AudioAng(f32 *pos) {
     f32 dist;
     f32 v[3];
-    f32 dot;
+    f32 cosTheta;
     s32 pan;
 
     if (mono_flag != 0 || pos == NULL) {
@@ -968,8 +968,8 @@ s32 AudioAng(f32 *pos) {
     v[2] = pos[2] - gCameras[0].attn[2];
     v[1] = 0.0f;
     dist = NormalVector(v);
-    dot = v[0] * gCameras[0].mat[0][0] + v[1] * gCameras[0].mat[0][1] + v[2] * gCameras[0].mat[0][2];
-    pan = 127.5 * dot * (1.0 < dist / 20.0f ? 1.0 : dist / 20.0f) + 127.5;
+    cosTheta = v[0] * gCameras[0].mat[0][0] + v[1] * gCameras[0].mat[0][1] + v[2] * gCameras[0].mat[0][2];
+    pan = 127.5 * cosTheta * (1.0 < dist / 20.0f ? 1.0 : dist / 20.0f) + 127.5;
     if (gCameras[0].mat[0][2] * v[0] > gCameras[0].mat[0][0] * v[2]) {
         pan = -pan;
     }
@@ -1239,7 +1239,7 @@ u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri) {
     s32 handle;
     s32 old;
     s32 i;
-    s32 params[3];
+    s32 buf[3];
     s32 off;
     s32 prio;
     s32 bank;
@@ -1269,9 +1269,9 @@ u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri) {
         if (mono_flag != 0) {
             pan = 0x7F;
         }
-        params[0] = off;
-        params[1] = (vol << 16) | (pan & 0xFFFF);
-        params[2] = prio;
+        buf[0] = off;
+        buf[1] = (vol << 16) | (pan & 0xFFFF);
+        buf[2] = prio;
         i = EmptyTempTrack();
         if (i >= 0 && NO_AUDIO == 0) {
             if (pos != NULL) {
@@ -1289,7 +1289,7 @@ u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri) {
             tempTrackData[i].req.pri = pri;
             tempTrackData[i].req.tid = sAudioVoiceSeq;
             handle = tempTrackData[i].req.tid;
-            if (aud_mput_cb(params, 3, &tempTrackData[i].dcsresp) <= 0) {
+            if (aud_mput_cb(buf, 3, &tempTrackData[i].dcsresp) <= 0) {
                 AudioErr |= 2;
                 tempTrackData[i].req.pri = 0;
                 tempTrackData[i].req.tid = 0;

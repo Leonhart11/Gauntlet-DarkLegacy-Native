@@ -122,9 +122,9 @@ void ExtractYPR(const f32* mat, f32* pyr)
 {
     f32 absValue = mat[9];
     u8 unused[48];
-    f32 angle2;
-    f32 angle0;
-    f32 angle1;
+    f32 R;
+    f32 P;
+    f32 Y;
     f32 magnitude;
     f32 r;
     f32 y;
@@ -133,25 +133,25 @@ void ExtractYPR(const f32* mat, f32* pyr)
     *(u32*)&absValue &= 0x7FFFFFFF;
     if (__fabs(1.0 - absValue) < 0.0001) {
         f64 lockedAngle;
-        angle1 = atan2(-mat[2], mat[0]);
+        Y = atan2(-mat[2], mat[0]);
         if (mat[9] > 0.0f) {
             lockedAngle = 1.570796327;
         } else {
             lockedAngle = -1.570796327;
         }
-        angle0 = lockedAngle;
-        angle2 = 0.0f;
+        P = lockedAngle;
+        R = 0.0f;
     } else {
-        angle2 = atan2(-mat[1], mat[5]);
-        magnitude = cos(angle2);
+        R = atan2(-mat[1], mat[5]);
+        magnitude = cos(R);
         if (0.0 == magnitude) {
-            if (angle2 > 0.0) {
+            if (R > 0.0) {
                 f32 a = -mat[1];
                 r = atan2(mat[9], a);
                 x = -mat[4];
                 y = mat[6];
-                angle0 = r;
-                angle1 = atan2(y, x);
+                P = r;
+                Y = atan2(y, x);
             } else {
                 f32 rr;
                 f32 yy;
@@ -160,8 +160,8 @@ void ExtractYPR(const f32* mat, f32* pyr)
                 yy = mat[6];
                 yy = -yy;
                 x = mat[4];
-                angle0 = rr;
-                angle1 = atan2(yy, x);
+                P = rr;
+                Y = atan2(yy, x);
             }
         } else {
             f32 yy;
@@ -173,13 +173,13 @@ void ExtractYPR(const f32* mat, f32* pyr)
             x = mat[10];
             yy = yy / magnitude;
             x = x / magnitude;
-            angle0 = rr;
-            angle1 = atan2(yy, x);
+            P = rr;
+            Y = atan2(yy, x);
         }
     }
-    pyr[0] = angle0;
-    pyr[1] = angle1;
-    pyr[2] = angle2;
+    pyr[0] = P;
+    pyr[1] = Y;
+    pyr[2] = R;
 }
 
 /* 0x800BCED8 - extract pitch/yaw/roll angles from a 4x4 matrix. */
@@ -247,27 +247,27 @@ void ExtractPYR(const f32* mat, f32* pyr)
 /* 0x800BD050 */
 void CreateYPRMatrix(f32* mat, const f32* pyr)
 {
-    f32 c0, s0, c1, s1, c2, s2;
+    f32 cosP, sinP, cosY, sinY, cosR, sinR;
     f32 a, b;
 
-    c0 = ffcos(pyr[0]);
-    s0 = -ffsin(pyr[0]);
-    c1 = ffcos(pyr[1]);
-    s1 = -ffsin(pyr[1]);
-    c2 = ffcos(pyr[2]);
-    s2 = -ffsin(pyr[2]);
-    a = s1 * s0;
-    b = c1 * s0;
+    cosP = ffcos(pyr[0]);
+    sinP = -ffsin(pyr[0]);
+    cosY = ffcos(pyr[1]);
+    sinY = -ffsin(pyr[1]);
+    cosR = ffcos(pyr[2]);
+    sinR = -ffsin(pyr[2]);
+    a = sinY * sinP;
+    b = cosY * sinP;
 
-    mat[0] = c1 * c2 - a * s2;
-    mat[4] = -c1 * s2 - a * c2;
-    mat[8] = -s1 * c0;
-    mat[1] = c0 * s2;
-    mat[5] = c0 * c2;
-    mat[9] = -s0;
-    mat[2] = s1 * c2 + b * s2;
-    mat[6] = -s1 * s2 + b * c2;
-    mat[10] = c1 * c0;
+    mat[0] = cosY * cosR - a * sinR;
+    mat[4] = -cosY * sinR - a * cosR;
+    mat[8] = -sinY * cosP;
+    mat[1] = cosP * sinR;
+    mat[5] = cosP * cosR;
+    mat[9] = -sinP;
+    mat[2] = sinY * cosR + b * sinR;
+    mat[6] = -sinY * sinR + b * cosR;
+    mat[10] = cosY * cosP;
     mat[3] = 0.0f;
     mat[7] = 0.0f;
     mat[11] = 0.0f;
@@ -278,25 +278,25 @@ void CreateYPRMatrix(f32* mat, const f32* pyr)
 void CreateRYPMatrix(f32* mat, const f32* pyr)
 {
     u8 unused[8];
-    f32 c0 = ffcos(pyr[0]);
-    f32 s0 = -ffsin(pyr[0]);
-    f32 c1 = ffcos(pyr[1]);
-    f32 s1 = -ffsin(pyr[1]);
-    f32 c2 = ffcos(pyr[2]);
+    f32 cosP = ffcos(pyr[0]);
+    f32 sinP = -ffsin(pyr[0]);
+    f32 cosY = ffcos(pyr[1]);
+    f32 sinY = -ffsin(pyr[1]);
+    f32 cosR = ffcos(pyr[2]);
     f32 b;
-    f32 s2 = -ffsin(pyr[2]);
-    f32 a = -c2 * s1;
-    b = -s2 * s1;
+    f32 sinR = -ffsin(pyr[2]);
+    f32 a = -cosR * sinY;
+    b = -sinR * sinY;
 
-    mat[0] = c2 * c1;
-    mat[4] = -s2 * c0 + a * s0;
-    mat[8] = s2 * s0 + a * c0;
-    mat[1] = s2 * c1;
-    mat[5] = c2 * c0 + b * s0;
-    mat[9] = -c2 * s0 + b * c0;
-    mat[2] = s1;
-    mat[6] = c1 * s0;
-    mat[10] = c1 * c0;
+    mat[0] = cosR * cosY;
+    mat[4] = -sinR * cosP + a * sinP;
+    mat[8] = sinR * sinP + a * cosP;
+    mat[1] = sinR * cosY;
+    mat[5] = cosR * cosP + b * sinP;
+    mat[9] = -cosR * sinP + b * cosP;
+    mat[2] = sinY;
+    mat[6] = cosY * sinP;
+    mat[10] = cosY * cosP;
     mat[3] = 0.0f;
     mat[7] = 0.0f;
     mat[11] = 0.0f;
@@ -306,28 +306,28 @@ void CreateRYPMatrix(f32* mat, const f32* pyr)
 /* 0x800BD254 */
 void CreatePYRMatrix(f32* mat, const f32* pyr)
 {
-    f32 b, c0, s0, c1, s1, c2, s2;
+    f32 b, cosP, sinP, cosY, sinY, cosR, sinR;
 
-    c0 = ffcos(pyr[0]);
-    s0 = -ffsin(pyr[0]);
-    c1 = ffcos(pyr[1]);
-    s1 = -ffsin(pyr[1]);
-    c2 = ffcos(pyr[2]);
-    s2 = -ffsin(pyr[2]);
-    mat[0] = c1 * c2;
-    mat[4] = -c1 * s2;
-    mat[8] = -s1;
+    cosP = ffcos(pyr[0]);
+    sinP = -ffsin(pyr[0]);
+    cosY = ffcos(pyr[1]);
+    sinY = -ffsin(pyr[1]);
+    cosR = ffcos(pyr[2]);
+    sinR = -ffsin(pyr[2]);
+    mat[0] = cosY * cosR;
+    mat[4] = -cosY * sinR;
+    mat[8] = -sinY;
     {
-        f32 a = s0 * s1;
+        f32 a = sinP * sinY;
 
-        mat[1] = -a * c2 + c0 * s2;
-        mat[5] = a * s2 + c0 * c2;
+        mat[1] = -a * cosR + cosP * sinR;
+        mat[5] = a * sinR + cosP * cosR;
     }
-    mat[9] = -s0 * c1;
-    b = c0 * s1;
-    mat[2] = b * c2 + s0 * s2;
-    mat[6] = b * -s2 + s0 * c2;
-    mat[10] = c0 * c1;
+    mat[9] = -sinP * cosY;
+    b = cosP * sinY;
+    mat[2] = b * cosR + sinP * sinR;
+    mat[6] = b * -sinR + sinP * cosR;
+    mat[10] = cosP * cosY;
     mat[3] = 0.0f;
     mat[7] = 0.0f;
     mat[11] = 0.0f;
@@ -429,7 +429,7 @@ static inline void createDirNormalize(f32* vector, volatile f32* root)
 #pragma opt_propagation off
 void CreateDirMatrix(f32* mat, f32* dir, f32* camz)
 {
-    f32 angles[3];
+    f32 pyr[3];
     f32 distance;
     u8 unused[8];
     f32 length2;
@@ -447,11 +447,11 @@ void CreateDirMatrix(f32* mat, f32* dir, f32* camz)
     }
     if (camz == 0) {
         distance = fqdist(dir[0], dir[2]);
-        angles[0] = (f32)(0.5 * atan2(dir[1], distance));
+        pyr[0] = (f32)(0.5 * atan2(dir[1], distance));
         distance = dir[2];
-        angles[1] = atan2(dir[0], distance);
-        angles[2] = 0.0f;
-        CreateYPRMatrix(mat, angles);
+        pyr[1] = atan2(dir[0], distance);
+        pyr[2] = 0.0f;
+        CreateYPRMatrix(mat, pyr);
         return;
     }
 
