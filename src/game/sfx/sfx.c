@@ -3990,8 +3990,8 @@ void ProcessEffects(void)
             s32 enemyIndex;
             if (mode != 0) {
                 if (radius > 0.0 && !(e->flags & 0x400)) {
-                StartItemGrid(pos, radius);
-                while ((enemyIndex = NextGridItem()) >= 0) {
+                StartEnemyGrid(pos, radius);
+                while ((enemyIndex = NextGridEnemy()) >= 0) {
                     struct fxenemy* enemy =
                         (struct fxenemy*)((u8 *)gEnemies + enemyIndex * 916);
                     f32 enemyDist;
@@ -4246,10 +4246,10 @@ void ProcessEffects(void)
                     }
                 }
                 if (itemRadius > 0.0) {
-                    StartEnemyGrid(pos, itemRadius);
+                    StartItemGrid(pos, itemRadius);
                     ownerPlayer =
                         (struct fxplayer*)(gPlayers + (owner - 1) * 13148);
-                    while ((itemIndex = NextGridEnemy()) >= 0) {
+                    while ((itemIndex = NextGridItem()) >= 0) {
                         f32 itemDist;
                         f32 itemHit;
                         f32 itemMindp;

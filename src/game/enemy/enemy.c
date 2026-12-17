@@ -543,9 +543,9 @@ f32 closest_enemy(f32 width, f32 range, f32* position, f32* direction,
     best_index = -1;
     best_distance = range;
     spread = (1.0 - width) / range;
-    StartItemGrid(position, range);
+    StartEnemyGrid(position, range);
     maximum_vertical = 10.0;
-    while ((item = NextGridItem()) >= 0) {
+    while ((item = NextGridEnemy()) >= 0) {
         Enemy* enemy = &gEnemies[item];
 
         if (enemy->state == ACTIVE || enemy->state == SLEEP) {
@@ -1524,11 +1524,11 @@ int EnemyCollideEnemy(int index, f32* oldc, f32* newc, f32* newc2, f32 rad, f32 
     if (nodeCol != NULL) {
         return *(s16*)nodeCol | 0x10000;
     }
-    StartItemGrid(newc, rad);
+    StartEnemyGrid(newc, rad);
     minimum_hht = 2.0;
     for (;;) {
         if (hint < 0) {
-            node = NextGridItem();
+            node = NextGridEnemy();
         } else {
             node = hint;
             hint = -1;
@@ -7076,8 +7076,8 @@ void find_closest_chest(s32 index)
     if (e->guard_mode != 0) {
         return;
     }
-    StartEnemyGrid(e->objgrp.worldmat[3], 20.0f);
-    while ((i = NextGridEnemy()) >= 0) {
+    StartItemGrid(e->objgrp.worldmat[3], 20.0f);
+    while ((i = NextGridItem()) >= 0) {
         it = &sItems[i];
         hdr = it->info;
         if (it->active == -1) {

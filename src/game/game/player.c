@@ -5334,8 +5334,8 @@ s32 ClosestChest(u8 *obj) {
     f32 v[3];
     f32 pos[3];
 
-    StartEnemyGrid((f32 *)(obj + 0x44), best);
-    while ((i = NextGridEnemy()) >= 0) {
+    StartItemGrid((f32 *)(obj + 0x44), best);
+    while ((i = NextGridItem()) >= 0) {
         p = &sItems[i];
         s = &p->info->type;
         if (p->active != -1 && *s == 2 && p->minoff == 0 && p->action == 0) {

@@ -6609,8 +6609,8 @@ s32 CritterNodeEnemyCollide(Critter *c, void *damageDef)
     pos[0] = c->moveOrigin[0] + out[0];
     pos[1] = c->moveOrigin[1] + out[1];
     pos[2] = c->moveOrigin[2] + out[2];
-    StartItemGrid(pos, f26v);
-    while ((idx = NextGridItem()) >= 0) {
+    StartEnemyGrid(pos, f26v);
+    while ((idx = NextGridEnemy()) >= 0) {
         s32 state;
         e = &gEnemies[idx];
         state = e->state;
@@ -6930,8 +6930,8 @@ s32 CritterCollideItems(Critter *c, f32 *delta, s32 hits)
     center[0] = cpos[0] + delta[0];
     center[1] = cpos[1] + delta[1];
     center[2] = cpos[2] + delta[2];
-    StartEnemyGrid(center, radius);
-    while ((index = NextGridEnemy()) >= 0) {
+    StartItemGrid(center, radius);
+    while ((index = NextGridItem()) >= 0) {
         item = &sItems[index];
         type = CritterColItem(c, item);
         if (type == 0) {
@@ -7022,8 +7022,8 @@ s32 CritterCollideEnemies(Critter *arg0, f32 *arg1, s32 hits) {
     best = -1;
     pos[1] = apos[1] + arg1[1];
     pos[2] = apos[2] + arg1[2];
-    StartItemGrid(pos, radius);
-    while ((idx = NextGridItem()) >= 0) {
+    StartEnemyGrid(pos, radius);
+    while ((idx = NextGridEnemy()) >= 0) {
         e = (Enemy *)((u8 *)&gEnemies[idx]);
         if ((s32)e->state != 1 && (s32)e->state != 6) {
             if ((s32)e->state != 8 || time_stop_active == 0) {

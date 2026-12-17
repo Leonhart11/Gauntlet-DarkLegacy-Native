@@ -2395,8 +2395,8 @@ Item *(find_closest_item)(f32 *pos, f32 radius, s32 type, f32 *outNear, f32 *out
 
     minDist = nearest = 100000.0f;
     best = NULL;
-    StartEnemyGrid(pos, radius);
-    while ((i = NextGridEnemy()) >= 0) {
+    StartItemGrid(pos, radius);
+    while ((i = NextGridItem()) >= 0) {
         p = &sItems[i];
         if (p->active == -1 || (p->active & 0x8100)) {
             continue;
@@ -4451,8 +4451,8 @@ Item *ItemCollide(f32 *from, f32 *to, f32 *out, s32 all, f32 radius) {
     best = 100000.0f;
     height = 1.5 * radius;
     result = NULL;
-    StartEnemyGrid(to, radius);
-    while ((i = NextGridEnemy()) >= 0) {
+    StartItemGrid(to, radius);
+    while ((i = NextGridItem()) >= 0) {
         p = &sItems[i];
         if (!SkipItem(p)) {
             d = ItemCollSub(p, from, to, out, radius, height);
@@ -4559,8 +4559,8 @@ Item *WeaponItemCollide(f32 farg0, f32 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s3
 
     best = 100000.0f;
     result = NULL;
-    StartEnemyGrid(arg1, farg0);
-    while ((i = NextGridEnemy()) >= 0) {
+    StartItemGrid(arg1, farg0);
+    while ((i = NextGridItem()) >= 0) {
         p = &sItems[i];
         if (WeaponCheckItemCollision(p, arg4)) {
             d = ItemCollSub(p, arg0, arg1, arg2, farg0, farg0);
@@ -5488,9 +5488,9 @@ s32 (EnemyPickupItem)(s32 type, f32 *pos) {
     if (type != 0x21 && type != 0x20 && type != 0x1D) {
         return -1;
     }
-    StartEnemyGrid(pos, -1.0f);
+    StartItemGrid(pos, -1.0f);
     lim = 3.0f;
-    while ((i = NextGridEnemy()) >= 0) {
+    while ((i = NextGridItem()) >= 0) {
         p = &sItems[i];
         if (p->active != -1 && !(p->active & 0x8100) &&
             p->minoff == 0 && p->info->type == 1) {
@@ -6394,8 +6394,8 @@ f32 closest_generator(f32 *pos, f32 *dir, f32 *out, Item **outObj, f32 a, f32 ra
     best = range;
     bestIdx = -1;
     k = (1.0 - a) / range;
-    StartEnemyGrid(pos, range);
-    while ((i = NextGridEnemy()) >= 0) {
+    StartItemGrid(pos, range);
+    while ((i = NextGridItem()) >= 0) {
         obj = &sItems[i];
         flags = obj->active;
         if (flags == -1) continue;
@@ -6469,8 +6469,8 @@ f32 (print_closest_item)(f32 radius, f32 *pos, Item **out) {
 
     best = -1.0f;
     result = NULL;
-    StartEnemyGrid(pos, radius);
-    while ((i = NextGridEnemy()) >= 0) {
+    StartItemGrid(pos, radius);
+    while ((i = NextGridItem()) >= 0) {
         p = &sItems[i];
         if (p->active != -1 && p->minoff == 0) {
             v[0] = p->objgrp.coll_pos[0] - pos[0];

@@ -3471,11 +3471,11 @@ s32 PlayerCollideEnemies(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, s32 arg4
     resultHit = 0;
     count = 0;
     if ((u32)(gBossType - 0x2A) <= 1) {
-        StartEnemyGrid(arg2, 50.0 + farg0);
+        StartItemGrid(arg2, 50.0 + farg0);
     } else {
-        StartEnemyGrid(arg2, farg0);
+        StartItemGrid(arg2, farg0);
     }
-    while ((i = NextGridEnemy()) >= 0) {
+    while ((i = NextGridItem()) >= 0) {
         p = (Item *)((u8 *)sItems + i * sizeof(Item));
         skip = 0;
         switch (p->info->type) {
@@ -3626,8 +3626,8 @@ s32 PlayerCollideItems(Player *arg0, f32 *arg1, f32 *arg2, f32 *arg3, f32 radius
     f32 hit[3];
     f32 dir[3];
 
-    StartItemGrid(arg2, radius);
-    while ((idx = NextGridItem()) >= 0) {
+    StartEnemyGrid(arg2, radius);
+    while ((idx = NextGridEnemy()) >= 0) {
         e = (u8 *)gEnemies + idx * sizeof(Enemy);
         if ((s32)((Enemy *)e)->state == 1 || (s32)((Enemy *)e)->state == 6 ||
             ((s32)((Enemy *)e)->state == 8 && time_stop_active != 0)) {
