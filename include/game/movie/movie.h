@@ -50,9 +50,9 @@ typedef struct AviStreamInfo {
 
 /* Argument block of the codec's SetFormatArgs/Decode virtuals (MoviePlayer +0x11C).  Two views of one record. */
 typedef struct VQSetFormatArgs {
-    /* 0x00 */ u8 pad_0x0[0x4];
+    /* 0x00 */ s32 flags;
     /* 0x04 */ s32 srcFormat;       /* BmpHeader* of the 'MVDV' stream */
-    /* 0x08 */ u8 pad_0x8[0x4];
+    /* 0x08 */ u8* srcData;
     /* 0x0C */ s32 dstFormat;       /* BmpHeader* of the decoded frame */
 } VQSetFormatArgs;
 

@@ -100,12 +100,16 @@ s32 MBBlitGetTex(MBBlit *blit) {
 }
 
 
+/* PS2 GS ALPHA register: Xbox sceGsAlpha (8 bytes; A, B, C, D, pad8, FIX,
+ * pad40). Only A, B and D are set; C and FIX are never written here. */
 typedef struct BlitGsAlpha {
-    /* 0x0 */ u8 mode : 2;
-    u8 src : 2;
-    u8 unused : 2;
-    u8 dst : 2;
-    /* 0x1 */ u8 pad_0x1[7];
+    /* 0x0 */ u8 A : 2;
+    u8 B : 2;
+    u8 C : 2;
+    u8 D : 2;
+    /* 0x1 */ u8 pad8[3];
+    /* 0x4 */ u8 FIX;
+    /* 0x5 */ u8 pad40[3];
 } BlitGsAlpha;
 
 typedef struct _GXColor {
@@ -1171,47 +1175,47 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
         blit_lastflags = flags;
         blit_lastzflags = zflags;
         if (flags & 0x10000) {
-            blend.mode = 0;
-            blend.src = 1;
-            blend.dst = 1;
+            blend.A = 0;
+            blend.B = 1;
+            blend.D = 1;
             GXSetAlphaCompare(2, 0, 1, 2, 0);
             GXSetBlendMode(1, 4, 5, 0);
         } else if (flags & 0x20000) {
-            blend.mode = 0;
-            blend.src = 1;
-            blend.dst = 1;
+            blend.A = 0;
+            blend.B = 1;
+            blend.D = 1;
             GXSetAlphaCompare(2, 0xFF, 1, 2, 0xFF);
             GXSetBlendMode(1, 4, 5, 0);
         } else if (flags & 0x40000) {
-            blend.mode = 0;
-            blend.src = 2;
-            blend.dst = 2;
+            blend.A = 0;
+            blend.B = 2;
+            blend.D = 2;
             GXSetAlphaCompare(7, 0, 1, 7, 0);
             GXSetBlendMode(1, 4, 0, 0);
         } else {
             GXSetAlphaCompare(4, 2, 1, 4, 2);
             if (zflags & 0x800000) {
-                blend.mode = 0;
-                blend.src = 2;
-                blend.dst = 1;
+                blend.A = 0;
+                blend.B = 2;
+                blend.D = 1;
                 GXSetBlendMode(1, 4, 1, 0);
             } else if (flags & 0x200000) {
-                blend.mode = 1;
-                blend.src = 2;
-                blend.dst = 2;
+                blend.A = 1;
+                blend.B = 2;
+                blend.D = 2;
                 GXSetBlendMode(1, 0, 4, 0);
             } else {
-                blend.mode = 0;
-                blend.src = 1;
-                blend.dst = 1;
+                blend.A = 0;
+                blend.B = 1;
+                blend.D = 1;
                 GXSetBlendMode(1, 4, 5, 0);
             }
             if (flags & 0x100000) {
-                switch (blend.mode) {
+                switch (blend.A) {
                 case 0:
-                    switch (blend.src) {
+                    switch (blend.B) {
                     case 1:
-                        switch (blend.dst) {
+                        switch (blend.D) {
                         case 1:
                             GXSetBlendMode(1, 1, 0, 0);
                             break;
@@ -1221,7 +1225,7 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
                         }
                         break;
                     case 2:
-                        switch (blend.dst) {
+                        switch (blend.D) {
                         case 1:
                             GXSetBlendMode(1, 1, 1, 0);
                             break;
@@ -1233,9 +1237,9 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
                     }
                     break;
                 case 1:
-                    switch (blend.src) {
+                    switch (blend.B) {
                     case 1:
-                        switch (blend.dst) {
+                        switch (blend.D) {
                         case 1:
                             GXSetBlendMode(1, 0, 1, 0);
                             break;
@@ -1245,7 +1249,7 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
                         }
                         break;
                     case 2:
-                        switch (blend.dst) {
+                        switch (blend.D) {
                         case 1:
                             GXSetBlendMode(1, 2, 1, 0);
                             break;

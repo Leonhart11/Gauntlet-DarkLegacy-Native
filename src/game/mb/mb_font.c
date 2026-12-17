@@ -580,7 +580,13 @@ typedef struct MBBlitCellU {
     s32 depth;
     u16 width;
     u16 height;
-    u8 pad[0x10];
+    u16 s_left;
+    u16 s_right;
+    u16 t_top;
+    u16 t_bot;
+    u32 color;
+    u16 w;
+    u16 h;
 } MBBlitCellU;
 
 void MBFontUpdateWindow(f32 scalex, f32 scaley) {

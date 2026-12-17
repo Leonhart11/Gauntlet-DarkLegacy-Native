@@ -15,34 +15,18 @@
 #include "game/pbwindow.h"
 
 
-typedef struct MBRomTexturePageData {
-    u8 _pad00[0x58];
-    MBRomTexture* textures;
-} MBRomTexturePageData;
-
-typedef struct MBRomTexturePage {
-    u32 unk00;
-    MBRomTexturePageData* data;
-    u32 unk08;
-    u32 unk0C;
-} MBRomTexturePage;
-
-
 static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
 {
-    MBRomTexturePage* page;
-    s32 pageOffset;
-    MBRomTexturePageData* data;
+    s32 model;
+    MBTexModelHeader* header;
     MBRomTexture* tex;
 
     if (texidx < 0) {
         FatalErrorC("MBRomTexPtr: texidx < 0", 0x800000);
     }
-    pageOffset = (texidx >> 16) << 4;
-    page = (MBRomTexturePage*)globals->model_p;
-    page = (MBRomTexturePage*) ((u8*) page + pageOffset);
-    data = page->data;
-    tex = &data->textures[(u32) texidx & 0xFFFF];
+    model = texidx >> 16;
+    header = globals->model_p->info[model].header;
+    tex = &header->romtexs[(u32) texidx & 0xFFFF];
     return tex;
 }
 

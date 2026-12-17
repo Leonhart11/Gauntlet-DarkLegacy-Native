@@ -4,26 +4,22 @@
 #include "types.h"
 #include "game/mbnode.h"
 
+struct fileinfo; /* MLFILE, sys/ml_mem.h */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef struct MBFileHandle {
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-    s32 done;
-} MBFileHandle;
-
-/* Per-slot background load progress. */
+/* Per-slot background load progress: Xbox struct modelinfo (0x18; model_info
+ * is modelinfo[21] there too; Xbox names objects, textures, lightmaps, state,
+ * done, counter). */
 typedef struct MBBgLoadInfo {
-    MBFileHandle *objRead;
-    MBFileHandle *texRead;
-    s32 unk8;
-    s32 state;
-    s32 done;
-    s32 time;
+    /* 0x00 */ struct fileinfo *objRead;
+    /* 0x04 */ struct fileinfo *texRead;
+    /* 0x08 */ struct fileinfo *lightmaps; /* only cleared */
+    /* 0x0C */ s32 state;
+    /* 0x10 */ s32 done;
+    /* 0x14 */ s32 time;
 } MBBgLoadInfo;
 
 /* Texture definition record (TEXDEF), 0x24 bytes, binary searched by Index
@@ -42,8 +38,8 @@ extern char model_name[21][0x20];
 extern s32 lock_model_count[4];
 extern s32 mb_model_unused[7];
 
-void BGLoadTextures(MBFileHandle *finfo);
-void BGLoadObjects(MBFileHandle *finfo);
+void BGLoadTextures(struct fileinfo *finfo);
+void BGLoadObjects(struct fileinfo *finfo);
 void SetupModel(s32 model, const char *name);
 s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc);
 s32 MBOX_AllocModel(const char *dir);

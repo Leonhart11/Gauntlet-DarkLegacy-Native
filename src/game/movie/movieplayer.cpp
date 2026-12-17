@@ -131,18 +131,11 @@ void VQCodebookToUYVY(void* unused, u8* src, s32 n) {
 #pragma pop
 
 
-/* Codec seen as the owner of its frame buffer. */
-struct CodecDataOwner {
-    /* 0x00 */ u8 pad_0x00[0x18];
-    /* 0x18 */ MovieHeapObj* data;
-};
-
 s32 VQCodec::Release() {
-    CodecDataOwner* this_ = (CodecDataOwner*)this;
-    if (this_->data != 0) {
-        delete this_->data;
+    if (data != 0) {
+        delete (MovieHeapObj*)data;
     }
-    this_->data = 0;
+    data = 0;
     return 0;
 }
 
@@ -1129,7 +1122,14 @@ public:
  * keep one parameter because their mangled names in symbols.txt do. Release needs no view. */
 class CodecVtblView {
 public:
-    u8 pad_0x00[0x20];
+    /* 0x00 */ s32 width;           /* Codec's data members */
+    /* 0x04 */ s32 height;
+    /* 0x08 */ s32 bitCount;
+    /* 0x0C */ s32 unkC;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ u8* data;
+    /* 0x1C */ s32 frameCount;
     virtual void Dtor();
     virtual void SetFormat();
     virtual void SetFormatArgs(void* args, s32 unused);

@@ -29,25 +29,7 @@ BOOL OSCreateThread(OSThread* t, void* (*func)(void*), void* param,
 s32 OSResumeThread(OSThread* t);
 void VIWaitForRetrace(void);
 
-/* --- dolphin/card --- */
-typedef struct CARDStat {
-    char fileName[0x20];   /* 0x00 */
-    u32 length;            /* 0x20 */
-    u32 time;              /* 0x24 */
-    u8 gameName[4];        /* 0x28 */
-    u8 company[2];         /* 0x2c */
-    u8 bannerFormat;       /* 0x2e */
-    u8 _pad0;              /* 0x2f */
-    u32 iconAddr;          /* 0x30 */
-    u16 iconFormat;        /* 0x34 */
-    u16 iconSpeed;         /* 0x36 */
-    u32 commentAddr;       /* 0x38 */
-    u32 offsetBanner;      /* 0x3c */
-    u32 offsetBannerTlut;  /* 0x40 */
-    u32 offsetIcon[8];     /* 0x44 */
-    u32 offsetIconTlut;    /* 0x64 */
-    u32 offsetData;        /* 0x68 */
-} CARDStat;                /* 0x6c */
+/* --- dolphin/card (CARDStat: game/sys/cardutil.h) --- */
 typedef struct CARDFileInfo {
     s32 chan;              /* 0x00 */
     s32 fileNo;            /* 0x04 */
@@ -120,26 +102,6 @@ typedef struct CardMgr {
     void* dir;            /* +0x60 savegame directory table (array of CardDirEntry) */
     s32 dirCount;         /* +0x64 live entries in dir[]; also read by cardLock */
 } CardMgr;
-
-/* One in-RAM savegame-directory entry (0x5B40 bytes). The dir table that
- * memcard.c hands to cardDoLoad is an array of these. The first 0x5A00 bytes
- * are the icon/banner/comment/save-data workspace; the metadata trailer keeps
- * the CARD fileNo, a copy of the CARDStat, and the icon animation timeline.
- * The target appends up to six reverse steps after the eight forward steps
- * when bannerFormat bit 2 requests bouncing: both arrays therefore hold 14
- * words. Their bases are 0x5AB4 and 0x5AEC (14 words apart), and the final
- * reverse stores reach 0x5AE8 and 0x5B20. The trailing 0x1C bytes are never
- * accessed. memcard.c allocates 127 of them (0x2D44C0, gCardDirBuf). */
-typedef struct CardDirEntry {
-    u8 data[0x5A00];      /* 0x0000 icon+banner+comment+save workspace */
-    u8 comment[0x40];     /* 0x5A00 32x2 comment block */
-    s32 fileNo;           /* 0x5A40 CARD file number */
-    CARDStat stat;        /* 0x5A44 status snapshot (0x6C) */
-    u32 dataOffset;       /* 0x5AB0 accumulated iconSpeed * 4, not a byte offset */
-    u32 iconOffset[14];   /* 0x5AB4 cumulative animation time per step */
-    u32 iconTlut[14];     /* 0x5AEC image index per step, not a TLUT offset */
-    u8 _tail[0x1C];       /* 0x5B24 unresolved bytes to stride */
-} CardDirEntry;           /* 0x5B40 */
 
 static u8 gCardBuf[0x310]; /* 0x80321760: the worker thread's OSThread (cardStart) */
 static CardMgr gCardMgr;   /* 0x80321A70 */

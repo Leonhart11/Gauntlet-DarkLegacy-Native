@@ -52,22 +52,7 @@ s32 CARDDelete(s32 chan, const char* fileName);
 s32 CARDGetSerialNo(s32 chan, u64* serialNo);
 void VIWaitForRetrace(void);
 
-/* ---- types ------------------------------------------------------------- */
-
-/* the save file's CARDStat (dolphin/card) */
-typedef struct SaveCardStat {
-    /* 0x00 */ char name[0x20];   /* fileName */
-    /* 0x20 */ u32 size;          /* length */
-    /* 0x24 */ u8 pad24[0xA];     /* time, gameName, company */
-    /* 0x2E */ u8 bannerFormat;
-    /* 0x2F */ u8 pad2F;
-    /* 0x30 */ s32 iconAddr;      /* offset of the banner/icon data in the file */
-    /* 0x34 */ u16 iconFormat;    /* 2 bits per icon */
-    /* 0x36 */ u16 iconSpeed;     /* 2 bits per icon */
-    /* 0x38 */ s32 commentAddr;
-    /* 0x3C */ u8 pad3C[0x30];    /* offsetBanner .. offsetData */
-} SaveCardStat;
-
+/* ---- types (CARDStat, CardDirEntry: game/sys/cardutil.h) ---------------- */
 
 struct MBFont;
 
@@ -79,7 +64,7 @@ struct MBFont;
  * that pool base. Type and whether it is one object or several are unknown;
  * GC-only (Xbox MEMCARD.OBJ, an XSave rewrite, has no such data in the PDB). */
 static u8 sMemCardUnused[0xB444];
-static SaveCardStat sSaveHdr;
+static CARDStat sSaveHdr;
 static SaveRecord sSaveRecord;
 AllDirInfo gCardDirSlots[1];
 
@@ -1350,17 +1335,17 @@ static inline s32 roundUpToCardUnit(s32 n) {
 }
 
 
-static inline void allocSaveWriteBuf(SaveCardStat *hdr, s32 n) {
+static inline void allocSaveWriteBuf(CARDStat *hdr, s32 n) {
     u32 *size;
     n = roundUpToCardUnit(n);
-    size = &hdr->size;
+    size = &hdr->length;
     *size = n;
     if (gSaveWriteBuf == NULL) {
         gSaveWriteBuf = OSAllocFromHeap(__OSCurrHeap, *size);
     }
     memset(gSaveWriteBuf, 0, *size);
 }
-static inline void setSaveHdrIconBits(SaveCardStat *hdr, s32 off, s32 shift, s32 val) {
+static inline void setSaveHdrIconBits(CARDStat *hdr, s32 off, s32 shift, s32 val) {
     u16 *bits = (u16 *)((u8 *)hdr + off);
     *bits = (*bits & ~(3 << shift)) | (val << shift);
 }
@@ -1375,9 +1360,9 @@ u8 *buildSaveImage(char *name, u8 *src, TEXPalette *main, TEXPalette *subs, s32 
 
     m = mode & 3;
     f = flags & 4;
-    memset(&sSaveHdr, 0, sizeof(SaveCardStat));
+    memset(&sSaveHdr, 0, sizeof(CARDStat));
     allocSaveWriteBuf(&sSaveHdr, gSaveFileSize);
-    strncpy(sSaveHdr.name, name, 0x20);
+    strncpy(sSaveHdr.fileName, name, 0x20);
     p = gSaveWriteBuf;
     sSaveHdr.commentAddr = 0;
     strncpy((char *)p, (char *)src + 0x1820, 0x20);

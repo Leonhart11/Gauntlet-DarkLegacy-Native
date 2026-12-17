@@ -89,12 +89,13 @@ typedef struct PsysModuleGlobals { /* Xbox PSYSINFO (0x9C) followed by ranges[5]
     /* 0x50 */ void* positionUsage;
     /* 0x54 */ s16 dirSlot;
     /* 0x56 */ s16 posSlot;
-    /* 0x58 */ s32 disabled;
-    /* 0x5C */ s32 pad5C[2];
+    /* 0x58 */ s32 debug;      /* -1: no new psys; else the one psys id drawn */
+    /* 0x5C */ s32 pdebug;
+    /* 0x60 */ s32 mdebug;
     /* 0x64 */ void* ddebug;      /* descriptor to start next frame       */
     /* 0x68 */ void* ndebug;      /* its parent node                      */
     /* 0x6C */ mbnode* debug_node; /* the node started from it            */
-    /* 0x70 */ s32 pad70;
+    /* 0x70 */ s32 cdebug;
     /* 0x74 */ s32 wait[10];
     /* 0x9C */ PsysRange ranges[5];
 } PsysModuleGlobals;
@@ -135,7 +136,7 @@ static const f32 sQuadTexCoords[8] = { 0.0f, 0.0f, 16.0f, 0.0f, 16.0f, 16.0f, 0.
 static const f32 sQuadCorners[8] = { -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f };
 
 PsysModuleGlobals psi = {
-    0, 0, 0, 0, 0, 0, 0.0f, 0, 0, {0}, 0, 0, 0, -1, -1, 0, {0}, 0, 0, 0, 0, {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},
+    0, 0, 0, 0, 0, 0, 0.0f, 0, 0, {0}, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},
     {{255.0f, 0.0f, 255.0f, 255.0f}, {255.0f, 0.0f, 255.0f, 255.0f}, {255.0f, 0.0f, 255.0f, 255.0f},
      {255.0f, 0.0f, 255.0f, 255.0f}, {450.0f, 1.0f, 100000.0f, 225.0f}},
 };
@@ -421,10 +422,6 @@ mbnode* MBPsysFirework(s32 mtx, s32 parent, f32 radius, f32 delay, s32 count, s3
                          f32 width0, f32 width1, f32 width2);
 mbnode* MBPsysFlame(s32 mtx, s32 parent, f32* direction, f32 duration, f32 radius, f32 length);
 
-typedef struct PsysModelHeader {
-    /* 0x00 */ u8 _pad00[0x58];
-    /* 0x58 */ MBRomTexture *romtexs;
-} PsysModelHeader;
 
 typedef struct PsysList {
     s32 cnt;
@@ -949,18 +946,18 @@ typedef struct WorldPsys { /* Id=3284 */
     /* 0x98 */ u32 p_rgba[4];    /* packed per-key RGBA colour envelope    */
     /* 0xA8 */ f32 p_width[4];
     /* 0xB8 */ f32 e_delay;
-    /* 0xBC */ u32 p_reserved1b;
-    /* 0xC0 */ u32 p_reserved1c;
-    /* 0xC4 */ u32 p_reserved1d;
-    /* 0xC8 */ u32 p_reserved2[4];
-    /* 0xD8 */ u32 p_reserved3[4];
-    /* 0xE8 */ u32 p_reserved4[4];
-    /* 0xF8 */ u32 p_reserved5[4];
-    /* 0x108 */ u32 p_reserved6[4];
-    /* 0x118 */ u32 p_reserved7[4];
-    /* 0x128 */ u32 p_reserved8a;
-    /* 0x12C */ u32 p_reserved8b;
-    /* 0x130 */ u32 p_reserved8c;
+    /* 0xBC */ f32 p_reserved1b;
+    /* 0xC0 */ f32 p_reserved1c;
+    /* 0xC4 */ f32 p_reserved1d;
+    /* 0xC8 */ f32 p_reserved2[4];
+    /* 0xD8 */ f32 p_reserved3[4];
+    /* 0xE8 */ f32 p_reserved4[4];
+    /* 0xF8 */ f32 p_reserved5[4];
+    /* 0x108 */ f32 p_reserved6[4];
+    /* 0x118 */ f32 p_reserved7[4];
+    /* 0x128 */ f32 p_reserved8a;
+    /* 0x12C */ f32 p_reserved8b;
+    /* 0x130 */ f32 p_reserved8c;
     /* 0x134 */ u32 checksum;
 } WorldPsys; /* 0x138 */
 
@@ -1231,13 +1228,6 @@ done:
 }
 
 
-typedef struct {
-    u8 pad0[0x30];
-    f32 trans_x;
-    f32 trans_y;
-    f32 trans_z;
-} PsysMtxTrans;
-
 static inline s32 prevPosSlot(Psys *e) {
     s32 idx = e->pos_next;
     s32 start = e->pos_last;
@@ -1254,7 +1244,7 @@ static inline s32 prevPosSlot(Psys *e) {
     return idx;
 }
 
-s32 getNewPosFrame(Psys *psys, PsysMtxTrans *mmtx) {
+s32 getNewPosFrame(Psys *psys, f32 (*mmtx)[4]) {
     PsysModuleGlobals *s = &psi;
     s32 idx;
     f32 *v;
@@ -1267,9 +1257,9 @@ s32 getNewPosFrame(Psys *psys, PsysMtxTrans *mmtx) {
         return idx;
     }
     v = psys->init_pos_lst[idx];
-    v[0] = mmtx->trans_x;
-    v[1] = mmtx->trans_y;
-    v[2] = mmtx->trans_z;
+    v[0] = mmtx[3][0];
+    v[1] = mmtx[3][1];
+    v[2] = mmtx[3][2];
     s->posSlot = idx;
     return idx;
 }
@@ -1278,15 +1268,15 @@ s32 getNewPosSingle2(void) {
     return 0;
 }
 
-s32 getNewPosSingle1(Psys *psys, PsysMtxTrans *mmtx) {
+s32 getNewPosSingle1(Psys *psys, f32 (*mmtx)[4]) {
     f32 *v;
 
     psys->pos_func = (PsysPosFunc)getNewPosSingle2;
     psys->flags &= ~8;
     v = psys->init_pos_lst[0];
-    v[0] = mmtx->trans_x;
-    v[1] = mmtx->trans_y;
-    v[2] = mmtx->trans_z;
+    v[0] = mmtx[3][0];
+    v[1] = mmtx[3][1];
+    v[2] = mmtx[3][2];
     return 0;
 }
 
@@ -1683,12 +1673,12 @@ s32 MBTraversePsys(mbnode *node, s32 mtx) {
 
     p = node->data.psys;
     g = &psi;
-    if (p == NULL || g->disabled != 0) {
+    if (p == NULL || g->debug != 0) {
         if (p == NULL) {
             Errorf("MBTraversePsys: PSYS node with psys=0");
             return 1;
         }
-        if (g->disabled != p->id) {
+        if (g->debug != p->id) {
             return 0;
         }
     }
@@ -2274,7 +2264,7 @@ void setupParms(Psys *psys) {
             psys->p_tex = psi.defaultTexXp;
         }
         if (psys->p_tex == NULL) {
-            psys->p_tex = ((PsysModelHeader *)g->model_p->info[0].header)->romtexs;
+            psys->p_tex = ((MBTexModelHeader *)g->model_p->info[0].header)->romtexs;
             psys->flags |= 0x30;
         }
     }
@@ -2499,7 +2489,7 @@ void setWorldParms(mbnode *node, Psys *psys, PsysDescrip *wpsys, f32 *e_dir) {
         mgr = pbg;
         mat = obj->data.psys;
         mat->p_texidx = tex;
-        mat->p_tex = &((PsysModelHeader *)mgr->model_p->info[tex >> 16].header)->romtexs[tex & 0xFFFF];
+        mat->p_tex = &((MBTexModelHeader *)mgr->model_p->info[tex >> 16].header)->romtexs[tex & 0xFFFF];
     }
     if (param->enables & 0x8000) {
         emit->texcnt = param->p_texcnt;
@@ -2757,7 +2747,7 @@ static inline void psysSetTexObj(mbnode *obj, u32 id) {
     Psys *s = obj->data.psys;
 
     s->p_texidx = id;
-    s->p_tex = &((PsysModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
+    s->p_tex = &((MBTexModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
 }
 
 static inline void psysSetTexName(mbnode *obj, char *name) {
@@ -2914,7 +2904,7 @@ void *createPsysNode(s32 mtx, s32 parent, s32 world, s32 dynamic) {
     mbnode *obj;
     Psys *psys;
 
-    if (g->disabled == -1) {
+    if (g->debug == -1) {
         return NULL;
     }
     obj = MBNewNode((mbnode *)parent, (void *)mtx, 0xE);
@@ -2952,7 +2942,7 @@ static inline PBGLOBAL *psysWinGlobals(void) {
 }
 
 static inline u32 psysRomTex(PBGLOBAL *mgr, long id) {
-    return (u32)&((PsysModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
+    return (u32)&((MBTexModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
 }
 
 void *allocPsys(s32 world)
@@ -3019,7 +3009,7 @@ void *allocPsys(s32 world)
     }
     else
     {
-      s->defaultTexA = (MBRomTexture *)((PsysModelHeader *)mgr->model_p->info[0].header)->romtexs;
+      s->defaultTexA = (MBRomTexture *)((MBTexModelHeader *)mgr->model_p->info[0].header)->romtexs;
       s->defaultTexXp = 0;
     }
   }
@@ -3037,7 +3027,7 @@ void MBPsysSetPTex(mbnode *node, u32 mbidx) {
     g = pbg;
     psys->p_texidx = mbidx;
     psys->p_tex =
-        &((PsysModelHeader *)g->model_p->info[mbidx >> 16].header)->romtexs[mbidx & 0xFFFF];
+        &((MBTexModelHeader *)g->model_p->info[mbidx >> 16].header)->romtexs[mbidx & 0xFFFF];
 }
 
 
@@ -3509,61 +3499,6 @@ void initPresetList(void) {
     }
 }
 
-typedef struct {
-    s32 bytes;
-    s32 next;
-    s32 prev;
-    s32 id;
-} PsysMemBlockWords;
-
-typedef struct {
-    s32 active_cnt;
-    s32 active_list;
-    s32 removeq_cnt;
-    s32 removeq_list;
-    s32 max_id;
-    s32 current_time;
-    f32 time_frac;
-    s32 default_tex_a;
-    s32 default_tex_xp;
-    s32 world_bytes;
-    s32 pool_bytes;
-    s32 free_bytes;
-    s32 free_cnt;
-    s32 alloc_cnt;
-    PsysMemBlockWords *addr;
-    PsysMemBlockWords *frst;
-    PsysMemBlockWords *last;
-    PsysMemBlockWords *next;
-    s32 global_dir_max;
-    void *global_dir_lst;
-    void *global_dir_use_lst;
-} PsysInfoFlat;
-
-typedef struct {
-    u8 pad0[0x40];
-    s32 active_cnt;
-    s32 active_list;
-    s32 removeq_cnt;
-    s32 removeq_list;
-    s32 max_id;
-    s32 current_time;
-    f32 time_frac;
-    s32 default_tex_a;
-    s32 default_tex_xp;
-    s32 world_bytes;
-    s32 pool_bytes;
-    s32 free_bytes;
-    s32 free_cnt;
-    s32 alloc_cnt;
-    PsysMemBlockWords *addr;
-    PsysMemBlockWords *frst;
-    PsysMemBlockWords *last;
-    PsysMemBlockWords *next;
-    s32 global_dir_max;
-    void *global_dir_lst;
-    void *global_dir_use_lst;
-} PsysInfoFlatFromPresetList;
 
 
 void MBInitPsys(void) {

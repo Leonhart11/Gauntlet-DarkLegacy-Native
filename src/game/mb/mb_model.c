@@ -40,20 +40,33 @@ typedef struct MBRomObj {
     s32 TriCount;
     s32 IDnum;
     u32 ObjDef;
-    u8 Unused[0x10];
+    s32 Unused[4];
 } MBRomObj;
 
+/* Xbox ROMTEX (0x40, PS2 GS layout); SetupModel reads Format, Flags,
+ * TexBase, TexShiftIdx, Width and Height. TexDef is a file offset here. */
 typedef struct MBRomTex {
-    u8 Format;
-    u16 unk8_pad[3];
-    u16 Flags;
-    s32 TexBase;
-    u16 TexPalCnt;
-    u16 TexShiftIdx;
-    u16 NumFrames;
-    u16 Width;
-    u16 Height;
-    u8 pad1A[0x26];
+    /* 0x00 */ u8 Format;
+    /* 0x01 */ s8 LodK;
+    /* 0x02 */ u8 MipMaps;
+    /* 0x03 */ u8 Width64;
+    /* 0x04 */ u16 WidthLog2;
+    /* 0x06 */ u16 HeightLog2;
+    /* 0x08 */ u16 Flags;
+    /* 0x0A */ u16 TexPalIndex;
+    /* 0x0C */ s32 TexBase;
+    /* 0x10 */ u16 TexPalCnt;
+    /* 0x12 */ u16 TexShiftIdx;
+    /* 0x14 */ u16 NumFrames;
+    /* 0x16 */ u16 Width;
+    /* 0x18 */ u16 Height;
+    /* 0x1A */ u16 Size;
+    /* 0x1C */ u32 TexDef;
+    /* 0x20 */ u32 TEX0[2];
+    /* 0x28 */ u32 MIPTBP1[2];
+    /* 0x30 */ u32 MIPTBP2[2];
+    /* 0x38 */ u16 vram_addr[2];
+    /* 0x3C */ u16 clut_addr[2];
 } MBRomTex;
 
 typedef struct MBRomTexOut {
@@ -115,8 +128,8 @@ s32 lock_model_count[4];
 s32 mb_model_unused[7];
 
 /* forward declarations */
-void BGLoadTextures(MBFileHandle *);
-void BGLoadObjects(MBFileHandle *);
+void BGLoadTextures(MLFILE *);
+void BGLoadObjects(MLFILE *);
 void SetupModel(s32 model, const char *name);
 s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc);
 s32 MBOX_AllocModel(const char *dir);
@@ -616,15 +629,15 @@ s32 MBBackgroundLoading(void) {
     return 0;
 }
 
-void BGLoadObjects(MBFileHandle *finfo) {
+void BGLoadObjects(MLFILE *finfo) {
     if (finfo->done != 1) {
-        finfo->unk4 += finfo->unk8;
+        finfo->destbuf += finfo->destbufsize;
     }
 }
 
-void BGLoadTextures(MBFileHandle *finfo) {
+void BGLoadTextures(MLFILE *finfo) {
     if (finfo->done != 1) {
-        finfo->unk4 += finfo->unk8;
+        finfo->destbuf += finfo->destbufsize;
     }
 }
 
@@ -646,7 +659,7 @@ s32 MBOX_BGLoadModelStart(const char *dir, s32 model) {
     bg_model = model;
     model_info[model].objRead = 0;
     model_info[model].texRead = 0;
-    model_info[model].unk8 = 0;
+    model_info[model].lightmaps = 0;
     model_info[model].state = 0;
     model_info[model].done = 0;
     model_info[model].time = pbGetTime();
@@ -679,13 +692,13 @@ s32 MBOX_BGLoadModelDone(void) {
         addr = (s32)row->header;
         size = tbl->info[idx].geo_size;
         row->unready = 2;
-        slot->objRead = (MBFileHandle *)StartFileRead(name, sGeoFileName, 0, size, (void *)addr, BGLoadObjects);
+        slot->objRead = (MLFILE *)StartFileRead(name, sGeoFileName, 0, size, (void *)addr, BGLoadObjects);
         slot->state = 1;
         bulletproof_printf("MBOX loading(%d): %s/objects.ps2 [Time=%d]\n", idx, name, ITime);
         break;
     }
     case 1:
-        done = &slot->objRead->done;
+        done = (s32 *)&slot->objRead->done;
         if (*done != 0) {
             *done = -1;
             SetupModel(idx, model_name[idx]);
@@ -703,13 +716,13 @@ s32 MBOX_BGLoadModelDone(void) {
         size = row->tex_size;
         addr = (s32)row->header + row->geo_size;
         row->unready = 3;
-        slot->texRead = (MBFileHandle *)StartFileRead(name, sTexFileName, 0, size, (void *)addr, BGLoadTextures);
+        slot->texRead = (MLFILE *)StartFileRead(name, sTexFileName, 0, size, (void *)addr, BGLoadTextures);
         slot->state = 3;
         bulletproof_printf("MBOX loading(%d): %s/textures.ps2 [Time=%d]\n", idx, name, ITime);
         break;
     }
     case 3:
-        done = &slot->texRead->done;
+        done = (s32 *)&slot->texRead->done;
         if (*done != 0) {
             *done = -1;
             slot->texRead = NULL;

@@ -7,16 +7,19 @@
 extern "C" {
 #endif
 
+/* Xbox FileBuf (0x20040; Xbox names fd, iFile, zFile, nFile, sizeBuf, nBuf,
+ * posBuf, async, unused_align_pad, hBuf). */
 typedef struct FileBuf {
-    s32 fd;
-    s32 start;
-    s32 size;
-    s32 remaining;
-    s32 bufferSize;
-    s32 available;
-    u8* cursor;
-    u8 reserved[0x24];
-    u8 buffer[0x20000];
+    /* 0x00 */ s32 fd;
+    /* 0x04 */ s32 start;
+    /* 0x08 */ s32 size;
+    /* 0x0C */ s32 remaining;
+    /* 0x10 */ s32 bufferSize;
+    /* 0x14 */ s32 available;
+    /* 0x18 */ u8* cursor;
+    /* 0x1C */ s32 async;   /* only FileBufAsync writes it: 0 if async, else 1 */
+    /* 0x20 */ void* unused_align_pad[8];
+    /* 0x40 */ u8 buffer[0x20000];
 } FileBuf;
 
 /* Xbox FILEBUF_OPEN (misc, 12 bytes) */

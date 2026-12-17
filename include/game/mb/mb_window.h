@@ -10,6 +10,7 @@ extern "C" {
 typedef struct MBCamNode {
     /* 0x00 */ f32 mat[12];   /* 3x4 camera matrix */
     /* 0x30 */ f32 pos[3];    /* camera position */
+    /* 0x3C */ f32 w;         /* 1.0f (MBCameraUpdate); Xbox worldcammat[15] */
 } MBCamNode;
 
 typedef struct MBWINDOW {
@@ -39,7 +40,6 @@ typedef struct MBWINDOW {
     /* 0x05C */ f32 frontclip;        /* 1.0f */
     /* 0x060 */ f32 backclip;         /* 16776960.0f */
     /* 0x064 */ MBCamNode worldcammat; /* Xbox: f32 worldcammat[16] */
-    /* 0x0A0 */ u8 unkA0[4];        /* worldcammat[15]; MBCameraUpdate writes 1.0f */
     /* 0x0A4 */ f32 invcammat[16];  /* inverse camera, MBCameraUpdate */
     /* 0x0E4 */ f32 cammat[16];     /* identity (MBWindowInit, MBCameraUpdate) */
     /* 0x124 */ u8 startobj[0x128 - 0x124];

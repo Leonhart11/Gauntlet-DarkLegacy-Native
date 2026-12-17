@@ -44,7 +44,7 @@ typedef struct DcsChannel {
     s16 volume;
     s16 pan;
     u16 duck;
-    u16 pad6;
+    u16 unused; /* Xbox struct _voice (0x14): vol, pan, duck, unused, pri, NextChainIndex, sample */
     s32 priority;
     s32 cursor; /* call-list index, -1 = none */
     DcsSample* sample;
@@ -1398,6 +1398,6 @@ void FileBufAsync(void* file, s32 async) {
         } else {
             flag = 1;
         }
-        *(s32*)((u8*)file + 0x1C) = flag; /* a FileBuf (adstream.c passes s->file); 0x1C is reserved[0..3] */
+        ((FileBuf*)file)->async = flag; /* adstream.c passes s->file */
     }
 }

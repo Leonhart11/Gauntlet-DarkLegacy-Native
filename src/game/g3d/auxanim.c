@@ -20,7 +20,7 @@ typedef struct ROMTEXTURE {
     /* 0x00 */ u8 format;
     /* 0x01 */ s8 model;
     /* 0x02 */ u16 flags;
-    /* 0x04 */ u8 pad04[4];
+    /* 0x04 */ u8 data[4];   /* MBRomTexture.data (void *); not read here, and u8 keeps this view 0xA bytes */
     /* 0x08 */ union {
         s16 s;
         u16 u;

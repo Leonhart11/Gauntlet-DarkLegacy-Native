@@ -11,37 +11,9 @@
 #include "game/audio/intq.h"
 #include "game/audio/buffile.h"
 #include "game/audio/bank.h"
-
-typedef struct AXPBADPCM {
-    u16 a[8][2];
-    u16 gain;
-    u16 pred_scale;
-    u16 yn1;
-    u16 yn2;
-} AXPBADPCM;
-
-typedef struct AXPBSRC {
-    u16 ratioHi;
-    u16 ratioLo;
-    u16 currentAddressFrac;
-    u16 last_samples[4];
-} AXPBSRC;
-
-typedef struct AXPBADDR {
-    u16 loopFlag;
-    u16 format;
-    u16 loopAddressHi;
-    u16 loopAddressLo;
-    u16 endAddressHi;
-    u16 endAddressLo;
-    u16 currentAddressHi;
-    u16 currentAddressLo;
-} AXPBADDR;
-
-typedef struct AXVPB {
-    u8 pad0[0x1A6];
-    AXPBADDR addr;
-} AXVPB;
+#include "dolphin/ax.h"
+#include "game/audio/dcs_ps2.h"
+#include "game/g3d/sndvoice.h"
 
 typedef struct ARQRequest {
     u8 data[0x20];
@@ -60,14 +32,10 @@ s32 gAdsVoiceId;
 s32 gBuf_z;
 void *gBuf;
 volatile u8 gAdsArqDone;
-/* audio/dcs_ps2.c; not via game/audio/dcs_ps2.h, whose AXVPB differs from this file's. */
-extern s32 sConfig;
 /* .bss */
 ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
-extern AXVPB *sVoice[14]; /* audio/dcs_ps2.c; own AXVPB view, see game/audio/dcs_ps2.h */
 
-extern void sndVoiceSetVolume(AXVPB *voice, s32 volume); /* own AXVPB view; see g3d/sndvoice.h */
 extern void *memset(void *, int, unsigned long);
 extern void *memcpy(void *, const void *, unsigned long);
 extern int strncmp(const char *, const char *, unsigned long);
@@ -75,12 +43,7 @@ extern int printf(const char *format, ...);
 extern void DCFlushRange(void *addr, u32 nBytes);
 extern void ARQPostRequest(void *req, u32 a, u32 b, u32 c, u32 src, u32 dst, u32 len, void *cb);
 extern void AXSetVoiceAdpcmLoop(AXVPB *voice, void *p);
-extern void AXSetVoiceAdpcm(AXVPB *, AXPBADPCM *);
-extern void AXSetVoiceSrc(AXVPB *, AXPBSRC *);
-extern void AXSetVoiceAddr(AXVPB *, AXPBADDR *);
-extern void AXSetVoiceSrcType(AXVPB *, s32);
 extern void AXSetVoiceType(AXVPB *, s32);
-extern void AXSetVoiceState(AXVPB *, s32);
 
 s32 _AdsThread(void);
 s32 AdsStart(ADSTREAM *ads);
@@ -102,7 +65,7 @@ void adsPoll(void) {
 
     if (flagGOD & 0x2000) {
         s = &gADS[0];
-        p = &sVoice[13]->addr;
+        p = &sVoice[13]->pb.addr;
         v = (p->currentAddressHi << 16) + p->currentAddressLo;
         if (s->hd.format == 0x20) {
             v >>= 1;

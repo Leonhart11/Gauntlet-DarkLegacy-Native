@@ -12,10 +12,9 @@
 #include "dolphin/pad.h"
 #include "game/sys/sysservice.h"
 
+/* Xbox gcontrolpad has no data members (an empty class, size 1). */
 class gcontrolpad {
 public:
-    u8 unk0;
-
     gcontrolpad() {}
     ~gcontrolpad() {}
 };

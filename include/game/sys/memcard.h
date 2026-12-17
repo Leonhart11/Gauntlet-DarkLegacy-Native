@@ -35,12 +35,7 @@ typedef struct SaveRecord {
     u8 dir[128];
 } SaveRecord;
 
-/* one cardLock()-scanned directory entry; fileNo at +23104 within a 23360 stride */
-typedef struct CardDirEntry {
-    u8 unknown[23104];
-    s32 fileNo;
-    u8 unknown2[23360 - 23104 - 4];
-} CardDirEntry;
+struct CardDirEntry; /* game/sys/cardutil.h */
 
 /* Prompt text and option lists for the card prompts (saveMenuPrompt). */
 struct PromptPool {
@@ -60,7 +55,7 @@ extern s32 gCardPresent[1][1];
 extern s32 gCardSlotFileId[1][1];
 extern s32 gMemCardHeap;
 extern s32 gMemCardPrevHeap;
-extern CardDirEntry* gCardDirBuf;
+extern struct CardDirEntry* gCardDirBuf;
 extern u8* gCardStartBuf;
 extern u8* gCardWorkArea;
 extern u8* gSaveWriteBuf;

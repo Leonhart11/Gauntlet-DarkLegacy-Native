@@ -9,6 +9,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
+#include "game/mb/mb_struct.h"
 #include "game/pbwindow.h"
 
 /*
@@ -62,40 +63,19 @@ void MBNodeInit(mbnode* node, s32 type);
 mbnode* MBCreateNode(void);
 
 /* 0x800BA084 */
-typedef struct MBClearVertex {
-    u16 _pad0;
-    u16 flags;
-    u8 _pad4[12];
-} MBClearVertex;
-
-typedef struct MBClearModel {
-    u8 _pad0[0x48];
-    u32 vertexCount;
-    u8 _pad4C[0x0C];
-    MBClearVertex* vertices;
-} MBClearModel;
-
-typedef struct MBClearRecord {
-    s32 state;
-    MBClearModel* model;
-    u8 _pad8[8];
-} MBClearRecord;
-
 void MBClearTexscroll(void)
 {
     PBGLOBAL* pbg_p = pbg;
-    MBClearModel** model;
+    MBTexModelHeader** model;
     s32 i;
 
-    for (i = 0; i < ((MBClearRecord*)pbg_p->model_p)[0].state; i++) {
-        MBClearRecord* record = &((MBClearRecord*)pbg_p->model_p)[i];
-
-        model = &record->model;
-        if (record[1].state == 0) {
+    for (i = 0; i < pbg_p->model_p->count; i++) {
+        model = (MBTexModelHeader**)&pbg_p->model_p->info[i].header;
+        if (pbg_p->model_p->info[i].unready == 0) {
             u32 j;
 
-            for (j = 0; j < (*model)->vertexCount; j++) {
-                (*model)->vertices[j].flags &= ~0x40;
+            for (j = 0; j < (*model)->romtex_cnt; j++) {
+                (*model)->romtexs[j].flags &= ~0x40;
             }
         }
     }

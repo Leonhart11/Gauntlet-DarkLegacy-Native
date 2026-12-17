@@ -16,7 +16,7 @@ typedef struct DcsSample {
     u32 length;         /* 0x24 */
     u16 coef[8][2];     /* 0x28 DSP-ADPCM coefficients */
     u16 predScale;      /* 0x48 predictor/scale; 1 for type 0x29 */
-    u16 pad4A;
+    u16 pad4A;          /* alignment: Xbox struct Sample is 0x4C with Pred_Scale last */
 } DcsSample;
 
 typedef struct BankHeader {
@@ -30,7 +30,7 @@ typedef struct BankHeader {
 typedef struct VagHeader { /* PS2 VAG file header ("VAGp", or "pGAV" byte-swapped) */
     /* 0x00 */ u32 id;
     /* 0x04 */ u32 type;       /* version in Sony's format; 0x28 = a DSP-ADPCM header follows */
-    /* 0x08 */ u32 reserved;
+    /* 0x08 */ u32 ssa;        /* Xbox VagHeader name; not read */
     /* 0x0C */ u32 dataSize;
     /* 0x10 */ u32 sampleRate;
 } VagHeader;

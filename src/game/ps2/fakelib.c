@@ -22,11 +22,12 @@ typedef struct {
     /* 0x1C */ u8 fileInfo[0x3C]; /* DVDFileInfo */
 } StreamEntry;
 
-/* DVDFileInfo (only the length is read here). */
+/* DVDFileInfo (dolphin/dvd.h; only the length is read here). */
 typedef struct {
-    /* 0x00 */ u8 pad[0x34];
+    /* 0x00 */ u8 cb[0x30];   /* DVDCommandBlock */
+    /* 0x30 */ u32 startAddr;
     /* 0x34 */ s32 length;
-    /* 0x38 */ u8 pad2[0x4];
+    /* 0x38 */ void *callback;
 } FileInfo;
 
 s32 DVDConvertPathToEntrynum(void);
