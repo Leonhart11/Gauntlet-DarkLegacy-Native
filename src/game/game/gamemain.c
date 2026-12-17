@@ -1,5 +1,4 @@
 #include "types.h"
-#include "game/mb_font.h"
 #include "game/game/gamedefs.h"
 #include "game/game/controls.h"
 #include "game/enemy/critter.h"

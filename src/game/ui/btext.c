@@ -2,7 +2,6 @@
  * (scroll and hint lists, the string list). */
 #include "types.h"
 #include "game/ui/btext.h"
-#include "game/mb_font.h"
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"

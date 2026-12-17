@@ -4,7 +4,6 @@
  * reading (GUESS: research/ has no Xbox locals to check it). */
 #include "types.h"
 #include "game/ps2/ml_text.h"
-#include "game/mb_font.h"
 #include "game/mb/mb_font.h"
 #include "game/crt/vsprintf.h"
 #include "__va_arg.h"

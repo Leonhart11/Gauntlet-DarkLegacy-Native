@@ -1,6 +1,6 @@
 #include "game/enemy/enemy.h"
 #include "game/game/gamedefs.h"
-#include "game/mb_font.h"
+#include "game/mb/mb_font.h"
 #include "game/world/items.h"
 #include "game/gamemode.h"
 #include "game/worldobj.h"
