@@ -256,7 +256,9 @@ static f32 pbAspectRatio(f32 w, f32 h)
    (debugClip is not). pbProjCalc inlines both. calcZoom's void* parameter is
    needed (a PROJCALCINFO* parameter changes the code). GUESS: debugShrink's six
    field pointers; a single PROJCALCINFO* parameter matches too (tested), and
-   the Xbox lists carry no function types. */
+   the Xbox lists carry no function types. Tested against: debugScissor calling
+   this debugShrink grows its frame 56 -> 80 (so it has its own copy,
+   shrinkRect); pbProjCalc calling shrinkRect + debugClip swaps r5/r6. */
 static inline void debugClip(PBGLOBAL* g, PBWINDEBUG* d, f32* w, f32* h)
 {
     f32* zoom;
@@ -530,6 +532,9 @@ static inline void getLights(PBGLOBAL* g, f32** lights)
 
 void pbWinSetup(void)
 {
+    /* The packets and matrices after gWindows are reached as base + offset
+     * (PBWINSTATIC layout): naming pb_scrn_clip_mtx_ref etc. directly costs a
+     * lis/addi pair per object; the original uses the one gWindows base. */
     u8* base = (u8*) gWindows;
     PBGLOBAL* g = gWinGlobals;
     u32* pkt;

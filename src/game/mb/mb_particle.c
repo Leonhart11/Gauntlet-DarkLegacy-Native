@@ -1429,7 +1429,9 @@ s32 getNewDirConeUnique(Psys *e, s32 mtx)
  * evidenced. The Xbox function at this place (between getNewDirSphere and
  * getNewDirConeUnique) is getConeDir (0xDE), absent on GC; its cone math, which
  * both getNewDirCone* carry written out, calls getSinCos and would not emit
- * these constants unless getSinCos were inlined into it. */
+ * these constants unless getSinCos were inlined into it. A shared getConeDir
+ * inline does not match both callers (tested: Share needs a frame slot between
+ * c2 and the vectors that Unique lacks, and Unique's e/mtx registers swap). */
 static f32 calcSinCos(f32 *out, f32 x) {
     f32 c = 1.570796327 - x;
     f32 c2, x2;
