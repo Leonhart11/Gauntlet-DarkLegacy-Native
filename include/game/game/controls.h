@@ -60,8 +60,8 @@ extern s32 reads_last_frame;
 
 void InitControls(void);
 void init_controls(void);
-void ReadControls(void);
 void ControlsUpdate(void);
+void ReadControls(void);
 void PlayerControls(void);
 void InitPlayerControls(void);
 void ResetPlayerControls(void);

@@ -236,14 +236,14 @@ void main(void) {
     MBEndFrame();
     MBEndFrame();
     MBOX_ResetUnlockedModels(0);
-    ReadControls();
+    ControlsUpdate();
     bulletproof_printf("game_init_once (VERSION %s)\n", Version);
     game_init_once();
     OptionsSetup();
     FontInit();
     heap = (s32 *)mem_pool;
     bulletproof_printf("INITIALIZATION DONE. MEM=%d START=%08d END=%08d\n", BytesFree(), heap, heap + MEM_BYTES / 4);
-    ControlsUpdate();
+    ReadControls();
     if (JoyAnyLevel & 0x02000000) {
         dbg_test_movies = 1;
     } else {

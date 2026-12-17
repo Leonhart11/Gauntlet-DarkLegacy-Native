@@ -3,10 +3,9 @@
  * 0x80006B30..0x80006BE8, extabindex 0x8000A918..0x8000AA2C.
  * Emitted in reverse of the Xbox order. Xbox PlayerGetTarget, PlayerDamageEnemy,
  * PlayerDamageItem, PlayerDamagePlayer, PlayerKnockback, PlayerWorldDamage,
- * ModifyPlayerDpos ... DoPlayerStart, try_location take the same slots here
- * (bodies: enemy/critter, Item, nearest-player and world-object damage; the
- * level-intro start action player.c calls); PlayerMotion_ClipDpos has no
- * Xbox symbol. */
+ * GetAttackDir, ModifyPlayerDpos ... DoPlayerStart, try_location take the
+ * same slots here (bodies: enemy/critter, Item, nearest-player and
+ * world-object damage; the level-intro start action player.c calls). */
 #include "common.h"
 #include "game/game/pmotion.h"
 #include "game/world/items.h"
@@ -988,7 +987,7 @@ void PlayerMotion(Player* pp) {
         if (collision != 0) {
             if (directionKind == 0 && pp->attack_type == 0 &&
                 pp->camera_limit == 0) {
-                PlayerMotion_ClipDpos(pp, (s32)ppos, dpos, npos, hit);
+                ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
             } else {
                 dpos[0] = 0.0f;
                 dpos[2] = 0.0f;
@@ -1038,10 +1037,10 @@ void PlayerMotion(Player* pp) {
                 if ((f64)Time >
                     1.5 + pp->combo_fade) {
                     hitKind = 1;
-                    PlayerMotion_ClipDpos(pp, (s32)ppos, dpos, npos, hit);
+                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
                 }
             } else {
-                PlayerMotion_ClipDpos(pp, (s32)ppos, dpos, npos, hit);
+                ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
             }
             transporter = 0;
         }
@@ -1102,7 +1101,7 @@ void PlayerMotion(Player* pp) {
                 dpos[0] = 0.0f;
                 dpos[2] = 0.0f;
             } else {
-                PlayerMotion_ClipDpos(pp, (s32)ppos, dpos, npos, hit);
+                ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
             }
         }
     } else {
@@ -2189,7 +2188,7 @@ store_motion_state:
                 localVector[2] = attdir[2];
 
                 if (BossType >= 0) {
-                    adjusted = ModifyPlayerDpos(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
+                    adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
                     projectileHeight = 0.0f;
                     missileVelocity[0] = localVector[0] * adjusted;
                     missileVelocity[1] = localVector[1] * adjusted;
@@ -2198,7 +2197,7 @@ store_motion_state:
                                   0.02f, projectileHeight,
                                   projectileHeight);
                 } else {
-                    adjusted = ModifyPlayerDpos(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
+                    adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
                     projectileHeight = 10.0f;
                     missileVelocity[0] = localVector[0] * adjusted;
                     missileVelocity[1] = localVector[1] * adjusted;
@@ -2374,7 +2373,7 @@ store_motion_state:
             }
 
             {
-                f32 adjusted = ModifyPlayerDpos(pp, facedir, attdir, attdist, missileDamage, missileFlags, enemyidx, (u32)tgtitem);
+                f32 adjusted = GetAttackDir(pp, facedir, attdir, attdist, missileDamage, missileFlags, enemyidx, (u32)tgtitem);
                 PlayerStartMissile(pp, attdir, missileFlags,
                                    missileMode, adjusted, missileScale);
             }
@@ -2777,7 +2776,7 @@ static inline f32 fabs_inline(f32 x) {
     return x;
 }
 
-f32 ModifyPlayerDpos(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, u32 target) {
+f32 GetAttackDir(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, u32 target) {
     f32 dot;
     f32 len;
     f32 y;
@@ -2824,7 +2823,7 @@ f32 ModifyPlayerDpos(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale
 }
 
 
-int PlayerMotion_ClipDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
+int ModifyPlayerDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
     s32 n = 0;
     f32 dx = b[0] - a[0];
     f32 dz = b[2] - a[2];

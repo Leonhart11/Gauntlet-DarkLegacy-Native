@@ -3197,7 +3197,7 @@ void new_player(s32 num) {
     p->motion_state = 0;
     p->save.saved = -1;
     p->sel_file_cursor = -1;
-    sel_set_inactive(num);
+    reset_sel_menu(num);
 }
 
 
@@ -4078,8 +4078,8 @@ s32 set_hidden_player(Player *pp) {
                             break;
                         }
                     }
-                    ControlsUpdate();
                     ReadControls();
+                    ControlsUpdate();
                 }
             }
             if (UserYes("Worlds ?")) {

@@ -56,7 +56,7 @@ void SetSafeRock(Item *);
 struct atreeheader * AtreeMatchAnyHeader(char *, s32);
 void DeleteItem(Item *, s32);
 f32 DistanceToClosestPlayer(f32 *);
-s32 ItemVisible(Item *);
+s32 show_item(Item *);
 s32 AddItemWobj(worldobj *, s16, s32, s32, s32);
 void SetItemGeo(Item *, void *, char *, u32);
 void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
@@ -971,7 +971,7 @@ s32 (AddItemWobj)(worldobj* wobj, s16 triggertypeflags, s32 starty, s32 endy, s3
     return i;
 }
 
-s32 (ItemVisible)(Item *item) {
+s32 (show_item)(Item *item) {
     s32 cur;
     s32 level;
     s32 exact;
@@ -1083,16 +1083,19 @@ static inline f32 wfmax3_(f32 a, f32 b, f32 c)
     return b > a ? b : a;
 }
 
-static inline s32 TrapTime(s32 time)
+/* Xbox/PS2 ITEMS.OBJ static GetActiveTime(int activetime, int deftime)
+ * (PDB, 0x1F; PS2 body: deftime for 0, a random time for a negative value);
+ * no GC symbol. */
+static inline s32 GetActiveTime(s32 activetime, s32 deftime)
 {
-    if (time == 0) {
-        return 0;
+    if (activetime == 0) {
+        return deftime;
     }
-    if (time < 0) {
-        time = -time;
-        return (time >> 1) + (s32)RandInt((u32)time);
+    if (activetime < 0) {
+        activetime = -activetime;
+        return (activetime >> 1) + (s32)RandInt((u32)activetime);
     }
-    return time;
+    return activetime;
 }
 
 static inline u32 RandItemIdxCopy(u32 n, s32 mod, s32 advance) {
@@ -1195,7 +1198,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     }
     item->playermask = 0;
     item->opener = -1;
-    item->minoff = ItemVisible((Item*)&item->info) ? 0 : 1;
+    item->minoff = show_item((Item*)&item->info) ? 0 : 1;
 
     atree_header = info->info.atreeheader;
     if (inst != NULL && inst->desc[0] != '\0') {
@@ -1541,7 +1544,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         DATA_F32(0) *= level_data->trap_damage;
         item->health = (s16)(item->health *
                               level_data->gen_health);
-        scaled = TrapTime(info->info.activeoff * 2);
+        scaled = GetActiveTime(info->info.activeoff * 2, 0);
         item->activetime =
             (s16)(level_data->trap_rate * scaled);
         break;
@@ -1936,7 +1939,7 @@ void AddItemInstList(void) {
     for (i = 0; i < n; i++) {
         obj = NewItem(ents, i);
         if (obj != NULL && obj->info != NULL && obj->info->type == 1 && obj->info->info.subtype == 1 &&
-            ItemVisible(obj) != 0) {
+            show_item(obj) != 0) {
             count++;
         }
     }
@@ -2330,7 +2333,7 @@ void (place_logic12)(gendata *gen, s32 e) {
             ep->dest[1] = pos[1] + out[1];
             ep->dest[2] = pos[2] + out[2];
         }
-        if (check_vacancy(e, ep->dest) != 0) {
+        if (trans_enemy(e, ep->dest) != 0) {
             ep->flag1 = 1;
         }
         break;
@@ -2359,7 +2362,7 @@ void (place_logic12)(gendata *gen, s32 e) {
             ep->dest[1] = pos[1] + out[1];
             ep->dest[2] = pos[2] + out[2];
         }
-        if (check_vacancy(e, ep->dest) != 0) {
+        if (trans_enemy(e, ep->dest) != 0) {
             ep->flag1 = 2;
         }
         break;
@@ -2716,7 +2719,7 @@ static inline s32 isForced800606FC(Item *o, s32 type) {
     return FALSE;
 }
 
-static inline s32 GetActiveTime(Item *o, s8 state) {
+static inline s32 ItemToggleTime(Item *o, s8 state) {
     s32 t;
 
     if (state != 0) {
@@ -2875,7 +2878,7 @@ void ProcessItems(void) {
 
         if (o->minoff == 1 || (o->minoff == 2 && (force || Options.items || Options.players))) {
             if (!vis || force || Options.items || Options.players) {
-                if (!ItemVisible(o)) {
+                if (!show_item(o)) {
                     continue;
                 }
                 o->minoff = 0;
@@ -2887,7 +2890,7 @@ void ProcessItems(void) {
                 continue;
             }
         } else if (o->minoff == 0) {
-            if (!ItemVisible(o) && (!vis || Options.items || Options.players)) {
+            if (!show_item(o) && (!vis || Options.items || Options.players)) {
                 o->minoff = 1;
                 MBTreeSetFlags(o->objgrp.node, 2, 0);
                 continue;
@@ -2980,7 +2983,7 @@ void ProcessItems(void) {
         } else if (o->activetime <= 0) {
             if ((o->active & 4) && (o->action == 0 || !(o->active & 2))) {
                 o->action = (s8)(o->action ? 0 : 1);
-                tt = GetActiveTime(o, o->action);
+                tt = ItemToggleTime(o, o->action);
                 if (tt < 0) {
                     n = -tt;
                     tt = (n >> 1) + RandInt(n);

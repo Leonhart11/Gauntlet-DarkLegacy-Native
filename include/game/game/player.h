@@ -507,7 +507,7 @@ typedef struct Player {
                                       * own height to gate the exit check [player.c] */
     /* 0x08BC */ f32 floorslope;      /* floor slope term: dpos[1]/planar-distance, or the
                                       * forward-vector cross used by PlayerNewFloor, read
-                                      * back by ModifyPlayerDpos [pmotion.c] */
+                                      * back by GetAttackDir [pmotion.c] */
     /* 0x08C0 */ u32 floor_surf;    /* floor collision flag word (bit 8 = on slope) [pmotion.c] */
     /* 0x08C4 */ struct worldobj* floor_wobj; /* floor world-object cache [pmotion.c]; desc[16] at +0 doubles as the debug string */
     /* 0x08C8 */ struct worldobj* wall_wobj;  /* wall/floor hit object [pmotion.c] */

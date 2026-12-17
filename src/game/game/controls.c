@@ -1038,8 +1038,8 @@ void ClearPlayerControl(s32 idx, s32 inactive_frames) {
     PlayerControl[idx].firemag = 0.0f;
 }
 
-void ReadControls(void);
 void ControlsUpdate(void);
+void ReadControls(void);
 s32 CheckSpecials(s32, u32);
 
 static inline void StopPadActuator(s32 chan) {
@@ -1116,13 +1116,13 @@ void PlayerControls(void) {
     s32 lo;
     f32 mag;
 
-    ReadControls();
+    ControlsUpdate();
     reads_last_frame = 0;
     if (disable_player_controls) {
         ClearAllPlayerControlStates();
     } else {
         joy_port_state = 0x190;
-        ControlsUpdate();
+        ReadControls();
         serve_vibes();
         for (n = 0; n < 4; n++) {
             idx = player_to_pad[n];
@@ -1282,7 +1282,7 @@ static inline s32 dir_edge(s32 _new, s32 _old, s32 mask, s32 shift) {
 }
 
 void serve_mtap();
-void ControlsUpdate(void) {
+void ReadControls(void) {
     u32 m1;
     s32 scheme;
     s32 k;
@@ -1605,7 +1605,7 @@ static inline void padStickAngleLen(PadButton *b, f32 *angle, f32 *length) {
     *length = stickSqrtf(sum) < (max = 1.0f) ? sqrtf(sum) : max;
 }
 
-void ReadControls(void) {
+void ControlsUpdate(void) {
     PadButton btn[24];
     s32 s1, s2, s3;
     s32 scheme;

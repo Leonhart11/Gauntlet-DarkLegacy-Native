@@ -141,7 +141,7 @@ extern void* memcpy(void* dst, const void* src, unsigned long size);
 
 extern char* strcpy(char* dst, const char* src);
 void setup_sel_menu(s32 pidx, s32 mode);
-void init_player_change(s32 player, s32 character);
+void player_selected(s32 player, s32 character);
 s32 setup_file_entries(Player* pp, s32 emptyok);
 s32 verify_vmu_file_ok(Player* pp, s32 f);
 s32 other_players_next_level(s32 me);
@@ -847,7 +847,7 @@ s32 other_players_next_level(s32 me) {
 
 
 /* Xbox SELECT.OBJ sel_activate_loadsave (0x150): enables the load/save items by memcard state.
- * Position after other_players_next_level, before sel_set_inactive; Xbox sel_set_choice (0x47)
+ * Position after other_players_next_level, before reset_sel_menu; Xbox sel_set_choice (0x47)
  * is too small for this body and looks inlined here (the first-active-item loop at the end). */
 s32 sel_activate_loadsave(s32 player, s32 mode) {
     OPTMENU_ENTRY *e;
@@ -913,7 +913,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
 
 #include "common.h"
 
-void sel_set_inactive(s32 pidx) {
+void reset_sel_menu(s32 pidx) {
     sel_menus[pidx].active = 0;
 }
 
@@ -1441,7 +1441,7 @@ static inline s32 has_no_hidden_code(Player *p) {
     return 1;
 }
 
-void init_player_change(s32 player, s32 character) {
+void player_selected(s32 player, s32 character) {
     Player *p = &players[player];
     char* saved;
     s32 flag;
@@ -1740,7 +1740,7 @@ s32 do_player_select(void)
                     remove_optmenu(menu);
                     if (set_hidden_player(pl) != 0) {
                         s32 pi = pl->index;
-                        init_player_change(pi, pl->character);
+                        player_selected(pi, pl->character);
                         sel_bg[pi][2].mode = 5;
                         sel_bg[pi][2].timer = 0;
                         MBBlitSetHide(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,
@@ -1953,7 +1953,7 @@ s32 do_player_select(void)
                     if (pl->sel_step >= 0x78) {
                         if (set_hidden_player(pl) != 0) {
                             s32 pi = pl->index;
-                            init_player_change(pi, pl->character);
+                            player_selected(pi, pl->character);
                             sel_bg[pi][2].mode = 5;
                             sel_bg[pi][2].timer = 0;
                             MBBlitSetHide(
@@ -2329,7 +2329,7 @@ s32 do_player_select(void)
                 if (DoGetName(pnum) != 0) {
                     if (set_hidden_player(pl) != 0) {
                         s32 pi = pl->index;
-                        init_player_change(pi, pl->character);
+                        player_selected(pi, pl->character);
                         sel_bg[pi][2].mode = 5;
                         sel_bg[pi][2].timer = 0;
                         MBBlitSetHide(((BlitEntry*)sel_bg)[pi * 11 + 2].handle,

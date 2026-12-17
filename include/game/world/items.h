@@ -414,7 +414,7 @@ void GetMilestonePos(s32 ms, f32 *mpos);
 f32 ItemCollSub(Item *item, f32 *startp, f32 *endp, f32 *colp, f32 rad, f32 hht);
 struct mbnode *ItemGetNode(s32 idx);
 f32 ItemObjectCol(Item *item, f32 *startp, f32 *endp, f32 *colpos, f32 *coldir, f32 rad);
-s32 ItemVisible(Item *item);
+s32 show_item(Item *item);
 void MatchTransporters(void);
 Item *NewItemPtr(void);
 void OpenChest(Item *item, s32 *pp);

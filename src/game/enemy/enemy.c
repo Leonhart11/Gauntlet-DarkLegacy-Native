@@ -401,7 +401,7 @@ void enemy_mod_alpha(Enemy* enemy, s32 delta);           /* fade enemy tree alph
 void shoot_missile(Enemy* e_ptr, f32* to, f32* from); /* missile/audio dispatch */
 void adjust_msidx(Enemy* enemy);                     /* ms_idx from player's milestone list */
 void enemy_update(void);                             /* update enemy texmods */
-s32 check_vacancy(s32 mynum, f32* dest);             /* validate spawn position */
+s32 trans_enemy(s32 mynum, f32* dest);             /* validate spawn position */
 void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction FX */
 
 /* Xbox ENEMY.OBJ data names; .sbss, used only in this file. */
@@ -521,7 +521,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
 void kill_enemy(s32 num);
 void enemy_death_fx(Enemy* enemy);
 void uncouple_enemy(s32 num);
-s32 check_vacancy(s32 mynum, f32* dest);
+s32 trans_enemy(s32 mynum, f32* dest);
 s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai, struct item* genitem, s32 must, f32 rad);
 s32 get_enemy_spew(s32 type, s32 level, s32 spew);
 s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii);
@@ -5827,7 +5827,7 @@ void uncouple_enemy(s32 num) {
 }
 
 /* Test a proposed enemy location and hide the slot again when it is blocked. */
-s32 check_vacancy(s32 mynum, f32* dest)
+s32 trans_enemy(s32 mynum, f32* dest)
 {
     Enemy* enemy = &enemies[mynum];
     f32 adjusted[3];

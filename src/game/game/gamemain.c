@@ -1643,7 +1643,7 @@ void game_init_once(void)
     u8 unrecovered_stack[8];
 
     InitPlayerControls();
-    ControlsUpdate();
+    ReadControls();
     AnimInit();
     AtreeInitLists(0);
     InitGameTimers();
@@ -1655,7 +1655,7 @@ void game_init_once(void)
     max_health = 99999;
     gore_level = 0;
     codes_enabled = 1;
-    ControlsUpdate();
+    ReadControls();
     InitLighting(0);
     RestartReq = 0;
     game_mode = MA_MOVIE;
@@ -1664,7 +1664,7 @@ void game_init_once(void)
     CountNumDemos();
     PlayerWindowsHidden = 0;
     reset_attract_mode();
-    ControlsUpdate();
+    ReadControls();
     bulletproof_printf("Initializing Audio...\n");
     setup_audio();
     bulletproof_printf("Loading Audio...\n");
@@ -1672,7 +1672,7 @@ void game_init_once(void)
         serve_busy(-1);
     }
     bulletproof_printf("Loading Game.\n");
-    ControlsUpdate();
+    ReadControls();
     ResetCount = 0;
 }
 

@@ -248,7 +248,7 @@ void ResetEnemies(void);
 void do_enemies(void);
 void enemy_update(void);
 s32 find_enemy_slot(s32 type, s32 must);
-s32 check_vacancy(s32 mynum, f32* dest);
+s32 trans_enemy(s32 mynum, f32* dest);
 s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii);
 s32 get_enemy_spew(s32 type, s32 level, s32 spew);
 s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
