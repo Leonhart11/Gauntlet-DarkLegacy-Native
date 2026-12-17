@@ -27,26 +27,26 @@ typedef struct MemPoolLists {
     s32 alignmentShift;
 } MemPoolLists;
 
-s32 pool_query(const void* lhs, const void* rhs);
+s32 memblk_cmpaddr(const void* lhs, const void* rhs);
 void list_verify(MemList* list);
 void list_insert_size(MemList* list, MemListNode* node);
 void list_insert_tail(MemList* list, MemListNode* node);
 void list_remove(MemList* list, MemListNode* node);
-void listVerifyHook(void);
-s32 dcsMemLock(s32 bits);
-s32 dcsMemUnlock(s32 bits);
-s32 dcsMemTryLock(u32 address, s32 voice, void* callback, s32 arg);
-s32 dcsMemLockOwner(s32 arg0, s32 arg1);
-void dcsMemLockTag(s32 slot, u32 tag);
-u32 pool_new(MemList* list);
+void ErrorDie(void);
+s32 spuIntRemoveMany(s32 bits);
+s32 spuIntRemoveOne(s32 voice);
+s32 spuIntAdd(u32 address, s32 voice, void* callback, s32 arg);
+s32 spuIntEnable(s32 core, s32 enable);
+void spuSetKOFF(s32 core, u32 bits);
+u32 pool_available_largest(MemList* list);
 s32 pool_garbage_collect(MemPoolLists* pool,
                          s32 (*gapCallback)(MemListNode*, u32));
-void pool_free(MemPoolLists* pool, MemListNode* node);
-MemListNode* pool_alloc(MemPoolLists* pool, MemListNode* node);
+void pool_touch(MemPoolLists* pool, MemListNode* node);
+MemListNode* pool_free(MemPoolLists* pool, MemListNode* node);
 s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
                   u32 address);
-s32 pool_dispose_and_alloc(MemPoolLists* pool, MemListNode* node, s32 size);
-s32 pool_dispose(MemPoolLists* pool, u32 address, u32 size,
+s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size);
+s32 pool_new(MemPoolLists* pool, u32 address, u32 size,
                  s32 alignment);
 u32 pool_init(u32 size);
 

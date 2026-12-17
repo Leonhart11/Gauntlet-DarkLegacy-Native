@@ -174,8 +174,8 @@ s32 update_chinfo(s32 arg0) {
 
     bits = arg0 & 0xFFF;
     i = 0;
-    dcsMemLockTag(0, bits);
-    dcsMemLock(bits);
+    spuSetKOFF(0, bits);
+    spuIntRemoveMany(bits);
     while (bits != 0) {
         if (bits & 1) {
             ShiftSlots(&ch_info[i].duck);
@@ -308,7 +308,7 @@ s32 dcsChannelSetVolPan2(s32 mask, s32 target) {
 
 /* 0x800D2314 */
 void dcsAllocReset(s32* arg0, s32* current, s32* low) {
-    *arg0 = pool_new(&dcsPool.primary);
+    *arg0 = pool_available_largest(&dcsPool.primary);
 }
 
 /* 0x800D2350 */
@@ -401,7 +401,7 @@ static inline void freeEntry800D258C(u16* q) {
         slot = &dcsSamples[idx];
         if (slot->rate != 0) {
             if (slot->memSPU.address != 0) {
-                pool_alloc(&dcsPool, &slot->memSPU);
+                pool_free(&dcsPool, &slot->memSPU);
             }
             slot->rate = 0;
             slot->predScale = 0;
@@ -564,7 +564,7 @@ s32 dcsBankUnload(u32* arg0) {
     s32 i;
 
     if (arg0[0] != 0) {
-        pool_dispose(&dcsPool, arg0[0], arg0[1], 0x40);
+        pool_new(&dcsPool, arg0[0], arg0[1], 0x40);
     }
     dcsBankUnloadClear = 0;
     DUCK_SCALE = arg0[7];
@@ -617,7 +617,7 @@ s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
         if ((slot = &dcsSamples[idx])->memSPU.address != 0 || slot->memEE.address != 0) {
             printf("DCSFATAL: ");
             printf("OVERWRITE existing SAMPLE (%d)\n", idx);
-            listVerifyHook();
+            ErrorDie();
         }
         if (VagParseHeader(file, (VagHeader*)buf, slot) >= 0) {
             size = slot->length;
@@ -648,7 +648,7 @@ s32 dcsReadVags(FileBuf* file, BankHeader* hdr) {
             if (idx >= 0 && idx < 0x800) {
                 if (slot->rate != 0) {
                     if (slot->memSPU.address != 0) {
-                        pool_alloc(&dcsPool, &slot->memSPU);
+                        pool_free(&dcsPool, &slot->memSPU);
                     }
                     slot->rate = 0;
                     slot->predScale = 0;
@@ -880,7 +880,7 @@ s32 dcsVoicePlay(s32 arg0) {
     } while (dcsNextVoice != start);
 
     if (best >= 0 && free) {
-        dcsMemUnlock(best);
+        spuIntRemoveOne(best);
         dcsVoiceActiveMask &= ~(1 << dcsNextVoice);
         if (ch_info[best].duck != 0) {
             ScaleSlots800D321C(-ch_info[best].duck);
@@ -952,7 +952,7 @@ s32 dcsVoiceSetupAdpcm(s32 arg0) {
             AXSetVoiceSrcType(sVoice[arg0], 1);
         }
         if (dcsVoiceStartAx(arg0)) {
-            pool_free(&dcsPool, &e->memSPU);
+            pool_touch(&dcsPool, &e->memSPU);
             if (flags & 0x2000) {
                 while (!(dcsCallInstr[cur] & 0x4000)) {
                     cur--;
@@ -982,7 +982,7 @@ s32 dcsSampleStream(void* arg0, s32 arg1) {
 
     p = &((DcsSample*)arg0)->memEE;
     dcsSampleAllocUpload(arg0, 0);
-    pool_alloc(&dcsPool, arg0);
+    pool_free(&dcsPool, arg0);
     ret = dcsSampleUploadNode(p, arg1);
     p->address = 0;
     p->size = 0;
@@ -998,7 +998,7 @@ s32 dcsSampleUpload(MemListNode* arg0, s32 arg1) {
     if (arg1 != 0) {
         pool_alloc_at(buf, (MemListNode*)dst, arg0->size, arg1);
     } else {
-        pool_dispose_and_alloc(buf, (MemListNode*)dst, arg0->size);
+        pool_alloc(buf, (MemListNode*)dst, arg0->size);
     }
     if (*dst == 0) {
         return -2;

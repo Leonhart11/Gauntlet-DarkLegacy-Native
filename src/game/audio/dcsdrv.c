@@ -38,19 +38,22 @@ static FILEBUF_OPEN fileopen;
 static BankInitInfo bankInfo;
 static char sStreamPath[240];
 static char sStreamName[240];
-/* 0x804 bytes before the lock table that no code on GC references; without
+/* 0x804 bytes before ap that no code on GC references; without
  * them main.dol changes. GUESS: name, type and size split unknown. */
 static u8 sDcsDrvUnused[0x804];
-/* Lock table tagged by mempool.c's dcsMemLockTag (next to gDcsMemLockOwner, the
- * lock owner it also reads). GUESS: owned here rather than by mempool.c. */
-u32 gDcsMemLockTable[4];
+/* Xbox INTQ.OBJ's ap (alarm_param_s), written by mempool.c's spuSetKOFF.
+ * GUESS: defined here rather than with the INTQ code in mempool.c; on Xbox
+ * it belongs to INTQ.OBJ, which GC places inside mempool.c's range. */
+alarm_param_s ap;
 /* GUESS: "dcs_driver" leads this unit's .rodata and is the base the
  * dcsMain strings are addressed from, but nothing on GC names it (the Xbox
  * DCS.OBJ worker-thread code that would use it is absent). */
 static const char sDcsDriverName[] = "dcs_driver";
-/* .sbss (reverse definition order). gDcsMemLockOwner is the DCS memory-lock
- * owner read by mempool.c's dcsMemLockOwner. */
-s32 gDcsMemLockOwner;
+/* .sbss (reverse definition order). sIntEnable is the Xbox INTQ.OBJ
+ * global returned by mempool.c's spuIntEnable. GUESS: sIntEnable rather than
+ * INTQ's other words bIRQ/sNumActiveEndFuncs (none is otherwise used on GC);
+ * defined here for the same reason as ap. */
+s32 sIntEnable;
 s32 mono_forced;
 void* ads;
 u32 gDcsCommand;

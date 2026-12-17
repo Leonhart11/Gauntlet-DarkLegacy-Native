@@ -132,7 +132,7 @@ s32 adsMoveCookedToSpu(ADSTREAM *s) {
             u32 vol;
             printf("DCSERROR: ");
             printf("SPU UNDERRUN, loop-glitch likely\n");
-            dcsMemTryLock(s->spuReadBase + s->refillState * halfVoiceLoop, s->voice[0], adsLockCallback, 0);
+            spuIntAdd(s->spuReadBase + s->refillState * halfVoiceLoop, s->voice[0], adsLockCallback, 0);
             flagGOD |= 1 << s->voice[0];
             vol = s->vol;
             AdsSetVolumeDirect(s, 0);
@@ -175,7 +175,7 @@ s32 adsMoveCookedToSpu(ADSTREAM *s) {
                 addr = s->ringWrite + addr;
                 addr -= 0x10;
             }
-            dcsMemTryLock(addr, s->voice[i - 1], adsLockCallback, 0);
+            spuIntAdd(addr, s->voice[i - 1], adsLockCallback, 0);
             flagGOD |= 0x2000;
         }
         s->ringWrite = 0;
@@ -430,7 +430,7 @@ s32 _AdsThread(void) {
     }
     switch (s->status) {
     case 0x2000:
-        r = dcsMemLockOwner(0, 0);
+        r = spuIntEnable(0, 0);
         if (s->keyCount != 0) {
             s->keyCount = 0;
             s->status = 0x1000;
@@ -440,14 +440,14 @@ s32 _AdsThread(void) {
                 adsResume(s);
             }
             flagGOD |= 0x2000;
-            dcsMemLockOwner(0, 1);
+            spuIntEnable(0, 1);
             adsFeed(s);
         } else {
-            dcsMemLockOwner(0, r);
+            spuIntEnable(0, r);
         }
         break;
     case 0x1000:
-        dcsMemLockOwner(0, 0);
+        spuIntEnable(0, 0);
         flagGOD &= ~0x2000;
         if (s->volDirty != 0) {
             s->volDirty = 0;
@@ -481,7 +481,7 @@ s32 _AdsThread(void) {
                 }
             }
             flagGOD |= 0x2000;
-            dcsMemLockOwner(0, 1);
+            spuIntEnable(0, 1);
         }
         break;
     }

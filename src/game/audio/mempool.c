@@ -1,24 +1,33 @@
 /*
- * mempool.c - DCS block-pool allocator + intrusive lists (Xbox MEMPOOL.OBJ).
+ * mempool.c - Xbox ERR.OBJ, INTQ.OBJ and MEMPOOL.OBJ code: the DCS block-pool
+ * allocator and its intrusive lists, preceded by the PS2 SPU interrupt/key-off
+ * shims and an empty error stop.
  *
- * .text 0x800D5260-0x800D6234. Manages ARAM address ranges for dcs.c: a free
- * list (primary, sorted by size) and a used list (secondary), both circular
- * doubly-linked lists of MemListNode taken from a node table that pool_init
- * allocates with AllocMem. pool_garbage_collect compacts the used blocks
- * (qsort by address, then a move callback). The pool ops lock through the PS2
- * shim (GetThreadId/WaitSema/SignalSema) and print "MEMLOCK is saving your
- * skin!" when another thread holds the lock. The dcsMemLock/Unlock/TryLock
- * stubs just return 1.
+ * .text 0x800D5260-0x800D6234. The pool manages ARAM address ranges for dcs.c:
+ * a free list (primary, sorted by size) and a used list (secondary), both
+ * circular doubly-linked lists of MemListNode taken from a node table that
+ * pool_init allocates with AllocMem. pool_garbage_collect compacts the used
+ * blocks (qsort by address, then a move callback). The pool ops lock through
+ * the PS2 shim (GetThreadId/WaitSema/SignalSema) and print "MEMLOCK is saving
+ * your skin!" when another thread holds the lock (Xbox LOCK/UNLOCK, inlined).
  *
- * Several GC names do not match what the functions do. The messages they
- * print and their behaviour give the Xbox function each one is:
- *   GC pool_alloc             prints "pool_free ran out of FREE blocks!": Xbox pool_free
- *   GC pool_dispose_and_alloc first-fit allocate, "pool_alloc ..." messages: Xbox pool_alloc
- *   GC pool_dispose           resets the pool, "WARNING: pool_new rounding ...": Xbox pool_new
- *   GC pool_new               largest free block size: GUESS Xbox pool_available_largest
- *   GC pool_free              moves a used node to the list head: GUESS Xbox pool_touch
- *   GC pool_query             qsort address comparator: GUESS Xbox memblk_cmpaddr
- * The string "pool_dispose_and_alloc IGNORING ..." is in the pool but unused on GC.
+ * Names: Xbox lists ERR.OBJ, INTQ.OBJ and MEMPOOL.OBJ consecutively, right
+ * after DCS.OBJ (GC dcsdrv.c, which ends at 0x800D5260). Every function here
+ * is in the reverse of the Xbox order, which gives each one its name:
+ *   ERR     ErrorDie (one of ErrorDie/Assert, see below)
+ *   INTQ    spuIntRemoveMany spuIntRemoveOne spuIntAdd spuIntEnable spuSetKOFF
+ *           (spuSetKON is absent)
+ *   MEMPOOL pool_available_largest pool_garbage_collect pool_touch pool_free
+ *           pool_alloc_at pool_alloc pool_new pool_init list_insert_size
+ *           list_insert_tail list_remove list_verify memblk_cmpaddr
+ *           (no separate function on GC, inlined or unused: memblk_discard,
+ *           memblk_obtain, LOCK, UNLOCK, list_insert_head, bite_free,
+ *           collapse, pool_available_total, disposer,
+ *           pool_alloc_keep_largest_free, pool_dispose, pool_dispose_and_alloc)
+ * The printed messages agree: pool_free prints "pool_free ran out of FREE
+ * blocks!", pool_alloc and pool_alloc_at "pool_alloc ...", pool_new "WARNING:
+ * pool_new rounding ...", memblk_obtain "No more free MemBlk's". The string
+ * "pool_dispose_and_alloc IGNORING ..." is in the pool but unused on GC.
  */
 #include "types.h"
 #include "game/audio/mempool.h"
@@ -58,7 +67,7 @@ void* memset(void* dst, s32 value, u32 size);
 int printf(const char* format, ...);
 void qsort(void* base, u32 count, u32 width,
            s32 (*compare)(const void*, const void*));
-s32 pool_query(const void* lhs, const void* rhs);
+s32 memblk_cmpaddr(const void* lhs, const void* rhs);
 
 /* Xbox MEMPOOL.OBJ's gcSort spans 0x2000 bytes (up to sPoolSem): 2048
  * pointers. GC pool_garbage_collect uses four-byte entries at 0x8031EB00; the
@@ -70,40 +79,49 @@ void list_insert_size(MemList* list, MemListNode* node);
 void list_insert_tail(MemList* list, MemListNode* node);
 void list_remove(MemList* list, MemListNode* node);
 
-/* 0x800D5260  no-op hook called on list-verify failure */
-void listVerifyHook(void) {
+/* 0x800D5260  empty error stop, called after every "DCSFATAL: " message
+ * (list_verify, dcs.c). Xbox ERR.OBJ has two empty functions, ErrorDie and
+ * Assert; GC keeps one. GUESS: ErrorDie rather than Assert, because it ends
+ * fatal messages and takes no condition. */
+void ErrorDie(void) {
 }
 
-/* 0x800D5264  memlock acquire stub (returns 1) */
-s32 dcsMemLock(s32 bits) {
+/* 0x800D5264  Xbox INTQ spuIntRemoveMany: stub, returns 1. Called with a
+ * voice bit mask (update_chinfo). */
+s32 spuIntRemoveMany(s32 bits) {
     return 1;
 }
 
-/* 0x800D526C  memlock release stub (returns 1) */
-s32 dcsMemUnlock(s32 bits) {
+/* 0x800D526C  Xbox INTQ spuIntRemoveOne: stub, returns 1. Called with one
+ * voice index (dcs.c). */
+s32 spuIntRemoveOne(s32 voice) {
     return 1;
 }
 
-/* 0x800D5274  memlock try stub (returns 1) */
-s32 dcsMemTryLock(u32 address, s32 voice, void* callback, s32 arg) {
+/* 0x800D5274  Xbox INTQ spuIntAdd: stub, returns 1. adstream.c registers an
+ * SPU address interrupt for a voice with a callback. */
+s32 spuIntAdd(u32 address, s32 voice, void* callback, s32 arg) {
     return 1;
 }
 
-/* 0x800D527C  return current lock owner */
-s32 dcsMemLockOwner(s32 arg0, s32 arg1) {
-    return gDcsMemLockOwner;
+/* 0x800D527C  Xbox INTQ spuIntEnable: returns sIntEnable and ignores both
+ * arguments. adstream.c calls it as r = spuIntEnable(0, 0) ...
+ * spuIntEnable(0, r), the save/restore pattern of an interrupt enable. */
+s32 spuIntEnable(s32 core, s32 enable) {
+    return sIntEnable;
 }
 
-/* 0x800D5284  OR tag bits into gDcsMemLockTable[slot + 2], then call the empty
- * g3dMath3D stub mathStub1 with slot | 0x1600 */
-void dcsMemLockTag(s32 slot, u32 tag) {
-    gDcsMemLockTable[slot + 2] |= tag;
-    mathStub1__Fv(slot | 0x1600);
+/* 0x800D5284  Xbox INTQ spuSetKOFF: OR the voice bits into ap.koff[core],
+ * then call the empty g3dMath3D stub mathStub1 with core | 0x1600 (the PS2
+ * libsd SD_S_KOFF switch, as in sceSdSetSwitch(core | SD_S_KOFF, bits)). */
+void spuSetKOFF(s32 core, u32 bits) {
+    ap.koff[core] |= bits;
+    mathStub1__Fv(core | 0x1600);
 }
 
 /* 0x800D52C4  size of the largest free block (free list sorted by size:
- * head->prev), 0 if none. See the file comment for the name. */
-u32 pool_new(MemList* list) {
+ * head->prev), 0 if none. */
+u32 pool_available_largest(MemList* list) {
     s32 owner;
     u32 result;
     MemListNode* node;
@@ -137,7 +155,7 @@ u32 pool_new(MemList* list) {
     return result;
 }
 
-/* 0x800D5390  compact: sort the used blocks by address (gcSort, pool_query) and
+/* 0x800D5390  compact: sort the used blocks by address (gcSort, memblk_cmpaddr) and
  * call gapCallback(block, newAddress) for each one above the packed end; returns
  * 0 if a callback returns nonzero, else 1 */
 s32 pool_garbage_collect(MemPoolLists* pool,
@@ -158,7 +176,7 @@ s32 pool_garbage_collect(MemPoolLists* pool,
         } while (node != pool->secondary.head);
     }
 
-    qsort(gcSort, count, sizeof(MemListNode*), pool_query);
+    qsort(gcSort, count, sizeof(MemListNode*), memblk_cmpaddr);
 
     currentEnd = gcSort[0]->address;
     node = pool->primary.head;
@@ -183,8 +201,8 @@ s32 pool_garbage_collect(MemPoolLists* pool,
 }
 
 /* 0x800D54A4  move a used node to the head of the used list (unlink, insert at
- * the tail, head = node); frees nothing. See the file comment for the name. */
-void pool_free(MemPoolLists* pool, MemListNode* node) {
+ * the tail, head = node). */
+void pool_touch(MemPoolLists* pool, MemListNode* node) {
     s32 owner;
 
     owner = GetThreadId();
@@ -219,9 +237,9 @@ void pool_free(MemPoolLists* pool, MemListNode* node) {
     }
 }
 
-/* free-node search (prints "No more free MemBlk's"), inlined by pool_alloc,
- * pool_alloc_at and pool_dispose */
-static inline MemListNode* pool_new_block(void)
+/* Xbox memblk_obtain (by its "No more free MemBlk's" message): find an unused
+ * node in gBlk. Inlined by pool_free, pool_alloc_at and pool_new. */
+static inline MemListNode* memblk_obtain(void)
 {
     MemListNode* node;
     s32 i;
@@ -242,7 +260,7 @@ static inline MemListNode* pool_new_block(void)
     return node;
 }
 
-/* The (void*) casts set the operand order of pool_alloc's two cmplw
+/* The (void*) casts set the operand order of pool_free's two cmplw
  * (cmplw r0,r6 / r0,r5); plain u32 compares swap them (tested). They do not
  * make ARAM addresses CPU pointers. */
 static inline s32 pool_merge_adjacent(MemPoolLists* pool,
@@ -268,8 +286,8 @@ static inline s32 pool_merge_adjacent(MemPoolLists* pool,
 }
 
 /* 0x800D55A8  return a used node's block to the free list, merging it with up to
- * two adjacent free blocks. See the file comment for the name. */
-MemListNode* pool_alloc(MemPoolLists* pool, MemListNode* node) {
+ * two adjacent free blocks */
+MemListNode* pool_free(MemPoolLists* pool, MemListNode* node) {
     MemListNode* result;
     MemListNode* candidate;
     MemListNode* scan;
@@ -315,7 +333,7 @@ MemListNode* pool_alloc(MemPoolLists* pool, MemListNode* node) {
     }
 
     if (result == NULL) {
-        result = pool_new_block();
+        result = memblk_obtain();
     }
 
     if (result != NULL) {
@@ -430,7 +448,7 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
                     remainderSize -= freeNode->size;
                     list_insert_size(&pool->primary, freeNode);
                     if (remainderSize != 0) {
-                        remainderNode = pool_new_block();
+                        remainderNode = memblk_obtain();
                         if (remainderNode == NULL) {
                             break;
                         }
@@ -461,8 +479,8 @@ s32 pool_alloc_at(MemPoolLists* pool, MemListNode* node, s32 size,
     return result;
 }
 
-/* 0x800D5B38  first-fit allocate `size` (aligned). See the file comment for the name. */
-s32 pool_dispose_and_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
+/* 0x800D5B38  first-fit allocate `size` (aligned) */
+s32 pool_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
     s32 owner;
     MemListNode* head;
     u32 alignmentMask;
@@ -541,8 +559,8 @@ s32 pool_dispose_and_alloc(MemPoolLists* pool, MemListNode* node, s32 size) {
 }
 
 /* 0x800D5D2C  reset the pool: drop all used and free nodes, then one free block
- * [address, address + size) with power-of-two alignment. See the file comment. */
-s32 pool_dispose(MemPoolLists* pool, u32 address, u32 size,
+ * [address, address + size) with power-of-two alignment */
+s32 pool_new(MemPoolLists* pool, u32 address, u32 size,
                  s32 alignment) {
     MemListNode* node;
     MemListNode* next;
@@ -587,7 +605,7 @@ s32 pool_dispose(MemPoolLists* pool, u32 address, u32 size,
             next = next->next;
         }
     } else {
-        freeNode = pool_new_block();
+        freeNode = memblk_obtain();
         node = freeNode;
     }
 
@@ -709,17 +727,17 @@ void list_verify(MemList* list) {
             if (node->next == NULL || node->prev == NULL) {
                 printf(strings + 428);
                 printf(strings + 440);
-                listVerifyHook();
+                ErrorDie();
             }
             if (node != node->prev->next) {
                 printf(strings + 428);
                 printf(strings + 456, node, node->prev);
-                listVerifyHook();
+                ErrorDie();
             }
             if (node != node->next->prev) {
                 printf(strings + 428);
                 printf(strings + 488, node, node->next);
-                listVerifyHook();
+                ErrorDie();
             }
             node = node->next;
         } while (node != list->head);
@@ -728,6 +746,6 @@ void list_verify(MemList* list) {
 
 /* 0x800D621C  qsort comparator for pool_garbage_collect: order block
  * entries by numeric start address. Last function of this TU. */
-s32 pool_query(const void* lhs, const void* rhs) {
+s32 memblk_cmpaddr(const void* lhs, const void* rhs) {
     return (s32)((*(MemListNode**)lhs)->address - (*(MemListNode**)rhs)->address);
 }
