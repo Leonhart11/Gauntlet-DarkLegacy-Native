@@ -10,7 +10,7 @@
 #include "game/audio/mempool.h"
 #include "game/audio/intq.h"
 #include "game/audio/buffile.h"
-#include "game/audio/dcs.h"
+#include "game/audio/bank.h"
 
 typedef struct AXPBADPCM {
     u16 a[8][2];

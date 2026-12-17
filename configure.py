@@ -286,7 +286,7 @@ cflags_demo = [
 # says what changes then. (Every object on these sets also matches with -O4,s
 # in place of -O4.)
 
-# Auto-inlining off. Without it, dcs.c inlines ShiftSlots into BankUnload
+# Auto-inlining off. Without it, bank.c inlines ShiftSlots into BankUnload
 # and changes voiceSetVolPan, mempool.c changes list_verify.
 cflags_game_noauto = [*cflags_demo, "-inline noauto"]
 
@@ -449,7 +449,7 @@ config.libs = [
             Object(Matching, "zlib/adler32.c", mw_version="GC/1.2.5", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-Cpp_exceptions", "on", "-str", "reuse,readonly", "-lang=c"]),
             Object(Matching, "game/g3d/gcontrolpads.c", mw_version="GC/1.2.5n", cflags=cflags_demo),
             Object(Matching, "game/mb/mb_particle.c", cflags=cflags_demo),
-            Object(Matching, "game/audio/dcs.c", cflags=cflags_game_noauto),
+            Object(Matching, "game/audio/bank.c", cflags=cflags_game_noauto),
             Object(Matching, "game/audio/err.c", cflags=cflags_game_noauto),
             Object(Matching, "game/audio/intq.c", cflags=cflags_game_noauto),
             Object(Matching, "game/audio/mempool.c", cflags=cflags_game_noauto),
@@ -532,7 +532,7 @@ config.libs = [
             Object(Matching, "dolphin/demo/DEMOInit.c", mw_version="GC/1.2.5n", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-Cpp_exceptions", "on", "-str", "reuse,readonly", "-lang=c"]),
             Object(Matching, "game/ps2/mathfunc.c", cflags=cflags_demo),
             Object(Matching, "game/audio/buffile.c", cflags=cflags_demo),
-            Object(Matching, "game/audio/dcsdrv.c", cflags=cflags_demo),
+            Object(Matching, "game/audio/dcs.c", cflags=cflags_demo),
         ],
     },
     {

@@ -3,7 +3,7 @@
  *
  * .text 0x800D4308-0x800D4960. One handle (gFileBuf) with a 0x20000-byte
  * buffer over the PS2 file API (sceOpen/sceRead/sceLseek/sceClose, shimmed
- * by game/ps2/fakelib.c). Used by dcs.c (bank and VAG data), dcsdrv.c and
+ * by game/ps2/fakelib.c). Used by bank.c (bank and VAG data), dcs.c and
  * adstream.c. Debug: "OPEN FILE %s", "FileBuf read %d wanted %d",
  * "No more FILEBUF handles".
  */

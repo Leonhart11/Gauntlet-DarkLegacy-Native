@@ -8,8 +8,8 @@
 
 /* Xbox lists ERR.OBJ, INTQ.OBJ and MEMPOOL.OBJ as separate objects after DCS,
  * and INTQ's data include ap and sIntEnable. As a unit of its own between
- * dcsdrv.o and mempool.o, this .bss (ap) and .sbss (sIntEnable, padded to 8)
- * fill the gaps that dcsdrv.c and mempool.c leave; main.dol matches. */
+ * dcs.o and mempool.o, this .bss (ap) and .sbss (sIntEnable, padded to 8)
+ * fill the gaps that dcs.c and mempool.c leave; main.dol matches. */
 alarm_param_s ap; /* Xbox INTQ ap (alarm_param_s), written by spuSetKOFF */
 /* GUESS: sIntEnable rather than INTQ's other words bIRQ/sNumActiveEndFuncs;
  * GC keeps one word, read only by spuIntEnable. Xbox spuIntEnable is 6 bytes,
@@ -23,7 +23,7 @@ s32 spuIntRemoveMany(s32 bits) {
 }
 
 /* 0x800D526C  Xbox INTQ spuIntRemoveOne: stub, returns 1. Called with one
- * voice index (dcs.c). */
+ * voice index (bank.c). */
 s32 spuIntRemoveOne(s32 voice) {
     return 1;
 }

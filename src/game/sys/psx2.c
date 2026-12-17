@@ -13,7 +13,7 @@
 #include "game/sys/psx2.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/fakelib.h"
-#include "game/audio/dcsdrv.h"
+#include "game/audio/dcs.h"
 #include "game/game/controls.h"
 #include "game/crt/vsprintf.h"
 #include "game/g3d/g3dMath3D.h"

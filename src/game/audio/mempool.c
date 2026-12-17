@@ -2,7 +2,7 @@
  * mempool.c - Xbox MEMPOOL.OBJ code: the DCS block-pool allocator and its
  * intrusive lists.
  *
- * .text 0x800D52C4-0x800D6234. The pool manages ARAM address ranges for dcs.c:
+ * .text 0x800D52C4-0x800D6234. The pool manages ARAM address ranges for bank.c:
  * a free list (primary, sorted by size) and a used list (secondary), both
  * circular doubly-linked lists of MemListNode taken from a node table that
  * pool_init allocates with AllocMem. pool_garbage_collect compacts the used

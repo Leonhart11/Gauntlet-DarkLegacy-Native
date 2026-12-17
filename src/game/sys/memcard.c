@@ -17,7 +17,7 @@
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pbutils.h"
-#include "game/audio/dcs.h"
+#include "game/audio/bank.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/ui/btext.h"

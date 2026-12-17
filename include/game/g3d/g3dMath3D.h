@@ -84,7 +84,7 @@ void vec4Scale__FR4vec4R4vec4f(G3DVec4Ref d, G3DVec4Ref v, f32 s);
 void vec4FTOI__FPlR4vec4(long* d, G3DVec4Ref v);
 
 /* Empty stubs standing in for PS2 calls. The mangled names take no
- * arguments, but the C callers (dcsdrv.c, mempool.c, psx2.c) still pass the
+ * arguments, but the C callers (dcs.c, mempool.c, psx2.c) still pass the
  * PS2 call's arguments, so the C view declares those. */
 #if defined(__cplusplus)
 long mathStub0__Fv(void);
