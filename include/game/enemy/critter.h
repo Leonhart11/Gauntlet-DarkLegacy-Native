@@ -149,7 +149,7 @@ typedef struct CritterMove {
     f32 holdtime;     /* 0x8C CritterAnimate: hold after the anim is done  */
 } CritterMove;            /* size 0x90 */
 
-/* CritterDescriptor (Xbox crit_desc, 0x30); _pad2C is crit_desc.dummy1. */
+/* CritterDescriptor (Xbox crit_desc, 0x30). */
 typedef struct CritterDescriptor {
     char name[0x10];    /* 0x00 model directory under monsters/ (GetCritterDesc) */
     char prefix[0x10];  /* 0x10 atree and part-name prefix                 */
@@ -158,11 +158,10 @@ typedef struct CritterDescriptor {
     s16 loaded;
     s16 didcount;
     void *atreelist;
-    u8 _pad2C[4];
+    u32 dummy1;         /* 0x2C Xbox crit_desc.dummy1; no GC access */
 } CritterDescriptor;
 
-/* CritterHeader (Xbox crit_type, 0x140): one TYPE record of a CRITTER wad;
- * _pad10C and _pad13C are crit_type.dummy1 and dummy2. */
+/* CritterHeader (Xbox crit_type, 0x140): one TYPE record of a CRITTER wad. */
 typedef struct CritterHeader {
     char suffix[0x10];      /* 0x00 atree name is desc->prefix + suffix
                              * (CritterLoadFinish)                              */
@@ -210,7 +209,7 @@ typedef struct CritterHeader {
     s16 meterbordl;              /* 0xFC HealthMeterStart argument 4               */
     s16 meterbordr;              /* 0xFE HealthMeterStart argument 5               */
     f32 meterdelta[3];  /* 0x100 GMETER root offset (CritterAddHealthMeter) */
-    u8 _pad10C[4];
+    u32 dummy1;          /* 0x10C Xbox crit_type.dummy1; no GC access */
     s16 nmoves;          /* 0x110 move count                                 */
     s16 moveidx;          /* 0x112 first move in file->moves[]               */
     s16 npatterns;       /* 0x114 pattern count                              */
@@ -228,7 +227,7 @@ typedef struct CritterHeader {
     struct CritterAddAnim *addanim; /* 0x134 this type's ADDA list, linked by
                               * CritterInitHeader                            */
     struct atreeheader *atreehdr;
-    u8 _pad13C[4];
+    u32 dummy2;          /* 0x13C Xbox crit_type.dummy2; no GC access */
 } CritterPackedType;
 
 /* CritterTargetInfo (Xbox crit_target, 0x24): one entry of Critter.targets[]. */
@@ -261,8 +260,7 @@ typedef struct CritterHitNode {
                                  * MBNode parent/child links in
                                  * CritterInitColnodes                          */
     f32 matrix[12];           /* 0x0C world matrix rows 0-2 (Xbox worldmat[4][4]) */
-    f32 position[3];          /* 0x3C row 3: world position                    */
-    u8 _pad48[4];             /* 0x48 row 3, w                                 */
+    f32 position[4];          /* 0x3C row 3: world position; [3] is w, not accessed */
     void *dmgdbgnode;              /* 0x4C debug DmgFxCircleAdd node                */
     s32 flashwhite;                /* 0x50 hit-flash countdown (2 on hit, -1 idle) */
     f32 maxdamage;          /* 0x54 colnode->maxdamage x spawn health        */
@@ -278,14 +276,14 @@ typedef struct Critter {
     struct CritterHeader *hdr;/* 0x004 loaded type template; NULL == free     */
     s32 state;                /* 0x008 enum CritterState                      */
     f32 mtx[3][4];            /* 0x00C objgrp.worldmat rows 0-2               */
-    f32 worldpos[3];               /* 0x03C objgrp.worldmat[3]: world translation */
-    u8  _res048[4];           /* 0x048 objgrp.worldmat[3][3]                  */
-    f32 attn_pos[3];           /* 0x04C objgrp.attn_pos: worldpos + hdr->y_attn */
-    u8  _res058[4];           /* 0x058 objgrp.attn_pos[3]                     */
-    f32 coll_pos[3];               /* 0x05C objgrp.coll_pos: worldpos + hdr->coll   */
-    u8  _res068[4];           /* 0x068 objgrp.coll_pos[3]                     */
+    f32 worldpos[4];          /* 0x03C objgrp.worldmat[3]: world translation;
+                               * [3] is w, not accessed                       */
+    f32 attn_pos[4];          /* 0x04C objgrp.attn_pos: worldpos + hdr->y_attn;
+                               * [3] not accessed                             */
+    f32 coll_pos[4];          /* 0x05C objgrp.coll_pos: worldpos + hdr->coll;
+                               * [3] not accessed                             */
     struct mbnode *mbnode;  /* 0x06C objgrp.node: the critter's model node  */
-    u8  _res070[4];           /* 0x070 objgrp.flags                           */
+    s32 objgrp_flags;         /* 0x070 Xbox objgrp.flags; no GC access        */
     atree atree;              /* 0x074                                      */
     void *addaniminst;           /* 0x0BC CritterSubnode list (Xbox crit_animinst *) */
     struct mbnode *root;    /* 0x0C0 animation root node                    */
@@ -318,40 +316,32 @@ typedef struct Critter {
     s16 ntargets;          /* 0x12A used entries of targets[]              */
     CritterTargetInfo targets[4];      /* 0x12C sorted by CritterInsertTarget  */
     CritterPlayerDamage playerDamage[4]; /* 0x1BC per-player damage ledger    */
-    f32 tgtpos[3];         /* 0x1FC target position                        */
-    u8  _blk208[4];           /* 0x208 tgtpos[3] (Xbox float[4])            */
+    f32 tgtpos[4];            /* 0x1FC target position (Xbox float[4]); [3] not accessed */
     s16 didaction;            /* 0x20C current move's events fired (1, 2)    */
     s16 didfx;         /* 0x20E current move's sfx played (1, 2)      */
-    u8  _blk210[4];           /* 0x210 Xbox seqblockidx; no GC access found  */
+    u32 seqblockidx;          /* 0x210 Xbox crit_inst.seqblockidx; no GC access */
     f32 holdtime;                 /* 0x214 game time the hold ends (CritterAnimate) */
     f32 movetime[0x40];      /* 0x218 game time each move was last used      */
     f32 patterntime[0x20];   /* 0x318 game time each pattern was last used   */
     f32 worldMoveMatrix[12];  /* 0x398 movenode matrix rows 0-2 (Xbox nodemat[4][4]) */
-    f32 moveOrigin[3];        /* 0x3C8 row 3: movenode world position         */
-    u8  _pad3D4[4];           /* 0x3D4 row 3, w                              */
+    f32 moveOrigin[4];        /* 0x3C8 row 3: movenode world position; [3] is w, not accessed */
     f32 initmat[4][4];        /* 0x3D8 spawn matrix                          */
-    f32 initpos[3];   /* 0x418 spawn position (CritterInitGeo)       */
-    u8  _blk424[4];           /* 0x424 initpos[3] (Xbox float[4])           */
-    f32 prevpos[3];        /* 0x428 copy of moveOrigin (CritterDoTransition)  */
-    u8  _blk434[4];           /* 0x434 prevpos[3] (Xbox float[4])           */
-    f32 floorpos[3];      /* 0x438 last floor contact (CritterCollideWorld) */
-    u8  _pad444[4];           /* 0x444 floorpos[3] (Xbox float[4])           */
+    f32 initpos[4];           /* 0x418 spawn position (CritterInitGeo; Xbox float[4]); [3] not accessed */
+    f32 prevpos[4];           /* 0x428 copy of moveOrigin (CritterDoTransition; Xbox float[4]); [3] not accessed */
+    f32 floorpos[4];          /* 0x438 last floor contact (CritterCollideWorld; Xbox float[4]); [3] not accessed */
     s32 hitwall;              /* 0x448 CritterCollideWorld's result          */
     s16 meteridx;            /* 0x44C HealthMeterStart handle (-1 == none)  */
     s8  nkids;             /* 0x44E spawned child count                    */
     s8  activekids;             /* 0x44F live child count                       */
     atree geometer;          /* 0x450 GMETER atree (CritterAddHealthMeter) */
     struct mbnode *geometer_bar; /* 0x498 its RED_FILLE node                  */
-    f32 movecenter[3];       /* 0x49C CritterTranslate keeps a boss near it */
-    u8  _res4A8[4];           /* 0x4A8 movecenter[3] (Xbox float[4])         */
+    f32 movecenter[4];        /* 0x49C CritterTranslate keeps a boss near it (Xbox float[4]); [3] not accessed */
     f32 moverad;               /* 0x4AC boss's distance from movecenter      */
     f32 health;               /* 0x4B0 current hp                             */
     f32 dmgtaken;         /* 0x4B4 recent damage (CritterUpdateCounters clears) */
     s32 dmgtype;         /* 0x4B8 damage flags OR-ed in by CritterDamage */
-    f32 dmgdir[3];    /* 0x4BC summed hit directions (CritterDoKnockback) */
-    u8  _res4C8[4];           /* 0x4C8 dmgdir[3] (Xbox float[4])             */
-    f32 kbvel[3]; /* 0x4CC knockback velocity                     */
-    u8  _res4D8[4];           /* 0x4D8 kbvel[3] (Xbox float[4])              */
+    f32 dmgdir[4];            /* 0x4BC summed hit directions (CritterDoKnockback; Xbox float[4]); [3] not accessed */
+    f32 kbvel[4];             /* 0x4CC knockback velocity (Xbox float[4]); [3] not accessed */
     f32 dmgtime;          /* 0x4DC game time of the last damage           */
     s16 fxhitidx[4];            /* 0x4E0 timed hit ids (CritterSetFxHitTime)   */
     f32 fxhittime[4];              /* 0x4E8 game time each id expires              */

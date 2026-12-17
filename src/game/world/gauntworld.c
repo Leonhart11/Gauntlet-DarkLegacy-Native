@@ -887,10 +887,17 @@ void PrintWorldMemSizes(void) {
     /* enemy_mem_size and gLevelEnemyIds, addressed from tbuf; naming them directly
      * changes main.dol */
     typedef struct {
-        char pad0[0x8C];
-        s32 memUsed[8];
-        char padAC[0xA0];
-        s32 id[8];
+        char tbuf[0x40];               /* 0x00 */
+        s32 world_data_wad[3];         /* 0x40 */
+        worldobj *lightning_wobj[4];   /* 0x4C */
+        f32 lightning_time[4];         /* 0x5C */
+        char lightning_desc[0x20];     /* 0x6C */
+        s32 memUsed[8];                /* 0x8C enemy_mem_size */
+        char load_world_dir[0x40];     /* 0xAC */
+        enemy_data *gLevelEnemyDesc[8]; /* 0xEC */
+        s32 gLevelEnemyVariant[8];     /* 0x10C */
+        s32 gEnemyTypeToId[8];         /* 0x12C */
+        s32 id[8];                     /* 0x14C gLevelEnemyIds */
     } ScratchView;
     ScratchView *p = (ScratchView *)tbuf;
     s32 i;

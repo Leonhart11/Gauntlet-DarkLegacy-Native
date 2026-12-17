@@ -31,11 +31,16 @@
 /* attract.c; not in attract.h because gamemain.c has its own static screenblitxy */
 extern ScreenQuadPos screenblitxy[4];
 
-/* View of the whole bss block: the map/caption statics below, then the wizard
- * state. */
+/* View of the whole bss block: the map/caption statics below (same order and
+ * sizes as in symbols.txt), then the wizard state. DoGoodWizard passes
+ * hide_rune_stones the address tempbuf + 0x40; hide_rune_stones ignores it. */
 typedef struct AuxScene {
-    u8 pad0[0x4C0];
-    char captionTail[0x588 - 0x4C0];
+    char tbuf[0x40];
+    void *mapblit[4];
+    void *mapblit2[4];
+    void *map_dash_blit[8];
+    char textbuf[0x400];
+    char tempbuf[0x108];
     AuxWiz wiz;
 } AuxScene;
 
@@ -193,7 +198,7 @@ void DoGoodWizard(void) {
     s32 time;
     s32 line;
     s32 r;
-    AuxObj **obj;
+    mbnode **obj;
 
     mask2 = 0;
     mask = 0;
@@ -244,13 +249,13 @@ void DoGoodWizard(void) {
             calc_wizard_pos(tpos);
             tpos[1] += 3.0;
         }
-        (*obj)->mat_pos[0] = tpos[0];
-        (*obj)->mat_pos[1] = tpos[1];
-        (*obj)->mat_pos[2] = tpos[2];
+        (*obj)->mat[3][0] = tpos[0];
+        (*obj)->mat[3][1] = tpos[1];
+        (*obj)->mat[3][2] = tpos[2];
         CopyMat4((f32 *)*obj, (f32 *)menu->wiz.worldmat);
-        menu->wiz.attn_pos[0] = (*obj)->mat_pos[0];
-        menu->wiz.attn_pos[1] = (*obj)->mat_pos[1];
-        menu->wiz.attn_pos[2] = (*obj)->mat_pos[2];
+        menu->wiz.attn_pos[0] = (*obj)->mat[3][0];
+        menu->wiz.attn_pos[1] = (*obj)->mat[3][1];
+        menu->wiz.attn_pos[2] = (*obj)->mat[3][2];
         menu->wiz.attn_pos[1] += 10.0;
         menu->wiz.coll_pos[0] = menu->wiz.attn_pos[0];
         menu->wiz.coll_pos[1] = menu->wiz.attn_pos[1];
@@ -263,7 +268,7 @@ void DoGoodWizard(void) {
         calc_good_wiz_attn(1, 1);
         all_rune_stones = 0;
         if (BossType == 0x2A) {
-            all_rune_stones = hide_rune_stones(menu->captionTail);
+            all_rune_stones = hide_rune_stones(&menu->tempbuf[0x40]);
         }
         good_wiz_alpha = 0xFF;
         GoodWizard++;

@@ -9,21 +9,15 @@ extern "C" {
 #endif
 
 /* Map screen, game movies, captions and the good wizard (AUXSCREEN.OBJ). */
-/* Scene node, as far as auxscreen.c reads it. */
-typedef struct AuxObj {
-    u8 _pad00[0x30];
-    f32 mat_pos[3];
-} AuxObj;
+struct mbnode;
 
 /* The good-wizard model state (gGoodWiz): an OBJGRP (Xbox misc.h, 0x68; worldmat kept flat
  * because auxscreen.c indexes it as f32[16]) followed by the wizard's atree. */
 typedef struct AuxWiz {
     f32 worldmat[16];
-    f32 attn_pos[3];
-    u8 _pad4C[4];
-    f32 coll_pos[3];
-    u8 _pad5C[4];
-    AuxObj *node;
+    f32 attn_pos[4];         /* [3] not accessed */
+    f32 coll_pos[4];         /* [3] not accessed */
+    struct mbnode *node;
     s32 flags;
     atree tree;
 } AuxWiz;

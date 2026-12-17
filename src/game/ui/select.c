@@ -66,13 +66,6 @@ typedef struct OPTMENU_ENTRY {
     s32 sel;     /* 0x20 item value; < 0 = disabled (greyed) */
 } OPTMENU_ENTRY;         /* 0x24 */
 
-typedef struct OPTNODE {
-    u8 pad0[0x30];
-    f32 pos[3];
-    u8 pad3C[4];
-    f32 scale[3];
-} OPTNODE;
-
 typedef struct OPTMENU {
     s32 mode;               /* 0x00 menu state id, copied to optmenu_active */
     f32 titlescale;         /* 0x04 */
@@ -108,7 +101,7 @@ typedef struct OPTMENU {
     s32 timer;              /* 0x7C */
     s32 texidx;             /* 0x80 */
     s32 nentries;           /* 0x84 */
-    OPTNODE *icon;          /* 0x88 */
+    struct mbnode *icon;    /* 0x88 */
     u32 *icontree;          /* 0x8C Xbox struct atree icontree (0x48); first word is the node */
     u8 icontree_rest[0x44];
     s32 icony;              /* 0xD4 */

@@ -23,26 +23,12 @@
 
 /* ---- types ---- */
 
-/* View of the mbnode a particle-system anode points at (only type and parent). */
-typedef struct AtreePsysNode {
-    /* 0x00 */ u8 pad0[0x52];
-    /* 0x52 */ char type;          /* mbnode.type (MB_PSYS_NODE = 0xE) */
-    /* 0x53 */ u8 pad53[0x21];
-    /* 0x74 */ void *parent;       /* mbnode.parent */
-} AtreePsysNode;
-
 typedef struct AtreeVec {
     f32 x, y, z;
 } AtreeVec;
 
-/* View of anode.node (an mbnode): mat[3][0..2], the translation, at +0x30. */
-typedef struct AtreeObj {
-    /* 0x00 */ u8 pad0[0x30];
-    /* 0x30 */ AtreeVec pos;
-    /* 0x3C */ u8 pad3C[0x30];
-} AtreeObj;
-
-#define NODE_OBJ(n) ((AtreeObj *)(n)->node)
+/* anode.node is an mbnode (void * in anode; PDB: struct mbnode *). */
+#define NODE_OBJ(n) ((mbnode *)(n)->node)
 
 static inline u32 swap32(u32 value) {
     u32 result;
@@ -202,9 +188,9 @@ void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 
         anode->initpos[1] = 0.0f;
         anode->initpos[2] = 0.0f;
     }
-    NODE_OBJ(anode)->pos.x = anode->initpos[0];
-    NODE_OBJ(anode)->pos.y = anode->initpos[1];
-    NODE_OBJ(anode)->pos.z = anode->initpos[2];
+    NODE_OBJ(anode)->mat[3][0] = anode->initpos[0];
+    NODE_OBJ(anode)->mat[3][1] = anode->initpos[1];
+    NODE_OBJ(anode)->mat[3][2] = anode->initpos[2];
     anode->parent = parent;
     anode->child = NULL;
     anode->next = NULL;
@@ -666,7 +652,7 @@ void AtreeRemoveNodeSub(struct anode *anode) {
             }
             break;
         case 4:
-            if (anode->data != NULL && ((AtreePsysNode *)anode->data)->parent == anode->node && ((AtreePsysNode *)anode->data)->type == 0xE) {
+            if (anode->data != NULL && ((mbnode *)anode->data)->parent == anode->node && ((mbnode *)anode->data)->type == 0xE) {
                 MBRemoveNode(anode->data, 0);
             }
             break;
@@ -869,7 +855,7 @@ void AnimateNode(struct anode *anode, animinfo *info, s32 update) {
             break;
         case 3: {
             void *el = anode->data;
-            DoTexModSeqSub((mbnode *)NODE_OBJ(anode), el, frame);
+            DoTexModSeqSub(NODE_OBJ(anode), el, frame);
             break;
         }
         case 4:
@@ -894,13 +880,13 @@ static inline void AnimFixPos(anode *parent) {
     anode *child = parent->child;
 
     if (child != NULL) {
-        WorldVector((f32 *)&NODE_OBJ(child)->pos, (f32 *)&delta, (f32 *)NODE_OBJ(parent));
+        WorldVector(NODE_OBJ(child)->mat[3], (f32 *)&delta, (f32 *)NODE_OBJ(parent));
         delta.y = 0.0f;
-        NODE_OBJ(parent)->pos.x = NODE_OBJ(parent)->pos.x + delta.x;
-        NODE_OBJ(parent)->pos.y = NODE_OBJ(parent)->pos.y + delta.y;
-        NODE_OBJ(parent)->pos.z = NODE_OBJ(parent)->pos.z + delta.z;
-        NODE_OBJ(child)->pos.x = 0.0f;
-        NODE_OBJ(child)->pos.z = 0.0f;
+        NODE_OBJ(parent)->mat[3][0] = NODE_OBJ(parent)->mat[3][0] + delta.x;
+        NODE_OBJ(parent)->mat[3][1] = NODE_OBJ(parent)->mat[3][1] + delta.y;
+        NODE_OBJ(parent)->mat[3][2] = NODE_OBJ(parent)->mat[3][2] + delta.z;
+        NODE_OBJ(child)->mat[3][0] = 0.0f;
+        NODE_OBJ(child)->mat[3][2] = 0.0f;
         if (child->type == 1) {
             ((animdata *)child->data)->ppos[0] = 0.0f;
             ((animdata *)child->data)->ppos[2] = 0.0f;
@@ -910,7 +896,7 @@ static inline void AnimFixPos(anode *parent) {
     }
 }
 
-static inline void DoSeqTexMods(AtreeObj *node, atreeseq *seq, s32 frame) {
+static inline void DoSeqTexMods(mbnode *node, atreeseq *seq, s32 frame) {
     s32 i;
     TEXMOD *texmod;
     s32 period;
@@ -921,7 +907,7 @@ static inline void DoSeqTexMods(AtreeObj *node, atreeseq *seq, s32 frame) {
         if (frame > period && seq->repeat != 0 && period > 1) {
             frame %= period;
         }
-        DoTexModSeqSub((mbnode *)node, texmod, frame);
+        DoTexModSeqSub(node, texmod, frame);
     }
 }
 
@@ -957,7 +943,7 @@ s32 AnimateATree(struct atree *atree, s32 nextseq, s32 interrupt) {
     return DoAnimateTree(atree, nextseq, 0, interrupt, 1, 0.0f);
 }
 
-static inline void DoSeqTexModsCopy(AtreeObj *node, atreeseq *seq, s32 frame) {
+static inline void DoSeqTexModsCopy(mbnode *node, atreeseq *seq, s32 frame) {
     s32 i;
     for (i = 0; i < seq->ntexmods; i++) {
         TEXMOD *texmod = &seq->texmods[i];
@@ -965,7 +951,7 @@ static inline void DoSeqTexModsCopy(AtreeObj *node, atreeseq *seq, s32 frame) {
         if (frame > period && seq->repeat != 0 && period > 1) {
             frame %= period;
         }
-        DoTexModSeqSub((mbnode *)node, texmod, frame);
+        DoTexModSeqSub(node, texmod, frame);
     }
 }
 s32 AnimateATreeFrame(struct atree *atree, s32 seq, s32 frame, s32 update) {

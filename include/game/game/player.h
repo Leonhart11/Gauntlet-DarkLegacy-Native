@@ -104,7 +104,11 @@ typedef struct PlayerCharSave {
                                       * player_get_from_save copies the same
                                       * 0xB0 back, and 0xB0 = 11 * sizeof
                                       * PlayerPowerup exactly */
-    /* 0xE4 */ u8 pad_E4[0xC];       /* remaining per-slot state */
+    /* 0xE4 */ u8 powerup_states[11]; /* not accessed on GC (the save copies only
+                                      * powerups); Xbox P_SAVE_STUFF follows powerups
+                                      * with powerup_states, and Player.powerup_state
+                                      * is 11 bytes at the same place after powerup[11] */
+    /* 0xEF */ u8 pad_EF;            /* alignment */
 } PlayerCharSave;                    /* size 0xF0 */
 
 /*
@@ -378,12 +382,12 @@ typedef struct Player {
     /* 0x000C */ s32 character;      /* PlayerCharType 0..15; indexes save.stuff/atts/stats */
     /* 0x0010 */ s32 respawn_char;   /* character shown while dead/selecting [player.c] */
     /* 0x0014 */ f32 mat[12];        /* world orient+pos matrix (GetObjWorldMat arg) [player.c] */
-    /* 0x0044 */ f32 pos[3];         /* world position x,y,z (VERIFIED lfs @68/72/76) */
-    /* 0x0050 */ u8  pad_0050[4];     /* OBJGRP.worldmat[3][3] */
-    /* 0x0054 */ f32 col_pos[3];     /* collision/screen query position [player.c] */
-    /* 0x0060 */ u8  pad_0060[4];     /* OBJGRP.attn_pos[3] */
-    /* 0x0064 */ f32 effectpos[3];     /* effect/attach position [sfx.c grid pass] */
-    /* 0x0070 */ u8  pad_0070[4];     /* OBJGRP.coll_pos[3] */
+    /* 0x0044 */ f32 pos[4];         /* world position x,y,z (VERIFIED lfs @68/72/76);
+                                      * [3] is Xbox OBJGRP.worldmat[3][3], not accessed */
+    /* 0x0054 */ f32 col_pos[4];     /* collision/screen query position [player.c];
+                                      * Xbox OBJGRP.attn_pos[4], [3] not accessed */
+    /* 0x0064 */ f32 effectpos[4];   /* effect/attach position [sfx.c grid pass];
+                                      * Xbox OBJGRP.coll_pos[4], [3] not accessed */
     /* 0x0074 */ struct mbnode* node;           /* scene node (parent/grab reparent target) [player.c] */
     /* 0x0078 */ s32 objgrp_flags;      /* cleared beside p->node in load_player /
                                       * remove_player_geo (VERIFIED: not padding --

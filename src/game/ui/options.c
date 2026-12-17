@@ -42,14 +42,6 @@ typedef struct OPTMENU_ENTRY {
     s32 sel;     /* 0x20 item value; < 0 = disabled (greyed) */
 } OPTMENU_ENTRY;         /* 0x24 */
 
-/* scene node (the part of struct mbnode that the menu icon touches) */
-typedef struct OPTNODE {
-    u8 pad0[0x30];
-    f32 pos[3];
-    u8 pad3C[4];
-    f32 scale[3];
-} OPTNODE;
-
 typedef struct OPTMENU {
     s32 mode;               /* 0x00 menu state id, copied to optmenu_active */
     f32 titlescale;         /* 0x04 */
@@ -85,7 +77,7 @@ typedef struct OPTMENU {
     s32 timer;              /* 0x7C */
     s32 texidx;             /* 0x80 */
     s32 nentries;           /* 0x84 */
-    OPTNODE *icon;          /* 0x88 */
+    mbnode *icon;           /* 0x88 */
     u32 *icontree;          /* 0x8C Xbox struct atree icontree (0x48); first word is the node */
     u8 icontree_rest[0x44];
     s32 icony;              /* 0xD4 */
@@ -130,30 +122,7 @@ typedef struct CTLLABEL {
     s32 y;
 } CTLLABEL;
 
-typedef struct TextObj {
-    u8 pad0[0x26];
-    s16 z;
-} TextObj;
 
-/* per-character save slot: saved level masks (rune / legend / boss hints) */
-typedef struct CHARSAVE {
-    u16 rune[2];
-    u16 legend[2];
-    u16 boss[2];
-    u8 pad_c[0xF0 - 0xC];
-} CHARSAVE;
-
-typedef struct PLAYERREC {
-    u8 pad0[0xC];
-    s32 character;
-    u8 pad10[0xE8 - 0x10];
-    s32 state;
-    u8 padEC[0xDDC - 0xEC];
-    CHARSAVE save[39];
-    u8 pad326C[0x3338 - 0x326C];
-    s32 motion_state;
-    u8 pad333C[0x335C - 0x333C];
-} PLAYERREC;
 
 /* ------------------------------------------------------------------ */
 /* functions                                                           */
@@ -549,7 +518,7 @@ s32 DoOptions(void) {
     if (optmenu_active == 0 && optmenu_disable == 0 && (s32)WelcomeFlag < 0 &&
         !(game_mode == 0x4010 && start_of_stage != 0)) {
         for (i = 0; i < 4; i++) {
-            if (((PLAYERREC *)players)[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
+            if (players[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
                 break;
             }
         }
@@ -623,8 +592,8 @@ s32 DoOptions(void) {
             }
             init_player_select(1);
             if (pidx >= 0) {
-                ((PLAYERREC *)players)[pidx].state = 2;
-                ((PLAYERREC *)players)[pidx].motion_state = 1;
+                players[pidx].state = 2;
+                players[pidx].motion_state = 1;
             }
             break;
         case 0xE:
@@ -1424,9 +1393,18 @@ s32 do_optmenu(OPTMENU *menu, s32 changeok) {
 }
 
 #pragma push
+/* View of the .data block from audio_options_entries to optmenu_rgb_text
+ * (consecutive, as in symbols.txt): show_optmenu addresses the text colour
+ * from the audio_options_entries base. */
 typedef struct OPTCOLORS {
-    u8 pad0[0xD8];
-    s32 color[3];
+    OPTMENU_ENTRY audio_options_entries[4]; /* 0x00 */
+    s32 titlemenu_rgb_off[3];               /* 0x90 */
+    s32 titlemenu_rgb_on[3];                /* 0x9C */
+    s32 titlemenu_rgb_hi[3];                /* 0xA8 */
+    s32 optmenu_rgb_off[3];                 /* 0xB4 */
+    s32 optmenu_rgb_on[3];                  /* 0xC0 */
+    s32 optmenu_rgb_hi[3];                  /* 0xCC */
+    s32 optmenu_rgb_text[3];                /* 0xD8 */
 } OPTCOLORS;
 
 #define PACK_COLOR(c) ((((c)[0] & 0xFF) << 16) | (((c)[1] & 0xFF) << 8) | ((c)[2] & 0xFF))
@@ -1436,20 +1414,20 @@ static inline s32 PulseLerpR(s32 t, s32 range, s32 r) {
     return (r + n) / r;
 }
 
-static inline void SetTextZ(TextObj *obj, s32 z) {
-    if (z != 0) {
-        obj->z = (s16)z;
+static inline void SetTextSeq(MBTextMsg *obj, s32 seq) {
+    if (seq != 0) {
+        obj->seq = (s16)seq;
     }
 }
 
-static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 z) {
-    TextObj *obj;
+static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 seq) {
+    MBTextMsg *obj;
 
     if (OPTMSG_SHADOW != 0) {
         DrawTextScaled(-(x + OPTMSG_SHADOW), y + OPTMSG_SHADOW, OPTMENU_FONT, 0, msg_scale, str);
     }
-    obj = (TextObj *)DrawTextScaled(-x, y, OPTMENU_FONT, color, msg_scale, str);
-    SetTextZ(obj, z);
+    obj = DrawTextScaled(-x, y, OPTMENU_FONT, color, msg_scale, str);
+    SetTextSeq(obj, seq);
 }
 
 /* needs opt_propagation off: without it show_optmenu's frame grows from 216 to 256 bytes, operands of several adds swap and the packed text colours trade registers (r25/r26) ; no pragma-free source found */
@@ -1507,15 +1485,15 @@ void show_optmenu(OPTMENU *menu) {
     if (menu->title != NULL && menu->blit != NULL) {
         s32 tx = -(menu->blitx + menu->blitw / 2);
         s32 ty = menu->blity + OPTMENU_MARGIN_TITLE;
-        TextObj *obj;
+        MBTextMsg *obj;
         u32 c;
 
         if (OPTMENU_SHADOW != 0) {
             DrawTextScaled(tx + OPTMENU_SHADOW, ty + OPTMENU_SHADOW, OPTMENU_FONT, 0, menu->titlescale, menu->title);
         }
-        c = PACK_COLOR(colors->color);
-        obj = (TextObj *)DrawTextScaled(tx, ty, OPTMENU_FONT, c, menu->titlescale, menu->title);
-        SetTextZ(obj, alttex);
+        c = PACK_COLOR(colors->optmenu_rgb_text);
+        obj = DrawTextScaled(tx, ty, OPTMENU_FONT, c, menu->titlescale, menu->title);
+        SetTextSeq(obj, alttex);
     }
     if (menu->flags & 0x200) {
         alttex = 0;
@@ -1539,7 +1517,7 @@ void show_optmenu(OPTMENU *menu) {
         s32 x;
         s32 tm;
         char *str;
-        TextObj *obj;
+        MBTextMsg *obj;
 
         if (entry->desc == NULL) {
             break;
@@ -1625,18 +1603,18 @@ void show_optmenu(OPTMENU *menu) {
         }
         obj = (void *)MBDrawText(x, y, str);
         if (ttexidx != 0) {
-            obj->z = (s16)ttexidx;
+            obj->seq = (s16)ttexidx;
         } else if (talttex != 0) {
-            obj->z = (s16)talttex;
+            obj->seq = (s16)talttex;
         }
         x += FontStringWidth(str, OPTMENU_FONT, menu->scale);
         if (entry->set > 0 && entry->set == sel + 1) {
             obj = (void *)MBDrawText(x, y, " ~");
             x += FontStringWidth(" ~", OPTMENU_FONT, menu->scale);
             if (ttexidx != 0) {
-                obj->z = (s16)ttexidx;
+                obj->seq = (s16)ttexidx;
             } else if (talttex != 0) {
-                obj->z = (s16)talttex;
+                obj->seq = (s16)talttex;
             }
         }
         entry->y = y;
@@ -1662,11 +1640,11 @@ void show_optmenu(OPTMENU *menu) {
         if (player >= 0) {
             s32 px = player * 100 + 0x6A;
             s32 py = menu->blity + OPTMENU_MARGIN_PLAYER;
-            TextObj *obj;
+            MBTextMsg *obj;
 
             sprintf(tbuf, "Player %d", player + 1);
-            obj = (TextObj *)DrawTextScaled(-px, py, OPTMENU_FONT, PackColor(colors->color), optplyr_scale, tbuf);
-            SetTextZ(obj, alttex);
+            obj = DrawTextScaled(-px, py, OPTMENU_FONT, PackColor(colors->optmenu_rgb_text), optplyr_scale, tbuf);
+            SetTextSeq(obj, alttex);
         }
     }
     if (menu->icon != NULL) {
@@ -1701,7 +1679,7 @@ void show_optmenu(OPTMENU *menu) {
         pos[0] = mx + menu->icondx;
         pos[1] = my;
         pos[2] = optmenu_icon_z;
-        MBScreenToWorld(menu->icon->pos, pos);
+        MBScreenToWorld(menu->icon->mat[3], pos);
         menu->icon->scale[2] = menu->icon->scale[1] = menu->icon->scale[0] = menu->iconscale;
         CopyMat3(pbg_p->cwin_p->icamera[0], (f32 *)menu->icon);
         {
@@ -1741,7 +1719,7 @@ void show_optmenu(OPTMENU *menu) {
         bh = 32.0f * msg_scale;
         nv = menu;
         by = nv->msgy;
-        color = PACK_COLOR(colors->color);
+        color = PACK_COLOR(colors->optmenu_rgb_text);
         bx = 0;
         if (fl & 1) {
             bx += step;
@@ -2029,8 +2007,8 @@ void next_rune_hint(s32 arg)
   s32 k;
   s32 id;
   s32 mask;
-  PLAYERREC *base;
-  PLAYERREC *p;
+  Player *base;
+  Player *p;
   if (arg == 0)
   {
     k = -1;
@@ -2074,16 +2052,16 @@ void next_rune_hint(s32 arg)
   }
 
   id = rune_idx_table[rune_hint_index];
-  base = ((PLAYERREC *)players);
+  base = players;
   mask = (unsigned long long) (1 << (--id));
   for (i = 0; i < 4; i++)
   {
     p = &base[i];
-    if ((ret == 0) && (p->save[p->character].rune[0] & mask))
+    if ((ret == 0) && (p->save.stuff[p->character].level_masks[0] & mask))
     {
       ret = 1;
     }
-    if (p->save[p->character].rune[1] & mask)
+    if (p->save.stuff[p->character].level_masks[1] & mask)
     {
       ret = 2;
     }
@@ -2132,12 +2110,12 @@ retry:
         legend_hint_index = i;
     }
     for (j = 0; j < 4; j++) {
-        PLAYERREC *p = &((PLAYERREC *)players)[j];
+        Player *p = &players[j];
         s32 mask = (long long)(1 << (id = WorldOrder[legend_hint_index]));
-        if (result == 0 && (p->save[p->character].legend[0] & mask)) {
+        if (result == 0 && (p->save.stuff[p->character].level_masks[2] & mask)) {
             result = 1;
         }
-        if (p->save[p->character].legend[1] & mask) {
+        if (p->save.stuff[p->character].level_masks[3] & mask) {
             result = 2;
         }
     }
@@ -2184,12 +2162,12 @@ retry:
         boss_hint_index = i;
     }
     for (j = 0; j < 4; j++) {
-        PLAYERREC *p = &((PLAYERREC *)players)[j];
+        Player *p = &players[j];
         s32 mask = (long long)(1 << (id = WorldOrder[boss_hint_index]));
-        if (result == 0 && (p->save[p->character].boss[0] & mask)) {
+        if (result == 0 && (p->save.stuff[p->character].boss_attempt1 & mask)) {
             result = 1;
         }
-        if (p->save[p->character].boss[1] & mask) {
+        if (p->save.stuff[p->character].boss_attempt2 & mask) {
             result = 2;
         }
     }

@@ -123,8 +123,7 @@ typedef struct CritterDamageDef {
 } CritterDamageDef;                  /* size 0x50 */
 
 /* CritterColDescriptor (Xbox crit_colnode, 0x50): one NODE record,
- * file->colnodes[]; CritterHitNode.colnode points at it.  _pad48 is Xbox
- * dummy1/dummy2. */
+ * file->colnodes[]; CritterHitNode.colnode points at it. */
 typedef struct CritterColDescriptor {
     char node[0x10];   /* 0x00 atree node name (e.g. "NODE#00" in
                             * DRAGON.WAD); CritterDamage builds the broken-part
@@ -144,7 +143,8 @@ typedef struct CritterColDescriptor {
                                   * up from mbnode (CritterInitColnodes)        */
     f32 damagemul;               /* 0x40 CritterDamage multiplies damage to this node */
     f32 maxdamage;               /* 0x44 node damage cap, x spawn health           */
-    u8 _pad48[8];
+    f32 dummy1;                  /* 0x48 Xbox crit_colnode.dummy1; no GC access    */
+    f32 dummy2;                  /* 0x4C Xbox crit_colnode.dummy2; no GC access    */
 } CritterColDescriptor;
 
 /* CritterSfxRecord (Xbox crit_sfx, 0x50): one SFXX record, file->sfx[].
@@ -166,14 +166,14 @@ typedef struct CritterSfxRecord {
     f32 scale;                              /* 0x4C uniform Effects[].node scale (CritterDoSfxSub) */
 } CritterSfxRecord;                      /* size 0x50 */
 
-/* CritterPattern (Xbox crit_pattern, 0x50): one PTRN record.  _pad00 is
- * Xbox name[16], _pad18 dummy1/dummy2. */
+/* CritterPattern (Xbox crit_pattern, 0x50): one PTRN record. */
 typedef struct CritterPattern {
-    u8 _pad00[0x10];
+    char name[0x10];        /* 0x00 Xbox crit_pattern.name; no GC access */
     s16 flags;
     s16 priority;              /* 0x12 only byte-swapped; no reader in src/game */
     f32 interval;
-    u8 _pad18[8];
+    f32 dummy1;             /* 0x18 Xbox crit_pattern.dummy1; no GC access */
+    f32 dummy2;             /* 0x1C Xbox crit_pattern.dummy2; no GC access */
     s16 moveidx[8];         /* 0x20 the pattern's moves, -1 padded
                              * (CHIMERA.WAD: {6, 6, -1 x6}, {9, 10, -1 x6}) */
     CritterTargetCriteria vis; /* 0x30 */
@@ -275,18 +275,17 @@ typedef struct CritterFileHeader {
 
 /* CritterAddAnim (Xbox crit_addanim, 0x30): one ADDA record.  CritterInitHeader
  * links the records onto their type's CritterPackedType.addanim list;
- * CritterAddAnimInsts instantiates them.  _pad0C/_pad2C are Xbox
- * dummy1/dummy2. */
+ * CritterAddAnimInsts instantiates them. */
 typedef struct CritterAddAnim {
     s16 addtoidx;    /* 0x00 owning type in file->crittypes[]          */
     s16 flags;        /* 0x02 bit 1: parent to `node` (else critter root); clear: EnemyRootNode */
     struct atreeheader *atreehdr; /* 0x04 AtreeMatch(desc) result (CritterLoadFinish) */
     struct CritterAddAnim *next; /* 0x08 next entry linked onto the same type      */
-    u8 _pad0C[4];
+    u32 dummy1;      /* 0x0C Xbox crit_addanim.dummy1; no GC access */
     char desc[8];      /* 0x10 atree name (AtreeMatch)                 */
     char node[8]; /* 0x18 AtreeFindNode(&c->atree, node, 8)       */
     f32 offset[3];      /* 0x20 position of the new node in its parent */
-    u8 _pad2C[4];
+    f32 dummy2;         /* 0x2C Xbox crit_addanim.dummy2; no GC access */
 } CritterAddAnim;   /* size 0x30 */
 
 extern f32   atan2(f32 y, f32 x);

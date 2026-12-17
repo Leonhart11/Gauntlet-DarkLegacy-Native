@@ -698,13 +698,6 @@ void ChangeWindow(void);
 
 
 
-typedef struct DebugNameTables {
-    u8 pad00[0x10];
-    char* type[14];
-    char* subtype[59];
-    char* action[17];
-} DebugNameTables;
-
 #pragma push
 
 /* needs #pragma opt_propagation off: without it move_camera swaps r5/r7 in the case-4 player search, keeping the Cam[0].pn cursor in r5 and the player index in r7 ; no pragma-free source found */

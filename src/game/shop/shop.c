@@ -687,7 +687,7 @@ typedef struct {
     ShopMisc parts[6];  /* shop_misctab */
     s32 left_x[4];      /* shop_lx */
     s32 center_x[4];    /* shop_cx */
-    u8 pad80[0x10];     /* shop_rx */
+    s32 right_x[4];     /* shop_rx */
     char *labels[7];    /* pcol: colors, then Gold/Kills/Exp. */
     s32 label_y[4];     /* pile_ypos */
 } ShopTables;

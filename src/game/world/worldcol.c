@@ -27,17 +27,17 @@ typedef int BOOL;
 
 #include "game/world/worldcol.h"
 
-/* View of this file's whole .bss from col_pos (0x8023CA40): hitPt is col_pos,
- * hit is wall_col, and hitAlt..startV are water_col
- * +0x30..+0x74 (hitAlt/bestAlt/objAlt sit where a worldcol has
- * mtx[3], hitScore and obj). */
+/* View of this file's whole .bss from col_pos (0x8023CA40), in symbols.txt
+ * order: hitPt is col_pos, camcol cam_col, hit wall_col, floor floor_col, and
+ * mtxAlt..startV are water_col +0x00..+0x74 (hitAlt/bestAlt/objAlt sit where
+ * a worldcol has mtx[3], hitScore and obj). */
 typedef struct WorldCollisionResult {
-    f32 hitPt[3];      /* 0x000 closest hit point */
-    u8 _pad0c[0x4C];
-    worldcol hit; /* 0x058 result record (0x8023CA98) */
-    u8 _padA0[0x78];
-    f32 hitAlt[3];     /* 0x118 secondary-channel hit point */
-    u8 _pad124[4];
+    f32 hitPt[4];      /* 0x000 col_pos: closest hit point; [3] not accessed */
+    worldcol camcol;   /* 0x010 cam_col */
+    worldcol hit;      /* 0x058 wall_col: result record (0x8023CA98) */
+    worldcol floor;    /* 0x0A0 floor_col */
+    f32 mtxAlt[3][4];  /* 0x0E8 water_col: mtx rows 0-2, not accessed here */
+    f32 hitAlt[4];     /* 0x118 secondary-channel hit point (mtx[3]); [3] not accessed */
     f32 bestAlt;       /* 0x128 secondary-channel best score */
     void* objAlt;      /* 0x12C secondary-channel object (flag 0x200 objects) */
     f32 dirV[4];       /* 0x130 query direction (normalised); PS2 ColDirVec */
@@ -45,20 +45,23 @@ typedef struct WorldCollisionResult {
     f32 startV[3];     /* 0x150 query start point; PS2 ColFirstP */
 } WorldCollisionResult;
 
-/* Local view of struct worldobj (game/worldobj.h, Xbox worldobj): only the
- * fields used here. */
+/* Local copy of struct worldobj (game/worldobj.h, Xbox worldobj), field names
+ * as there; flags, nodeptr and nocol are typed as this file uses them. */
 typedef struct worldobj {
-    u8 _pad00[0x10];
+    char desc[16];    /* 0x00 */
     u32 flags;        /* 0x10 */
-    u8 _pad14[4];
+    s16 triggertype;  /* 0x14 */
+    s8 triggerstate;  /* 0x16 */
+    s8 ptriggerstate; /* 0x17 */
     struct worldobj* parent; /* 0x18 */
     f32 pos[3];       /* 0x1C */
     f32* nodeptr;     /* 0x28 read as the node's matrix (mbnode.mat at +0) */
-    u8 _pad2c[4];
+    s16 nextidx;      /* 0x2C */
+    s16 childidx;     /* 0x2E */
     f32 rad;          /* 0x30 */
-    u8 _pad34;
+    s8 checked;       /* 0x34 */
     u8 nocol;         /* 0x35 probe modes (WorldCollide's mode) that skip this object */
-    u8 _pad36[2];
+    s16 nctris;       /* 0x36 */
     s32 ctriidx;      /* 0x38 */
 } WObj;
 
@@ -66,10 +69,10 @@ typedef struct CollisionPoint {
     f32 x;
     f32 y;
     f32 z;
-    f32 _unused;
+    f32 w;  /* PS2 qword vector; not accessed */
 } CollisionPoint;
 
-/* Local view of coltri (game/worldinfo.h; stride 0x28) */
+/* Local copy of coltri (game/worldinfo.h; stride 0x28) */
 typedef struct coltri {
     s16 miny;     /* 0x00 */
     s16 maxy;     /* 0x02 */
@@ -77,7 +80,11 @@ typedef struct coltri {
     f32 nx;       /* 0x08 plane normal (Xbox norm[3]) */
     f32 ny;       /* 0x0C */
     f32 nz;       /* 0x10 */
-    u8  _pad14[20];
+    f32 V1[3];    /* 0x14 not accessed here (btricol.c) */
+    s16 v2x;      /* 0x20 */
+    s16 v2z;      /* 0x22 */
+    s16 v3x;      /* 0x24 */
+    s16 v3z;      /* 0x26 */
 } WorldTri;
 
 /* Local view of GRIDROW (game/worldinfo.h): per-row column record of the static grid */
@@ -87,25 +94,42 @@ typedef struct WorldGridCol {
     u32 offset; /* 0x04 index into cell words   */
 } WorldGridCol;
 
-/* View of WorldInfo (world.c, 0x8028CA8C) */
+/* Local copy of WORLDINFO (game/worldinfo.h; WorldInfo, world.c 0x8028CA8C),
+ * field names as there; the pointers are typed as this file uses them. */
 typedef struct WorldGridInfo {
-    u8  _pad00[4];
+    s32 inited;      /* 0x00 */
     u8* wobjs;       /* 0x04 world object array, stride 0x3C */
     WorldTri* ctris; /* 0x08 triangle records          */
     WorldGridCol* gridrow; /* 0x0C per-Z-row column records */
     u32* grid;       /* 0x10 packed cell words (off|cnt<<22) */
     u8* gridobjlist; /* 0x14 per-cell object/tri lists */
-    f32 originX;     /* 0x18 grid origin X (worldmin[0]) */
-    u8  _pad1c[4];
-    f32 originZ;     /* 0x20 grid origin Z (worldmin[2]) */
-    u8  _pad24[0x24];
+    f32 worldmin[3]; /* 0x18 grid origin: [0] X, [2] Z */
+    f32 worldmax[3]; /* 0x24 */
+    f32 worldsize[3]; /* 0x30 */
+    f32 worldcenter[3]; /* 0x3C */
     f32 gridsize;    /* 0x48 world units per grid cell */
     f32 invgridsize; /* 0x4C 1 / gridsize                 */
     s32 gridnumx;    /* 0x50 cells across (X)          */
     s32 gridnumz;    /* 0x54 cells deep (Z)            */
     s32 checknum;    /* 0x58 rolling visited stamp     */
     char* coltrichecked; /* 0x5C per-tri visited stamps    */
-    u8  _pad60[0x44];
+    s32 nwobjs;      /* 0x60 */
+    s32 nctris;      /* 0x64 */
+    void* iteminfo;  /* 0x68 */
+    void* iteminst;  /* 0x6C */
+    void* locators;  /* 0x70 */
+    s32 niteminfos;  /* 0x74 */
+    s32 niteminsts;  /* 0x78 */
+    s32 nlocators;   /* 0x7C */
+    void* atreelist; /* 0x80 */
+    s32 model;       /* 0x84 */
+    s32 whitetex;    /* 0x88 */
+    void* worldanims; /* 0x8C */
+    s32 nworldanims; /* 0x90 */
+    void* animheader; /* 0x94 */
+    void* animdata;  /* 0x98 */
+    void* worldpsys; /* 0x9C */
+    s32 nworldpsys;  /* 0xA0 */
 } WorldGridInfo;
 
 /* Defined at the end of the file: defining them here changes main.dol. */
@@ -448,8 +472,8 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
         endz -= rad;
     }
 
-    worldminx = WorldInfo.originX;
-    worldminz = WorldInfo.originZ;
+    worldminx = WorldInfo.worldmin[0];
+    worldminz = WorldInfo.worldmin[2];
     if (endx < (originX = worldminx)) {
         i = 1;
     }
