@@ -441,13 +441,6 @@ s32 DrawStringTextMulti(s32 x, s32 y, s32 spacing, s32 size, s32 color, s32 id) 
     return y;
 }
 
-static inline StrList *getEntry(BTextPoolView *base, s32 i) {
-    u8 *e = (u8 *)base + i * sizeof(StrList);
-
-    e += 0x838;
-    return (StrList *)e;
-}
-
 s32 ScrollTextListNum(s32 scroll, s32 list) {
     return gScrollMsgList[scroll].lists[list].count;
 }
@@ -472,38 +465,38 @@ s32 GetScrollListMsg(s32 scroll, s32 list, s32 item, s32 unused) { /* `unused` i
     return base->scrollLists[scroll].msgs[idx].count;
 }
 
-#pragma push
 static inline s32 getIndex(BTextPoolView *base, s32 scroll, s32 list, s32 item) {
-    StrList *e = &base->stringList;
+    u8 *e = (u8 *)&base->stringList;
     ListEnt *r;
+    s32 idx;
 
     if (scroll >= 0) {
-        e = getEntry(base, scroll);
+        e = (u8 *)base + scroll * sizeof(StrList);
+        e += 0x838;
     }
-    r = &e->lists[list];
+    r = &((StrList *)e)->lists[list];
     if (item >= r->count) {
-        return -1;
+        idx = -1;
+    } else {
+        idx = ((StrList *)e)->listOff[r->first + item];
     }
-    return e->listOff[r->first + item];
+    return idx;
 }
 
 static inline BTextPoolView *getSlot(BTextPoolView *base, s32 i) {
     return (BTextPoolView *)((u8 *)base + i * sizeof(StrList));
 }
 
-/* needs opt_propagation off: without it DrawScrollListText computes the inlined getEntry address as base + (i*68 + 0x838) instead of (base + i*68) + 0x838, and the stack frame grows from 88 to 104 bytes ; no pragma-free source found */
-#pragma opt_propagation off
 void DrawScrollListText(s32 scroll, s32 x, s32 y, s32 spacing, s32 font, s32 color, s32 list, s32 item, s32 line) {
     BTextPoolView *base = (BTextPoolView *)font_info;
     s32 idx = getIndex(base, scroll, list, item);
-    s32 pad[4];
+    s32 pad[2];
 
     if (y < 0) {
         y = -(y + StringTextHeightSub(DrawStringScale, getSlot(base, scroll)->scrollLists, idx, line, spacing) / 2);
     }
     DrawScrollText(scroll, x, y, spacing, font, color, idx, line);
 }
-#pragma pop
 
 static inline char *getData3(StrList *e, s32 idx, s32 line, s32 *font) {
     MsgEnt *s = &e->msgs[idx];
