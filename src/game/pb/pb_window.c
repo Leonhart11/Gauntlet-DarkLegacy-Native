@@ -130,7 +130,6 @@ void pbUpdateMatricies(void);
 static void debugScissor(u32* p);
 void pbProjCalc(void);
 void pbWinSetup(void);
-void pbCameraUpdate();
 static void setupMatrices(MTXPACKET2* p0, MTXPACKET* p1, MTXPACKET* p2);
 /* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(void* m, void* a, void* b, void* c);
