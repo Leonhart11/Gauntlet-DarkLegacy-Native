@@ -142,6 +142,8 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 #### R8 Padding arrays
 - Baseline: 1119 `pad`-named arrays (structs + locals). Struct pads: name from Xbox struct when available. Locals: task F3.
+- Status: struct pass done (`afe0ec7e8`, `bd8c749a3`, `5c7876271`, `52a5dacf2`). Pad/unknown fields inside struct and union bodies 416 → 66 (counting `pad`, `unk`, `gap`, `spare`, `reserved`, `field` names; some are Xbox's or MWCC's own names). Left: alignment pads; Xbox's own `pad`/`dummy`/`reserved` fields; blocks nothing reads whose layout is unknown (`pb_frame.c` draw/clear templates, `PBGLOBAL_TEXTURE` ends, `PBObjDebug pad40`); GC-only blocks with no evidence (`GPADSTATE`, `g3dpad.c` tail, movie `unk*`, `StreamEntry.unk1`, `REGLIST.unk00`); `camera.c`'s `CameraLevelScratch` (frame slots, F3). Layout checked per struct (clang record layouts or MWCC `sizeof`/`offsetof` checks), since the build does not catch an offset change in fields nothing reads. Settled on the way: `PBGLOBAL_ATTRIBUTE` is one definition (`pbwindow.h`, Xbox light types; GC offset = Xbox − 0x28); `sfx.c`'s 120 per-kind views became `Effect`, `EffectPage` (its .bss: `EffectHeaders`, `GenDieEffects`, `GenHitEffects`, `Effects`) and `SfxData` (its .data); one `MBTexModelHeader`, `CARDStat`, `CardDirEntry`; `Critter`/`Player` position fields are Xbox `float[4]`. Wrong names fixed: `PsysModuleGlobals.disabled` → `debug`, `BlitGsAlpha` → `sceGsAlpha` `A/B/C/D`, options.c `TextObj.z` → `MBTextMsg.seq`, Critter `freezetex`/`freezetime`/`blindtime`, Player `col_radius`/`col_height`.
+- Follow-ups: MODELHEADER still has private copies in `pb_texture.c`, `pb_attribute.c`, `view.c`, `pb_objregs.cpp` besides `MBTexModelHeader`/`MBModelHeader`; `WORLDPSYS` (`anim/atree.h`) vs `WorldPsys` (`mb_particle.c`) differ in signedness; `psfx.c`'s `PlyrDamage`/`PlyrSfx`/`PlyrData` copy `psfx.h`'s `plyr_*`; `worldcol.c`'s private `worldobj`/`coltri` copies; `select.c`'s OPTMENU copy; `item.atree` is `u8[0x48]` cast to `atree *`; `symbols.txt` `DamageAltEffects` (0x64) spans 5 tables of 0x14; PlayerCharSave `level_masks`/`rune_stones` vs Xbox `rune_attempt*`/`legend_attempt*` and `shards`/`runes` (needs a codegen test).
 
 ### H. Module headers (implements R1)
 
@@ -236,7 +238,7 @@ Status: `open` unless the item has a `Status:` line. Each item: Goal / Scope / P
 
 ## 5. Recommended execution order and parallelism
 
-Done: R2, R3, R4, R6, R7, F1, F2, F6, F7, F8, C1; H's headers (all 109). What is open, roughly in order:
+Done: R2, R3, R4, R6, R7, R8 (struct fields), F1, F2, F6, F7, F8, C1; H's headers (all 109). What is open, roughly in order:
 1. F3 remainder (247 unused locals by `-w unusedvar`; most of `camera.c` and `bosscam.c` are the callers' own locals; several pads are original, see the fifth round) and the two F1 near misses.
 2. H open point (SDK/MSL `extern`s) and R5 leftovers (4 `argN`, 5 referenced `lbl_`).
 3. F4 file-scope `volatile`, F5 by reading. The name audit's leftovers (R5 third pass).
