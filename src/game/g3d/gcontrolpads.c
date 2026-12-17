@@ -36,49 +36,37 @@ void G3DGetControlPadAnalogStick(f32* x, f32* y, int padID, int stickID)
     }
 }
 
+static inline f32 StickAxis(s8 raw)
+{
+    f32 v = raw / 70.0F;
+
+    if (v < -1.0F) {
+        v = -1.0F;
+    }
+    if (v > 1.0F) {
+        v = 1.0F;
+    }
+    return v;
+}
+
 f32 G3DGetControlPadAnalog(int padID, int axisID)
 {
     PADStatus* s = &gPadManager.status[gPadManager.map[padID]];
     f32 v;
-    u8 unused[0x20];
 
     switch (axisID) {
     case 0:
-        v = s->stickX / 70.0F;
-        if (v < -1.0F) {
-            v = -1.0F;
-        }
-        if (v > 1.0F) {
-            v = 1.0F;
-        }
+        v = StickAxis(s->stickX);
         break;
     case 1:
-        v = s->stickY / 70.0F;
-        if (v < -1.0F) {
-            v = -1.0F;
-        }
-        if (v > 1.0F) {
-            v = 1.0F;
-        }
+        v = StickAxis(s->stickY);
         break;
     case 2:
-        v = s->substickX / 70.0F;
-        if (v < -1.0F) {
-            v = -1.0F;
-        }
-        if (v > 1.0F) {
-            v = 1.0F;
-        }
+        v = StickAxis(s->substickX);
         v = -1.0F * v;
         break;
     case 3:
-        v = s->substickY / 70.0F;
-        if (v < -1.0F) {
-            v = -1.0F;
-        }
-        if (v > 1.0F) {
-            v = 1.0F;
-        }
+        v = StickAxis(s->substickY);
         break;
     case 4:
         v = s->triggerLeft / 255.0F;

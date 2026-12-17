@@ -459,8 +459,7 @@ s32 DoPolyInstSub(PolyInstance* poly, s32 noregs) {
     s32 j;
     f32* VertBuf;
     f32* out;
-    u8 unused[16];
-    u8 mtx[0x30];
+    f32 mtx[4][4];
 
     globals = pbg;
     if (poly->nverts < 3) {

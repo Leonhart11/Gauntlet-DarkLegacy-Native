@@ -44,14 +44,13 @@ static void sceSamp0ZeroVector(SAMPVECTOR v)
 
 void sceSamp0RotCameraMatrix(SAMPMATRIX m, SAMPVECTOR p, SAMPVECTOR zd, SAMPVECTOR yd)
 {
-    SAMPVECTOR pad0; /* unused, matches original frame */
-    Mtx work;
+    SAMPMATRIX work;
     SAMPVECTOR vc;
     SAMPVECTOR vx;
     SAMPVECTOR vy;
     SAMPVECTOR vz;
-    u8 pad1[0x18]; /* unused, matches original frame */
-    Mtx t;
+    u8 pad[8];
+    SAMPMATRIX t;
 
     PSMTXIdentity(MTX(work));
 
@@ -121,9 +120,8 @@ void sceSamp0TransposeMatrix(SAMPMATRIX m0, SAMPMATRIX m1)
 
 void sceSamp0InversMatrix(SAMPMATRIX m0, SAMPMATRIX m1)
 {
-    SAMPVECTOR tv; /* unused, matches original frame */
     u8 pad[4];
-    Mtx m;
+    SAMPMATRIX m;
     int i;
 
     PSMTXTranspose(MTX(m1), MTX(m));

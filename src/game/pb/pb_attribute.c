@@ -112,7 +112,6 @@ s32 MBPosLightDelete(u32 id)
     PBPOSLIGHT* t;
     PBPOSLIGHT** head;
     PBPOSLIGHT* cur;
-    PBPOSLIGHT* prev;
 
     if (id != 0) {
         PBGLOBAL_ATTRIBUTE* ctx;

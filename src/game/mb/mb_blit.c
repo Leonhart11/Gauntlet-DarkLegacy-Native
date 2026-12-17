@@ -756,11 +756,20 @@ void MBStartBlits(void) {
     blit_lastzflags = -1;
 }
 
-static inline void GXPosition3f32(f32 x, f32 y, f32 z) {
-    *(volatile f32 *)0xCC008000 = x;
-    *(volatile f32 *)0xCC008000 = y;
-    *(volatile f32 *)0xCC008000 = z;
-}
+typedef union {
+    u8 u8;
+    u16 u16;
+    u32 u32;
+    u64 u64;
+    s8 s8;
+    s16 s16;
+    s32 s32;
+    s64 s64;
+    f32 f32;
+    f64 f64;
+} PPCWGPipe;
+
+volatile PPCWGPipe GXWGFifo : 0xCC008000;
 
 void DrawBlitFlatQuad(void *quad) {
     void PSMTXIdentity(void *);
@@ -769,11 +778,13 @@ void DrawBlitFlatQuad(void *quad) {
     void GXBegin(s32, s32, s32);
     MBBlit *o = (MBBlit *)quad;
     PBGLOBAL *g = pbg;
-    u8 unused0[0x5C];
+    f32 TopRight[4];
+    f32 BotRight[4];
+    f32 BotLeft[4];
+    u8 unused0[44];
     f32 mtx[3][4];
     GXColor c;
     GXColor matColor;
-    u8 unused1[0x24];
     u32 col;
     s32 a;
     u8 r;
@@ -793,6 +804,15 @@ void DrawBlitFlatQuad(void *quad) {
     y0 = 1.0f - (f32)(o->y * 2) / (f32)g->blit_p->screen_height;
     y1 = 1.0f - (f32)((o->y + o->height) * 2) / (f32)g->blit_p->screen_height;
     z = (f32)(o->z * 2) / (f32)g->frame_p->zmax - 1.0f;
+    BotLeft[0] = x0;
+    BotLeft[1] = y1;
+    BotLeft[2] = z;
+    TopRight[0] = x1;
+    TopRight[1] = y0;
+    TopRight[2] = z;
+    BotRight[0] = x1;
+    BotRight[1] = y1;
+    BotRight[2] = z;
     col = o->argb[0];
     r = col >> 16;
     gr = col >> 8;
@@ -808,26 +828,20 @@ void DrawBlitFlatQuad(void *quad) {
     matColor = c;
     GXSetChanMatColor(4, &matColor);
     GXBegin(0x98, 0, 4);
-    GXPosition3f32(x0, y0, z);
-    GXPosition3f32(x0, y1, z);
-    GXPosition3f32(x1, y0, z);
-    GXPosition3f32(x1, y1, z);
+    GXWGFifo.f32 = x0;
+    GXWGFifo.f32 = y0;
+    GXWGFifo.f32 = z;
+    GXWGFifo.f32 = BotLeft[0];
+    GXWGFifo.f32 = BotLeft[1];
+    GXWGFifo.f32 = BotLeft[2];
+    GXWGFifo.f32 = TopRight[0];
+    GXWGFifo.f32 = TopRight[1];
+    GXWGFifo.f32 = TopRight[2];
+    GXWGFifo.f32 = BotRight[0];
+    GXWGFifo.f32 = BotRight[1];
+    GXWGFifo.f32 = BotRight[2];
 }
 
-typedef union {
-    u8 u8;
-    u16 u16;
-    u32 u32;
-    u64 u64;
-    s8 s8;
-    s16 s16;
-    s32 s32;
-    s64 s64;
-    f32 f32;
-    f64 f64;
-} PPCWGPipe;
-
-volatile PPCWGPipe GXWGFifo : 0xCC008000;
 
 void DrawBlit(MBBlit* blit) {
     void pbBlitSetTexture(u32);
@@ -837,7 +851,10 @@ void DrawBlit(MBBlit* blit) {
     void GXSetChanMatColor(s32, void *);
     void GXBegin(s32, s32, u16);
     PBGLOBAL* pbg_p;
-    u8 unused[84];
+    f32 TopRight[4];
+    f32 BotRight[4];
+    f32 BotLeft[4];
+    u8 unused[36];
     s32 TexWidth;
     s32 TexHeight;
     f32 matrix[3][4];
@@ -860,7 +877,7 @@ void DrawBlit(MBBlit* blit) {
     f32 y0;
     GXColor channelColor;
     GXColor materialColor;
-    u8 unused2[60];
+    u8 unused2[24];
     u8* modelTable;
     u8* modelRecord;
     s32 modelIndex;
@@ -909,6 +926,15 @@ void DrawBlit(MBBlit* blit) {
              (f32)pbg_p->blit_p->screen_height;
     z = (f32)(blit->z * 2) /
             (f32)pbg_p->frame_p->zmax - 1.0f;
+    TopRight[0] = x1;
+    TopRight[1] = y0;
+    TopRight[2] = z;
+    BotRight[0] = x1;
+    BotRight[1] = y1;
+    BotRight[2] = z;
+    BotLeft[0] = x0;
+    BotLeft[1] = y1;
+    BotLeft[2] = z;
 
     if ((flags & 0x10) != 0) {
         light = 0;
@@ -964,9 +990,9 @@ void DrawBlit(MBBlit* blit) {
             if (a > 255) {
                 a = 255;
             }
-            GXWGFifo.f32 = x1;
-            GXWGFifo.f32 = y0;
-            GXWGFifo.f32 = z;
+            GXWGFifo.f32 = TopRight[0];
+            GXWGFifo.f32 = TopRight[1];
+            GXWGFifo.f32 = TopRight[2];
             GXWGFifo.u8 = red;
             GXWGFifo.u8 = g;
             GXWGFifo.u8 = blue;
@@ -995,9 +1021,9 @@ void DrawBlit(MBBlit* blit) {
             if (a > 255) {
                 a = 255;
             }
-            GXWGFifo.f32 = x0;
-            GXWGFifo.f32 = y1;
-            GXWGFifo.f32 = z;
+            GXWGFifo.f32 = BotLeft[0];
+            GXWGFifo.f32 = BotLeft[1];
+            GXWGFifo.f32 = BotLeft[2];
             GXWGFifo.u8 = red;
             GXWGFifo.u8 = g;
             GXWGFifo.u8 = blue;
@@ -1023,9 +1049,9 @@ void DrawBlit(MBBlit* blit) {
             if (a > 255) {
                 a = 255;
             }
-            GXWGFifo.f32 = x1;
-            GXWGFifo.f32 = y1;
-            GXWGFifo.f32 = z;
+            GXWGFifo.f32 = BotRight[0];
+            GXWGFifo.f32 = BotRight[1];
+            GXWGFifo.f32 = BotRight[2];
             GXWGFifo.u8 = red;
             GXWGFifo.u8 = g;
             GXWGFifo.u8 = blue;
@@ -1063,19 +1089,19 @@ void DrawBlit(MBBlit* blit) {
         GXWGFifo.f32 = z;
         GXWGFifo.f32 = LeftU;
         GXWGFifo.f32 = TopV;
-        GXWGFifo.f32 = x0;
-        GXWGFifo.f32 = y1;
-        GXWGFifo.f32 = z;
+        GXWGFifo.f32 = BotLeft[0];
+        GXWGFifo.f32 = BotLeft[1];
+        GXWGFifo.f32 = BotLeft[2];
         GXWGFifo.f32 = LeftU;
         GXWGFifo.f32 = BottomV;
-        GXWGFifo.f32 = x1;
-        GXWGFifo.f32 = y0;
-        GXWGFifo.f32 = z;
+        GXWGFifo.f32 = TopRight[0];
+        GXWGFifo.f32 = TopRight[1];
+        GXWGFifo.f32 = TopRight[2];
         GXWGFifo.f32 = RightU;
         GXWGFifo.f32 = TopV;
-        GXWGFifo.f32 = x1;
-        GXWGFifo.f32 = y1;
-        GXWGFifo.f32 = z;
+        GXWGFifo.f32 = BotRight[0];
+        GXWGFifo.f32 = BotRight[1];
+        GXWGFifo.f32 = BotRight[2];
         GXWGFifo.f32 = RightU;
         GXWGFifo.f32 = BottomV;
     }
