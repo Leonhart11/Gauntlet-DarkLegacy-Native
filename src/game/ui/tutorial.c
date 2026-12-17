@@ -1,0 +1,738 @@
+#include "types.h"
+#include "game/ui/tutorial.h"
+#include "game/sndid.h"
+#include "game/gamemode.h"
+#include "game/game/player.h"
+#include "game/mb/mb_font.h"
+#include "game/mb/mb_blit.h"
+#include "game/sound/sounds.h"
+#include "game/world/camera.h"
+#include "game/game/clock.h"
+#include "game/game/controls.h"
+#include "game/boss/bosscam.h"
+#include "game/ui/btext.h"
+#include "game/ui/message.h"
+#include "game/ui/options.h"
+#include "game/ui/attract.h"
+#include "game/game/gamemain.h"
+
+
+/* game/ui/tutorial.c: .text 0x800A4870-0x800A5734 (6 functions). In-game
+ * help messages: NewHelp starts a message from the 256-entry gMsgDescTable
+ * if its priority beats the current one and opens a box blit (one of the 4
+ * gMsgBoxes); write_text draws its text, with the localized player/world
+ * variants. The Xbox
+ * counterpart is TUTORIAL.OBJ (HELPTAB is MsgDesc). Its functions in reverse
+ * (GC .text runs backwards here, as in btricol/dynobjgrid) line up with these
+ * by size and scope, so all carry the Xbox names: DoHelp (G) 0x1C2 / GC 0x1C8,
+ * NewHelp (G) 0x448 / 0x60C, write_text (L), InitHelp (G) 0x45 / 0x50,
+ * msg_width (L), help_displayed (L; reads Player save.help_disp). */
+
+/* Xbox HELPTAB (misc.h, 0x1C): reduce, pause, pri, freq, msg, idx, sound.
+ * sound is a sound event ID. */
+typedef struct MsgDesc {
+    /* 0x00 */ int f0;
+    /* 0x04 */ int pause;
+    /* 0x08 */ int priority;
+    /* 0x0C */ int category;
+    /* 0x10 */ int type;
+    /* 0x14 */ int param;
+    /* 0x18 */ int sound;
+} MsgDesc;
+
+
+/* .data 0x80124E58, 0x40 bytes, just before gMsgDescTable: the message-delay
+ * ladder, the box blit names and the per-font colour words. */
+typedef struct MsgCfgBlock {
+    int levels[6];
+    char* fonts[5];
+    u32 cfg[5];
+} MsgCfgBlock;
+
+/* .bss */
+void* gMsgBoxes[4];
+
+
+
+/* .data */
+static MsgCfgBlock sMsgCfg = {
+    {0, 0x78, 0xF0, 0x1A4, 0x258, -1},
+    {"SCROLL_A", "SCROLL_A", "SCROLL_A", "SCROLL_A", "SCROLL_A"},
+    {0x001F1F00, 0x0000001F, 0x001F0000, 0x00001F00, 0x00160C03},
+};
+static MsgDesc gMsgDescTable[256] = {
+    {0, 0, 0x32, 3, 0x22, -1, S_USEMAGIC},
+    {0, 0, 0x32, 3, 0x23, -1, S_USEKEY},
+    {0, 0, 0x32, 3, 0x24, -1, S_USEKEY2},
+    {0, 0, 0x32, 3, 0x25, -1, S_MAGICFULL},
+    {0, 0, 0x32, 3, 0x26, -1, S_KEYFULL},
+    {1, 0, 0x32, 3, 0x44, -1, S_TRAPSMAKE},
+    {1, 0, 0x32, 3, 0x28, -1, S_COLLECTPOT},
+    {1, 0, 0x32, 3, 0x29, -1, S_USEMAGIC2},
+    {1, 0, 0x32, 3, 0x2A, -1, S_SAVEKEYS},
+    {1, 0, 0x32, 3, 0x2B, -1, S_TRANSPORTER},
+    {1, 0, 0x32, 3, -1, -1, 0},
+    {0, 0, 0x32, 3, 0x2C, -1, S_SAMEEXIT},
+    {0, 0, 0x32, 3, -1, -1, -1},
+    {1, 0, 0x32, 3, -1, -1, -1},
+    {1, 0, 0x32, 3, 0x2F, -1, S_SHOOTINGMAGIC},
+    {0, 0, 0x32, 3, 0x8D, -1, S_MEATGIVES},
+    {0, 0, 0x32, 3, 0x8E, -1, S_FRUITGIVES},
+    {0, 0, 0x32, 3, 0x5B, -1, S_COLLECTGOLD},
+    {1, 0, 0x32, 3, 0x30, -1, S_DONTWASTE},
+    {1, 0, 0x32, 3, 0x31, -1, S_YOUNEED},
+    {1, 0, 0x32, 3, 0x32, -1, S_MULTIPLEHITS},
+    {1, 0, 0x32, 3, 0x33, -1, S_AVOID},
+    {0, 0, 0x32, 3, 0x34, -1, S_DESTROY},
+    {1, 0, 0x32, 3, 0x35, -1, S_SILVER},
+    {0, 0, 0x32, 3, -1, -1, -1},
+    {0, 0, 0x32, 3, -1, -1, -1},
+    {0, 0, 0x32, 3, -1, -1, 0},
+    {1, 0, 0x32, 3, 0x36, -1, S_SOMEBARRELS},
+    {0, 0, 0x32, 3, 0x5C, -1, S_POISONEDFOOD},
+    {0, 0, 0x32, 0, 0x37, -1, S_FOLLOW},
+    {0, 0, 0x32, 3, -1, -1, S_XSTRENGTH},
+    {0, 0, 0x32, 3, -1, -1, S_XARMORN},
+    {0, 0, 0x32, 3, 0x5F, -1, S_XSPEED},
+    {0, 0, 0x32, 3, 0x60, -1, S_XMAGIC},
+    {0, 0, 0x32, 0, 0x61, -1, S_GAINEDLEVEL},
+    {0, 0, 0x32, 3, 0x63, -1, S_INVULVOX},
+    {0, 0, 0x32, 3, 0x62, -1, S_INVISVOX},
+    {0, 0, 0x32, 3, 0x64, -1, S_3WAYSHOTVOX},
+    {0, 0, 0x32, 3, 0x65, -1, S_REFLECTVOX},
+    {0, 0, 0x32, 3, 0x66, -1, S_XRAYVOX},
+    {0, 0, 0x32, 3, 0x67, -1, S_FIREAMVOX},
+    {0, 0, 0x32, 3, 0x68, -1, S_LGHTNGAMVOX},
+    {0, 0, 0x32, 3, 0x69, -1, S_LIGHTAMVOX},
+    {0, 0, 0x32, 3, 0x6A, -1, S_ACIDAMVOX},
+    {1, 0, 0x32, 3, 0x38, -1, S_SHOOTRED},
+    {1, 0, 0x32, 3, 0x39, -1, S_SHOOTGREEN},
+    {0, 0, 0x32, 2, 0x3A, -1, -1},
+    {0, 0, 0x32, 3, 0x6B, -1, S_5WAYSHOTVOX},
+    {0, 0, 0x32, 3, 0x6C, -1, S_SUPERVOX},
+    {0, 0, 0x32, 3, 0x6D, -1, S_ANTIDEATHVOX},
+    {0, 0, 0x28, 0, 0x6E, -1, S_NOWIT},
+    {0, 0, 0x32, 3, 0x6F, -1, S_STOPPEDVOX},
+    {0, 0, 0x32, 3, 0x70, -1, S_REFLECTSHVOX},
+    {0, 0, 0x32, 3, 0x71, -1, S_LEVVOX},
+    {0, 0, 0x32, 3, 0x63, -1, S_INVULVOX},
+    {0, 0, 0x32, 3, -1, -1, -1},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x19, 1, S_FIREARC},
+    {0, 0, 0x46, 1, 0x19, 2, S_PLASMATRAIL},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x1A, 1, S_MULTIBLADE},
+    {0, 0, 0x46, 1, 0x1A, 2, S_SKYLANCE},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x1B, 1, S_ROCKSHOWER},
+    {0, 0, 0x46, 1, 0x1B, 2, S_DEMONSKULL},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x1C, 1, S_DOUBLEBOW},
+    {0, 0, 0x46, 1, 0x1C, 2, S_BFG},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x1D, 1, S_TURB_DWF},
+    {0, 0, 0x46, 1, 0x1D, 2, S_TURC_DWF},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x1E, 1, S_TURB_KNI},
+    {0, 0, 0x46, 1, 0x1E, 2, S_TURC_KNI},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x1F, 1, S_TURB_SOR},
+    {0, 0, 0x46, 1, 0x1F, 2, S_TURC_SOR},
+    {0, 0, 0x32, 2, -1, 0, -1},
+    {0, 0, 0x3C, 1, 0x20, 1, S_TURB_JES},
+    {0, 0, 0x46, 1, 0x20, 2, S_TURC_JES},
+    {0, 0, 0x5A, 3, -1, -1, 0},
+    {0, 0, 0x32, 3, 0x72, -1, S_FIREBRVOX},
+    {0, 0, 0x32, 3, 0x73, -1, S_ACIDBRVOX},
+    {0, 0, 0x32, 3, 0x74, -1, S_LGHTNGBRVOX},
+    {0, 0, 0x32, 3, 0x75, -1, S_PHOENIXVOX},
+    {0, 0, 0x32, 3, 0x76, -1, S_LIGHTBRVOX},
+    {0, 0, 0x32, 3, 0x77, -1, S_HAMMERVOX},
+    {0, 0, 0x32, 3, 0x78, -1, S_RAPIDFIREVOX},
+    {0, 0, 0x32, 3, 0x79, -1, S_GROWTHVOX},
+    {0, 0, 0x32, 3, 0x7A, -1, S_SHRINKVOX},
+    {0, 0, 0x32, 0, 0x3B, -1, S_ALREADYRUNE},
+    {0, 0, 0x32, 3, 0x7B, -1, S_FIREWALLSHVOX},
+    {0, 0, 0x32, 3, 0x7C, -1, S_LGHTNGSHVOX},
+    {0, 0, 0x32, 0, 0x7D, -1, S_POJOVOX},
+    {0, 0, 0x32, 3, 0x3D, -1, S_THROWMAGIC},
+    {0, 0, 0x32, 3, 0x3E, -1, S_SHIELDMAGIC},
+    {0, 0, 0x5A, 0, -1, -1, -1},
+    {0, 0, 0x32, 3, 0x40, -1, -1},
+    {0, 0, 0x32, 3, 0x7E, -1, S_MASKVOX},
+    {0, 0, 0x32, 3, 0x7F, -1, S_HORNSVOX},
+    {0, 0, 0x32, 3, 0x80, -1, S_GAUNTLETVOX},
+    {0, 0, 0x32, 0, 0x18, -1, S_GAINEDLEVEL},
+    {0, 0, 0x46, 2, 0x21, 0, S_PINBALL},
+    {0, 0, 0x46, 2, 0x21, 1, S_SPINKICK},
+    {0, 0, 0x46, 2, 0x21, 2, S_DOPPEL},
+    {0, 0, 0x46, 2, 0x21, 3, S_AERIAL},
+    {0, 0, 0x46, 2, 0x21, 4, S_SCHARGE},
+    {0, 0, 0x46, 2, 0x21, 5, S_DBOMBER},
+    {0, 0, 0x46, 2, 0x21, 6, S_BIGFOOT},
+    {0, 0, 0x46, 2, 0x21, 7, S_CANNONBALL},
+    {0, 0, 0x32, 3, 0x41, -1, S_USETURBO},
+    {0, 0, 0x32, 3, 0x42, -1, S_USECOMBO},
+    {0, 0, 0x32, 1, -1, -1, -1},
+    {0, 0, 0x32, 3, 0x81, -1, S_TURBOBOOST},
+    {0, 0, 0x32, 3, 0x82, -1, S_SCIMITARVOX},
+    {0, 0, 0x32, 3, 0x83, -1, S_ICEAXEVOX},
+    {0, 0, 0x32, 3, 0x84, -1, S_LAMPVOX},
+    {0, 0, 0x32, 3, 0x85, -1, S_BELLOWSVOX},
+    {0, 0, 0x32, 3, 0x86, -1, S_SAVIORVOX},
+    {0, 0, 0x32, 3, 0x87, -1, S_SAVIORVOX},
+    {0, 0, 0x32, 3, 0x88, -1, S_BOOKVOX},
+    {0, 0, 0x32, 3, 0x89, -1, S_SAVIORVOX},
+    {0, 0, 0x32, 3, 0x8A, -1, S_PARCHVOX},
+    {0, 0, 0x32, 3, 0x8B, -1, S_LANTERNVOX},
+    {0, 0, 0x32, 3, 0x8C, -1, S_JAVELINVOX},
+    {0, 0, 0x32, 2, 0x45, -1, S_LEARNBLOCK},
+    {0, 0, 0x32, 1, 0x46, -1, S_ALLPLATFRM},
+    {0, 0, 0x32, 1, 0x47, -1, S_TRIGGERVOX},
+    {0, 0, 0x32, 3, 0x48, -1, S_DEATHDRAINXP},
+    {0, 0, 0x32, 3, 0x49, -1, S_DIESAFTERXP},
+    {0, 0, 0x32, 3, 0x4A, -1, S_DEATHDRAINS},
+    {0, 0, 0x32, 3, 0x4B, -1, S_DIESAFTER},
+    {0, 0, 0x32, 3, 0x8F, -1, S_GASMASK},
+    {0, 0, 0x32, 2, 0x4C, -1, S_HEALTHFULL},
+    {0, 0, 0x32, 3, 0x4D, -1, S_GENSCARRY},
+    {0, 0, 0x32, 3, 0x4E, -1, S_EXPDSTITMS},
+    {0, 0, 0x32, 3, 0x4F, -1, S_GASFOODBAD},
+    {0, 0, 0x32, 3, 0x50, -1, S_CHESTSEXPL},
+    {0, 0, 0x32, 3, 0x51, -1, S_DEFGRG4GLD},
+    {0, 0, 0x32, 2, 0x52, -1, S_MAGJNK2SILV},
+    {0, 0, 0x32, 2, 0x53, -1, S_MAGJNK2GLD},
+    {0, 0, 0x32, 2, 0x54, -1, S_MAGSTOPTRP},
+    {0, 0, 0x32, 2, 0x55, -1, S_MAGDSTTRP},
+    {0, 0, 0x32, 2, 0x56, -1, S_MAGCLFRUIT},
+    {0, 0, 0x32, 2, 0x57, -1, S_MAGCLMEAT},
+    {0, 0, 0x32, 2, 0x58, -1, S_MAGSHOWWALLS},
+    {0, 0, 0x32, 2, 0x59, -1, S_MAGDSTWLLS},
+    {0, 0, 0x32, 2, 0x5A, -1, S_MAGICHEAL},
+    {0, 0, 0x32, 3, 0xCA, -1, S_PICKUPCRYST},
+    {0, 0, 0x32, 3, 0xCB, -1, S_PICKUPCRYST},
+    {0, 0, 0x32, 3, 0xCC, -1, S_PICKUPCRYST},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0},
+};
+
+void DoHelp(void) {
+    void **snd;
+    int i;
+    int n;
+    int state;
+
+    snd = gMsgBoxes;
+    if (gGameBusy == 0) {
+        if ((gMessageDelay -= gFrameTicks) < 0) {
+            gMessageDelay = 0;
+        }
+    }
+    n = 0;
+    for (i = 0; i < 4; i++) {
+        state = gPlayers[i].state;
+        if (state == 1) {
+            break;
+        }
+        if (state == 2 || state == 3 || state == 5) {
+            break;
+        }
+        n++;
+    }
+    if (n == 4) {
+        gMessageTimer = 0;
+    }
+    if (gMessageActive == 0) {
+        return;
+    }
+    if (options_state != 0 || gModalRenderDepth > 0 || gTriggerCameraState != 0) {
+        if (snd[gMsgIndex] != NULL) {
+            MBBlitSetHide(snd[gMsgIndex], 1);
+        }
+    } else if (gGameBusy != 0) {
+        if (gMessageTimer > 0) {
+            write_text();
+            if (snd[gMsgIndex] != NULL) {
+                MBBlitSetHide(snd[gMsgIndex], 0);
+            }
+        }
+    } else {
+        if ((gGameplayPauseTimer -= gFrameTicks) < 0) {
+            gGameplayPauseTimer = 0;
+        }
+        if ((gMessageTimer -= gFrameTicks) > 0) {
+            write_text();
+            if (snd[gMsgIndex] != NULL) {
+                MBBlitSetHide(snd[gMsgIndex], 0);
+            }
+        } else {
+            for (i = 0; i < 3; i++) {
+                if (snd[i] != NULL) {
+                    MBRemoveBlit(snd[i]);
+                    snd[i] = NULL;
+                }
+            }
+            gMessageActive = 0;
+            gGameplayPauseTimer = 0;
+            gMessageState = 0;
+        }
+    }
+}
+
+int NewHelp(int msg, int player, void *pos) {
+    int font;
+    int lines;
+    MsgDesc *e = &gMsgDescTable[msg];
+    int flags;
+    int left;
+    int top;
+    int w;
+    int h;
+    int unused;
+    int x;
+    int y;
+    int unused2[3];
+    int mode;
+    int i;
+    int hi;
+    int lo;
+
+    if (msg < 0 || msg >= gMsgDescCount) return 0;
+    if (e->type < 0) return 0;
+    if (gTriggerCameraState != 0) return 0;
+    flags = lbl_803447C0 != 0 ? 0xC : 8;
+    if (gLanguageId == 1) flags = 0xE;
+    switch (e->category) {
+    case 0:
+        break;
+    case 1:
+        if (help_displayed(msg, -1) & 0xF) return 0;
+        break;
+    case 2:
+        if (help_displayed(msg, player) != 0) return 0;
+        break;
+    case 3:
+    default:
+        if (help_displayed(msg, -1) & 0x100) return 0;
+        break;
+    }
+    if (gMessageActive != 0) {
+        if (gMsgDescTable[gCurrentMessage].priority >= gMsgDescTable[msg].priority) return 0;
+    }
+    if ((msg <= 0x1C || (msg >= 0x2C && msg <= 0x2D) || msg == 0x37 || msg == 0x50)
+        && gGameMode != 0x8006 && gGameMode != 0x8003 && gMessageDelay > 0) return 0;
+    font = player >= 0 ? player : 4;
+    if (player < 0) player = 0;
+    gMsgIndex = 0;
+    if (pos != 0) {
+        get_screen_pos(0, (s32 *)&x, (s32 *)&y, pos);
+        y -= 0x3E;
+    } else if (player >= 0) {
+        x = box_cx[player];
+        y = 0xFA;
+    } else {
+        x = 0x100;
+        y = 0xC0;
+    }
+    lines = e->param >= 0 ? 1 : StringTextNum(e->type);
+    h = StringTextHeight(e->type, e->param, flags, 1.0f) + 0x10;
+    top = y - (h >> 1);
+    if (top < 2) {
+        y += 2 - top;
+        top = 2;
+    } else if (top + h > 0x130) {
+        y += 0x130 - (top + h);
+        top = 0x130 - h;
+    }
+    gMessageCenterY = y;
+    w = msg_width(player, msg) + 0x40;
+    left = x - (w >> 1);
+    if (left < 0) {
+        x -= left;
+        left = 0;
+    } else {
+        int right = left + w;
+        if (right > 0x1FF) {
+            x -= right - 0x1FF;
+            left = 0x1FF - w;
+        }
+    }
+    gMessageCenterX = x;
+    if (gMsgBoxes[gMsgIndex] != NULL) {
+        MBRemoveBlit(gMsgBoxes[gMsgIndex]);
+        gMsgBoxes[gMsgIndex] = NULL;
+    }
+    gMsgBoxes[gMsgIndex] = MBOX_NewBlit(sMsgCfg.fonts[font], left, top);
+    MBBlitSetSize(gMsgBoxes[gMsgIndex], w, h);
+    MBBlitSetAlpha(gMsgBoxes[gMsgIndex], 0x40);
+    MBBlitSetHide(gMsgBoxes[gMsgIndex], 0);
+    gMessageTextArg = 1;
+    gMessageFontFlags = sMsgCfg.cfg[font];
+    gCurWorld = player;
+    gCurrentMessage = msg;
+    gMessageValue = gPlayers[player].level;
+    gMessageActive = 1;
+    write_text();
+    gMessageTimer = lines * 0x3C + 0x1E;
+    switch (e->category) {
+    case 0:
+        break;
+    case 2:
+        if (player < 0) { lo = 0; hi = 3; } else { lo = player; hi = player; }
+        for (i = lo; i <= hi; i++) {
+            Player *p = &gPlayers[i];
+            if (p->state != 0) p->save.help_disp[msg] |= 0x11;
+        }
+        break;
+    case 3:
+    default:
+        for (i = 0; i < 4; i++) {
+            Player *p = &gPlayers[i];
+            if (p->state != 0) p->save.help_disp[msg] |= 0x11;
+        }
+        break;
+    }
+    mode = e->pause;
+    if (gGameMode == 0x8003 || gMessageState != 0) mode = -1;
+    switch (mode) {
+    default:
+    case 0: gGameplayPauseTimer = 0; break;
+    case 1: gGameplayPauseTimer = 0x1E; break;
+    case -1: gGameplayPauseTimer = 0x3C; break;
+    }
+    mode = e->sound;
+    if (mode != 0) {
+        if (msg == 0x65 && gMessageValue >= 10) {
+            if (gMessageValue >= 0x63) AudioGainedLevel(player, 0, 0x63);
+            else AudioGainedLevel(player, gPlayers[player].character, gMessageValue);
+        } else {
+            AudioHelp(player, mode, -1);
+        }
+        if ((gControllerButtons & 0x10) == 0) {
+            if (gGameMode == 0x8003 || gGameMode == 0x8006) {
+                gMessageDelay = 0x3C;
+            } else {
+                gMessageDelay = sMsgCfg.levels[gMessageDelayIndex++];
+                if (sMsgCfg.levels[gMessageDelayIndex] < 0) gMessageDelayIndex--;
+            }
+        } else {
+            gMessageDelay = 0;
+        }
+    }
+    return -1;
+}
+
+/* Render the active message, including the localized player/world variants. */
+void write_text(void)
+{
+    MsgDesc* desc;
+    int tens;
+    int centerY;
+    int lineHeight;
+    int playerClass;
+    int playerWorld;
+    u32 oldFlags;
+    char* text;
+    char* classText;
+    char* worldText;
+    char* specialWorldText;
+    int worldWidth;
+    int classWidth;
+    int labelWidth;
+    int numberWidth;
+    int x;
+    int textMsg;
+    int textIndex;
+    int scratch[6];
+    u32 color;
+    u32 stackPad;
+
+    desc = &gMsgDescTable[gCurrentMessage];
+    centerY = gMessageCenterY | 0x1000;
+    playerClass = gPlayers[gCurWorld].character;
+    playerWorld = gPlayers[gCurWorld].class_id;
+
+    if (((gGameMode & MODE_GROUP_ATTRACT) == 0 || attract_exit == 0) && desc->type >= 0) {
+        oldFlags = MBSetFontFlags(0x02000000);
+        if (gCurrentMessage == 0x65 && gMessageValue >= 10) {
+        tens = gMessageValue / 10;
+        if (gMessageValue == 99) {
+            text = GetStringText(0x15, 0, (s32 *)&color);
+        } else {
+            text = GetStringListText(0, playerClass, tens >> 1, (s32 *)&color);
+        }
+        worldText = GetStringText(2, playerWorld, (s32 *)scratch);
+        classText = GetStringText(3, playerClass, 0);
+        lineHeight = StringTextHeight(0x18, 0, 2, 1.0f) + 2;
+
+        if (gLanguageId == 1) {
+            worldWidth = StringTextWidth(2, playerWorld, 1.0f);
+            classWidth = StringTextWidth(3, playerClass, 1.0f);
+            labelWidth = StringTextWidth(0x18, 0, 1.0f);
+            x = gMessageCenterX - (worldWidth + 10 + classWidth + 10 + labelWidth) / 2;
+            labelWidth = centerY - lineHeight;
+            DrawStringText(x, labelWidth, -1, gMessageFontFlags, 2, playerWorld);
+            worldWidth = x + worldWidth;
+            DrawStringText(worldWidth + 10, labelWidth, -1, gMessageFontFlags, 3, playerClass);
+            DrawStringText(worldWidth + 10 + classWidth + 10, labelWidth, -1, gMessageFontFlags,
+                           0x18, 0);
+            DrawStringText(-gMessageCenterX, centerY, -1, gMessageFontFlags,
+                           0x18, 1, gMessageValue);
+
+            if (gMessageValue == 99) {
+                textMsg = 0x15;
+                textIndex = 0;
+            } else {
+                textMsg = GetStringListMsg(0, playerClass);
+                textIndex = tens >> 1;
+            }
+            numberWidth = StringTextWidth(textMsg, textIndex, 1.25f);
+            labelWidth = StringTextWidth(0x18, 2, 1.0f);
+            labelWidth = numberWidth + labelWidth;
+            worldWidth = gMessageCenterX - (labelWidth + 0x10) / 2;
+            SetDrawStringScale(1.25f);
+            x = centerY + lineHeight;
+            DrawStringText(worldWidth, x + 2, color,
+                           gMessageFontFlags, textMsg, textIndex);
+            RestoreDrawStringScale();
+            DrawStringText(worldWidth + numberWidth + 0x10, x, -1,
+                           gMessageFontFlags, 0x18, 2);
+        } else {
+            DrawStringText(-gMessageCenterX, centerY - lineHeight, -1,
+                           gMessageFontFlags, 0x18, 0, worldText, classText);
+            DrawStringText(-gMessageCenterX, centerY, -1, gMessageFontFlags,
+                           0x18, 1);
+            DrawStringText(-gMessageCenterX, centerY + lineHeight, -1,
+                           gMessageFontFlags, 0x18, 2, gMessageValue, text);
+        }
+        } else if (gCurrentMessage == 0x22) {
+            DrawStringTextMLines(-gMessageCenterX, centerY, 2, -1,
+                                 gMessageFontFlags, desc->type, gMessageValue);
+        } else if (gCurrentMessage == 0x32 || gCurrentMessage == 0x59 ||
+                   gCurrentMessage == 0x5D) {
+            specialWorldText = GetStringText(2, playerWorld, 0);
+            text = GetStringText(3, playerClass, 0);
+            lineHeight = StringTextHeight(desc->type, 0, 2, 1.0f) + 2;
+            lineHeight >>= 1;
+            if ((gPlayers[gCurWorld].flags & 0x400) != 0 &&
+                gCurrentMessage != 0x5D) {
+                DrawStringText(-gMessageCenterX, centerY - lineHeight, -1,
+                               gMessageFontFlags, 4, 0);
+            } else {
+                DrawStringText(-gMessageCenterX, centerY - lineHeight,
+                               gMessageTextArg, gMessageFontFlags, desc->type, 0,
+                               specialWorldText, text);
+            }
+            DrawStringText(-gMessageCenterX, centerY + lineHeight,
+                           gMessageTextArg, gMessageFontFlags, desc->type, 1);
+        } else if (desc->param >= 0) {
+            DrawStringText(-gMessageCenterX, centerY, -1, gMessageFontFlags,
+                           desc->type, desc->param);
+        } else {
+            DrawStringTextMulti(-gMessageCenterX, centerY, 2, -1,
+                                gMessageFontFlags, desc->type);
+        }
+        /* removing it moves lineHeight from r29 to r25 in write_text */
+        (void)lineHeight;
+        MBSetFontFlags(oldFlags);
+    }
+}
+
+void InitHelp(void) {
+    int i;
+
+    gMessageState = 0;
+    for (i = 0; i < 4; i++) {
+        gMsgBoxes[i] = 0;
+    }
+    gGameplayPauseTimer = 0;
+    gMessageActive = 0;
+    gMessageDelay = 0;
+    gMessageDelayIndex = 0;
+    gMsgIndex = 0;
+    gMsgDescCount = 0x100;
+}
+
+/* needs opt_lifetimes off, opt_propagation off: without them msg_width computes (name1 + name2) + 12 in r3 instead of name2 + (name1 + 12) in r4 ; no pragma-free source found */
+#pragma push
+#pragma opt_lifetimes off
+#pragma opt_propagation off
+int msg_width(int unused, int msg) {
+    int name1;
+    int name2;
+    int w;
+    int id2;
+    int w1;
+    int w2;
+    int total;
+    int max;
+
+    max = StringTextWidth(gMsgDescTable[msg].type, gMsgDescTable[msg].param, 1.0f);
+    if (msg == 0x32 || msg == 0x59 || msg == 0x5D) {
+        name1 = StringTextWidth(3, gPlayers[gCurWorld].character, 1.0f);
+        name2 = StringTextWidth(2, gCurWorld, 1.0f);
+        w = name1 + 12;
+        w = name2 + w;
+        if (gLanguageId == 1) {
+            w += 20;
+        }
+        if (w > max) {
+            max = w;
+        }
+    } else if (msg == 0x65) {
+        if (gLanguageId == 1) {
+            id2 = gPlayers[gCurWorld].character;
+            w1 = StringTextWidth(2, gCurWorld, 1.0f);
+            w2 = StringTextWidth(3, id2, 1.0f);
+            total = w1 + 10 + w2 + 10 + StringTextWidth(0x18, 1, 1.0f);
+            if (total > max) {
+                max = total;
+            }
+        }
+    }
+    return max;
+}
+#pragma pop
+
+int help_displayed(int msg, int player) {
+    int end;
+    u32 result = 0x100;
+    Player *p;
+    if (player < 0) {
+        player = 0;
+        end = 3;
+    } else {
+        end = player;
+    }
+    for (; player <= end; player++) {
+        p = &gPlayers[player];
+        if (p->state != 0) {
+            u8 v = p->save.help_disp[msg];
+            if (v != 0) {
+                result |= v;
+            } else {
+                result &= 0xFF;
+            }
+        }
+    }
+    return result;
+}
+
+/* .sbss (emitted in reverse definition order) */
+int gMessageTimer;
+int gMsgDescCount;
+int gMessageActive;
+int gCurrentMessage;
+int gCurWorld;
+int gMessageCenterX;
+int gMessageCenterY;
+int gMessageFontFlags;
+int gMessageTextArg;
+int gMessageValue;
+int gMessageDelay;
+int gMessageDelayIndex;
+int gMessageState;
+int gMsgIndex;

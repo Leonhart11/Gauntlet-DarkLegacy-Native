@@ -20,7 +20,7 @@
 #include "game/game/clock.h"
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
-#include "game/ui/message.h"
+#include "game/ui/tutorial.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/world/world.h"

@@ -297,7 +297,7 @@ game/sys/memcard.c:
 	.sbss       start:0x803449D0 end:0x80344A28
 	.sdata2     start:0x803472D8 end:0x80347300
 
-game/ui/screensaver.c:
+game/ui/message.c:
 	extab       start:0x80006718 end:0x800067A8
 	extabindex  start:0x8000A2F4 end:0x8000A3CC
 	.text       start:0x8006B210 end:0x8006DC2C
@@ -446,7 +446,7 @@ game/world/tower.c:
 	.sbss       start:0x80344C48 end:0x80344C98
 	.sdata2     start:0x80348588 end:0x80348618
 
-game/ui/message.c:
+game/ui/tutorial.c:
 	extab       start:0x80007410 end:0x80007430
 	extabindex  start:0x8000B668 end:0x8000B698
 	.text       start:0x800A4870 end:0x800A5734

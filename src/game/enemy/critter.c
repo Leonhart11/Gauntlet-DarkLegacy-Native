@@ -33,7 +33,7 @@
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
-#include "game/ui/message.h"
+#include "game/ui/tutorial.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 /* CritterTimedSlotActive, CritterNoHitSub, CritterFindMoveType,

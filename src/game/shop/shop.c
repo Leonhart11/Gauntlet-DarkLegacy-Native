@@ -20,7 +20,7 @@
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
-#include "game/ui/screensaver.h"
+#include "game/ui/message.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"

@@ -7,7 +7,7 @@
 #include "game/game/controls.h"
 #include "game/boss/bosscam.h"
 #include "game/ui/btext.h"
-#include "game/ui/screensaver.h"
+#include "game/ui/message.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"

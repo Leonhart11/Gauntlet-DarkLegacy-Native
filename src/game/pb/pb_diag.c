@@ -15,7 +15,7 @@
 #include "game/world/newcam.h"
 #include "game/game/clock.h"
 #include "game/game/controls.h"
-#include "game/ui/message.h"
+#include "game/ui/tutorial.h"
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
 #include "game/atree.h"

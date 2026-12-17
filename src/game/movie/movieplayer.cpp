@@ -40,7 +40,7 @@
 #include "game/audio/adstream.h"
 #include "game/audio/soundmgr.h"
 #include "game/audio/sndfx.h"
-#include "game/ui/screensaver.h"
+#include "game/ui/message.h"
 
 extern "C" {
 #undef NULL

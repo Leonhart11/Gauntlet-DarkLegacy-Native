@@ -21,8 +21,8 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/ui/btext.h"
+#include "game/ui/tutorial.h"
 #include "game/ui/message.h"
-#include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/crt/vsprintf.h"
 

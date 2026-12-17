@@ -5,7 +5,7 @@
 #include "game/sys/sysservice.h"
 #include "game/sys/main.h"
 #include "game/audio/soundmgr.h"
-#include "game/ui/screensaver.h"
+#include "game/ui/message.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */

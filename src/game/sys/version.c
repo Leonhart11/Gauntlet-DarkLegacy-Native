@@ -4,7 +4,7 @@
  * have no VERSION unit or Version object (ATTRACT.OBJ only has
  * did_show_version), so the file and variable names are descriptive, not
  * recovered. The game units' .data is in alphabetical object order, and this
- * one follows message.c (Xbox TUTORIAL.OBJ), so its name sorts after
+ * one follows tutorial.c (Xbox TUTORIAL.OBJ), so its name sorts after
  * "tutorial". */
 #include "game/sys/version.h"
 

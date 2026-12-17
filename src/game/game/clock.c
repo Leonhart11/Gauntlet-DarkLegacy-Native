@@ -6,13 +6,13 @@
 #include "game/gamemode.h"
 #include "game/sys/ml_mem.h"
 #include "game/game/controls.h"
-#include "game/ui/screensaver.h"
+#include "game/ui/message.h"
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
 
 /* CLOCK state, .sbss 0x80344558..0x80344598. MWCC emits these tentative
  * definitions in reverse declaration order (swapping two fails). gGameBusy is
- * only used outside this TU (screensaver.c sets it, attract.c, message.c and
+ * only used outside this TU (message.c sets it, attract.c, tutorial.c and
  * auxscreen.c wait on it). last_timer_count, last_frame_time, last_vb_counter: Xbox
  * CLOCK.OBJ names, consecutive in both builds and in the same order. */
 f32 gGameTime;

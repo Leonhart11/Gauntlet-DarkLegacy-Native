@@ -32,7 +32,7 @@
 #include "game/game/combat.h"
 #include "game/boss/boss.h"
 #include "game/boss/bosscam.h"
-#include "game/ui/message.h"
+#include "game/ui/tutorial.h"
 #include "game/ui/options.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"

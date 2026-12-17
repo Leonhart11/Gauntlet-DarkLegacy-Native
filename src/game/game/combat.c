@@ -16,7 +16,7 @@
 #include "game/sfx/sfx.h"
 #include "game/game/clock.h"
 #include "game/boss/boss.h"
-#include "game/ui/message.h"
+#include "game/ui/tutorial.h"
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"

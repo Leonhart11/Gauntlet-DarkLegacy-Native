@@ -67,8 +67,8 @@
 #include "game/boss/bosscam.h"
 #include "game/shop/shop.h"
 #include "game/ui/btext.h"
+#include "game/ui/tutorial.h"
 #include "game/ui/message.h"
-#include "game/ui/screensaver.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/ui/auxscreen.h"
@@ -487,7 +487,7 @@ static f32 player_light_color[4][4] = {
     { 1.5f, 2.0f, 1.5f, 0.0f },
 };
 
-/* box_lx 0x80120238, box_cx 0x80120240 (message.c reads box_cx) */
+/* box_lx 0x80120238, box_cx 0x80120240 (tutorial.c reads box_cx) */
 u16 box_lx[4] = { 0x0, 0x80, 0x100, 0x180 };
 u16 box_cx[4] = { 0x40, 0xC0, 0x140, 0x1C0 };
 

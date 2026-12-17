@@ -19,7 +19,7 @@ extern u32 gFrameTicks;            /* 60 Hz ticks this frame (pbLoad delta) */
 extern s32 gClockStepTicks;
 extern u32 gClockCurrentTime;
 extern u32 gClockElapsedTime;
-extern s32 gGameBusy;              /* set while screensaver.c scrolls text; attract/message timers wait */
+extern s32 gGameBusy;              /* set while message.c scrolls text; attract/message timers wait */
 extern s32 sClockAccumulator;
 extern s32 last_vb_counter;
 extern u32 last_frame_time;

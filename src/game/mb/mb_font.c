@@ -53,7 +53,7 @@ extern void* memset(void* p, s32 c, u32 n);
 extern void* memcpy(void* d, const void* s, u32 n);
 
 /* .bss, laid out in declaration order; mbfonts is also read by
- * screensaver.c. */
+ * message.c. */
 static s32 mbfont_space[35];
 static s32 lock_font_count[8];
 static char textbuf[4096];

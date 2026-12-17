@@ -18,7 +18,7 @@
 #include "game/sfx/psfx.h"
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
-#include "game/ui/message.h"
+#include "game/ui/tutorial.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/game/gamemain.h"
