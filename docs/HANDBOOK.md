@@ -393,7 +393,7 @@ on the original team might actually have written, with the compiler settings the
 
 | # | Issue | How much |
 |---|---|---|
-| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 109 settings, all explained |
+| F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 97 settings, all explained |
 | F2 | Per-file compiler flag lists in `configure.py` | 23 different flag expressions for 106 game files |
 | F3 | Stack-padding locals | about 300; about 106 removed so far |
 | F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts (97 uses left) |
@@ -426,8 +426,9 @@ on the original team might actually have written, with the compiler settings the
   3. **Rework the rest.** For a pragma that only one function needs, try to find source for that
      function that matches without it: a different loop shape, declaration order, temporaries,
      expression order. Where no version without it is found, keep it with a comment that says so.
-- **Status:** all three passes are done. Pragma lines went from 3829 to 257, and to 243 after the F3
-  work removed seven more. Each of the 109 settings
+- **Status:** all three passes are done. Pragma lines went from 3829 to 257, to 243 after the F3
+  work removed seven more, and to 211 once `fakelib.c` took `-Cpp_exceptions on` as a file flag
+  instead of 12 per-function pragmas. Each of the 97 settings
   left has a comment saying which function changes without it and how. Most are `optimize_for_size`,
   which decides whether a function saves registers with `stmw` or with separate stores, something
   source code cannot control. When checking an object by hand, ignore the `.line`/`.debug` sections
