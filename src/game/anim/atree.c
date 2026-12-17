@@ -76,8 +76,12 @@ extern char *strncat(char *, const char *, u32);
 extern u32 strlen(const char *);
 
 /* ---- data ---- */
-/* saved per-list state: natreelists[8], then AtreeNodeList[8], then AnimDataList[8] */
-s32 atreelist_save[24] = {0};
+/* Per-lock-level saves of natreelists, AtreeNodeList and AnimDataList: Xbox ATREE.OBJ
+ * atree_count, AtreeNodeListLock, AtreeDataListLock (consecutive, 0x20 apart). static:
+ * MWCC pools them and addresses all three from atree_count, as the original does. */
+static s32 atree_count[8] = {0};
+static s32 AtreeNodeListLock[8] = {0};
+static s32 AtreeDataListLock[8] = {0};
 
 /* .bss and .sbss are laid out in reverse order of definition */
 
@@ -1028,26 +1032,24 @@ void AtreeAlloc(s32 maxNodes, s32 maxAnimData) {
 }
 
 void AtreeListLock(s32 idx) {
-    s32 *p = atreelist_save;
-
-    p[idx] = natreelists;
-    p[idx + 8] = (s32)AtreeNodeList;
-    p[idx + 16] = (s32)AnimDataList;
+    atree_count[idx] = natreelists;
+    AtreeNodeListLock[idx] = (s32)AtreeNodeList;
+    AtreeDataListLock[idx] = (s32)AnimDataList;
 }
 
 void AtreeInitLists(s32 idx) {
     s32 i;
 
-    natreelists = atreelist_save[idx];
+    natreelists = atree_count[idx];
     for (i = natreelists; i < 24; i++) {
         whichatree[i] = 0;
     }
     AtreeNumNodes = 0;
     AtreeNodeFirstFree = 0;
-    AtreeNodeList = (anode *)atreelist_save[idx + 8];
+    AtreeNodeList = (anode *)AtreeNodeListLock[idx];
     AnimDataNum = 0;
     AnimDataFirstFree = 0;
-    AnimDataList = (animdata *)atreelist_save[idx + 16];
+    AnimDataList = (animdata *)AtreeDataListLock[idx];
     AtreeSetEmpty();
 }
 

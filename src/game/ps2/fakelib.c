@@ -167,7 +167,9 @@ const char sStopWatchNames[11][16] = {
     "Stop Watch #6", "Stop Watch #7", "Stop Watch #8", "Stop Watch #9", "Stop Watch #10",
 };
 
-static inline void ShowDiscError(s32 status) {
+/* Xbox fakelib.obj names a local sDiskError next to its DiskErrorStr table; here
+ * the messages are literals and the function is inlined into sDvdReadSync. */
+static inline void sDiskError(s32 status) {
     char *msg = NULL;
 
     switch (status) {
@@ -197,7 +199,7 @@ s32 sDvdReadSync(void *fileInfo, void *addr, s32 length, s32 offset) {
     sDvdBusy = 0;
     if (DVDReadAsyncPrio(fileInfo, addr, length, offset, NULL, 2) == 0) {
         sDvdBusy = 1;
-        ShowDiscError(DVDGetCommandBlockStatus(fileInfo));
+        sDiskError(DVDGetCommandBlockStatus(fileInfo));
     }
     do {
         status = DVDGetCommandBlockStatus(fileInfo);
@@ -211,7 +213,7 @@ s32 sDvdReadSync(void *fileInfo, void *addr, s32 length, s32 offset) {
             break;
         default:
             sDvdBusy = 1;
-            ShowDiscError(status);
+            sDiskError(status);
             break;
         }
         sysHandleReset();
@@ -341,10 +343,10 @@ s32 sceClose(s32 fd) {
 
 #pragma push
 
-/* sFileSlots: 0x5A0 bytes no code references, ahead of sStreams; without it
- * main.dol changes. The name is descriptive (GUESS: unused file slots;
- * 0x5A0 is 24 DVDFileInfo of 0x3C bytes, but nothing shows the type). */
-static u8 sFileSlots[0x5A0];
+/* DMAChannel: 0x5A0 bytes no code references, ahead of sStreams; without it
+ * main.dol changes. Name from Xbox fakelib.obj, whose DMAChannel is 0x5A0 apart
+ * from the next object (CurHandler) too. Element type unknown (no Xbox type). */
+static u8 DMAChannel[0x5A0];
 static StreamEntry sStreams[1];
 static u8 sStreamBuffers[1][0x4020];
 

@@ -494,8 +494,9 @@ void ReflectVector(const f32* vector, const f32* normal, f32* out)
     out[2] = vector[2] + normal[2] * scale;
 }
 
-/* Newton-refined sqrt (the MSL sqrtf idiom); inlined in SlowNormalVector*. */
-static inline f32 mlSqrtfInline(f32 x)
+/* Xbox ML_FMATH sqrtfyb (0xD bytes, next to sinfyb/cosfyb; no GC symbol: inlined in
+ * SlowNormalVector*). Newton-refined sqrt, the MSL sqrtf idiom. */
+static inline f32 sqrtfyb(f32 x)
 {
     volatile f32 y;
 
@@ -517,7 +518,7 @@ f64 SlowNormalVector2D(f32* vector)
     f32 length;
     f32 scale;
 
-    length = mlSqrtfInline(magnitude);
+    length = sqrtfyb(magnitude);
     if (length <= 0.0)
         scale = 1.0f;
     else
@@ -552,7 +553,7 @@ f64 SlowNormalVector(f32* vector)
     f32 length;
     f32 scale;
 
-    length = mlSqrtfInline(magnitude);
+    length = sqrtfyb(magnitude);
     if (length <= 0.0)
         scale = 1.0f;
     else

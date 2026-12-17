@@ -190,10 +190,11 @@ static const char sPadDbgFmt[] = "llo %2d lhi %2d rlo %2d rhi %2d tri %2d circle
 static s32 mtap_conn_checked[2] = { 0, 0 };
 
 /* --- .bss --- */
-/* pad state: levels, old levels, levels2, edges, repeat edges, sw_cnt, sw_idx */
+/* pad state: levels, old levels, right-stick direction bits (right_jstick: Xbox CONTROLS.OBJ name,
+ * [4] between old_plr_levels and plr_repedges there too), edges, repeat edges, sw_cnt, sw_idx */
 static u32 plr_levels[4];
 static u32 old_plr_levels[4];
-static u32 plr_levels2[4];
+static u32 right_jstick[4];
 static u32 plr_edges[4];
 static u32 plr_repedges[4];
 static u32 plr_sw_cnt[4];
@@ -990,7 +991,7 @@ static inline void clearFlags(s32 value) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        old_plr_levels[i] = plr_levels2[i] = plr_levels[i] = plr_edges[i] = plr_repedges[i] = value;
+        old_plr_levels[i] = right_jstick[i] = plr_levels[i] = plr_edges[i] = plr_repedges[i] = value;
     }
 }
 
@@ -1142,7 +1143,7 @@ void PlayerControls(void) {
                         e->fireang = right_jstick_ang[idx];
                         e->firemag = mag;
                     } else {
-                        v = *(u32 *)((u8 *)plr_levels2 + idx * sizeof(u32)); /* plr_levels2[idx]; that form changes the code */
+                        v = *(u32 *)((u8 *)right_jstick + idx * sizeof(u32)); /* right_jstick[idx]; that form changes the code */
                         if (v) {
                             hi = joy_tables.dir[(v & 0xF0) >> 4];
                             lo = joy_tables.dir[v & 0xF];
@@ -1231,7 +1232,8 @@ void InitJoyAng(void) {
     }
 }
 
-static inline void PadCopy(void* dst, void* src, s32 n)
+/* Xbox CONTROLS.OBJ lf_memcpy (0x1C bytes); inlined here. */
+static inline void lf_memcpy(void* dst, void* src, s32 n)
 {
     u8* p = src;
     u8* d = dst;
@@ -1295,8 +1297,8 @@ void ControlsUpdate(void) {
     s32 delta;
     s32 n0;
 
-    PadCopy(old, plr_levels, 16);
-    PadCopy(old_plr_levels, plr_levels, 16);
+    lf_memcpy(old, plr_levels, 16);
+    lf_memcpy(old_plr_levels, plr_levels, 16);
 
     if (ctrls_initialized != 0) {
         if (updated == 0) {
@@ -1305,11 +1307,11 @@ void ControlsUpdate(void) {
         updated = 0;
         for (i = 0; i < 4; i++) {
             plr_levels[i] = pad_new_levels[i];
-            plr_levels2[i] = pad_new_levels2[i];
+            right_jstick[i] = pad_new_levels2[i];
         }
     } else {
         for (i = 0; i < 4; i++) {
-            plr_levels[i] = plr_levels2[i] = 0;
+            plr_levels[i] = right_jstick[i] = 0;
         }
     }
 
@@ -1710,7 +1712,7 @@ static inline void ClearArrays(s32 val) {
     int i;
 
     for (i = 0; i < 4; i++) {
-        old_plr_levels[i] = plr_levels2[i] = plr_levels[i] = plr_edges[i] = plr_repedges[i] = val;
+        old_plr_levels[i] = right_jstick[i] = plr_levels[i] = plr_edges[i] = plr_repedges[i] = val;
     }
 }
 

@@ -56,14 +56,14 @@ static CoinIconInfo sCoinIcons[4] = {
 };
 
 
-/* .bss */
-static void *sMeterBG[3][2];
-static void *sMeterFG[3][2];
-static s32 sMeterNPieces[3];
-static f32 sMeterValue[3];
-static f32 sMeterMax[3];
-static s32 sMeterBordL[3];
-static s32 sMeterBordR[3];
+/* .bss (HealthMeter*: Xbox BOSS.OBJ names; Xbox spacing gives the same shapes) */
+static void *HealthMeterBG[3][2];
+static void *HealthMeterFG[3][2];
+static s32 HealthMeterNPieces[3];
+static f32 HealthMeterValue[3];
+static f32 HealthMeterMaxValue[3];
+static s32 HealthMeterXL[3];
+static s32 HealthMeterXR[3];
 static ItemSpew sSpewItems[32];
 f32 gBossPos[3];
 
@@ -101,8 +101,8 @@ void BossInit(void) {
     gNumSpewItems = 0;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 2; j++) {
-            sMeterBG[i][j] = 0;
-            sMeterFG[i][j] = 0;
+            HealthMeterBG[i][j] = 0;
+            HealthMeterFG[i][j] = 0;
         }
     }
 }
@@ -185,11 +185,11 @@ void BossDeath(void) {
     }
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 2; j++) {
-            if (sMeterBG[i][j] != NULL) {
-                mbBlitInit3414(sMeterBG[i][j], 1);
+            if (HealthMeterBG[i][j] != NULL) {
+                mbBlitInit3414(HealthMeterBG[i][j], 1);
             }
-            if (sMeterFG[i][j] != NULL) {
-                mbBlitInit3414(sMeterFG[i][j], 1);
+            if (HealthMeterFG[i][j] != NULL) {
+                mbBlitInit3414(HealthMeterFG[i][j], 1);
             }
         }
     }
@@ -229,20 +229,20 @@ s32 HealthMeterStart(char *name, s32 n, s32 size, s32 bordl, s32 bordr, s32 flag
         HealthMeterNextX += size;
         for (i = 0; i < n; i++) {
             sprintf(buf, "%s%sMETER_BG%d", name, *name ? "_" : "", i + 1);
-            sMeterBG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
-            MBBlitSetAlpha((MBBlit *)sMeterBG[idx][i], 0x70);
+            HealthMeterBG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
+            MBBlitSetAlpha((MBBlit *)HealthMeterBG[idx][i], 0x70);
         }
     }
     for (i = 0; i < n; i++) {
         sprintf(buf, "%s%sMETER_FG%d", name, *name ? "_" : "", i + 1);
-        sMeterFG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
-        MBBlitSetAlpha((MBBlit *)sMeterFG[idx][i], 0x70);
+        HealthMeterFG[idx][i] = (void *)MBNewBlit(buf, HealthMeterX + i * 0x100, HealthMeterY);
+        MBBlitSetAlpha((MBBlit *)HealthMeterFG[idx][i], 0x70);
     }
-    sMeterNPieces[idx] = n;
-    sMeterMax[idx] = f;
-    sMeterValue[idx] = f;
-    sMeterBordL[idx] = bordl;
-    sMeterBordR[idx] = bordr;
+    HealthMeterNPieces[idx] = n;
+    HealthMeterMaxValue[idx] = f;
+    HealthMeterValue[idx] = f;
+    HealthMeterXL[idx] = bordl;
+    HealthMeterXR[idx] = bordr;
     return idx;
 }
 void HealthMeterUpdate(s32 i, f32 target) {
@@ -257,52 +257,52 @@ void HealthMeterUpdate(s32 i, f32 target) {
     if (target < 0.0f) {
         target = 0.0f;
     }
-    if (sMeterValue[i] > target) {
-        v = sMeterValue[i] - (f32)(gFrameTicks * 3);
-        sMeterValue[i] = v;
+    if (HealthMeterValue[i] > target) {
+        v = HealthMeterValue[i] - (f32)(gFrameTicks * 3);
+        HealthMeterValue[i] = v;
         if (v < target) {
-            sMeterValue[i] = target;
+            HealthMeterValue[i] = target;
         }
-    } else if (sMeterValue[i] < target) {
-        v = sMeterValue[i] + (f32)(gFrameTicks * 3);
-        sMeterValue[i] = v;
+    } else if (HealthMeterValue[i] < target) {
+        v = HealthMeterValue[i] + (f32)(gFrameTicks * 3);
+        HealthMeterValue[i] = v;
         if (v > target) {
-            sMeterValue[i] = target;
+            HealthMeterValue[i] = target;
         }
     }
-    a = sMeterBordL[i];
-    b = sMeterBordR[i];
-    if (sMeterNPieces[i] == 2) {
-        if (sMeterFG[i][0] == NULL || sMeterFG[i][1] == NULL) {
+    a = HealthMeterXL[i];
+    b = HealthMeterXR[i];
+    if (HealthMeterNPieces[i] == 2) {
+        if (HealthMeterFG[i][0] == NULL || HealthMeterFG[i][1] == NULL) {
             return;
         }
-        f = 2.0 * (sMeterValue[i] / sMeterMax[i]);
+        f = 2.0 * (HealthMeterValue[i] / HealthMeterMaxValue[i]);
         x = (f >= 1.0) ? -1.0f : f * (f32)(0x100 - a) + (f32)a;
         f -= 1.0;
         y = (f <= 0.0) ? 0.0f : f * (f32)(0x100 - b);
-        mbBlitProject(sMeterFG[i][0], x, 0);
+        mbBlitProject(HealthMeterFG[i][0], x, 0);
         if (x < 0) {
-            mbBlitSetupVerts(sMeterFG[i][0], -1.0f, 1.0f, -1.0f, -1.0f);
+            mbBlitSetupVerts(HealthMeterFG[i][0], -1.0f, 1.0f, -1.0f, -1.0f);
         } else {
-            mbBlitSetupVerts(sMeterFG[i][0], -1.0f, 0.00390625 * (f32)x, -1.0f, -1.0f);
+            mbBlitSetupVerts(HealthMeterFG[i][0], -1.0f, 0.00390625 * (f32)x, -1.0f, -1.0f);
         }
-        mbBlitProject(sMeterFG[i][1], y, 0);
-        mbBlitSetupVerts(sMeterFG[i][1], -1.0f, 0.00390625 * y, -1.0f, -1.0f);
+        mbBlitProject(HealthMeterFG[i][1], y, 0);
+        mbBlitSetupVerts(HealthMeterFG[i][1], -1.0f, 0.00390625 * y, -1.0f, -1.0f);
     } else {
-        if (sMeterFG[i][0] == NULL) {
+        if (HealthMeterFG[i][0] == NULL) {
             return;
         }
-        f = sMeterValue[i] / sMeterMax[i];
+        f = HealthMeterValue[i] / HealthMeterMaxValue[i];
         x = (f <= 0.0) ? 0.0f : f * (f32)(0x100 - (a + b));
-        mbBlitProject(sMeterFG[i][0], x, 0);
-        mbBlitSetupVerts(sMeterFG[i][0], -1.0f, 0.00390625 * x, -1.0f, -1.0f);
+        mbBlitProject(HealthMeterFG[i][0], x, 0);
+        mbBlitSetupVerts(HealthMeterFG[i][0], -1.0f, 0.00390625 * x, -1.0f, -1.0f);
     }
-    for (j = 0; j < sMeterNPieces[i]; j++) {
-        if (sMeterBG[i][j] != NULL) {
+    for (j = 0; j < HealthMeterNPieces[i]; j++) {
+        if (HealthMeterBG[i][j] != NULL) {
             if (gBossObj->freezetime > 0) {
-                MBBlitSetColor(sMeterBG[i][j], 0xFF8080FF);
+                MBBlitSetColor(HealthMeterBG[i][j], 0xFF8080FF);
             } else {
-                MBBlitSetColor(sMeterBG[i][j], -1);
+                MBBlitSetColor(HealthMeterBG[i][j], -1);
             }
         }
     }

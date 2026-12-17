@@ -13,7 +13,8 @@
 /* CLOCK state, .sbss 0x80344558..0x80344598. MWCC emits these tentative
  * definitions in reverse declaration order (swapping two fails). gGameBusy is
  * only used outside this TU (screensaver.c sets it, attract.c, message.c and
- * auxscreen.c wait on it). */
+ * auxscreen.c wait on it). last_timer_count, last_frame_time, last_vb_counter: Xbox
+ * CLOCK.OBJ names, consecutive in both builds and in the same order. */
 f32 gGameTime;
 f32 gClockFrameStep;
 f32 gClockFrameReciprocal;
@@ -26,9 +27,9 @@ u32 gClockCurrentTime;
 u32 gClockElapsedTime;
 s32 sClockAccumulator;
 s32 gGameBusy;
-s32 sLastVBlankCounter;
-u32 sLastFrameTime;
-s32 sLastTimerCount;
+s32 last_vb_counter;
+u32 last_frame_time;
+s32 last_timer_count;
 f32 gClockPreviousTime;
 
 
@@ -38,7 +39,7 @@ void ResetClock(void)
     gGameTime = 0.0f;
     gClockTime = 0.0f;
     InfFrame = 0;
-    sLastVBlankCounter = 0;
+    last_vb_counter = 0;
     gClockFrameReciprocal = 0.0f;
     gClockFrameStep = 0.0f;
     gClockPreviousTime = 0.0f;
@@ -50,7 +51,7 @@ void InitializeClockIRQ(void)
     gGameTime = 0.0f;
     gClockTime = 0.0f;
     InfFrame = 0;
-    sLastVBlankCounter = 0;
+    last_vb_counter = 0;
     gClockFrameReciprocal = 0.0f;
     gClockFrameStep = 0.0f;
     gClockPreviousTime = 0.0f;
@@ -81,12 +82,12 @@ void ClockOncePerFrame(void)
         freeze = 1;
     }
 
-    gFrameTicks = *(volatile u32*)&pbLoad - sLastTimerCount;
+    gFrameTicks = *(volatile u32*)&pbLoad - last_timer_count;
     gClockStepTicks = gFrameTicks;
-    sLastTimerCount = *(volatile u32*)&pbLoad;
+    last_timer_count = *(volatile u32*)&pbLoad;
     gClockCurrentTime = pbGetTime();
-    gClockElapsedTime = gClockCurrentTime - sLastFrameTime;
-    sLastFrameTime = gClockCurrentTime;
+    gClockElapsedTime = gClockCurrentTime - last_frame_time;
+    last_frame_time = gClockCurrentTime;
 
     if (options_state != 0 || gModalRenderDepth != 0 || (freeze && !resumed)) {
         gFrameTicks = 0;

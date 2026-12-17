@@ -278,7 +278,7 @@ extern s32 NumEffects;
 extern s32 NumCustomEffects;
 extern s32 gEffectIdCounter;
 extern struct mbnode *gFxNodeRoot;
-extern s32 gFxSoundToggle;
+extern s32 sfx_ene_bloodidx;
 extern s32 gDeathFx[6];
 extern s32 gDeathAltFx;
 extern s32 gDeathGolemFx;

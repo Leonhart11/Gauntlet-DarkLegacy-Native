@@ -43,31 +43,35 @@ void AudioSetupLevelStreams(void);
 void AudioBuildMusicName(void);
 void InitNameAudio(void);
 
-/* This unit's .bss, 0x8028B5D0..0x8028BCB8, in this order (sBossSndNNN:
- * NNN is the offset in it). elev_sound is an Xbox SOUNDS.OBJ name. */
-static char sSpeechNameBuf[0x40];
+/* This unit's .bss, 0x8028B5D0..0x8028BCB8, in this order. All names are Xbox
+ * SOUNDS.OBJ data names, matched by size (Xbox spacing 0x40, 0x30, 0x10, 0x100, 0xB8,
+ * 0x20) and use: snd_pname1/2 from "S_<color><desc>1/2", the s forms from "...1S/2S";
+ * enemy_idx is indexed by enemy type. mon*: L3 = org_lvl >= 2 (the second name),
+ * D0/D1 = damage_count <= 1 or not; 1/2 read as play_effects == 1 (CLOSE) or not
+ * (FAR) -- the one inference here. monbiteL3 is 0x24 here, 0x20 on Xbox. */
+static char tbuf[0x40];
 static ElevSound elev_sound[6];
-static s32 sNameA[4];
-static s32 sNameB[4];
-static s32 sNameC[4][16];
-static s32 sNameD[4][16];
-static s32 sNameE[4];
-static s32 sNameF[4];
-static s32 sNameG[4][16];
-static s32 sNameH[4][16];
-static s32 sActiveTrackId[45];
-static s32 sBossSnd564[8];
-static s32 sBossSnd584[8];
-static s32 sBossSnd5A4[8];
-static s32 sBossSnd5C4[8];
-static s32 sBossSnd5E4[8];
-static s32 sBossSnd604[8];
-static s32 sBossSnd624[8];
-static s32 sBossSnd644[8];
-static s32 sBossSnd664[8];
-static s32 sBossSnd684[8];
-static s32 sBossSnd6A4[8];
-static s32 sBossSnd6C4[9];
+static s32 snd_pcolor1[4];
+static s32 snd_pcolor2[4];
+static s32 snd_pname1[4][16];
+static s32 snd_pname2[4][16];
+static s32 snd_pcolor1s[4];
+static s32 snd_pcolor2s[4];
+static s32 snd_pname1s[4][16];
+static s32 snd_pname2s[4][16];
+static s32 enemy_idx[45];
+static s32 monkill1[8];
+static s32 monkill1L3[8];
+static s32 monkill2[8];
+static s32 monkill2L3[8];
+static s32 monhurt1[8];
+static s32 monhurt2[8];
+static s32 monhurt1L3D0[8];
+static s32 monhurt1L3D1[8];
+static s32 monhurt2L3D0[8];
+static s32 monhurt2L3D1[8];
+static s32 monbite[8];
+static s32 monbiteL3[9];
 
 /* sndfx.c defines these (sndfx.h leaves them out). sndFxPlay3D and
  * sndFxPlay3DAtten return u16 there, but declared u16 here their callers
@@ -1023,12 +1027,12 @@ void AudioSuicideYell(f32 *pos) {
 
 
 void AudioGolemSwing(f32 *pos) {
-    sndFxPlay3DAtten(sMusicSlot2, pos, 0xE0, 0xC);
+    sndFxPlay3DAtten(golswing, pos, 0xE0, 0xC);
 }
 
 
 void AudioGolemBorn(f32 *pos) {
-    sndFxPlay3D(sMusicSlot1, pos, 0xE0, 0xD);
+    sndFxPlay3D(golborn, pos, 0xE0, 0xD);
 }
 
 
@@ -1049,28 +1053,28 @@ void AudioEnemyHurt(s32 *e, s32 play_effects) {
     s32 idx;
     s32 id;
 
-    idx = sActiveTrackId[*e];
+    idx = enemy_idx[*e];
     if (idx >= 0) {
         if (play_effects == 1) {
             if (((Enemy *)e)->org_lvl >= 2) {
                 if (((Enemy *)e)->damage_count <= 1) {
-                    id = sBossSnd624[idx];
+                    id = monhurt1L3D0[idx];
                 } else {
-                    id = sBossSnd644[idx];
+                    id = monhurt1L3D1[idx];
                 }
             } else {
-                id = sBossSnd5E4[idx];
+                id = monhurt1[idx];
             }
             sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x23);
         } else {
             if (((Enemy *)e)->org_lvl >= 2) {
                 if (((Enemy *)e)->damage_count <= 1) {
-                    id = sBossSnd664[idx];
+                    id = monhurt2L3D0[idx];
                 } else {
-                    id = sBossSnd684[idx];
+                    id = monhurt2L3D1[idx];
                 }
             } else {
-                id = sBossSnd604[idx];
+                id = monhurt2[idx];
             }
             sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x5F);
         }
@@ -1082,16 +1086,16 @@ void AudioEnemyDies(s32 *e, s32 play_effects) {
     s32 idx;
     s32 id;
 
-    idx = sActiveTrackId[*e];
+    idx = enemy_idx[*e];
     if (idx >= 0) {
         if (play_effects == 1) {
-            id = ((Enemy *)e)->org_lvl >= 2 ? sBossSnd584[idx] : sBossSnd564[idx];
+            id = ((Enemy *)e)->org_lvl >= 2 ? monkill1L3[idx] : monkill1[idx];
             sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x19);
         } else {
             if (((Enemy *)e)->org_lvl >= 2) {
-                id = sBossSnd5C4[idx];
+                id = monkill2L3[idx];
             } else {
-                id = sBossSnd5A4[idx];
+                id = monkill2[idx];
             }
             sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xE0, 0x55);
         }
@@ -1102,7 +1106,7 @@ void AudioEnemyWalk(s32 *e) {
     switch (e[0]) {
     case 0x1D:
     case 0x20:
-        sndFxPlay3DAtten(sMusicSlot0, (f32 *)((u8 *)e + 0x34), 0x7F, 0x1C);
+        sndFxPlay3DAtten(golwalk, (f32 *)((u8 *)e + 0x34), 0x7F, 0x1C);
         break;
     }
 }
@@ -1111,9 +1115,9 @@ void AudioEnemyBite(s32 *e) {
     s32 idx;
     s32 id;
 
-    idx = sActiveTrackId[*e];
+    idx = enemy_idx[*e];
     if (idx >= 0) {
-        id = ((Enemy *)e)->org_lvl >= 2 ? sBossSnd6C4[idx] : sBossSnd6A4[idx];
+        id = ((Enemy *)e)->org_lvl >= 2 ? monbiteL3[idx] : monbite[idx];
         sndFxPlay3DAtten(id, ((Enemy *)e)->objgrp.worldmat[3], 0xB4, 0x4B);
     }
 }
@@ -1123,20 +1127,20 @@ static inline s32 FindBossSpeechSound(void) {
     if (gBossType > 0) {
         switch (gBossType) {
         case 0x29:
-            sSpeechNameBuf[0xE] = 0;
-            strcat(sSpeechNameBuf, "B");
+            tbuf[0xE] = 0;
+            strcat(tbuf, "B");
             break;
         case 0x25:
-            sSpeechNameBuf[0xE] = 0;
-            strcat(sSpeechNameBuf, "D");
+            tbuf[0xE] = 0;
+            strcat(tbuf, "D");
             break;
         case 0x24:
-            sSpeechNameBuf[0xE] = 0;
-            strcat(sSpeechNameBuf, "C");
+            tbuf[0xE] = 0;
+            strcat(tbuf, "C");
             break;
         }
     }
-    return AudioFindSound(sSpeechNameBuf, -1, 1);
+    return AudioFindSound(tbuf, -1, 1);
 }
 
 void AudioSetupBossStreams(s32 idx, char *name) {
@@ -1151,19 +1155,19 @@ void AudioSetupBossStreams(s32 idx, char *name) {
         if (name == NULL || *name == 0) {
             idx = -1;
         }
-        sActiveTrackId[slot] = idx;
+        enemy_idx[slot] = idx;
         variant = 0;
         switch (slot) {
         case 29:
             sprintf(first, "GOL%c", LevelLetter(0));
             sprintf(second, "GOL%c", LevelLetter(0));
             count = 0;
-            sprintf(sSpeechNameBuf, "S_GOL%cSTOMP", LevelLetter(0));
-            sMusicSlot0 = AudioFindSound(sSpeechNameBuf, -1, 1);
-            sprintf(sSpeechNameBuf, "S_GOL%cBORN", LevelLetter(0));
-            sMusicSlot1 = AudioFindSound(sSpeechNameBuf, -1, 1);
-            sprintf(sSpeechNameBuf, "S_GOL%cSWING", LevelLetter(0));
-            sMusicSlot2 = AudioFindSound(sSpeechNameBuf, -1, 1);
+            sprintf(tbuf, "S_GOL%cSTOMP", LevelLetter(0));
+            golwalk = AudioFindSound(tbuf, -1, 1);
+            sprintf(tbuf, "S_GOL%cBORN", LevelLetter(0));
+            golborn = AudioFindSound(tbuf, -1, 1);
+            sprintf(tbuf, "S_GOL%cSWING", LevelLetter(0));
+            golswing = AudioFindSound(tbuf, -1, 1);
             death = "KILL";
             break;
         case 0:
@@ -1225,47 +1229,47 @@ void AudioSetupBossStreams(s32 idx, char *name) {
             break;
         }
 
-        sprintf(sSpeechNameBuf, "S_%s%sCLOSE", first, death);
-        sBossSnd564[idx] = FindBossSpeechSound();
-        sprintf(sSpeechNameBuf, "S_%s%sCLOSE", second, death);
-        sBossSnd584[idx] = FindBossSpeechSound();
-        sprintf(sSpeechNameBuf, "S_%s%sFAR", first, death);
-        sBossSnd5A4[idx] = FindBossSpeechSound();
-        sprintf(sSpeechNameBuf, "S_%s%sFAR", second, death);
-        sBossSnd5C4[idx] = FindBossSpeechSound();
+        sprintf(tbuf, "S_%s%sCLOSE", first, death);
+        monkill1[idx] = FindBossSpeechSound();
+        sprintf(tbuf, "S_%s%sCLOSE", second, death);
+        monkill1L3[idx] = FindBossSpeechSound();
+        sprintf(tbuf, "S_%s%sFAR", first, death);
+        monkill2[idx] = FindBossSpeechSound();
+        sprintf(tbuf, "S_%s%sFAR", second, death);
+        monkill2L3[idx] = FindBossSpeechSound();
         if (count < 2) {
-            sprintf(sSpeechNameBuf, "S_%sHITCLOSE", first);
-            sBossSnd5E4[idx] = FindBossSpeechSound();
-            sprintf(sSpeechNameBuf, "S_%sHITFAR", first);
-            sBossSnd604[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sHITCLOSE", first);
+            monhurt1[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sHITFAR", first);
+            monhurt2[idx] = FindBossSpeechSound();
         }
         if (count != 0) {
-            sprintf(sSpeechNameBuf, "S_%sHIT1CLOSE", second);
-            sBossSnd624[idx] = FindBossSpeechSound();
-            sprintf(sSpeechNameBuf, "S_%sHIT2CLOSE", second);
-            sBossSnd644[idx] = FindBossSpeechSound();
-            sprintf(sSpeechNameBuf, "S_%sHIT1FAR", second);
-            sBossSnd664[idx] = FindBossSpeechSound();
-            sprintf(sSpeechNameBuf, "S_%sHIT2FAR", second);
-            sBossSnd684[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sHIT1CLOSE", second);
+            monhurt1L3D0[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sHIT2CLOSE", second);
+            monhurt1L3D1[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sHIT1FAR", second);
+            monhurt2L3D0[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sHIT2FAR", second);
+            monhurt2L3D1[idx] = FindBossSpeechSound();
         } else {
-            sprintf(sSpeechNameBuf, "S_%sHITCLOSE", second);
-            sBossSnd624[idx] = FindBossSpeechSound();
-            sBossSnd644[idx] = sBossSnd624[idx];
-            sprintf(sSpeechNameBuf, "S_%sHITFAR", second);
-            sBossSnd664[idx] = FindBossSpeechSound();
-            sBossSnd684[idx] = sBossSnd664[idx];
+            sprintf(tbuf, "S_%sHITCLOSE", second);
+            monhurt1L3D0[idx] = FindBossSpeechSound();
+            monhurt1L3D1[idx] = monhurt1L3D0[idx];
+            sprintf(tbuf, "S_%sHITFAR", second);
+            monhurt2L3D0[idx] = FindBossSpeechSound();
+            monhurt2L3D1[idx] = monhurt2L3D0[idx];
         }
         if (variant == 2) {
-            sprintf(sSpeechNameBuf, "S_%sSTRIKE", first);
-            sBossSnd6A4[idx] = FindBossSpeechSound();
-            sprintf(sSpeechNameBuf, "S_%sSTRIKE", second);
-            sBossSnd6C4[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sSTRIKE", first);
+            monbite[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sSTRIKE", second);
+            monbiteL3[idx] = FindBossSpeechSound();
         } else if (variant == 1) {
-            sprintf(sSpeechNameBuf, "S_%sBITE", first);
-            sBossSnd6A4[idx] = FindBossSpeechSound();
-            sprintf(sSpeechNameBuf, "S_%sBITE", second);
-            sBossSnd6C4[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sBITE", first);
+            monbite[idx] = FindBossSpeechSound();
+            sprintf(tbuf, "S_%sBITE", second);
+            monbiteL3[idx] = FindBossSpeechSound();
         }
     }
 }
@@ -1276,11 +1280,11 @@ void AudioClearActiveTracks(void) {
     s32 i;
 
     for (i = 0; i < 45; i++) {
-        sActiveTrackId[i] = -1;
+        enemy_idx[i] = -1;
     }
-    sMusicSlot0 = -1;
-    sMusicSlot1 = -1;
-    sMusicSlot2 = -1;
+    golwalk = -1;
+    golborn = -1;
+    golswing = -1;
 }
 
 
@@ -1793,11 +1797,11 @@ void AudioWithName(s32 first, s32 player, s32 after, s32 after2, f32 f) {
         id1 = -1;
         id2 = (first != -1) ? 0x1002A : 0x1002B;
     } else if (sCurSelectTrack != 0) {
-        id1 = (first != -1) ? sNameE[kind] : sNameF[kind];
-        id2 = (first != -1) ? sNameG[kind][type] : sNameH[kind][type];
+        id1 = (first != -1) ? snd_pcolor1s[kind] : snd_pcolor2s[kind];
+        id2 = (first != -1) ? snd_pname1s[kind][type] : snd_pname2s[kind][type];
     } else {
-        id1 = (first != -1) ? sNameA[kind] : sNameB[kind];
-        id2 = (first != -1) ? sNameC[kind][type] : sNameD[kind][type];
+        id1 = (first != -1) ? snd_pcolor1[kind] : snd_pcolor2[kind];
+        id2 = (first != -1) ? snd_pname1[kind][type] : snd_pname2[kind][type];
     }
 
     if (first >= 0) {
@@ -1844,23 +1848,23 @@ void InitNameAudio(void) {
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 16; j++) {
-            sprintf(sSpeechNameBuf, "S_%s%s1", player_color_uc[i], player_desc_uc[j]);
-            sNameC[i][j] = AudioFindSound(sSpeechNameBuf, -1, 1);
-            sprintf(sSpeechNameBuf, "S_%s%s2", player_color_uc[i], player_desc_uc[j]);
-            sNameD[i][j] = AudioFindSound(sSpeechNameBuf, -1, 1);
+            sprintf(tbuf, "S_%s%s1", player_color_uc[i], player_desc_uc[j]);
+            snd_pname1[i][j] = AudioFindSound(tbuf, -1, 1);
+            sprintf(tbuf, "S_%s%s2", player_color_uc[i], player_desc_uc[j]);
+            snd_pname2[i][j] = AudioFindSound(tbuf, -1, 1);
         }
-        sNameA[i] = -1;
-        sNameB[i] = -1;
+        snd_pcolor1[i] = -1;
+        snd_pcolor2[i] = -1;
     }
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 16; j++) {
-            sprintf(sSpeechNameBuf, "S_%s%s1S", player_color_uc[i], player_desc_uc[j]);
-            sNameG[i][j] = AudioFindSound(sSpeechNameBuf, -1, 1);
-            sprintf(sSpeechNameBuf, "S_%s%s2S", player_color_uc[i], player_desc_uc[j]);
-            sNameH[i][j] = AudioFindSound(sSpeechNameBuf, -1, 1);
+            sprintf(tbuf, "S_%s%s1S", player_color_uc[i], player_desc_uc[j]);
+            snd_pname1s[i][j] = AudioFindSound(tbuf, -1, 1);
+            sprintf(tbuf, "S_%s%s2S", player_color_uc[i], player_desc_uc[j]);
+            snd_pname2s[i][j] = AudioFindSound(tbuf, -1, 1);
         }
-        sNameE[i] = -1;
-        sNameF[i] = -1;
+        snd_pcolor1s[i] = -1;
+        snd_pcolor2s[i] = -1;
     }
 }
 
@@ -2095,10 +2099,10 @@ void ShopMusicStart(void) {
     if (c >= 0x4C) {
         c = 0x41;
     }
-    sprintf(sSpeechNameBuf, "SHOP_%c", c);
-    AudioRegisterNameBanks(sSpeechNameBuf, 0);
-    sprintf(sSpeechNameBuf, "S_SHOP_%c", c);
-    if ((h = AudioFindSound(sSpeechNameBuf, -1, 1)) >= 0) {
+    sprintf(tbuf, "SHOP_%c", c);
+    AudioRegisterNameBanks(tbuf, 0);
+    sprintf(tbuf, "S_SHOP_%c", c);
+    if ((h = AudioFindSound(tbuf, -1, 1)) >= 0) {
         sndFxPlayHandle(h, sAudioVolMusic, 1);
     }
 }
@@ -2118,10 +2122,10 @@ void MapMusicStart(void) {
     sSelectStreamHandle = -1;
     sSelectStreamState = -1;
     if (c != 0x53 && c != 0x4C) {
-        sprintf(sSpeechNameBuf, "MAP_%c", c);
-        AudioRegisterNameBanks(sSpeechNameBuf, 0);
-        sprintf(sSpeechNameBuf, "S_MAP_%c", LevelLetter(0));
-        if ((h = AudioFindSound(sSpeechNameBuf, -1, 1)) >= 0) {
+        sprintf(tbuf, "MAP_%c", c);
+        AudioRegisterNameBanks(tbuf, 0);
+        sprintf(tbuf, "S_MAP_%c", LevelLetter(0));
+        if ((h = AudioFindSound(tbuf, -1, 1)) >= 0) {
             sndFxPlayHandle(h, sAudioVolMusic, 1);
         }
     }
@@ -2282,25 +2286,25 @@ void AudioSetupLevelStreams(void) {
             sprintf(buf, "%s%c", gCurLevel->audio->stream, letter[sSelectStreamState]);
         }
         if (gCurLevel->audio->nparts[sSelectStreamState] > 1) {
-            sprintf(sSpeechNameBuf, "%s_%d", buf, sMusicStreamPart + 1);
+            sprintf(tbuf, "%s_%d", buf, sMusicStreamPart + 1);
         } else {
-            strcpy(sSpeechNameBuf, buf);
+            strcpy(tbuf, buf);
         }
-        strcat(sSpeechNameBuf, ".ads");
+        strcat(tbuf, ".ads");
         if (sMusicStreamPart + 1 == gCurLevel->audio->nparts[sSelectStreamState]) {
             last = 1;
         }
         if (last != 0 && gCurLevel->audio->nareas == 1) {
             last = 2;
         }
-        if (FileExists("streams", sSpeechNameBuf) == 0) {
-            ErrorPrintf("Audio stream does not exist: %s", sSpeechNameBuf);
+        if (FileExists("streams", tbuf) == 0) {
+            ErrorPrintf("Audio stream does not exist: %s", tbuf);
             err = -1;
         } else {
-            sprintf(sStreamNameBuf, "%s", sSpeechNameBuf);
+            sprintf(sStreamNameBuf, "%s", tbuf);
             sMusicSubState = 0;
             if (AudioStreamPlay((u16)(s32)(sCurMusicVol * gCurLevel->musicvol), last, track) < 0) {
-                ErrorPrintf("Audio stream won't play: %s", sSpeechNameBuf);
+                ErrorPrintf("Audio stream won't play: %s", tbuf);
                 err = -2;
             }
         }
@@ -2334,11 +2338,11 @@ void AudioBuildMusicName(void) {
     s32 b;
 
     for (i = 0; i < 6; i++) {
-        FormatElevSoundName(sSpeechNameBuf, elev_desc[i], "S_%sROTATE", "S_ELV%s%cB", "S_ELV%s%c");
-        elev_sound[i].move = AudioFindSound(sSpeechNameBuf, -1, 0);
+        FormatElevSoundName(tbuf, elev_desc[i], "S_%sROTATE", "S_ELV%s%cB", "S_ELV%s%c");
+        elev_sound[i].move = AudioFindSound(tbuf, -1, 0);
         if (elev_sound[i].move >= 0) {
-            FormatElevSoundName(sSpeechNameBuf, elev_desc[i], "S_%sSTOP", "S_ELV%sSTP%cB", "S_ELV%sSTP%c");
-            elev_sound[i].stop = AudioFindSound(sSpeechNameBuf, -1, 0);
+            FormatElevSoundName(tbuf, elev_desc[i], "S_%sSTOP", "S_ELV%sSTP%cB", "S_ELV%sSTP%c");
+            elev_sound[i].stop = AudioFindSound(tbuf, -1, 0);
             if (best.move < 0 && (a = elev_sound[i].move) >= 0 && (b = elev_sound[i].stop) >= 0) {
                 best.move = a;
                 best.stop = b;
@@ -2359,11 +2363,11 @@ void AudioInit(void) {
     audio_init();
     InitNameAudio();
     for (i = 0; i < 45; i++) {
-        sActiveTrackId[i] = -1;
+        enemy_idx[i] = -1;
     }
-    sMusicSlot0 = -1;
-    sMusicSlot1 = -1;
-    sMusicSlot2 = -1;
+    golwalk = -1;
+    golborn = -1;
+    golswing = -1;
 }
 
 
@@ -2374,9 +2378,11 @@ f32 sMusicVolScale = 0.5f;
 s32 snd_click2[2] = {11, 12};
 s32 snd_click[2] = {24, 23};
 s32 snd_volsfx[2] = {0, 38};
-s32 sMusicSlot0 = -1;
-s32 sMusicSlot1 = -1;
-s32 sMusicSlot2 = -1;
+/* golwalk/golborn/golswing: Xbox SOUNDS.OBJ data names; S_GOL%cSTOMP/BORN/SWING,
+ * played by AudioEnemyWalk (golem types), AudioGolemBorn, AudioGolemSwing */
+s32 golwalk = -1;
+s32 golborn = -1;
+s32 golswing = -1;
 
 /* .sbss (emitted in reverse definition order) */
 s32 sVoiceRotIdxA;

@@ -3257,12 +3257,12 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 flags, s32 die, s32 enemyType, f32 sc
         vol = 0.5 * scale;
     }
     if (sound == 4) {
-        sound = (gFxSoundToggle & 1) + 6;
-        gFxSoundToggle++;
+        sound = (sfx_ene_bloodidx & 1) + 6;
+        sfx_ene_bloodidx++;
     }
     if (sound == 5) {
-        sound = (gFxSoundToggle & 1) + 8;
-        gFxSoundToggle++;
+        sound = (sfx_ene_bloodidx & 1) + 8;
+        sfx_ene_bloodidx++;
     }
     idx = StartFXSub_EnemyHit(data, (s32)pos, sound, 0x880);
     if (idx < 0) {
@@ -5414,4 +5414,4 @@ s32 gDeathAltFx;
 s32 NumEffects;                        /* pool high-water mark */
 s32 NumCustomEffects;                      /* count of registered custom fx defs */
 struct mbnode* gFxNodeRoot;           /* parent node of effects started with flag 0x800 (StartFXTree) */
-s32 gFxSoundToggle;
+s32 sfx_ene_bloodidx; /* Xbox SFX.OBJ's only .bss data name; alternates AddEnemyHitCol's effect 4/5 -> 6/7, 8/9 */

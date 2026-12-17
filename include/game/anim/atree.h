@@ -132,7 +132,6 @@ typedef struct atreeinfo {
     s32 offset;
 } atreeinfo; /* 0x24 */
 
-extern s32 atreelist_save[24];
 extern void* whichatree[24];
 extern char atree_scroll[24][0x10];
 extern s32 atree_handles[24];

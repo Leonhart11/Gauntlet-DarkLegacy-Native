@@ -55,11 +55,11 @@ extern void* memcpy(void* d, const void* s, u32 n);
 /* .bss, laid out in declaration order; mbfonts is also read by
  * screensaver.c. */
 static s32 mbfont_space[35];
-static s32 lockFontCount[8];
+static s32 lock_font_count[8];
 static char textbuf[4096];
-static s32 lockTextbufCount[8];
+static s32 lock_textbuf_count[8];
 static MBTextMsg messages[500];
-static s32 lockMessageCount[8];
+static s32 lock_message_count[8];
 MBFont* mbfonts[35];
 
 s32 MBFontStringWidth(const char* str);
@@ -133,16 +133,16 @@ void MBUnlockMessages(s32 level) {
         textbuf_count = 0;
         return;
     }
-    textbuf_count = lockTextbufCount[message_lock_level];
-    message_count = lockMessageCount[message_lock_level];
+    textbuf_count = lock_textbuf_count[message_lock_level];
+    message_count = lock_message_count[message_lock_level];
 }
 
 void MBLockMessages(s32 level) {
     if (level >= 8) {
         FatalError("MBLockMessages > max", 0x800000);
     }
-    lockTextbufCount[level] = textbuf_count;
-    lockMessageCount[level] = message_count;
+    lock_textbuf_count[level] = textbuf_count;
+    lock_message_count[level] = message_count;
     message_lock_level = level;
 }
 
@@ -156,8 +156,8 @@ void MBClearText(void) {
         textbuf_count = 0;
         return;
     }
-    textbuf_count = lockTextbufCount[idx];
-    message_count = lockMessageCount[idx];
+    textbuf_count = lock_textbuf_count[idx];
+    message_count = lock_message_count[idx];
 }
 
 /* 0x800B5DEC - MBRenderText : draw the queued messages as blits. Messages
@@ -608,7 +608,7 @@ void MBInitFonts(void) {
 
     font_count = 0;
     for (i = 0; i < 8; i++) {
-        lockFontCount[i] = 0;
+        lock_font_count[i] = 0;
     }
     fonts_changed = 1;
     message_count = 0;
@@ -647,12 +647,12 @@ void MBResetFonts(void) {
 }
 
 void MBLockFonts(s32 level) {
-    lockFontCount[level] = font_count;
+    lock_font_count[level] = font_count;
 }
 
 void MBResetUnlockedFonts(s32 level) {
-    if (font_count != lockFontCount[level]) {
-        font_count = lockFontCount[level];
+    if (font_count != lock_font_count[level]) {
+        font_count = lock_font_count[level];
         fonts_changed = 1;
     }
     MBResetFonts();

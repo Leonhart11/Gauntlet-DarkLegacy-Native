@@ -68,9 +68,9 @@ extern f32 sMusicVolScale;
 extern s32 snd_click2[2];
 extern s32 snd_click[2];
 extern s32 snd_volsfx[2];
-extern s32 sMusicSlot0;
-extern s32 sMusicSlot1;
-extern s32 sMusicSlot2;
+extern s32 golwalk;
+extern s32 golborn;
+extern s32 golswing;
 
 void AudioRegisterNameBanks(char *levelBank, s32 async);
 void AudioSetupLevelStreams(void);
