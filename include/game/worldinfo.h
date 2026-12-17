@@ -3,34 +3,11 @@
 
 #include "types.h"
 
-/* WorldInfo - the loaded world/level scene descriptor.
- *
- * GameCube global: gWorldInfo @ 0x8028CA8C, size 0xA4 (see config symbols.txt).
- *
- * Source of truth for the field names and offsets is the Xbox debug PDB:
- *   research/xbox_symbols/misc.h  ->  struct WORLDINFO  // Size=0xa4 (Id=2207)
- * The GameCube build uses this layout byte-for-byte; every offset below that
- * could be reached in the DOL was cross-checked against the GameCube
- * disassembly of the world/collision/item/camera consumers and matched the
- * Xbox layout exactly (no GC deltas).  Verified field offsets (base gWorldInfo):
- *   +0x04 wobjs   (obj array, stride 0x3C)   world.o, items.o
- *   +0x08 ctris                              WorldObjCollide
- *   +0x0C gridrow                            WorldCollide
- *   +0x18 worldmin[3] (lfs)                  camera.o, dyngrid.o, dynobjgrid.o
- *   +0x24 worldmax[3] (lfs)                  dyngrid.o, dynobjgrid.o
- *   +0x48 gridsize / +0x4C invgridsize (lfs) NextGrid
- *   +0x50 gridnumx / +0x54 gridnumz          NextGrid
- *   +0x58 checknum / +0x5C coltrichecked     WorldCollide / CTriListCollide
- *   +0x60 nwobjs                             items.o
- *   +0x68 iteminfo +0x6C iteminst +0x70 locators
- *   +0x74 niteminfos +0x78 niteminsts +0x7C nlocators   items.o
- *   +0x80 atreelist +0x84 model              world.o
- *
- * NOTE: the Xbox PDB struct tag is WORLDINFO; it is exposed here as WorldInfo
- * to match the GameCube global name gWorldInfo.  The world.c NonMatching model
- * treats a larger struct starting 0xE4 (228) bytes earlier at 0x8028C9A8 (a
- * separate preceding name/state buffer) so its documented offsets (obj@232,
- * count@324, ...) are (this struct's offset + 228): 232->+0x04, 324->+0x60.
+/* WorldInfo: the loaded world (worlds.ps2) descriptor, gWorldInfo at
+ * 0x8028CA8C (.bss, 0xA4).  Field names, offsets and size are those of Xbox
+ * WORLDINFO (misc.h Id=2207, 0xA4); the struct is named after the GC global.
+ * world.c also addresses it from sWorldNameAndInfo2 (0x8028C9A8, 0xE4 bytes
+ * earlier); see the note there.
  */
 
 struct worldobj;   /* Xbox worldobj   0x3C */

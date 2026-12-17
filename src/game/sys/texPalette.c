@@ -1,11 +1,14 @@
-/* game/sys/texPalette.c: 0x8010BDE0-0x8010C074. From sabishii-bit's Gauntlet decomp (game/sys/texPalette.c), names mapped to this project's symbols. */
+/* game/sys/texPalette.c: 0x8010BDE0-0x8010C074. */
 #include "types.h"
 #include "dolphin/dvd.h"
 #include "game/sys/registry.h"
 #include "game/sys/texPalette.h"
 
-/* Dolphin charPipeline texPalette.c, modified by the game to cache loaded
- * palettes in the file registry instead of the charPipeline fileCache. */
+/* Dolphin SDK charPipeline texPalette.c (the OSPanic file name; TPL version
+ * 0x20AF30), built with the SDK compiler (GC/1.2.5n).  Loaded palettes are
+ * cached in registry.c's gFileCacheRegistry (regFind/regAdd).  GUESS: that the
+ * game replaced the SDK's own display cache with this registry; the SDK source
+ * is not here to compare. */
 
 typedef char* Ptr;
 

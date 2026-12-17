@@ -1,9 +1,9 @@
 /* game/audio/sndfx.c: audio engine, sound-effect/voice front end and bank/stream loader
- * (0x8001516c-0x800183fc, one translation unit; the Xbox PDB calls the module AUDIO.OBJ).
+ * (0x8001516C-0x800183FC).  The Audio* half shares many function names with Xbox
+ * AUDIO.OBJ; the sndFx* half has no Xbox counterpart.
  *
- * Built with deferred code generation (-inline deferred): functions are emitted in the
- * reverse of their order in this file (the Xbox build has them in this file's order), and
- * uninitialised globals are laid out in reverse definition order. */
+ * Built with -inline deferred: functions are emitted in the reverse of their order in
+ * this file, and uninitialised globals are laid out in reverse definition order. */
 #include "common.h"
 #include "game/audio/sndfx.h"
 #include "game/world/camera.h"
@@ -18,10 +18,6 @@
 #include "game/game/controls.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
-/* This file declared gGameTime volatile. sndFxUpdate reads it through a
- * volatile lvalue: a plain read schedules differently. */
-
-
 
 /* .sdata */
 s32 sAudioVolSfx = 0x80;
@@ -68,10 +64,9 @@ DcsResp sStrmMsg;
 
 int strncmp(const char *, const char *, s32);
 
-/* Every function of this file, in file order. */
+/* Definitions that sndfx.h leaves out (see the notes there). */
 void AudioSetListenerPos(mbnode *arg0, s32 arg1, f32 *arg2);
 static void DispChannelInfo(void);
-s32 AudioKillMask(u32 arg0);
 s32 AudioSetTrackPan(u32 arg0, u16 arg1);
 u16 sndFxPlay3D(s32 arg0, f32 *pos, s32 arg2, s32 arg3);
 u16 sndFxPlayEx(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -127,7 +122,7 @@ static inline s32 findFreeSlot(void) {
     return -1;
 }
 
-/* ---- audio.c part (0x800160F0-0x800183FC) ---- */
+/* ---- Audio* functions, 0x800160F0-0x800183FC ---- */
 
 static inline u16 GetPanVolume(u16 v) {
     u16 ret = v;
@@ -559,10 +554,9 @@ void AudioUnloadPart(const char *name) {
                     entry->bankidx = 0;
                     entry->handle = 0;
                 }
-                /* A comparison on the bank id whose result is unused. It emits no code, but
-                 * the original keeps `bank` alive up to here (past the handle reset), which
-                 * only a discarded comparison reproduces; its exact spelling is unknown
-                 * (most likely a release-build assert). AudioLoadPart has the same thing. */
+                /* A comparison whose result is unused. It emits no instruction, but keeps
+                 * `bank` alive past the handle reset; without it main.dol changes. GUESS:
+                 * a compiled-out assert. AudioLoadPart has the same thing. */
                 (void)(bank == 0);
             }
             p = &gAudioBankTbl->parts[i];
@@ -786,8 +780,8 @@ s32 AudioLoadPart(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
                 FatalError("aud_load_bank failed", 0x8000);
             }
         }
-        /* Discarded comparison, as in AudioUnloadPart: no code, but the original keeps
-         * the id-table offset alive across the retry loop. */
+        /* Discarded comparison, as in AudioUnloadPart: no instruction, but it keeps
+         * the id-table offset alive across the retry loop (removing it changes main.dol). */
         (void)(off == 0);
         if (2 > arg2) {
             while (serial == AudioPoll()) {
@@ -1186,6 +1180,8 @@ s32 AudioSetTrackPan(u32 arg0, u16 arg1) {
     }
     return 0;
 }
+
+/* ---- sndFx* functions, 0x8001516C-0x800160F0 ---- */
 
 void sndFxVoiceUpdateCb(DcsResp *msg) {
     TempTrack *req;

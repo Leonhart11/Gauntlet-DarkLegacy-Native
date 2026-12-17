@@ -12,9 +12,9 @@ extern "C" {
 
 /* Gauntlet Dark Legacy item / world-object system (Xbox ITEMS.OBJ).
  *
- * Struct layouts are taken from the Xbox shell3D.pdb debug build
- * (research/xbox_symbols/misc.h) and are byte-for-byte the retail GC layout
- * (item stride 0xF0 confirmed from the DOL: `mulli rX,idx,240`).
+ * Struct sizes and offsets are those of the Xbox PDB records
+ * (research/xbox_symbols/misc.h, game.h, audio.h); the GC code agrees (items.o
+ * indexes the item array with `mulli rX,idx,240`, sizeof(item) = 0xF0).
  */
 
 struct iteminfo;
@@ -23,14 +23,11 @@ struct Player;
 struct Item;
 struct worldobj;
 
-/* Camera/lookout waypoint record == the Xbox PDB record LOOKOUT (misc.h,
- * 0x6C): an OBJGRP-shaped prefix {worldmat/attn_pos/coll_pos/node/flags}
- * followed by {s16 next; s16 param}.  The former opaque data[0x30]/pos/pad
- * run is the world matrix -- add_arrow writes it via its matrix-out arg, and
- * the old pos[3]@0x30 was worldmat[3][0..2], its translation row.  The
- * OBJGRP correspondence is spelled with plain scalar arrays rather than an
- * embedded OBJGRP member: an aggregate-typed member in a widely-included
- * header regresses unrelated functions TU-wide (embedded-cascade law). */
+/* Camera/lookout waypoint record: Xbox LOOKOUT (misc.h, 0x6C) = {OBJGRP objgrp;
+ * s16 next; s16 param}.  The OBJGRP members are spelled out here; AddLocatorInstList
+ * fills worldmat through add_arrow's matrix argument.  An embedded `OBJGRP objgrp`
+ * builds the same main.dol (tested), but also needs the field accesses in
+ * enemy.c and critter.c changed. */
 typedef struct LookoutParam {
     /* 0x00 */ f32 worldmat[4][4]; /* == OBJGRP.worldmat; [3][0..2] = position */
     /* 0x40 */ f32 attn_pos[4];    /* == OBJGRP.attn_pos */
@@ -41,7 +38,7 @@ typedef struct LookoutParam {
     /* 0x6A */ s16 param;
 } LookoutParam; /* 0x6C */
 
-/* Per-type static item description (loaded from the item-info resource).     */
+/* Per-type static item description (WORLDINFO iteminfo table, worlds.ps2). */
 typedef struct iteminfodata {
     /* 0x00 */ s32 subtype;      /* enum item_subtype */
     /* 0x04 */ s16 coltype;
@@ -82,7 +79,9 @@ typedef struct iteminst {
     /* 0x30 */ u8  params[12];
 } iteminst; /* 0x3C */
 
-/* Compact world-locator record consumed by AddLocatorInstList. */
+/* World locator record, read by AddLocatorInstList.  Xbox names +1/+2 `delay` and
+ * `next`; the GC code uses +1 as the lookout param and +2 as the lookout next /
+ * player-start index. */
 typedef struct locator {
     /* 0x00 */ u8  type;
     /* 0x01 */ u8  subtype;
@@ -92,118 +91,113 @@ typedef struct locator {
 } locator; /* 0x1C */
 
 
-/* ==========================================================================
- * Item.data -- the per-item-type union
- *
- * The Xbox PDB declares Item.data as `union __unnamed data; // Offset=0xdc
- * Size=0x14` (research/xbox_symbols/misc.h line 27771, Id=3251) with eleven
- * variants, every one at offset 0x00 of the 0x14-byte member.  The variant is
- * selected by Item.info->type, and the GameCube code proves that selection
- * independently: ProcessItems (src/game/world/gauntworld.c) dispatches on
- * `type = it->info->type` and the case labels it uses -- 1, 2, 3, 5, 9, 0xA,
- * 0xC, 0xD -- reach exactly the field sets that the PDB's powerupdata,
- * containerdata, gendata, triggerdata, exitdata, obsticledata, rotdata and
- * sounddata name, matching the PDB's own `enum item_type` values
- * (ITEM_POWERUP=1, ITEM_CONTAINER=2, ITEM_GENERATOR=3, ITEM_TRIGGER=5,
- * ITEM_EXIT=9, ITEM_OBSTICLE=10, ITEM_TRANSPORTER=11, ITEM_ROTATOR=12,
- * ITEM_SOUND=13).
- *
- * A field below is TYPED only where a GameCube access proves its width and
- * signedness; the citation is on the member.  Everything else stays a sized
- * raw array naming the PDB field it stands for -- an unproven name is not a
- * recovery.  Byte offsets are relative to the start of the union (Item+0xDC).
- * ========================================================================== */
+/* Item.data, the per-item-type union.  Xbox: `union __unnamed data` at item+0xDC,
+ * size 0x14 (misc.h Id=3251), eleven variants at offset 0.  Item.info->type
+ * selects the variant (Xbox enum item_type: ITEM_POWERUP=1 .. ITEM_SOUND=13);
+ * ProcessItems switches on it (cases 1, 2, 3, 4, 5, 8, 9, 10, 12, 13).
+ * A field is typed where a GC access shows its width and signedness (cited on
+ * the member); the others stay raw arrays named after the PDB field.  Offsets
+ * are relative to the union (Item+0xDC). */
 
 /* ITEM_POWERUP (info->type 1).  PDB powerupdata, misc.h Id=3317. */
 typedef struct powerupdata {
-    /* 0x00 */ u8  _pad00[4];   /* PDB: unsigned int properties - unproven   */
-    /* 0x04 */ s32 value;       /* gold amount: gauntworld GrabPowerup reads
-                                 * *(s32*)&b->data[4] for subtype ITEM_GOLD  */
-    /* 0x08 */ u8  _pad08[4];   /* PDB: float duration - unproven            */
-    /* 0x0C */ struct Item* container;  /* gauntworld DamageItem: guarded by
-                                 * info->type == 1, passed to DeleteItem     */
-    /* 0x10 */ s16 nograb;      /* gauntworld ProcessItems case 1: `> 0` then
+    /* 0x00 */ u32 properties;  /* GrabPowerup case 8/9: PlayerAddPowerup flags */
+    /* 0x04 */ s32 value;       /* GrabPowerup: gold/key/health amount       */
+    /* 0x08 */ f32 duration;    /* GrabPowerup case 8/9: PlayerAddPowerup's
+                                 * last argument; boss.c StartSpewItem sets it */
+    /* 0x0C */ struct Item* container;  /* the chest it came from: DeleteItem
+                                 * and DamageItem act on it when type == 1   */
+    /* 0x10 */ s16 nograb;      /* ProcessItems case 1: `> 0` then
                                  * `-= gFrameTicks`, a s16 countdown         */
     /* 0x12 */ u8  _pad12[2];   /* PDB: short dummy - unproven               */
 } powerupdata; /* 0x14 */
 
 /* ITEM_CONTAINER (info->type 2).  PDB containerdata, misc.h Id=3327. */
 typedef struct containerdata {
-    /* 0x00 */ s16 index;       /* gauntworld DamageItem case 2: indexes
-                                 * gWorldInfo.iteminfo[] after a `>= 0` test */
+    /* 0x00 */ s16 index;       /* OpenChest: `>= 0`, then indexes
+                                 * gWorldInfo.iteminfo[]                     */
     /* 0x02 */ s16 timer;       /* ProcessItems case 2: `- gFrameTicks`,
                                  * clamped at 0, then tested `& 8`           */
     /* 0x04 */ f32 yaw;         /* ProcessItems case 2: loaded into the yaw
                                  * slot of the CreateYPRMatrix argument      */
-    /* 0x08 */ struct mbnode* attatch;  /* gauntworld EnemyPickupItem region:
-                                 * passed to MBNodeSetParent as the parent   */
-    /* 0x0C */ struct Item* contents;   /* same site stores the item it just
-                                 * created here; ProcessItems case 2 walks it */
+    /* 0x08 */ struct mbnode* attatch;  /* OpenChest: passed to
+                                 * MBNodeSetParent as the parent             */
+    /* 0x0C */ struct Item* contents;   /* OpenChest stores the item it just
+                                 * created here; ProcessItems case 2 reads it */
     /* 0x10 */ s16 value;       /* items.c OpenChest: count/amount copied
                                  * into the dropped powerup's value          */
     /* 0x12 */ u8  _pad12[2];   /* PDB: short temp - unproven                */
 } containerdata; /* 0x14 */
 
-/* ITEM_GENERATOR (info->type 3).  PDB gendata, misc.h Id=3328.  Every field
- * is proven by ProcessItems's generator case in src/game/world/gauntworld.c. */
+/* ITEM_GENERATOR (info->type 3).  PDB gendata, misc.h Id=3328.  Every field is
+ * used by ProcessItems case 3 or the helpers it calls (generate_now,
+ * place_logic12/13/14, the counter/genratio update). */
 typedef struct gendata {
     /* 0x00 */ s16 etype;         /* `== -1` idle test; generate_enemy type  */
     /* 0x02 */ s8  numenemies;    /* compared against maxenemies, ++ per spawn*/
     /* 0x03 */ s8  maxenemies;
     /* 0x04 */ s8  num_generated; /* `& 1` alternation (ai 0x0E), `>= 3` (0x0C)*/
-    /* 0x05 */ s8  tail;          /* previous spawn's gEnemies slot, linked
-                                   * through Enemy.prev_enemy/next_enemy     */
+    /* 0x05 */ s8  tail;          /* previous spawn's gEnemies slot (ai 0x0D),
+                                   * linked through Enemy.prev_enemy/next_enemy */
     /* 0x06 */ s8  strength;      /* generate_enemy argument 3, sign-extended*/
     /* 0x07 */ s8  ai;            /* generate_enemy argument 5; 0x0C..0x0F   */
-    /* 0x08 */ s16 counter;       /* stored from the wob scale as (s16)      */
+    /* 0x08 */ s16 counter;       /* spawn delay: set to (s16)(6 * interval *
+                                   * (1 + genratio)), counted down by
+                                   * generate_now                            */
     /* 0x0A */ u8  flags;         /* byte store of 0 on the ai 0x0C path     */
-    /* 0x0B */ u8  interval;      /* read zero-extended into the wob scale   */
-    /* 0x0C */ f32 genratio;      /* accumulated per spawn, wrapped at radius*/
+    /* 0x0B */ u8  interval;      /* read zero-extended into counter         */
+    /* 0x0C */ f32 genratio;      /* += 1 / (2 * maxenemies) per spawn, reset
+                                   * to 0 once above 1                       */
     /* 0x10 */ f32 ang;           /* added to Enemy.genang_offset            */
 } gendata; /* 0x14 */
 
-/* ITEM_ENEMYINFO (info->type 4).  PDB enemydata, game.h Id=3325.  Proven by
- * ProcessEnemyItem in src/game/world/gauntworld.c. */
+/* ITEM_ENEMYINFO (info->type 4).  PDB enemydata, game.h Id=3325.  Read by
+ * ProcessEnemyItem and its initEnt helper (items.c). */
 typedef struct enemydata {
     /* 0x00 */ s16 etype;       /* switch selector and generate_enemy type   */
     /* 0x02 */ s8  strength;    /* generate_enemy argument 3, sign-extended  */
     /* 0x03 */ s8  ai;          /* generate_enemy argument 5, sign-extended  */
-    /* 0x04 */ u8  _pad04[4];   /* PDB: float ang - not read by any GC site  */
+    /* 0x04 */ u8  _pad04[4];   /* PDB: float ang.  SetItem writes an atan2
+                                 * yaw here through `raw`; nothing reads it  */
     /* 0x08 */ u32 flags;       /* the `& 1` spawn gate                      */
     /* 0x0C */ f32 rad;         /* scaled by gCurLevel->ene_visrad into
-                                 * Enemy.sight and crit_inst+0xAD0           */
-    /* 0x10 */ s16 interval;    /* scaled by sItemFloorYOffset into idle_time*/
-    /* 0x12 */ s16 pickup;      /* sItems element index -> Enemy.gotitem     */
+                                 * Enemy.sight and Critter.visrad            */
+    /* 0x10 */ s16 interval;    /* 0.1 * interval -> Enemy.idle_time (1 -> 0) */
+    /* 0x12 */ s16 pickup;      /* sItems index -> Enemy/Critter.gotitem     */
 } enemydata; /* 0x14 */
 
 /* ITEM_TRIGGER (info->type 5).  PDB triggerdata, misc.h Id=3294. */
 typedef struct triggerdata {
     /* 0x00 */ struct worldobj* target;  /* ActivateSpecialTrigger drives its
                                  * flags/triggerstate/ptriggerstate/nodeptr  */
-    /* 0x04 */ s16 flags;       /* ProcessItems case 5 tests 0x40/0x100/0x400 */
+    /* 0x04 */ s16 flags;       /* ProcessItems case 5 tests 0x40/0x100/0x400;
+                                 * ItemCollSub tests 0x200/0x40              */
     /* 0x06 */ s8  id;          /* ActivateSpecialTrigger's `type` key; also
                                  * the tower level / garg argument           */
     /* 0x07 */ s8  nextid;      /* items.c LinkItemTriggers reads it as s8   */
     /* 0x08 */ struct Item* next;       /* items.c LinkItemTriggers stores the
                                  * successor here; case 5 fans playermask    */
-    /* 0x0C */ u8  _pad0C[4];   /* PDB: float rad - unproven                 */
+    /* 0x0C */ f32 rad;         /* ItemCollSub case 5: collision radius when
+                                 * `> 0`                                     */
     /* 0x10 */ s16 idletime;    /* case 5: `> 0` then `-= gFrameTicks`       */
     /* 0x12 */ s16 camid;       /* case 5: `>= 0`, then indexes the camera
                                  * record array with stride 0x28             */
 } triggerdata; /* 0x14 */
 
-/* ITEM_TRAP (info->type 6).  PDB trapdata, misc.h Id=3333, size 0x8. No GC
- * access in the current source proves either field, so both stay raw. */
+/* PDB trapdata, misc.h Id=3333, size 0x8 (the union member for ITEM_TRAP, 6).
+ * The GC code reads it only for ITEM_DAMAGETILE (8) items. */
 typedef struct trapdata {
-    /* 0x00 */ f32 damage;      /* items.c PlayerItemCollision case 8: passed to
-                                 * damage_player                             */
-    /* 0x04 */ u8 _pad04[2];    /* PDB: short interval                       */
+    /* 0x00 */ f32 damage;      /* PlayerItemCollision case 8: passed to
+                                 * damage_player; EnemyItemCollision case 8:
+                                 * passed to damage_enemy                    */
+    /* 0x04 */ u8 _pad04[2];    /* PDB: short interval; no GC access         */
 } trapdata; /* 0x8 */
 
 /* ITEM_EXIT (info->type 9).  PDB exitdata, misc.h Id=3329, size 0x8. */
 typedef struct exitdata {
-    /* 0x00 */ s16 wave;        /* ProcessItems case 9 reads it as s16 and
-                                 * narrows it to u8 for a table index        */
+    /* 0x00 */ s16 wave;        /* wave id (world << 8 | level): HideExits
+                                 * splits it; ProcessItems case 9 narrows it
+                                 * to u8 for level_exit_code                 */
     /* 0x02 */ u8  _align0[2];  /* PDB: unsigned char __align0[2]            */
     /* 0x04 */ s32 onexit;      /* case 9: a player bitmask, compared against
                                  * pmask and cleared with 0                  */
@@ -211,20 +205,20 @@ typedef struct exitdata {
 
 /* ITEM_OBSTICLE (info->type 10).  PDB obsticledata, misc.h Id=3332. */
 typedef struct obsticledata {
-    /* 0x00 */ s16 subtype;    /* items.c ShowSafeRocks, guarded by
+    /* 0x00 */ s16 subtype;    /* CollectSafeRocks, guarded by
                                 * info->type == 10, compares it as an s16
                                 * against 0x29                              */
-    /* 0x02 */ s16 strength;    /* EnemyItemCollision case 10 gates on `> 0`        */
+    /* 0x02 */ s16 strength;    /* EnemyItemCollision case 10 gates on `> 0` */
     /* 0x04 */ s16 flash;       /* case 0xA: decremented, `== 1`, cleared    */
     /* 0x06 */ s16 timer;       /* case 0xA: `+= gFrameTicks`, wrapped 0x3C  */
-    /* 0x08 */ f32 vel[3];      /* case 0xA writes three consecutive f32 from
-                                 * dir[0..2] and integrates by gClockFrameStep*/
+    /* 0x08 */ f32 vel[3];      /* case 0xA: velocity, added to the position
+                                 * scaled by gClockFrameStep                 */
 } obsticledata; /* 0x14 */
 
 /* ITEM_TRANSPORTER (info->type 11).  PDB transdata, misc.h Id=3330, size 0xC.
- * All three fields are proven by MatchTransporters in src/game/world/items.c,
- * which is guarded by `info->type == 11` and addresses them as word indices
- * 0x37/0x38/0x39 off the Item (bytes 0xDC/0xE0/0xE4). */
+ * MatchTransporters (guarded by `info->type == 0xB`) matches destid against
+ * another transporter's id and stores it in dest; player_collis_trans reads
+ * dest. */
 typedef struct transdata {
     /* 0x00 */ s32 id;
     /* 0x04 */ s32 destid;
@@ -232,7 +226,7 @@ typedef struct transdata {
 } transdata; /* 0xC */
 
 /* ITEM_ROTATOR (info->type 12).  PDB rotdata, misc.h Id=3290, size 0x10.
- * All four fields are proven by ProcessItems case 0xC. */
+ * All four fields are used by ProcessItems case 12. */
 typedef struct rotdata {
     /* 0x00 */ struct worldobj* target;  /* YawMat3 is applied to its nodeptr*/
     /* 0x04 */ f32 speed;       /* multiplied by gFrameTicks into an angle   */
@@ -252,11 +246,8 @@ typedef struct sounddata {
     /* 0x12 */ s16 flags;       /* PDB: short flags (no GC consumer)         */
 } sounddata; /* 0x14 */
 
-/* The union itself.  `raw` is NOT a PDB member: it is the byte view that the
- * not-yet-converted accesses in gauntworld.c, items.c and recorder.c still
- * use, kept so those sites stay byte-identical while their variants are
- * recovered one measured region at a time.  It is staged reconstruction debt,
- * not recovered source. */
+/* `raw` is not a PDB member: SetItem's DATA_* macros (items.c) and
+ * LoadAllRecords (recorder.c) still write through it. */
 typedef union itemdata {
     powerupdata   powerup;
     containerdata container;
@@ -299,10 +290,10 @@ typedef struct Item {
 
 
 
-/* see-thru state (used by the player see-thru code) */
 extern iteminfo* sDeathItemInfo;
 extern void* sItemsRootNode;
 extern f32 lbl_8025EDD8[3];
+/* per-player see-thru state (player.c do_see_thru, kill_player) */
 extern struct atree gSeeThruAtree[4];
 extern struct mbnode* gSeeThruSavedNode[4];
 extern s32 gSeeThruItemParent[4];
@@ -469,7 +460,7 @@ void HealItem(Item *o, struct Player *c, f32 unused);
 Item *WeaponItemCollide(f32 radius, f32 *from, f32 *to, f32 *hit, s32 closest, s32 owner);
 
 /* Left out: ProcessEnemyItem and generate_now, which take items.c's local
- * Vec3f and have no callers elsewhere. */
+ * Vec3f and have no callers outside items.c. */
 
 #ifdef __cplusplus
 }

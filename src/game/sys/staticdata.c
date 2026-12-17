@@ -1,16 +1,16 @@
 /*
  * Assets compiled into the executable: the "static" model, its animation
  * set and the default font. The game uses them in place of files:
- *   MBOX_AllocModel("static")       -> gStaticModelData   (mb_model.c)
- *   LoadModel("static", ...)      -> gStaticAnimData    (glue.c)
- *   LoadFonts(0, ...)               -> gDefaultFontData   (btext.c)
+ *   MBOX_AllocModelMem(.., "static") -> gStaticModelData (mb_model.c)
+ *   LoadModel("static", ...)         -> gStaticAnimData  (glue.c)
+ *   LoadFonts(0, ...)                -> gDefaultFontData (btext.c)
  * All three are raw little-endian tool output (the model still carries its
  * "E:/GPS2/Disk/static/" source path) and are byte-swapped at load time.
  * The bytes are extracted from the original executable by dtk (config.yml
  * `extract:`) into build/GUNE5D/include/assets/.
  *
  * GUESS: file name and the names gStaticModelData/gStaticAnimData; the
- * 32-byte alignment (16 would give the same layout).
+ * 32-byte alignment (16 builds the same; 8 or none changes main.dol).
  */
 #include "types.h"
 #include "game/sys/staticdata.h"

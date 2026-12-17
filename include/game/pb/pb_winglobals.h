@@ -7,8 +7,8 @@
 extern "C" {
 #endif
 
-/* pb_global_attribute, pb_global_blit, sPbBlitOne and sPbLightZFar have
- * types local to pb_winglobals.c. */
+/* Not declared: pb_global_attribute (its type is local to pb_winglobals.c),
+ * pb_global_blit, sPbBlitOne and sPbLightZFar; no other file uses them. */
 extern s32 pos_light_id;
 extern u32 pb_global_diag[2];
 

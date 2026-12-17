@@ -1,19 +1,11 @@
-/* game/pb/pb_winglobals.c: 0x800C0ADC-0x800C1174. From sabishii-bit's Gauntlet decomp (game/pb/pb_winglobals.c), names mapped to this project's symbols. */
-/* pb_winglobals.c -- Midway "pb" TU covering the Xbox modules
+/* game/pb/pb_winglobals.c: .text 0x800C0ADC-0x800C1174.  The Xbox modules
  * pb_attribute.obj (positional lights, pbResetLights, pbInit/ResetAttribute),
- * PB_BLIT.OBJ (pbInit/ResetBlit), PB_DIAG.OBJ (pbDiagMenu, diag_p reset)
- * and PB_DMA.OBJ (pbNextTexPage .. pbDmaSchedule), in Xbox module order.
- * The "ctx" below is PBGLOBAL_ATTRIBUTE (pbg+0x1C) and its 12 0x50-byte
- * entries are PBPOSLIGHTs; "proj" is PBGLOBAL_BLIT (pbg+0x38).
+ * PB_BLIT.OBJ (pbInit/ResetBlit), PB_DIAG.OBJ (pbDiagMenu, pbResetDiag) and
+ * PB_DMA.OBJ (pbNextTexPage .. pbDmaSchedule), in Xbox link order.
  *
- * Manages the 12-slot window/marker pool hanging off gWinGlobals->ctx
- * (default backing store pb_global_attribute, 0x650 bytes = 0x28C header +
- * 12 * 0x50 entries): alloc (MBPosLightNew) / free (MBPosLightDelete) with a
- * free list at ctx+0xB8 and an active list at ctx+0xB4, plus the
- * projection-defaults block (gWinGlobals->proj = pb_global_blit) and the
- * per-frame texture-timestamp flip (pbNextTexPage).
- *
- * .text 0x800C0ADC-0x800C1174. Compiled -Cpp_exceptions on (cflags_demo).
+ * The positional-light pool: 12 PBPOSLIGHTs in gWinGlobals->attribute_p
+ * (PBGLOBAL+0x1C; default pb_global_attribute), with a free list
+ * (plight_free) and an active list (plight_list).
  */
 
 #include "types.h"
@@ -28,7 +20,7 @@
 /* g3d/g3dMath3D.cpp, by mangled C++ name; that unit has no header. */
 void __as__4vec4FRC4vec4(f32* dst, f32* src); /* vec4::operator= */
 
-/* pool entry, 0x50 bytes */
+/* Xbox PBPOSLIGHT, 0x50 bytes; the last 0x20 are Xbox vu_pos/vu_color, unused here */
 typedef struct PBPOSLIGHT {
     f32 color[4];             /* 0x00 : vec4 */
     f32 pos[4];             /* 0x10 : vec4 */
@@ -39,9 +31,8 @@ typedef struct PBPOSLIGHT {
     u8  _pad30[0x20];
 } PBPOSLIGHT;
 
-/* Attribute (lighting) globals (*gWinGlobals->attribute_p; default =
- * pb_global_attribute). Xbox: struct PBGLOBAL_ATTRIBUTE; the GC env block is
- * 0x28 bytes shorter (0x78 vs 0xA0), every later field sits 0x28 earlier. */
+/* Xbox PBGLOBAL_ATTRIBUTE (0x678).  The GC env block is 0x28 bytes shorter
+ * (0x78 vs 0xA0), so every later field sits 0x28 earlier; GC size 0x650. */
 typedef struct PBGLOBAL_ATTRIBUTE {
     u8   _pad00[0x78];
     f32  zmod_multiplier;              /* 0x78 */
@@ -58,26 +49,23 @@ typedef struct PBGLOBAL_ATTRIBUTE {
     u32  _unk64c;          /* 0x64C : GC object is 0x650 bytes */
 } PBGLOBAL_ATTRIBUTE;
 
-/* projection defaults block (*gWinGlobals->proj; default = pb_global_blit) */
-/* texture bank views (shared shape with pb_objregs/pb_texture) */
+/* objects.ngc header, the two fields read here (pb_texture.c and pb_diag.c
+ * have their own copies) */
 typedef struct MODELHEADER {
     u8   _pad00[0x48];
-    u32  romtex_cnt;           /* 0x48 : GC uses cmplwi/srwi on it, so unsigned */
+    u32  romtex_cnt;           /* 0x48 : cmplwi/srwi; s32 changes the code */
     u8   _pad4c[0x2c];
-    u8*  texbits;           /* 0x78 : 8 bytes per slot */
+    u8*  texbits;           /* 0x78 : one byte per texture, a bit per tex page */
 } MODELHEADER;
 
-/* The GC accesses read the busy flag at (table + i*0x10 + 0x10) and the bank
- * pointer at (table + i*0x10 + 4), so the 16-byte entries start one word
- * into the table: entry i has its bank pointer at +0x00 and its busy flag
- * at +0x0C, behind a leading count word. */
-PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default window ctx (0x650) */
-PBGLOBAL_BLIT pb_global_blit;         /* default projection block */
+PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default attribute_p block (0x650) */
+PBGLOBAL_BLIT pb_global_blit;         /* default blit_p block */
 
-s32 pos_light_id = 1;          /* window id counter */
+s32 pos_light_id = 1;          /* light id generation: counts down, wraps 0 -> 0xFFF1 */
 
-u32 pb_global_diag[2];           /* default hook28 block */
-/* pb_texture.c's u32[2] tables, declared unsized as the original did (see pb_texture.h). */
+u32 pb_global_diag[2];           /* default diag_p block (PBGLOBAL+0x28) */
+/* pb_texture.c's u32[2] tables.  Unsized, so they are addressed absolutely;
+ * declared [2] they move to r13 and main.dol changes. */
 extern u32 sTexPageStart[];     /* per-flip source values */
 extern u32 sTexPageCur[];     /* per-flip current values */
 
@@ -86,8 +74,9 @@ void MBPosLightDeleteAll(void);
 void pbResetLights(void);
 void pbNextTexPage(void);
 
-/* Allocate a window/marker from the free list (recycling the oldest if
- * empty), assign it a rolling id, and record its two vectors + uv. */
+/* Take a light from plight_free (deleting the oldest active one if none is
+ * free), give it id (pos_light_id << 16) + slot, push it on plight_list and
+ * set its color, position, radius and attenuation.  Returns the id. */
 s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -116,8 +105,8 @@ s32 MBPosLightNew(f32* a, f32* b, f32 c, f32 d)
     return id;
 }
 
-/* Release a window by id (or the oldest active one when sel == 0) back
- * onto the free list. */
+/* Return a light to plight_free, by id, or the oldest active one when
+ * sel == 0.  Returns 0, or 1 if there was nothing to delete. */
 s32 MBPosLightDelete(u32 sel)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -136,7 +125,7 @@ s32 MBPosLightDelete(u32 sel)
         if (t->id != sel) {
             return 1;
         }
-        head = (PBPOSLIGHT**)((u8*)ctx + 180); /* cast view kept: typed form changes regalloc */
+        head = (PBPOSLIGHT**)((u8*)ctx + 180); /* &ctx->plight_list reorders the loads */
         if (*head == t) {
             *head = t->next;
         } else {
@@ -173,43 +162,34 @@ s32 MBPosLightDelete(u32 sel)
     return 0;
 }
 
-/* Reset all 12 pool entries and rebuild the free list (reversed). */
+/* Reset all 12 lights and rebuild the free list (slot 11 first). */
 void MBPosLightDeleteAll(void)
 {
     PBGLOBAL* g = gWinGlobals;
     s32 i;
-    u32 prev;
+    PBPOSLIGHT* prev;
 
-/* flat word-indexed view of the ctx page: word 163 = wins[0].v0[0] (0x28C).
- * The constant lives in the SUBSCRIPT so it folds into the INDEX register
- * (addi off+652 / stfsx), and every statement re-derefs g->ctx (pointer
- * stores force the reload) -- the target's exact shape. */
-#define CTXF ((f32*)g->attribute_p)
-#define CTXW ((u32*)g->attribute_p)
     prev = 0;
-    for (i = 0; i < 240; i += 20) {
-        CTXF[i + 163] = 1.0f;
-        CTXF[i + 164] = 1.0f;
-        CTXF[i + 165] = 1.0f;
-        CTXF[i + 166] = 0.0f;
-        CTXF[i + 167] = 0.0f;
-        CTXF[i + 168] = 0.0f;
-        CTXF[i + 169] = 0.0f;
-        CTXF[i + 170] = 0.0f;
-        CTXF[i + 171] = 0.0f;
-        CTXF[i + 172] = 1.0f;
-        CTXW[i + 173] = prev;
-        CTXW[i + 174] = 0;
-        prev = (u32)((u8*)g->attribute_p + i * 4 + 652);
+    for (i = 0; i < 12; i++) {
+        g->attribute_p->plights[i].color[0] = 1.0f;
+        g->attribute_p->plights[i].color[1] = 1.0f;
+        g->attribute_p->plights[i].color[2] = 1.0f;
+        g->attribute_p->plights[i].color[3] = 0.0f;
+        g->attribute_p->plights[i].pos[0] = 0.0f;
+        g->attribute_p->plights[i].pos[1] = 0.0f;
+        g->attribute_p->plights[i].pos[2] = 0.0f;
+        g->attribute_p->plights[i].pos[3] = 0.0f;
+        g->attribute_p->plights[i].radius = 0.0f;
+        g->attribute_p->plights[i].atten = 1.0f;
+        g->attribute_p->plights[i].next = prev;
+        g->attribute_p->plights[i].id = 0;
+        prev = &g->attribute_p->plights[i];
     }
-    g->attribute_p->plight_free = (PBPOSLIGHT*)prev;
+    g->attribute_p->plight_free = prev;
     g->attribute_p->plight_list = 0;
     g->attribute_p->nplights = 0;
-#undef CTXF
-#undef CTXW
 }
 
-/* Set the current window's first UV pair. */
 void MBNoShadeMod(f32 a, f32 b)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -217,7 +197,6 @@ void MBNoShadeMod(f32 a, f32 b)
     g->attribute_p->lmod_noshade1 = b;
 }
 
-/* Set the current window's second UV pair. */
 void MBLightmapMod(f32 a, f32 b)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -225,16 +204,16 @@ void MBLightmapMod(f32 a, f32 b)
     g->attribute_p->lmod_lmap1 = b;
 }
 
-/* -2048.0f lives in an 8-byte .sdata2 slot in the original (4B zero pad). */
+/* 8-byte .sdata2 objects (value, 4 zero bytes); plain -2048.0f / 1.0f literals
+ * do not reproduce them. */
 const struct Neg2048 {
     f32 v;
     f32 pad;
 } sPbLightZFar = { -2048.0f, 0.0f };
 
-/* second 1.0f pair object (does not dedup with the scalar literal pool) */
 const struct Neg2048 sPbBlitOne = { 1.0f, 0.0f };
 
-/* Reset the whole window context to defaults. */
+/* Reset the attribute block: lights, ambient and the lighting modifiers. */
 void pbResetLights(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -264,8 +243,7 @@ void pbResetLights(void)
     g->attribute_p->chrome_acos_mode = 1;
 }
 
-/* Install the default window ctx if unset, then reset it
- * (referenced from pb_global.c). */
+/* Install pb_global_attribute if attribute_p is unset, then reset it. */
 void pbResetAttribute(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -275,16 +253,14 @@ void pbResetAttribute(void)
     pbResetLights();
 }
 
-/* Force the default window ctx and reset it
- * (referenced from pb_global.c). */
+/* Install pb_global_attribute and reset it. */
 void pbInitAttribute(void)
 {
     gWinGlobals->attribute_p = &pb_global_attribute;
     pbResetLights();
 }
 
-/* Install the default projection block if unset
- * (referenced from pb_global.c). */
+/* Install pb_global_blit if blit_p is unset. */
 void pbResetBlit(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -294,8 +270,7 @@ void pbResetBlit(void)
     g->blit_p = &pb_global_blit;
 }
 
-/* Force the default projection block and reset it
- * (referenced from pb_global.c). */
+/* Install pb_global_blit and set its defaults. */
 void pbInitBlit(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -314,8 +289,7 @@ void pbDiagMenu(void)
 {
 }
 
-/* Install the default hook28 block if unset
- * (referenced from pb_global.c). */
+/* Install pb_global_diag if diag_p is unset. */
 void pbResetDiag(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -325,8 +299,8 @@ void pbResetDiag(void)
     g->diag_p = pb_global_diag;
 }
 
-/* Advance the per-frame texture-stamp flip and clear the matching bit
- * out of every loaded bank's slot stamps (u64 per slot). */
+/* Flip sTexPage between 0 and 1 and clear its bit in every loaded model's
+ * texbits bytes (eight at a time, as u64). */
 void pbNextTexPage(void)
 {
     PBGLOBAL* g = gWinGlobals;
@@ -368,7 +342,7 @@ void pbNextTexPage(void)
     sTexPageCur[sTexPage] = sTexPageStart[sTexPage];
 }
 
-/* Per-frame window maintenance driver. */
+/* End of a render page (pb_objects.c): reset the DO registers, flip the tex page. */
 void pbPageEnd(s32 unused)
 {
     mbBlitStub51E0();
@@ -376,7 +350,6 @@ void pbPageEnd(s32 unused)
     pbNextTexPage();
 }
 
-/* Deci2Call(unused, (u16)flags, data). */
 s32 pbGsSyncPath(s32 unused, s32 flags, const char *data)
 {
     return Deci2Call(unused, (u16)flags, (void *)data);

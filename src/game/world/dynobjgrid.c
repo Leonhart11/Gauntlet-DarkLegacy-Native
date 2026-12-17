@@ -1,4 +1,4 @@
-/* game/world/dynobjgrid.c: 0x80043A78-0x800444C0. From sabishii-bit's Gauntlet decomp (game/world/dynobjgrid.c), names mapped to this project's symbols. */
+/* game/world/dynobjgrid.c: 0x80043A78-0x800444C0 (Xbox dynobjgrid.obj). */
 
 #include "types.h"
 #include "game/world/dynobjgrid.h"
@@ -10,33 +10,20 @@
 #include "game/mb/mb_util.h"
 #include "game/world/worldcol.h"
 
-/* game/world/dynobjgrid.c  (Xbox PDB module dynobjgrid.obj)
- *
- * Dynamic world-object collision grid.  Collidable world objects are bucketed
+/* Dynamic world-object collision grid.  Collidable world objects are bucketed
  * into a grid sized to the level bounds (cell size dyngrid_width) and rebuilt
  * every frame.  A rolling ObjCheckNum stamp keeps a single query from testing
  * an object twice even when it spans several cells.
  *
- * GC .text order (reverse of the Xbox source order): WorldDynCollide,
- * NextDynGrid, CreateDynobjGrid, InitDynobjGrid.  CalcMaxObjSize and
- * InitDynobjList were inlined into InitDynobjGrid by the GC compiler.
- *
- * WorldDynCollide updates the shared collision result; it has no return
- * value. Its WorldObjCollide call supplies this object's cached transform.
- * The former missing argument and incorrect return type were source errors,
- * not evidence of an unavoidable compiler register-allocation difference.
- * Existing unused local reservations and partial WorldObj/WorldInfo views
- * remain reconstruction debt, not recovered original declarations.
+ * GC .text order is the reverse of Xbox dynobjgrid.obj's: WorldDynCollide,
+ * NextDynGrid, CreateDynobjGrid, InitDynobjGrid.  The Xbox CalcMaxObjSize and
+ * InitDynobjList have no GC symbol; their work is inside InitDynobjGrid.
  */
 
-
-
-
-/* --- module state --- */
+/* .sdata */
 f32 dyngrid_width = 10.0f;   /* cell size */
 f32 dyngrid_invwidth = 0.1f; /* 1.0 / cell size */
 
-/* Allocator / helpers owned by other modules. */
 extern void* memset(void* p, s32 c, s32 n);
 
 s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
@@ -98,9 +85,8 @@ exit:
 /* DDA step: advance (*cellx,*cellz) to the next grid cell the swept segment
  * crosses, returning 1 while still inside the grid and 0 once it leaves.
  *
- * The integer coordinates are the truncated start/end components prepared by
- * WorldDynCollide.  Keeping them as integers is intentional: the original
- * uses MWCC's signed-int-to-double sequence at each boundary calculation. */
+ * ix/iy/iz/iy2 are WorldDynCollide's coordinates truncated to int; the code
+ * converts them back with the signed int-to-double sequence (14 xoris). */
 s32 NextDynGrid(s32* cellx, s32* cellz, f32 vx, f32 vy, f32 vz, f32 r,
                 s32 ix, s32 iy, s32 iz, s32 iy2)
 {
@@ -225,8 +211,9 @@ void CreateDynobjGrid(void)
         xhi = (s32)((p[0] + o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth);
         zlo = (s32)((p[2] - o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
         zhi = (s32)((p[2] + o->rad - gWorldInfo.worldmin[2]) * dyngrid_invwidth);
-        /* Retail materializes lower X twice (+0x10c/+0x120); the test
-         * expression needs no separate allocation-only xloRaw local. */
+        /* The original stores lower X's fctiwz result twice (stfd at +0x10C and
+         * +0x120); only recomputing it in the test reproduces that (testing xlo
+         * changes main.dol). */
         xlo = ((s32)((p[0] - o->rad - gWorldInfo.worldmin[0]) * dyngrid_invwidth) < 0)
                   ? 0 : (xlo > num_dyngridx - 1 ? num_dyngridx - 1 : xlo);
         xhi = (xhi < 0) ? 0 : (xhi > num_dyngridx - 1 ? num_dyngridx - 1 : xhi);
@@ -237,8 +224,8 @@ void CreateDynobjGrid(void)
                 u16* cell;
                 dyngrid_index++;
                 dyngrid_list[dyngrid_index].dynobj_idx = (s16)i;
-                /* Link the written entry into its cell. Computing this
-                 * address earlier changes MWCC's hoisted-load order. */
+                /* Link the written entry into its cell.  Computing this
+                 * address before the store above changes main.dol. */
                 cell = &dyngrid[cz * num_dyngridx + cx];
                 dyngrid_list[dyngrid_index].next = *cell;
                 *cell = dyngrid_index;
@@ -247,10 +234,9 @@ void CreateDynobjGrid(void)
     }
 }
 
-/* Load-time init: derive the grid dimensions from the level bounds, then
- * allocate the grid array, the per-object record list, and the entry pool
- * (CalcMaxObjSize + InitDynobjList inlined). */
-
+/* Fills dynobj_list[].obj_idx from the grid header's object list and returns
+ * the entry-pool size.  GUESS: name; it does the work of the Xbox
+ * CalcMaxObjSize and InitDynobjList, which GC does not have as functions. */
 static inline s32 CalcMaxObjSize(void)
 {
     s32 i;
@@ -276,6 +262,8 @@ static inline s32 CalcMaxObjSize(void)
     return total;
 }
 
+/* Load-time init: derive the grid dimensions from the level bounds, then
+ * allocate the grid array, the per-object record list and the entry pool. */
 void InitDynobjGrid(void)
 {
     s32 total;

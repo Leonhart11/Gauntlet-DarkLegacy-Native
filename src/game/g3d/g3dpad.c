@@ -1,28 +1,17 @@
-/* game/g3d/g3dpad.c: 0x800D7CFC-0x800D860C. From sabishii-bit's Gauntlet decomp (game/g3d/g3dpad.c), names mapped to this project's symbols. */
 /*
- * g3dpad.c - G3D GameCube control-pad hardware layer.
+ * game/g3d/g3dpad.c: G3D GameCube control-pad hardware layer, .text
+ * 0x800D7CFC-0x800D860C (between adstream.c and movieplayer.cpp).
  *
- * Text 0x800D7CFC-0x800D860C.  Sits between adstream.c (0xD6234-0xD7CFC) and
- * MoviePlayer.cpp (0xD860C-0xDC180).  This is the low-level GameCube pad
- * driver that backs the higher-level G3D control-pad C API in
- * game/g3d/gcontrolpads.c (0x800CB060): gcontrolpads.c reads the shared
- * gPadManager block and calls G3DAnalogToStickXY (here) as a helper, while the
- * engine-init blob (mbInitControlPads) drives G3DUpdatePadStatus / G3DInitPadStatus
- * here to pump the raw dolphin PAD library.  PADStatus buffer is handed out by
- * G3DGetPadStatusBuffer @0x800DDC78 (sysservice region).
+ * The raw PAD library side (PADRead/PADClamp/PADReset, analog -> stick
+ * response curve) under gcontrolpads.c: G3DGetControlPadAnalogStick calls
+ * G3DAnalogToStickXY, and mbInitControlPads (mb_blit.c) calls G3DInitPadStatus
+ * and G3DUpdatePadStatus.  The PADStatus buffer gcontrolpads.c reads comes
+ * from G3DGetPadStatusBuffer (sysservice.c).  No Xbox counterpart (the Xbox
+ * pads are gcontrolpads.obj over XInput), so the names here are descriptive.
  *
- * On Xbox these lived in gcontrolpads.obj (the gcontrolpadmanager class); the
- * GameCube port split the raw hardware access (PADRead/PADClamp/PADReset +
- * analog->stick response curve) into this separate TU.  It has no Xbox PDB
- * counterpart (Xbox used XInput), so the two internal names are behavioural.
- *
- * sdata2 pool: 0x80349350-0x80349390 (the analog curve constants).
- * Analog response table: sStickCurve (three parallel f32[129] curves at
- * +0x000/+0x204/+0x408), built once by G3DInitStickCurve, guarded by
- * sStickCurveInitialized.
- *
- * All four functions compile natively to the target code. The final four bytes
- * of the 64-byte literal claim are zero alignment supplied by the linker.
+ * .sdata2 0x80349350-0x80349390: 0x3C bytes of literals and 4 bytes of
+ * alignment.  sStickCurve: three parallel f32[129] curves at
+ * +0x000/+0x204/+0x408, built once by G3DInitStickCurve.
  */
 #include "types.h"
 #include "game/g3d/g3dpad.h"
@@ -31,8 +20,8 @@
 
 extern f64 __frsqrte(f64 value);
 
-/* MWCC's integer absolute-value intrinsic preserves the signed-axis operation.
- * Every argument below is an s8 promoted to int (-128..127), not INT_MIN. */
+/* MWCC's inline __abs intrinsic; calling abs() instead changes main.dol.  Every
+ * argument below is an s8 promoted to int (-128..127), never INT_MIN. */
 #ifdef __MWERKS__
 extern int __abs(int value);
 #else
@@ -109,21 +98,19 @@ typedef struct G3DPadHardwareState {
 G3DPadHardwareState sPadHardware;
 
 /*
- * 0x800D7CFC  G3DAnalogToStickXY(f32* outX, f32* outY, int rawX, int rawY)
- * Convert a raw GameCube analog reading (rawX,rawY) to a normalised stick
- * vector.  Zero-input shortcut writes 0.0f to both outputs; otherwise it takes
- * the octant (sign + |x|<=>|y| swap flags in r9), interpolates the per-axis
- * response curve from sStickCurve, and renormalises the magnitude with an
- * frsqrte + three Newton-Raphson refinement steps. Called by gcontrolpads.c
- * (G3DGetControlPadAnalogStick).
+ * 0x800D7CFC  G3DAnalogToStickXY
+ * Convert a raw analog reading (rawX,rawY) to a stick vector.  (0,0) gives
+ * 0.0f for both; otherwise it folds the input into one octant (sign and
+ * |x|/|y| swap flags), looks up the nearest of the 129 sStickCurve entries,
+ * scales it by the input magnitude (frsqrte + three Newton steps) and unfolds
+ * the result.  Called by G3DGetControlPadAnalogStick (gcontrolpads.c).
  */
 void G3DAnalogToStickXY(f32* outX, f32* outY, int rawX, int rawY) {
     G3DStickCurve* curve = &sStickCurve;
 #ifdef NON_MATCHING
     u8 flags = 0;
 #else
-    /* The original never initialises flags before OR-ing bits into it; an
-     * initialiser adds an instruction, so the matching build leaves it out. */
+    /* Never initialised before the bits are OR-ed in; `= 0` changes main.dol. */
     u8 flags;
 #endif
     f32 magnitude;
@@ -177,10 +164,9 @@ void G3DAnalogToStickXY(f32* outX, f32* outY, int rawX, int rawY) {
 }
 
 /*
- * 0x800D7F44  G3DInitStickCurve(void)
- * Build the analog->stick response table sStickCurve once (guarded by the
- * sStickCurveInitialized init-once flag): a 129-entry curve for each of three parallel
- * f32 arrays.
+ * 0x800D7F44  G3DInitStickCurve
+ * Build sStickCurve once (guarded by sStickCurveInitialized): 129 entries of
+ * magnitude and unit x/y.
  */
 void G3DInitStickCurve(void) {
     s32 i;
@@ -212,10 +198,10 @@ void G3DInitStickCurve(void) {
 }
 
 /*
- * 0x800D811C  G3DUpdatePadStatus(void)
- * Per-frame raw read of all four GameCube pads: PADRead into the status
- * buffer, PADClamp, and PADReset on the disconnected mask.  Called by the
- * engine-init/service blob mbInitControlPads.
+ * 0x800D811C  G3DUpdatePadStatus
+ * Read all four pads (PADRead, PADClamp, PADReset of absent ones), update each
+ * pad's pressed/released/repeat bits and merge them into the aggregate.  Its
+ * only caller is mbInitControlPads.
  */
 void G3DUpdatePadStatus(void) {
     PADStatus status[4];
@@ -356,9 +342,10 @@ void G3DUpdatePadStatus(void) {
 }
 
 /*
- * 0x800D8584  G3DInitPadStatus(void)
- * One-time pad init: VIGetTvFormat, PADRecalibrate + PADReset on all pads, and
- * G3DInitStickCurve() to build the analog response table.
+ * 0x800D8584  G3DInitPadStatus
+ * Set the key-repeat delay/rate by TV format (PAL 25/5, else 30/6),
+ * PADRecalibrate or PADReset the pads in `mask` (0 = all), then build the
+ * stick curve.
  */
 void G3DInitPadStatus(u32 mask, s32 recalibrate) {
     u32 resetMask;

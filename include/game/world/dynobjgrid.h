@@ -14,7 +14,8 @@ typedef struct DynObj {
     u16 mark;      /* +0x42 last ObjCheckNum that visited this entry */
 } DynObj;
 
-/* GC loads the object index signed and the next-entry index unsigned. */
+/* The object index is read signed and the next-entry index unsigned; either
+ * other signedness changes main.dol. */
 typedef struct DynGridEntry {
     s16 dynobj_idx;
     u16 next;

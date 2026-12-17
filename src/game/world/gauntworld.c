@@ -1,4 +1,4 @@
-/* game/world/gauntworld.c: 0x80055cb8-0x8005a1ec, merged from 21 single-function units. */
+/* game/world/gauntworld.c: 0x80055CB8-0x8005A1EC. */
 #include "common.h"
 #include "game/world/gauntworld.h"
 #include "types.h"
@@ -59,7 +59,8 @@ struct map_data {
 };
 
 
-/* ---- world animation (worldinfo.h only forward-declares these) ---- */
+/* ---- world animation: the part of Xbox animheader (0x1C) used here; worldinfo.h
+ * only forward-declares it ---- */
 struct animheader {
     /* 0x00 */ s32 CompressAng;
     /* 0x04 */ s32 CompressPos;
@@ -74,7 +75,8 @@ struct animheader {
 
 
 
-/* ---- .data (sWorldLevelTable is only referenced as the .data anchor) ---- */
+/* ---- .data.  No code names sWorldLevelTable; the functions address the .data
+ * objects after it from the section start, where it sits. ---- */
 s32 sWorldLevelTable[0x3A] = {
     0, 0x100, 0x101, 0x102, 0x103, 0x104,
     0x105, 0x200, 0x201, 0x202, 0x203, 0x204,
@@ -110,8 +112,9 @@ void *sWorldDataBufs[14] = { 0 };
 f32 diff_mul_tab[3] = { 0.667f, 1.0f, 1.5f };
 
 /* ---- .bss 0x80257680..0x802577F0 ----
- * The first seven are file statics (defined in this order they get this layout);
- * the last four are referenced by other units, so they are globals. */
+ * Seven file statics in definition order, then four globals that other files
+ * use (critter.c, enemy.c, sounds.c), in order of first reference (see
+ * LoadGauntWorldDone). */
 static char sBuf[0x40];
 static s32 world_data_wad[3];
 static WorldObj *lightning_wobj[4];
@@ -125,7 +128,7 @@ s32 gEnemyTypeToId[8];
 s32 gLevelEnemyIds[9];
 
 /* ---- externs ---- */
-/* Defined further down, where the .sbss order needs it; used before that. */
+/* Defined with the .sbss block at the end; defining it here changes main.dol. */
 extern MLFILE *load_model_read;
 /* this file's .sdata (0x80343C28..0x80343C38) */
 s32 sCurWorldType = -1;
@@ -241,9 +244,8 @@ s32 LoadGauntWorldDone(s32 arg0, s32 arg1) {
     s32 slot;
     s32 ret;
 
-    /* Layout only: MWCC places uninitialised globals in .bss in order of first
-     * reference, and these three (referenced by other units) must follow the
-     * statics in the original order. */
+    /* Layout only: these globals take their .bss places in order of first
+     * reference; without these three statements main.dol changes. */
     (void)gLevelEnemyDesc;
     (void)gLevelEnemyVariant;
     (void)gEnemyTypeToId;
@@ -882,7 +884,8 @@ void GauntWorldInit(void) {
 
 
 void PrintWorldMemSizes(void) {
-    /* sBuf and the statics after it, addressed from sBuf as the original does */
+    /* sMemUsed and gLevelEnemyIds, addressed from sBuf; naming them directly
+     * changes main.dol */
     typedef struct {
         char pad0[0x8C];
         s32 memUsed[8];
@@ -983,8 +986,6 @@ void GetEnemyTypes(void) {
     }
 }
 
-/* Functions from 0x80057978 to 0x80057B30, found by decomp-toolkit. */
-#include "common.h"
 
 s32 GetEnemySubtype(u32 arg0) {
     s32 r = 0;
@@ -1077,8 +1078,6 @@ s32 FindWave(s8 *str) {
     return (id << 8) | ((str[1] - '1') & 0xFF);
 }
 
-/* Functions from 0x80057BC8 to 0x80057C14, found by decomp-toolkit. */
-#include "common.h"
 s32 WorldNumLevels(s32 arg0) {
     s32 i;
 
@@ -1145,8 +1144,6 @@ again:
     return id;
 }
 
-/* Functions from 0x80057D94 to 0x80057F44, found by decomp-toolkit. */
-#include "common.h"
 
 
 s32 PrevWorldLevel(s32 mask) {

@@ -1,4 +1,4 @@
-/* game/boss/boss.c: 0x8001a960-0x8001bc88
+/* game/boss/boss.c: 0x8001A960-0x8001BC88
  * Built with -inline auto,deferred (functions emitted in reverse source order).
  * SpewIcons is a plain static defined after BossSpewCoins: its standalone copy
  * is generated first (pooling 2.0f/0.25f/0.5 first) and stripped by the linker. */
@@ -81,9 +81,9 @@ s32 gBossDying;
 s32 gBossDead;
 s32 gBossActive;
 
-/* externs */
-s32 HealthMeterY = 8;                              /* HealthMeterY? (Xbox BOSS.OBJ) */
-f32 genang[2] = {0.7853982f, -0.7853982f}; /* genang? */
+/* .sdata (Xbox BOSS.OBJ names) */
+s32 HealthMeterY = 8;
+f32 genang[2] = {0.7853982f, -0.7853982f};
 
 extern f32 atan2(f32, f32);
 s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f);
@@ -328,8 +328,8 @@ s32 StartSpewItem(s32 a, s32 b, char *name, s32 d, s32 e, f32 *p, f32 *q, f32 f)
     sSpewItems[gNumSpewItems].vz = q[2];
     if (a == 1) {
         sSpewItems[gNumSpewItems].item->data.powerup.value = d;
-        *(s32 *)&sSpewItems[gNumSpewItems].item->data = e;
-        *(f32 *)sSpewItems[gNumSpewItems].item->data.powerup._pad08 = f;
+        sSpewItems[gNumSpewItems].item->data.powerup.properties = e;
+        sSpewItems[gNumSpewItems].item->data.powerup.duration = f;
         sSpewItems[gNumSpewItems].item->data.powerup.nograb = 0x78;
     }
     gNumSpewItems++;
@@ -407,8 +407,8 @@ static inline s32 AddCoin2(s32 a, s32 b, char *name, s32 value, s32 e, f32 *p, f
     sSpewItems[gNumSpewItems].vz = vel[2];
     if (a == 1) {
         sSpewItems[gNumSpewItems].item->data.powerup.value = value;
-        *(s32 *)&sSpewItems[gNumSpewItems].item->data = e;
-        *(f32 *)sSpewItems[gNumSpewItems].item->data.powerup._pad08 = f;
+        sSpewItems[gNumSpewItems].item->data.powerup.properties = e;
+        sSpewItems[gNumSpewItems].item->data.powerup.duration = f;
         sSpewItems[gNumSpewItems].item->data.powerup.nograb = 0x78;
     }
     gNumSpewItems++;

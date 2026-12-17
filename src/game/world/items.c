@@ -1,4 +1,5 @@
-/* game/world/items.c: 0x8005ace0-0x80067904, merged from 80 single-function units. */
+/* game/world/items.c: 0x8005ACE0-0x80067904, Xbox ITEMS.OBJ (103 functions there,
+ * 81 here).  World/lights.c (LIGHTS.OBJ) follows it. */
 #include "types.h"
 #include "game/world/items.h"
 #include "game/game/gamedefs.h"
@@ -50,7 +51,6 @@ typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
-/* ---- unified declarations ---- */
 void AddItemSub(Item *);
 void AddItemWobj(Item *);
 u8 * AtreeMatchAnyHeader(char *, s32);
@@ -77,7 +77,8 @@ void* memset(void*, s32, u32);
 void place_logic12(gendata *, s32);
 char* strcat(char*, void *);
 int strcmp(void *, void *);
-/* call-site casts for pointer parameters: the old units passed ints / differently typed pointers */
+/* call-site casts: callers pass ints or other pointer types; without them the
+ * file does not compile ("cannot convert"). */
 #define AtreeInit(a,b,c,d) AtreeInit((void*)(a), (void*)(b), (const char*)(c), d)
 #define MBOX_NewObject(a,b,c,d) MBOX_NewObject((const char*)(a), (void*)(b), (void*)(c), d)
 #define RegisterItemWobj(a,b,c,d,e) RegisterItemWobj((void *)(a), b, c, d, e)
@@ -90,10 +91,9 @@ typedef struct RuneCameraVariants {
 } RuneCameraVariants;
 
 extern RuneCameraVariants sRuneCameraVariants;
-/* ---- end unified declarations ---- */
 
 
-/* ---- .bss (0x802577F0): statics first, in definition order; then globals, in first-use order ---- */
+/* .bss (0x802577F0): statics first, in definition order; then the globals */
 static f32 item_wobj_y[150];
 static f32 item_wobj_inity[150];
 static f32 item_wobj_starty[150];
@@ -101,7 +101,7 @@ static f32 item_wobj_endy[150];
 static f32 item_wobj_snd[150];
 static char tbuf[32];
 static f32 sPlayerStartYaw[14];
-/* globals are laid out in reverse definition order */
+/* globals are laid out in reverse definition order (swapping two changes main.dol) */
 f32 lbl_8025EDD8[3];
 atree gSeeThruAtree[4];
 struct mbnode* gSeeThruSavedNode[4];
@@ -119,7 +119,6 @@ Transmitter* sSumnerCameras[3][14];
 LookoutParam sLookoutParams[20];
 f32 sPlayerStartPositions[14][3];
 
-/* ---- per-function declarations (hoisted) ---- */
 void ProcessItems(void);
 s32 EnemyItemCollision(s32, Item *);
 extern s32            sWindowCameraVariant0;
@@ -210,12 +209,13 @@ void LinkTriggerToCam(s32, s32);
 s32 ShowCameras(s32);
 void SetPlayerStartPos(s32 idx);
 
-/* ---- file-scope data (.rodata/.data) ---- */
+/* .rodata (sObjectsFile), then .data.  The three s32 tables have the size and
+ * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3]. */
 const char sObjectsFile[] = "objects.ngc";
 char *sArrowObjectNames[4] = { "RED_ARROWL1", "BLU_ARROWL1", "YEL_ARROWL1", "GRE_ARROWL1" };
-s32 lbl_8011C8B8[8] = { 4, 2, 6, 5, 1, 7, 8, 3 };
-s32 lbl_8011C8D8[3] = { 10, 5, 2 };  /* generator max by level */
-s32 lbl_8011C8E4[3] = { 5, 10, 15 }; /* generator rate by level */
+s32 lbl_8011C8B8[8] = { 4, 2, 6, 5, 1, 7, 8, 3 }; /* SetItem case 15 remaps value */
+s32 lbl_8011C8D8[3] = { 10, 5, 2 };  /* default gendata.maxenemies by strength */
+s32 lbl_8011C8E4[3] = { 5, 10, 15 }; /* default gendata.interval by strength */
 
 void InitItems(void) {
     sGoodWizObj = 0;
@@ -1071,156 +1071,12 @@ void (SetItemGeo)(Item *obj, void *model, char *name, u32 flags) {
     }
 }
 
-/* auto/text_800646F8.c: SetItem from sabishii-bit's draft of SetItem (game/world/items.c): their file with the other functions removed, names mapped to this project's symbols. */
-
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-/*
- * dtk makes TU-local functions globally addressable in the extracted object
- * by appending their retail address.  Keep the recovered source names readable
- * while emitting symbols that objdiff can pair with those target functions.
- */
-/* Gauntlet item / world-object system (Xbox ITEMS.OBJ), region
- * 0x8005ACE0-0x80067904 -- followed by the separate LIGHTS.OBJ module.
- *
- * This is the GameCube retail slice of ITEMS.OBJ.  The Xbox shell3D.pdb debug
- * build lists 103 functions in this module; the current GC target has 81.
- * The loader / init / camera / waypoint / milestone tail (0x80065B60-end)
- * links in the *reverse* of the Xbox source order, so those names below are
- * anchored 1:1 to the PDB.  The front half (the item-spawn / collision block)
- * was re-ordered in the GC source and is named behaviourally / by string.
- *
- * The TU owns its .rodata, .data, .bss and .sdata2 ranges in splits.txt; the
- * initialized tables and string pools are defined in this file.  Its .sdata
- * and .sbss variables are still declared extern (their boundaries with the
- * neighbouring TUs are not pinned down yet).
- *
- * NAMED (real Xbox-PDB names; string / call-graph / struct anchored):
- *   front (behavioural):  PlaceItem, AddItem, NewItemPtr, MatchTransporters,
- *                         SetItem, SetItemGeo, AddItemWobj, ItemGetNode
- *   tail (reverse-order): AddLocatorInstList, LinkTriggerToCam, FindLookoutParam,
- *                         Crystal/Sumner/Window/RuneCamActivate, ShowCameras,
- *                         ShowMilestones, add_arrow, NextWaypoint,
- *                         FindClosestWaypoint, InitItemInfoData,
- *                         AtreeMatchAnyHeader, GetMilestonePos,
- *                         update_player_milestone, Closest/SetPlayerStartPos,
- *                         SetupItemTexMods, SetupWeaponPowerupTexMods,
- *                         RandItemIdx, LoadItems, ResetItems, InitItems,
- *                         Load/UnloadWeapons/Powerups
- */
-
-/* ------------------------------------------------------------------ */
-/* cross-file externs                                                 */
-/* ------------------------------------------------------------------ */
-
-                        /* newcam hook */
-
-/* items.c data tables, reached through one base symbol:
- * order = { 4, 2, 6, 5, 1, 7, 8, 3 }, genmax = { 10, 5, 2 }, genrate = { 5, 10, 15 }. */
-
-/* items.c string pool */
-
-     /* pi (rounded) */
-
-     /* 0.5 */
-   /* milestone shown idx */
-       /* free-running frame counter (gamemain.c) */
-   /* cameras shown idx */
-   /* milestone count */
-   /* camera count */
-
-/* ------------------------------------------------------------------ */
-/* item pool                                                          */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/* ITEMS.OBJ head, 0x8005ACE0..0x800631AC (previously carried by gauntworld.c). */
-/* ------------------------------------------------------------------ */
-
-/* Item.data's per-info->type variants (powerupdata / containerdata /
- * gendata / enemydata / triggerdata / trapdata / exitdata / obsticledata /
- * transdata / rotdata / sounddata, Xbox misc.h union Id=3251) now live in
- * include/game/item.h as the real `itemdata` union, with each member typed
- * only where a GameCube access proves its width and signedness.  Accesses
- * this TU has not yet converted go through the union's `raw` byte view. */
-
-/* LoadValidWave (world-registry hook) is defined in this TU below; its
- * prototype sits with the 0x80055CB8 block's declarations. */
-
-       /* category name-string table */
-
-/* gWorldInfo: game/worldinfo.h (WorldInfo, 0x8028CA8C, size 0xA4) */
-
-/* forward decls for later-defined callees */
-
-/* gWorldInfo: game/worldinfo.h (WorldInfo, 0x8028CA8C, size 0xA4) */
-   /* "%s_D", sdata2 size 0x5     */
-     /* scratch name buffer          */
-
-/* 0x8005F0F4 - collision/visibility probe of one item against the segment
- * from -> pos.  Returns the 2D distance to the item (negative = no hit); when
- * `out` is given it receives the pushed-out target position. */
-
-/* 0x8005C1DC - apply a hit of `power` to one world item (item/object damage
- * dispatcher).  Returns the remaining health as a float (-1 none, -2 heavy). */
-
-/* --------------------------------------------------------------------------
- * PlayerItemCollision  0x8005D730  size 0x0720 - resolve a player's collision with a
- * live world item.  The outer switch selects the broad item class; individual
- * cases queue pickups, activate generators, apply hazards, or update the
- * per-player mask carried by linked trigger items.
- * ------------------------------------------------------------------------ */
-
-/* --------------------------------------------------------------------------
- * GrabPowerup  0x8005DE50  size 0x0ABC - item-pickup effect state machine
- * Called once per frame from do_players (player.c) for the item a player is
- * currently touching:  GrabPowerup(player, player->special_collision_item).
- * Dispatches on the item info subtype (b->info->item.subtype) and applies the
- * pickup effect (gold / count / potion / milestone / powerup / shard / rune /
- * boss / level), then reparents + re-shows the item's scene node.
- * ------------------------------------------------------------------------ */
-
-      /* .rodata string (absolute)  */
-      /* .rodata string (absolute)  */
-/* .sdata2 string (sda21)     */
-        /* .sdata2 float              */
-        /* .sbss                      */
-        /* .sbss float                */
-       
-
-/* ---- ProcessItems externs ------------------------------------------------- */
-
-/* world_update's original source wrote these as raw literal constants, not
- * named globals: MWCC pooled them in .sdata2 and cached them in callee-saved
- * FPRs across the two item loops (target world_update saves f14-f31), which
- * extern references can never reproduce because calls may clobber globals.
- * Shadow the names with their exact pool values for this function only. */
-
-/* delete a live item and recycle its pool slot */
-#define KILL_ITEM(itm)                                                       \
-    do {                                                                     \
-        if (*(void**)(itm)->atree != NULL) {                                 \
-            AtreeDelete((itm)->atree);                                       \
-            *(void**)(itm)->atree = NULL;                                    \
-        }                                                                    \
-        if ((itm)->objgrp.node != NULL) {                                    \
-            MBRemoveNode((itm)->objgrp.node, 0);                             \
-            (itm)->objgrp.node = NULL;                                       \
-        }                                                                    \
-        (itm)->active = -1;                                                  \
-        {                                                                    \
-            s32 slot_ = ((s32)((u8*)(itm) - (u8*)sItems)) / 0xF0;            \
-            if (slot_ < gNextItemIdx) {                                      \
-                gNextItemIdx = slot_;                                        \
-            }                                                                \
-        }                                                                    \
-    } while (0)
-
-#define WRAP_ANGLE(dst)                                                          do {                                                                             f64 wa_ = (dst);                                                             if (wa_ > 3.141592654) {                                                                 wa_ = wa_ - 6.283185308;                                                      } else if (wa_ <= -3.141592654) {                                                 wa_ = 6.283185308 + wa_;                                                      }                                                                            (dst) = (f32)wa_;                                                        } while (0)
-
-/* max(a, b); the third parameter is unused (it only fixes the inline expansion's stack temporaries) */
+/* max(a, b).  The third parameter is unused, but dropping it moves SetItem's
+ * stack temporaries by 4 bytes. */
 static inline f32 wfmax3_(f32 a, f32 b, f32 c)
 {
     return b > a ? b : a;
@@ -1494,7 +1350,8 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
             DATA_S32(0) = (s32)wobj;
             if (wobj != NULL) {
                 if (((WorldObj*)wobj)->flags & 0x800) {
-                    /* wobj is a WorldObj; through the type the flag updates change */
+                    /* wobj is a WorldObj, but the typed `->flags |=` form adds an addi for the
+                     * field address */
                     *(u32*)(wobj + offsetof(WorldObj, flags)) |= 0x10000000;
                 }
                 RegisterItemWobj(
@@ -1868,20 +1725,6 @@ void (SetItem)(Item* item, iteminst* instance, iteminfo* info, f32* matrix)
 #undef PARAM_S32
 }
 
-#define ADD_TRANSMITTER(camera, loc)                                      \
-    do {                                                                  \
-        if (++sNumTriggerCameras > 256) {                                 \
-            FatalError(strings + 1220, 0x800000);                         \
-        }                                                                 \
-        (camera) =                                                        \
-            &(runtime)->triggerCameras[sNumTriggerCameras - 1];           \
-        (camera)->eye[0] = (loc)->pos[0];                                 \
-        (camera)->eye[1] = (loc)->pos[1];                                 \
-        (camera)->eye[2] = (loc)->pos[2];                                 \
-        (camera)->target[0] = (loc)->pyr[0];                              \
-        (camera)->target[1] = (loc)->pyr[1];                              \
-        (camera)->target[2] = (loc)->pyr[2];                              \
-    } while (0)
 #undef params
 
 void MatchTransporters(void) {
@@ -1926,7 +1769,8 @@ void LinkItemTriggers(void) {
                         n++;
                     }
                     if (q->data.trigger.nextid == p->data.trigger.id) {
-                        /* no effect, but the original still makes the comparison */
+                        /* the self-assignment emits no store, but without this if the compare goes
+                         * and main.dol changes */
                         q->data.trigger.nextid = q->data.trigger.nextid;
                     }
                 }
@@ -2298,6 +2142,7 @@ static inline Item *AddItemCopy(iteminfo *entry, f32 *arg1) {
     return ret;
 }
 
+/* Look up an item definition by name, type and (if > 0) level, and spawn it. */
 Item* (PlaceItem)(s32 type, s32 id, char *name, void *arg3) {
     s32 i;
     Item *ret;
@@ -3804,7 +3649,8 @@ void ProcessItems(void) {
                     ExtractYPR((f32 *)o->objgrp.worldmat[0], (f32 *)&v);
                     if (o->info->item.subtype == 0x31) {
                         o->data.obsticle.vel[1] -= 1.0;
-                        /* 10 and 20 degrees in radians; the stored doubles are one ulp above PI / 18 and PI / 9 */
+                        /* 10 and 20 degrees in radians; the stored doubles are one ulp above
+                         * 3.141592654 / 18 and / 9, so those expressions do not match */
                         v.x += 0.17453292522222225 * sx * gClockFrameStep;
                         v.z += 0.17453292522222225 * sz * gClockFrameStep;
                     } else if (o->info->item.subtype == 0x35) {
@@ -3990,6 +3836,8 @@ void (ProcessEnemyItem)(Item *item, Vec3f *pos, Vec3f *dir) {
 }
 
 
+/* Fire every trigger item whose (u8) id is arg0, and the triggers linked to it;
+ * arg1 != 0 jumps their targets to the end state. */
 void ActivateSpecialTrigger(s32 arg0, s32 arg1) {
     s32 i;
     Item *p;
@@ -4186,63 +4034,15 @@ s32 ItemLineCollide(f32 *pos, f32 *arg1, f32 *target, s32 first, f32 radius) {
     return result;
 }
 
-/* auto/text_8005F0F4.c: ItemCollSub from sabishii-bit's draft of ItemCollSub (game/world/items.c): their file with the other functions removed, names mapped to this project's symbols. */
-
-/* ------------------------------------------------------------------ */
-/* cross-file externs                                                 */
-/* ------------------------------------------------------------------ */
-
-                        /* newcam hook */
-
-     /* pi (rounded) */
-
-     /* 0.5 */
-   /* milestone shown idx */
-       /* free-running frame counter (gamemain.c) */
-   /* cameras shown idx */
-   /* milestone count */
-   /* camera count */
-
-/* ------------------------------------------------------------------ */
-/* item pool                                                          */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/* ITEMS.OBJ head, 0x8005ACE0..0x800631AC (previously carried by gauntworld.c). */
-/* ------------------------------------------------------------------ */
-
-/* Item.data's per-info->type variants (powerupdata / containerdata /
- * gendata / enemydata / triggerdata / trapdata / exitdata / obsticledata /
- * transdata / rotdata / sounddata, Xbox misc.h union Id=3251) now live in
- * include/game/item.h as the real `itemdata` union, with each member typed
- * only where a GameCube access proves its width and signedness.  Accesses
- * this TU has not yet converted go through the union's `raw` byte view. */
-
-/* LoadValidWave (world-registry hook) is defined in this TU below; its
- * prototype sits with the 0x80055CB8 block's declarations. */
-
-       /* category name-string table */
-
-/* forward decls for later-defined callees */
-
-/* 0x8005E90C - resolve an item's world-record binding: reroll random slots,
- * spawn the linked pickup/chest contents, seed timers and child algorithm. */
-/* gWorldInfo: game/worldinfo.h (WorldInfo, 0x8028CA8C, size 0xA4) */
-   /* "%s_D", sdata2 size 0x5     */
-     /* scratch name buffer          */
-
-/* 0x8005F0F4 - collision/visibility probe of one item against the segment
- * from -> pos.  Returns the 2D distance to the item (negative = no hit); when
- * `out` is given it receives the pushed-out target position. */
-
-/* float magnitude via sign-bit clear (inline fabs). */
-
 /* dot product in the XZ plane. */
 static inline f32 dotXZ_(f32* a, f32* b)
 {
     return a[0] * b[0] + a[2] * b[2];
 }
 
+/* Collision/visibility probe of one item against the segment from -> pos.
+ * Returns the XZ distance to the item, or -1 for no hit; when `out` is not NULL
+ * it receives the pushed-out target position. */
 f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
 {
     iteminfo* info;
@@ -4319,8 +4119,8 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
         }
         break;
     case 4:
-        if (*(f32*)&item->data.raw[0xC] >= 0.0) {
-            R = *(f32*)&item->data.raw[0xC];
+        if (item->data.enemy.rad >= 0.0) {
+            R = item->data.enemy.rad;
             coltype = 1;
         } else {
             R = 3.0f;
@@ -4346,18 +4146,18 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
             keep = 0;
             break;
         }
-        if (*(f32*)&item->data.raw[0xC] > 0.0) {
+        if (item->data.trigger.rad > 0.0) {
             coltype = 1;
-            R = *(f32*)&item->data.raw[0xC];
+            R = item->data.trigger.rad;
         } else if (*sub == 0x1B) {
             coltype = 1;
             R *= 2.0;
         }
-        if ((*(s16*)&item->data.raw[4] & 0x200) != 0) {
+        if ((item->data.trigger.flags & 0x200) != 0) {
             keep = 0;
-        } else if ((*(s16*)&item->data.raw[4] & 0x40) != 0 &&
-                   (s8)item->data.raw[6] < 100 &&
-                   towerAllPlayersMetBossReq((s8)item->data.raw[6]) != 0) {
+        } else if ((item->data.trigger.flags & 0x40) != 0 &&
+                   item->data.trigger.id < 100 &&
+                   towerAllPlayersMetBossReq(item->data.trigger.id) != 0) {
             R *= 2.0;
         }
         break;
@@ -4410,7 +4210,7 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
         }
         break;
     case 4:
-        /* tri-list collision sweep */
+        /* the item's own collision triangles (ItemObjectCol) */
         if (ItemObjectCol(item, from, pos, hitpt, norm, a) < 0.0) {
             keep = 0;
         }
@@ -4428,7 +4228,7 @@ f32 (ItemCollSub)(Item* item, f32* from, f32* pos, f32* out, f32 a, f32 b)
         dist = 0.0f;
     }
 
-    /* soft types accept immediately at the probe point */
+    /* types 5, 8, 9 and 11 (trigger, damage tile, exit, transporter) hit at pos */
     type = item->info->type;
     if (type != 10) {
         if (type < 10) {
@@ -4453,7 +4253,8 @@ accept_at_pos:
     }
 
 los_check:
-    /* line-of-sight check from the probe origin */
+    /* if `from` is already inside the footprint, no hit when from -> pos moves
+     * away from the item centre */
     keep = 0;
     nv[0] = (f32)(from[0] - cx);
     nv[1] = 0.0f;
@@ -4617,93 +4418,6 @@ los_done:
     }
     return dist;
 }
-
-/* 0x8005C1DC - apply a hit of `power` to one world item (item/object damage
- * dispatcher).  Returns the remaining health as a float (-1 none, -2 heavy). */
-
-/* --------------------------------------------------------------------------
- * PlayerItemCollision  0x8005D730  size 0x0720 - resolve a player's collision with a
- * live world item.  The outer switch selects the broad item class; individual
- * cases queue pickups, activate generators, apply hazards, or update the
- * per-player mask carried by linked trigger items.
- * ------------------------------------------------------------------------ */
-
-/* --------------------------------------------------------------------------
- * GrabPowerup  0x8005DE50  size 0x0ABC - item-pickup effect state machine
- * Called once per frame from do_players (player.c) for the item a player is
- * currently touching:  GrabPowerup(player, player->special_collision_item).
- * Dispatches on the item info subtype (b->info->item.subtype) and applies the
- * pickup effect (gold / count / potion / milestone / powerup / shard / rune /
- * boss / level), then reparents + re-shows the item's scene node.
- * ------------------------------------------------------------------------ */
-
-      /* .rodata string (absolute)  */
-      /* .rodata string (absolute)  */
-/* .sdata2 string (sda21)     */
-        /* .sdata2 float              */
-        /* .sbss                      */
-        /* .sbss float                */
-       
-
-/* ---- ProcessItems externs ------------------------------------------------- */
-
-/* world_update's original source wrote these as raw literal constants, not
- * named globals: MWCC pooled them in .sdata2 and cached them in callee-saved
- * FPRs across the two item loops (target world_update saves f14-f31), which
- * extern references can never reproduce because calls may clobber globals.
- * Shadow the names with their exact pool values for this function only. */
-
-/* delete a live item and recycle its pool slot */
-#define KILL_ITEM(itm)                                                       \
-    do {                                                                     \
-        if (*(void**)(itm)->atree != NULL) {                                 \
-            AtreeDelete((itm)->atree);                                       \
-            *(void**)(itm)->atree = NULL;                                    \
-        }                                                                    \
-        if ((itm)->objgrp.node != NULL) {                                    \
-            MBRemoveNode((itm)->objgrp.node, 0);                             \
-            (itm)->objgrp.node = NULL;                                       \
-        }                                                                    \
-        (itm)->active = -1;                                                  \
-        {                                                                    \
-            s32 slot_ = ((s32)((u8*)(itm) - (u8*)sItems)) / 0xF0;            \
-            if (slot_ < gNextItemIdx) {                                      \
-                gNextItemIdx = slot_;                                        \
-            }                                                                \
-        }                                                                    \
-    } while (0)
-
-#define WRAP_ANGLE(dst)                                                          do {                                                                             f64 wa_ = (dst);                                                             if (wa_ > 3.141592654) {                                                                 wa_ = wa_ - 6.283185308;                                                      } else if (wa_ <= -3.141592654) {                                                 wa_ = 6.283185308 + wa_;                                                      }                                                                            (dst) = (f32)wa_;                                                        } while (0)
-
-/* gWorldInfo: game/worldinfo.h (WorldInfo, 0x8028CA8C, size 0xA4) */
-
-            /* "Special trigger has no target" */
-
-/* Fire all special triggers of the given class.
- * dont_inline: the target calls FindWobjWanim (0x80055CB8) out of line from
- * here.  That function used to live in another TU's source slice, so nothing
- * could inline it; now that the split map puts it in this file, -inline auto
- * folds it in and this function stops matching (measured 2026-09-04:
- * 100.0000% -> 77.3853% without this bracket). */
-
-
-/* look up an item definition by name (+ type / optional level) and spawn it. */
-
-#define ADD_TRANSMITTER(camera, loc)                                      \
-    do {                                                                  \
-        if (++sNumTriggerCameras > 256) {                                 \
-            FatalError(strings + 1220, 0x800000);                         \
-        }                                                                 \
-        (camera) =                                                        \
-            &(runtime)->triggerCameras[sNumTriggerCameras - 1];           \
-        (camera)->eye[0] = (loc)->pos[0];                                 \
-        (camera)->eye[1] = (loc)->pos[1];                                 \
-        (camera)->eye[2] = (loc)->pos[2];                                 \
-        (camera)->target[0] = (loc)->pyr[0];                              \
-        (camera)->target[1] = (loc)->pyr[1];                              \
-        (camera)->target[2] = (loc)->pyr[2];                              \
-    } while (0)
-
 
 static inline s32 SkipItem(Item *p) {
     s32 skip = 0;
@@ -4880,7 +4594,9 @@ static inline s32 ItemIndexOf(Item *obj, Item *base) {
     return obj - base;
 }
 
-/* a group entry (type -1) keeps its member count in subtype and the member indices from +8 on */
+/* Open a chest: resolve its contents (rolling random group entries), then
+ * spawn the item, under container.attatch when that is set.  A group entry
+ * (type -1) keeps its member count in subtype and s16 member indices from +8. */
 void (OpenChest)(Item *obj, s32 *arg1) {
     iteminfo *def;
     iteminfo *entry;
@@ -4981,6 +4697,9 @@ void (OpenChest)(Item *obj, s32 *arg1) {
 }
 
 
+/* Pick up the item PlayerItemCollision queued in a->speech_req (called from
+ * do_players, player.c).  Dispatches on info->item.subtype, then reparents a
+ * chest's item under sItemsRootNode. */
 void GrabPowerup(Player* a, Item* b)
 {
     iteminfo* ev;
@@ -5002,15 +4721,15 @@ void GrabPowerup(Player* a, Item* b)
 process_item:
     switch ((it = &ev->item)->subtype) {
     case 1: {
-        s32 amount = *(s32*)&b->data.raw[4];
+        s32 amount = b->data.powerup.value;
         PlayerGiveGold(a->index, amount);
         {
             s32* row = (s32*)a;
             row += a->character * 7;
             row[777] += amount;
         }
-        AudioPickupGold(a->index, *(s32*)&b->data.raw[4]);
-        add_got_it(a->index, it->subtype, *(s32*)&b->data.raw[4]);
+        AudioPickupGold(a->index, b->data.powerup.value);
+        add_got_it(a->index, it->subtype, b->data.powerup.value);
         a->speak_kind = 1;
         if (gCurWorldIdx == 12) {
             if (towerAwardWorldRunes() != 0) {
@@ -5020,7 +4739,7 @@ process_item:
                 wave_timer_muted = 1;
                 wave_time_left = 1.0f;
             }
-        } else if (*(s32*)&b->data.raw[4] >= 25) {
+        } else if (b->data.powerup.value >= 25) {
             s8 op;
             msgPost(17, a->index, (char*)a->col_pos);
             op = b->opener;
@@ -5031,18 +4750,18 @@ process_item:
         break;
     }
     case 2: {
-        if (a->keys + *(s32*)&b->data.raw[4] <= gItemBodyLoMax) {
+        if (a->keys + b->data.powerup.value <= gItemBodyLoMax) {
             s8 op;
             if (gNumType7Items != 0)
                 msgPost(8, a->index, (char*)a->col_pos);
             else
                 msgPost(2, a->index, (char*)a->col_pos);
-            a->keys += *(s32*)&b->data.raw[4];
+            a->keys += b->data.powerup.value;
             op = b->opener;
             if (op >= 0 && op != a->index)
                 AudioPlayerStolen(op, a->index);
             AudioKey(a->index);
-            add_got_it(a->index, it->subtype, *(s32*)&b->data.raw[4]);
+            add_got_it(a->index, it->subtype, b->data.powerup.value);
             a->speak_kind = 1;
             ret = 1;
         } else if (a->keys < gItemBodyLoMax) {
@@ -5052,9 +4771,9 @@ process_item:
             else
                 msgPost(2, a->index, (char*)a->col_pos);
             a->keys += room;
-            *(s32*)&b->data.raw[4] -= room;
+            b->data.powerup.value -= room;
             AudioKey(a->index);
-            add_got_it(a->index, it->subtype, *(s32*)&b->data.raw[4]);
+            add_got_it(a->index, it->subtype, b->data.powerup.value);
             a->speak_kind = 1;
         } else {
             msgPost(4, a->index, (char*)a->col_pos);
@@ -5067,7 +4786,7 @@ process_item:
         s8 op;
         if (a->numpotions < gItemBodyHiMax) {
             s32 prop = it->properties;
-            for (j = 0; j < *(s32*)&b->data.raw[4]; j++) {
+            for (j = 0; j < b->data.powerup.value; j++) {
                 if (a->numpotions >= gItemBodyHiMax)
                     break;
                 a->potion_type[a->numpotions] = prop;
@@ -5092,7 +4811,7 @@ process_item:
     }
     case 3: {
         s8 op;
-        f32 amt = (f32)*(s32*)&b->data.raw[4];
+        f32 amt = (f32)b->data.powerup.value;
         if ((a->flags & 0x400) && strcmp(it->desc, "CHICKEN") == 0)
             amt = -100.0f;
         if (amt >= 0.0f) {
@@ -5103,11 +4822,11 @@ process_item:
         } else {
             damage_player(a->index, -amt, 0, 2048, 0);
         }
-        if (*(s32*)&b->data.raw[4] >= 100)
+        if (b->data.powerup.value >= 100)
             msgPost(15, a->index, (char*)a->col_pos);
-        else if (*(s32*)&b->data.raw[4] >= 50)
+        else if (b->data.powerup.value >= 50)
             msgPost(16, a->index, (char*)a->col_pos);
-        else if (*(s32*)&b->data.raw[4] < 0)
+        else if (b->data.powerup.value < 0)
             msgPost(28, a->index, (char*)a->col_pos);
         op = b->opener;
         if (op >= 0 && op != a->index)
@@ -5135,18 +4854,18 @@ process_item:
     case 7:
     case 8:
     case 9: {
-        s32* data;
+        powerupdata* data;
         s32 snd;
         s32 flags220;
         s32 subtype;
-        data = (s32*)&b->data.raw[0];
-        flags220 = data[0];
+        data = &b->data.powerup;
+        flags220 = data->properties;
         snd = -1;
         subtype = it->subtype;
         if (subtype == 9 && (flags220 & 0xF000) && (a->flags & 0xF000))
             break;
         PlayerAddPowerup(a, subtype, flags220,
-                         (f32)data[1], *(f32*)&data[2]);
+                         (f32)data->value, data->duration);
         switch (it->subtype) {
         case 5: {
             s32 lownib = flags220 & 0xF;
@@ -5255,7 +4974,7 @@ process_item:
         for (i = 0; i < 4; i++)
             PlayerGiveShard(i, b->info->item.value);
         AudioPickupRune(a->index);
-        add_got_it(a->index, it->subtype, *(s32*)&b->data.raw[4]);
+        add_got_it(a->index, it->subtype, b->data.powerup.value);
         welcome_timer = 300;
         StartGemFX(b->objgrp.worldmat[3], 1024);
         sSpecialItem10 = 0;
@@ -5274,18 +4993,18 @@ process_item:
         break;
     }
     case 13:
-        msgPost(*(s32*)&b->data.raw[4] + 113, a->index, (char*)a->col_pos);
-        towerSetRuneNear(a->index, *(s32*)&b->data.raw[4]);
+        msgPost(b->data.powerup.value + 113, a->index, (char*)a->col_pos);
+        towerSetRuneNear(a->index, b->data.powerup.value);
         AudioPickup(a->index);
-        add_got_it(a->index, it->subtype, *(s32*)&b->data.raw[4]);
+        add_got_it(a->index, it->subtype, b->data.powerup.value);
         ret = 1;
         break;
     case 14:
-        ControllerMessageBox(1 << a->index, -1, *(s32*)&b->data.raw[4] - 1, -1);
+        ControllerMessageBox(1 << a->index, -1, b->data.powerup.value - 1, -1);
         ret = 1;
         break;
     case 15: {
-        s32 amount = *(s32*)&b->data.raw[4];
+        s32 amount = b->data.powerup.value;
         ret = 1;
         StartGemFX(b->objgrp.worldmat[3], amount);
         towerAdvanceBossRecord(-1, amount);
@@ -5294,9 +5013,9 @@ process_item:
         break;
     }
     case 16:
-        towerAdvanceLevelRecord(-1, *(s32*)&b->data.raw[4]);
+        towerAdvanceLevelRecord(-1, b->data.powerup.value);
         AudioPickup(a->index);
-        add_got_it(a->index, it->subtype, *(s32*)&b->data.raw[4]);
+        add_got_it(a->index, it->subtype, b->data.powerup.value);
         ret = 1;
         StartGemFX(b->objgrp.worldmat[3], 256);
         break;
@@ -5308,13 +5027,13 @@ process_item:
         else
             b->activetime = flag;
         b->active |= 0x100;
-        if (*(void**)&b->data.raw[0xC] != 0) {
+        if (b->data.powerup.container != 0) {
             if (b->objgrp.node->parent != sItemsRootNode) {
                 MBNodeSetParent(b->objgrp.node, sItemsRootNode);
                 UpdateObjWorldMat(&b->objgrp);
             }
             {
-                Item* other = *(Item**)&b->data.raw[0xC];
+                Item* other = b->data.powerup.container;
                 if (flag < 0)
                     other->activetime = 16;
                 else
@@ -5347,6 +5066,10 @@ static inline s32 logicalNot(s32 v) {
     return v ? 0 : 1;
 }
 
+/* Resolve a player's contact with a live item, by info->type: queue a pickup
+ * in Player.speech_req (GrabPowerup takes it), open a chest with a key,
+ * activate an enemy-info item, hurt the player on a damage tile, mark the
+ * player on an exit, or set the player's bit in a trigger's playermask. */
 s32 PlayerItemCollision(Player *w, Item *obj) {
     s32 result = 0;
     iteminfo *cmd = obj->info;
@@ -5692,7 +5415,7 @@ s32 EnemyItemCollision(s32 arg0, Item *arg1) {
                 ret = 0;
             } else if (q->type == 3 || q->type == 0) {
                 if (arg1->action == 2 || arg1->action == 4) {
-                    damage_enemy(q, *(f32 *)arg1->data.raw, -1, 0, q->objgrp.attn_pos, NULL, 2);
+                    damage_enemy(q, arg1->data.trap.damage, -1, 0, q->objgrp.attn_pos, NULL, 2);
                 }
                 ret = 0;
             }
@@ -5908,6 +5631,9 @@ static inline s32 LookupModel8005C1DC(char *buf, s32 *out) {
     return n < 0;
 }
 
+/* Apply a hit of `d` to one world item.  Returns the item's remaining health,
+ * -1 (no damage: flags & 0x800 with d <= 2, or armor -1) or -2 (flags & 0x800
+ * with d > 2, or an exploding barrel). */
 f32 (DamageItem)(Item *o, f32 d, u32 flags, s32 idx) {
     s32 nodmg;
     s32 broke = 0;
@@ -6295,7 +6021,9 @@ static inline s32 FindDef(char *name, s32 sub) {
     return -1;
 }
 
-void HealItem(Item *o, Player *c, f32 unused) { /* GUESS: unused; sfx.c passes its damage scale */
+/* `unused` is never read; sfx.c passes its damage scale there.  GUESS: the
+ * original had this parameter (no Xbox prototype of HealItem to settle it). */
+void HealItem(Item *o, Player *c, f32 unused) {
     s32 a = -1;
     s32 b = -1;
     iteminfo *info = GetInfo(o);
@@ -6789,7 +6517,7 @@ static inline iteminfo *childNode(iteminfo *node, s32 i) {
 }
 
 void (get_info_type)(iteminfo *arg0, s32 *arg1, s32 *arg2, s32 *arg3, s32 *arg4, char **arg5) {
-    s32 unused[2]; // never accessed; the original frame has these 8 extra bytes
+    s32 unused[2]; /* never accessed; removing it shrinks the frame by 8 */
     s32 a0, b0, c0, d0;
     s32 a1, b1, c1, d1;
     char *name0;

@@ -1,20 +1,16 @@
-/* game/mb/mb_lights.c: 0x800B6CDC-0x800B6ED8. From sabishii-bit's Gauntlet decomp (game/mb/mb_lights.c), names mapped to this project's symbols. */
 /*
- * mb_lights.c - MB scene lighting (mb_lights.obj).
+ * game/mb/mb_lights.c: MB scene lighting (Xbox mb_lights.obj), .text
+ * 0x800B6CDC-0x800B6ED8, between mb_font.c and mb_main.c.
  *
- * A tiny TU sitting just below mb_main in the MB graphics library: it owns the
- * per-scene light list and ambient/background colour held in the g3d render
- * context (gWinGlobals->attribute_p / gWinGlobals->screen). MBInitLights clears the
- * light count each frame; MBAddLight installs up to three directional lights
- * (colour scaled by intensity, direction normalised); MBSetAmbient/MBSetBGColor
- * set the scene ambient RGB and clear colour.
+ * Directional lights and ambient colour live in gWinGlobals->attribute_p, the
+ * clear colour in gWinGlobals->frame_p.  MBInitLights zeroes the light count
+ * (called from MBInit and InitLighting); MBAddLight adds up to three
+ * directional lights (colour scaled by intensity, direction normalised);
+ * MBSetAmbient and MBSetBGColor set the ambient RGB and the clear colour.
  *
- * Address range 0x800B6CDC..0x800B6ED8 (4 functions, reverse-Xbox order:
- * MBSetAmbient, MBSetBGColor, MBInitLights, MBAddLight). Names come from the
- * Xbox shell3D PDB (mb_lights.obj); MBAddLight's "Too many lights" assert and
- * the light_default_dir {-0.3,-1.4,1.0} constant (@0x80115D70) pin the TU.
- *
- * cflags_demo (-O4 no-peephole, -Cpp_exceptions on, -str reuse,readonly).
+ * The four functions are in reverse Xbox order (Xbox: MBAddLight,
+ * MBInitLights, MBSetBGColor, MBSetAmbient).  light_default_dir is lbl_80115D70
+ * (.rodata, 12 bytes).
  */
 #include "types.h"
 #include "game/mb/mb_lights.h"
@@ -22,7 +18,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/pbwindow.h"
 
-/* g3d scene / render context reached via gWinGlobals (window/model-mgr ctx). */
+/* Layout of Xbox PBDIRLIGHT (0x20: color[4], dir[4]). */
 typedef struct MBLight {   /* 0x20 */
     /* 0x00 */ f32 color[3];   /* colour * intensity */
     /* 0x0C */ f32 unk0C;
@@ -30,6 +26,10 @@ typedef struct MBLight {   /* 0x20 */
     /* 0x1C */ f32 unk1C;
 } MBLight;
 
+/* The part of PBGLOBAL_ATTRIBUTE used here.  lightCount, ambient and lights are
+ * Xbox ndlights, amb and dlights (Xbox offsets minus 0x28; see pb_winglobals.c).
+ * Xbox dlights is 0x20 bytes, room for one light, so lights[1] and lights[2]
+ * overlap the next fields (plights_vu). */
 typedef struct PBGLOBAL_ATTRIBUTE {
     /* 0x00 */ u8 _pad0[0x9C];
     /* 0x9C */ s32 lightCount;
@@ -41,7 +41,7 @@ typedef struct PBGLOBAL_ATTRIBUTE {
 
 
 
-/* light_default_dir @0x80115D70 : {-0.3f, -1.4f, 1.0f} */
+/* Xbox light_default_dir; lbl_80115D70 */
 static const f32 light_default_dir[3] = {-0.3f, -1.4f, 1.0f};
 
 /* 0x800B6CDC - MBSetAmbient */

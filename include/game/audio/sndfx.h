@@ -10,8 +10,9 @@ struct mbnode;
 extern "C" {
 #endif
 
-/* Sound bank file: header with three tables (modes, entries, per-sound info). */
-typedef struct SndPart {
+/* audio/audatps2.rom: SndHeader (Xbox s_auddata) with tables of modes
+ * (s_audmode), banks (s_audbank) and sounds (s_audsound). */
+typedef struct SndPart { /* Xbox s_audpart */
     /* 0x000 */ char name[0x10];
     /* 0x010 */ u32 size;
     /* 0x014 */ u32 maxsounds;
@@ -21,19 +22,21 @@ typedef struct SndPart {
     /* 0x120 */ s32 handle;
 } SndPart;
 
-typedef struct SndMode {
+typedef struct SndMode { /* Xbox s_audmode */
     /* 0x00 */ char name[0x10];
     /* 0x10 */ s32 count;
     /* 0x14 */ SndPart parts[32];
 } SndMode;
 
-typedef struct SndBank { /* Xbox s_audbank */
+typedef struct SndBank { /* Xbox s_audbank, which names +0x00 fname and +0x10 name:
+                          * AudioLoadPart opens "<+0x00>.vbk" */
     /* 0x00 */ char name[0x10];
     /* 0x10 */ char file[0x10];
     /* 0x20 */ u32 size;
     /* 0x24 */ s16 numsounds;
     /* 0x26 */ s16 index;     /* first sound in SndHeader.sounds */
-    /* 0x28 */ s16 bankidx;   /* DCS bank, -1 = not loaded, -2 = load failed */
+    /* 0x28 */ s16 bankidx;   /* DCS bank; -1 while loading, -2 load failed,
+                             * 0 after unload */
     /* 0x2A */ u16 handle;
 } SndBank;
 
@@ -41,10 +44,10 @@ typedef struct SndSound { /* Xbox s_audsound */
     /* 0x00 */ char name[0x10];
     /* 0x10 */ u32 idx;
     /* 0x14 */ f32 len;       /* seconds */
-    /* 0x18 */ f32 time;      /* frame it was last queued/played */
+    /* 0x18 */ f32 time;      /* pbLoad tick it was last played / is queued for */
 } SndSound;
 
-typedef struct SndHeader {
+typedef struct SndHeader { /* Xbox s_auddata: numEntries/entries = numbanks/banks */
     /* 0x00 */ s32 numModes;
     /* 0x04 */ s32 numEntries;
     /* 0x08 */ s32 numSounds;
@@ -59,7 +62,7 @@ typedef struct AudioQueEntry {
     /* 0x04 */ s32 vol;
     /* 0x08 */ s32 pan;
     /* 0x0C */ s32 pri;
-    /* 0x10 */ f32 duration; /* frames until the next entry starts */
+    /* 0x10 */ f32 duration; /* ticks until the next entry starts (60 * len) */
 } AudioQueEntry;
 
 typedef struct CH_INFO { /* Xbox CH_INFO (ch_info[]) */

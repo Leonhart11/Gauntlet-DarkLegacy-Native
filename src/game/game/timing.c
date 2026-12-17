@@ -1,11 +1,11 @@
-/* game/game/timing.c: 0x800A18AC-0x800A18E8. From sabishii-bit's Gauntlet decomp (game/game/timing.c), names mapped to this project's symbols. */
+/* game/game/timing.c: 0x800A18AC-0x800A18E8 (Xbox TIMING.OBJ). */
 #include "game/game/timing.h"
 
-/* TIMING owns the profiling descriptors, samples and display handles.
- * GC: descriptors 0x80124458..0x80124C70, blits 0x8028BCC0..0x8028BDE8,
- * samples 0x8028BDE8..0x8028C288. Xbox TIMING.OBJ independently identifies
- * the 74 descriptors and their name/level/color/precision layout.
- * Padded names are display text; color values are packed RGB, not offsets. */
+/* The game's profiling timers: descriptors 0x80124458..0x80124C70 (.data),
+ * blits 0x8028BCC0..0x8028BDE8 and samples 0x8028BDE8..0x8028C288 (.bss).
+ * The count is Xbox GAME_TIMERS (74, misc.h) and TimerDesc has the layout of
+ * Xbox TIMERDESCFYB {name[16], level, color, precision}.  Colors are packed
+ * RGB. */
 // lint-allow-next-line FM007: Descriptor colors are the retail packed RGB palette consumed by the timer renderer, not memory offsets or machine instructions.
 TimerDesc timer_descs[74] = {
     {"GAME           ", 0, 0xffffff, 0},
@@ -84,15 +84,14 @@ TimerDesc timer_descs[74] = {
     {"CAMERA         ", 1, 0xffff, 0},
 };
 
-/* InitGameTimers; keep the existing GC export until callers are renamed. */
+/* Xbox InitGameTimers (TIMING.OBJ's only function); symbols.txt still calls it
+ * AudioRegisterMenu. */
 void AudioRegisterMenu(void)
 {
     TimersAddList(timer_samples, timer_descs, timer_blits, 74);
 }
 
-/* Keep the external definitions after the initializer. With this MWCC edge,
- * their definition order here reproduces the independently observed BSS
- * addresses above; moving them before the function reverses that placement.
- * These are separate real arrays, not a synthetic storage wrapper. */
+/* Defined after the function and in this order: moving them above it or
+ * swapping them changes main.dol. */
 TimerSample timer_samples[74];
 struct MBBlit* timer_blits[74];
