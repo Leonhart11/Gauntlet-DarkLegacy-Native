@@ -364,7 +364,7 @@ void main_init(s32 *bootArg) {
     char buf[32];
 
     default_options();
-    ResetClock();
+    InitializeClockIRQ();
     LogfilePrintf("Initializing memory...\n");
     InitMemHandler();
     init_psx2(*bootArg);

@@ -25,8 +25,8 @@ extern s32 aframe_frac;
 extern u32 last_ticks;
 extern s32 last_vb_counter;
 
-void ResetClock(void);
 void InitializeClockIRQ(void);
+void ResetClock(void);
 void ClockOncePerFrame(void);
 
 #ifdef __cplusplus

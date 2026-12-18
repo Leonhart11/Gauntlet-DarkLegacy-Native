@@ -624,7 +624,7 @@ s32 AudioDoor(f32 *pos, s32 type) {
     return ret;
 }
 
-void AudioBridgeOpen(f32 *pos) {
+void AudioBridgeClose(f32 *pos) {
     s32 id = snd_bridge_close[CurWorld];
     if (start_of_stage != 0 || end_of_stage != 0) {
         return;
@@ -634,7 +634,7 @@ void AudioBridgeOpen(f32 *pos) {
     }
 }
 
-void AudioBridgeClose(f32 *pos) {
+void AudioBridgeOpen(f32 *pos) {
     s32 id = snd_bridge_open[CurWorld];
     if (start_of_stage != 0 || end_of_stage != 0) {
         return;
@@ -1744,7 +1744,7 @@ void AudioNeedFood(s32 param, s32 player) {
     }
 }
 
-void AudioWelcome(s32 player, s32 withname) {
+void AudioWelcomeBack(s32 player, s32 withname) {
     s32 vol = pantab[player];
 
     if (withname != 0) {
@@ -1754,7 +1754,7 @@ void AudioWelcome(s32 player, s32 withname) {
     }
 }
 
-void AudioWelcomeBack(s32 player, s32 withname) {
+void AudioWelcome(s32 player, s32 withname) {
     s32 vol = pantab[player];
 
     if (withname != 0) {

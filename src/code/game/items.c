@@ -2446,9 +2446,9 @@ void ProcessItemWobjs(void) {
             if (type == 0x14 || type == 0x16) {
                 if ((state ^ prev) & 0x20) {
                     if (state & 0x20) {
-                        AudioBridgeClose(pos);
-                    } else {
                         AudioBridgeOpen(pos);
+                    } else {
+                        AudioBridgeClose(pos);
                     }
                 }
             } else if (t >= 10.0f) {

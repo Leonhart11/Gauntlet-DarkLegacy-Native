@@ -1276,7 +1276,7 @@ s32 ResetModels(s32 wave, s32 loadplayers, s32 preload_model)
     GoodWizard = 0;
     ResetPlayerMissiles();
     ClearAllPlyrData();
-    InitializeClockIRQ();
+    ResetClock();
     vibrators_off();
 
     if ((AuxLevels & 0x10) != 0) {

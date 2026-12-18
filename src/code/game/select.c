@@ -1375,9 +1375,9 @@ void player_selected(s32 player, s32 character) {
     MBBlitSetSize(sel_bg[player][2].handle, -1, 0x140);
     flag = has_no_hidden_code(p);
     if (p->exp == 0) {
-        AudioWelcomeBack(player, flag);
-    } else {
         AudioWelcome(player, flag);
+    } else {
+        AudioWelcomeBack(player, flag);
     }
 }
 
@@ -2397,9 +2397,9 @@ s32 do_player_select(void)
                                 wflag = 0;
                             }
                             if (pl->exp == 0) {
-                                AudioWelcomeBack(pnum, wflag);
-                            } else {
                                 AudioWelcome(pnum, wflag);
+                            } else {
+                                AudioWelcomeBack(pnum, wflag);
                             }
                         } else {
                             s32 picked = pl->respawn_char;
@@ -2421,9 +2421,9 @@ s32 do_player_select(void)
                                 wflag = 1;
                             }
                             if ((p2)->exp == 0) {
-                                AudioWelcomeBack(pnum, wflag);
-                            } else {
                                 AudioWelcome(pnum, wflag);
+                            } else {
+                                AudioWelcomeBack(pnum, wflag);
                             }
                         }
                         sel_bg[pnum][2].mode = 5;

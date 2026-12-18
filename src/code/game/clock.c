@@ -1,5 +1,5 @@
 /* code/game/clock.c: 0x8002EFE8-0x8002F2D4 (Xbox CLOCK.OBJ): the frame clock
- * (ResetClock / InitializeClockIRQ / ClockOncePerFrame). */
+ * (InitializeClockIRQ / ResetClock / ClockOncePerFrame). */
 
 #include "types.h"
 #include "code/game/clock.h"
@@ -38,7 +38,7 @@ s32 last_vb_counter;
 f32 last_frame_time;
 
 
-void ResetClock(void)
+void InitializeClockIRQ(void)
 {
     ITime = 0;
     Time = 0.0f;
@@ -50,7 +50,7 @@ void ResetClock(void)
     last_frame_time = 0.0f;
 }
 
-void InitializeClockIRQ(void)
+void ResetClock(void)
 {
     ITime = 0;
     Time = 0.0f;
