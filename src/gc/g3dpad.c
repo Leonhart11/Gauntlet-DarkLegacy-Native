@@ -1,0 +1,364 @@
+/*
+ * gc/g3dpad.c: G3D GameCube control-pad hardware layer, .text
+ * 0x800D7CFC-0x800D860C (between adstream.c and MoviePlayer.cpp).
+ *
+ * The raw PAD library side (PADRead/PADClamp/PADReset, analog -> stick
+ * response curve) under gcontrolpads.c: G3DGetControlPadAnalogStick calls
+ * G3DAnalogToStickXY, and mbInitControlPads (mb_blit.c) calls G3DInitPadStatus
+ * and G3DUpdatePadStatus.  The PADStatus buffer gcontrolpads.c reads comes
+ * from G3DGetPadStatusBuffer (sysservice.c).  No Xbox counterpart (the Xbox
+ * pads are gcontrolpads.obj over XInput), so the names here are descriptive.
+ *
+ * .sdata2 0x80349350-0x80349390: 0x3C bytes of literals and 4 bytes of
+ * alignment.  sStickCurve: three parallel f32[129] curves at
+ * +0x000/+0x204/+0x408, built once by G3DInitStickCurve.
+ */
+#include "types.h"
+#include "gc/g3dpad.h"
+#include "dolphin/pad.h"
+#include "dolphin/vi/vifuncs.h"
+#include "game/libc.h"
+
+/* MWCC's inline __abs intrinsic; calling abs() instead changes main.dol.  Every
+ * argument below is an s8 promoted to int (-128..127), never INT_MIN. */
+#ifndef __MWERKS__
+#define __abs abs
+#endif
+
+static inline f32 g3dSqrt(f32 value)
+{
+    volatile f32 result;
+
+    if (value > 0.0f) {
+        f64 guess = __frsqrte((f64)value);
+        guess = 0.5 * guess * (3.0 - guess * guess * value);
+        guess = 0.5 * guess * (3.0 - guess * guess * value);
+        guess = 0.5 * guess * (3.0 - guess * guess * value);
+        result = (f32)(value * guess);
+        return result;
+    }
+    return value;
+}
+
+/* .sbss (reverse definition order) */
+s32 sStickCurveInitialized;
+u32 sPadConnectedMask;
+u32 sPadRepeatRate;
+u32 sPadRepeatDelay;
+
+typedef struct G3DStickCurve {
+    f32 magnitude[129];
+    f32 x[129];
+    f32 y[129];
+} G3DStickCurve;
+
+G3DStickCurve sStickCurve;
+
+typedef struct G3DPadState {
+    PADStatus status;
+    u16 previous;
+    u16 pressed;
+    u16 released;
+    u16 repeat;
+    u32 repeatCounter;
+} G3DPadState;
+
+typedef struct G3DPadAggregate {
+    u16 buttons;
+    s8 stickX;
+    s8 stickY;
+    s8 substickX;
+    s8 substickY;
+    u8 triggerLeft;
+    u8 triggerRight;
+    u8 analogA;
+    u8 analogB;
+    s8 error;
+    u8 _pad0B;
+    u16 previous;
+    u16 pressed;
+    u16 released;
+    u16 repeat;
+    u8 _tail[8];
+} G3DPadAggregate;
+
+typedef struct G3DPadHardwareState {
+    G3DPadState pad[4];
+    G3DPadAggregate aggregate;
+} G3DPadHardwareState;
+
+G3DPadHardwareState sPadHardware;
+
+/*
+ * 0x800D7CFC  G3DAnalogToStickXY
+ * Convert a raw analog reading (rawX,rawY) to a stick vector.  (0,0) gives
+ * 0.0f for both; otherwise it folds the input into one octant (sign and
+ * |x|/|y| swap flags), looks up the nearest of the 129 sStickCurve entries,
+ * scales it by the input magnitude (frsqrte + three Newton steps) and unfolds
+ * the result.  Called by G3DGetControlPadAnalogStick (gcontrolpads.c).
+ */
+void G3DAnalogToStickXY(f32* outX, f32* outY, int rawX, int rawY) {
+    G3DStickCurve* curve = &sStickCurve;
+#ifdef NON_MATCHING
+    u8 flags = 0;
+#else
+    /* Never initialised before the bits are OR-ed in; `= 0` changes main.dol. */
+    u8 flags;
+#endif
+    f32 magnitude;
+    f32 scale;
+    s32 index;
+
+    if (rawX == 0 && rawY == 0) {
+        *outY = 0.0f;
+        *outX = 0.0f;
+        return;
+    }
+
+    if (rawY < 0) {
+        flags |= 1;
+        rawY = -rawY;
+    }
+    if (rawX < 0) {
+        flags |= 2;
+        rawX = -rawX;
+    }
+    if (rawY > rawX) {
+        s32 tmp = rawY;
+        rawY = rawX;
+        rawX = tmp;
+        flags |= 4;
+    }
+
+    magnitude = (f32)rawY;
+    magnitude /= (f32)rawX;
+    index = (s32)(128.0f * (1.0f / 256.0f + magnitude));
+    magnitude = (f32)index;
+    scale = 1.0f / 128.0f;
+    scale = magnitude * scale;
+    rawY = (s32)(scale * (f32)rawX);
+    magnitude = g3dSqrt((f32)(rawX * rawX + rawY * rawY));
+    scale = magnitude / curve->magnitude[index];
+    *outX = scale * curve->x[index];
+    *outY = scale * curve->y[index];
+
+    if ((flags & 4) != 0) {
+        f32 swap = *outY;
+        *outY = *outX;
+        *outX = swap;
+    }
+    if ((flags & 2) != 0) {
+        *outX = -*outX;
+    }
+    if ((flags & 1) != 0) {
+        *outY = -*outY;
+    }
+}
+
+/*
+ * 0x800D7F44  G3DInitStickCurve
+ * Build sStickCurve once (guarded by sStickCurveInitialized): 129 entries of
+ * magnitude and unit x/y.
+ */
+void G3DInitStickCurve(void) {
+    s32 i;
+    G3DStickCurve* curve = &sStickCurve;
+
+    if (sStickCurveInitialized == 0) {
+        sStickCurveInitialized = 1;
+        curve->magnitude[0] = 72.0f;
+        curve->x[0] = 1.0f;
+        curve->y[0] = 0.0f;
+
+        for (i = 1; i <= 128; i++) {
+            f32 ratio = (f32)i;
+            s32 x;
+            s32 y;
+            f32 magnitude;
+            f32 storedMagnitude;
+
+            ratio *= (1.0f / 128.0f);
+            x = (s32)(0.5f + 90.0f / (1.25f + ratio));
+            y = (s32)(0.5f + (90.0f * ratio) / (1.25f + ratio));
+            magnitude = g3dSqrt((f32)(x * x + y * y));
+            curve->magnitude[i] = magnitude;
+            storedMagnitude = curve->magnitude[i];
+            curve->x[i] = (f32)x / storedMagnitude;
+            curve->y[i] = (f32)y / storedMagnitude;
+        }
+    }
+}
+
+/*
+ * 0x800D811C  G3DUpdatePadStatus
+ * Read all four pads (PADRead, PADClamp, PADReset of absent ones), update each
+ * pad's pressed/released/repeat bits and merge them into the aggregate.  Its
+ * only caller is mbInitControlPads.
+ */
+void G3DUpdatePadStatus(void) {
+    PADStatus status[4];
+    G3DPadAggregate* aggregate;
+    u32 resetMask;
+    u32 channelBit;
+    s32 i;
+
+    PADRead(status);
+    PADClamp(status);
+
+    aggregate = &sPadHardware.aggregate;
+    aggregate->error = PAD_ERR_NO_CONTROLLER;
+    resetMask = 0;
+    for (i = 0; i < 4; i++) {
+        channelBit = PAD_CHAN0_BIT >> i;
+        switch (status[i].err) {
+        case PAD_ERR_NONE:
+            sPadConnectedMask |= channelBit;
+            aggregate->error = PAD_ERR_NONE;
+            break;
+        case PAD_ERR_TRANSFER:
+            sPadConnectedMask |= channelBit;
+            if (aggregate->error == PAD_ERR_NO_CONTROLLER) {
+                aggregate->error = PAD_ERR_TRANSFER;
+            }
+            break;
+        case PAD_ERR_NO_CONTROLLER:
+            resetMask |= channelBit;
+            break;
+        case PAD_ERR_NOT_READY:
+            if (aggregate->error == PAD_ERR_NO_CONTROLLER) {
+                aggregate->error = PAD_ERR_NOT_READY;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    if (sPadConnectedMask != 0) {
+        resetMask &= sPadConnectedMask;
+    }
+    if (resetMask != 0) {
+        PADReset(resetMask);
+    }
+
+    aggregate->previous = aggregate->buttons;
+    aggregate->repeat = 0;
+    aggregate->released = 0;
+    aggregate->pressed = 0;
+    aggregate->buttons = 0;
+    aggregate->substickY = 0;
+    aggregate->substickX = 0;
+    aggregate->stickY = 0;
+    aggregate->stickX = 0;
+    aggregate->triggerRight = 0;
+    aggregate->triggerLeft = 0;
+    aggregate->analogB = 0;
+    aggregate->analogA = 0;
+
+    for (i = 0; i < 4; i++) {
+        G3DPadState* pad = &sPadHardware.pad[i];
+
+        pad->status.err = status[i].err;
+        if (pad->status.err != PAD_ERR_TRANSFER) {
+            pad->previous = pad->status.button;
+            pad->status.button = status[i].button;
+            pad->status.stickX = status[i].stickX;
+            pad->status.stickY = status[i].stickY;
+            pad->status.substickX = status[i].substickX;
+            pad->status.substickY = status[i].substickY;
+            pad->status.triggerLeft = status[i].triggerLeft;
+            pad->status.triggerRight = status[i].triggerRight;
+            pad->status.analogA = status[i].analogA;
+            pad->status.analogB = status[i].analogB;
+        }
+
+        if (pad->status.err == PAD_ERR_NONE) {
+            if (pad->status.stickX < 0) {
+                pad->status.button |= PAD_BUTTON_LEFT;
+            } else if (pad->status.stickX > 0) {
+                pad->status.button |= PAD_BUTTON_RIGHT;
+            }
+            if (pad->status.stickY < 0) {
+                pad->status.button |= PAD_BUTTON_DOWN;
+            } else if (pad->status.stickY > 0) {
+                pad->status.button |= PAD_BUTTON_UP;
+            }
+
+            pad->pressed =
+                pad->status.button & (pad->previous ^ pad->status.button);
+            pad->released =
+                pad->previous & (pad->previous ^ pad->status.button);
+            pad->repeat = pad->status.button & pad->previous & 0x1F7F;
+            if (pad->repeat != 0) {
+                pad->repeatCounter++;
+                if (pad->repeatCounter < sPadRepeatDelay) {
+                    pad->repeat = 0;
+                } else if (pad->repeatCounter % sPadRepeatRate != 0) {
+                    pad->repeat = 0;
+                }
+            } else {
+                pad->repeatCounter = 0;
+            }
+            pad->repeat |= pad->pressed;
+
+            aggregate->pressed |= pad->pressed;
+            aggregate->released |= pad->released;
+            aggregate->buttons |= pad->status.button;
+            aggregate->repeat |= pad->repeat;
+
+            if (__abs(aggregate->stickX) < __abs(pad->status.stickX)) {
+                aggregate->stickX = pad->status.stickX;
+            }
+            if (__abs(aggregate->stickY) < __abs(pad->status.stickY)) {
+                aggregate->stickY = pad->status.stickY;
+            }
+            if (__abs(aggregate->substickX) < __abs(pad->status.substickX)) {
+                aggregate->substickX = pad->status.substickX;
+            }
+            if (__abs(aggregate->substickY) < __abs(pad->status.substickY)) {
+                aggregate->substickY = pad->status.substickY;
+            }
+            if (aggregate->triggerLeft < pad->status.triggerLeft) {
+                aggregate->triggerLeft = pad->status.triggerLeft;
+            }
+            if (aggregate->triggerRight < pad->status.triggerRight) {
+                aggregate->triggerRight = pad->status.triggerRight;
+            }
+            if (aggregate->analogA < pad->status.analogA) {
+                aggregate->analogA = pad->status.analogA;
+            }
+            if (aggregate->analogB < pad->status.analogB) {
+                aggregate->analogB = pad->status.analogB;
+            }
+        }
+    }
+}
+
+/*
+ * 0x800D8584  G3DInitPadStatus
+ * Set the key-repeat delay/rate by TV format (PAL 25/5, else 30/6),
+ * PADRecalibrate or PADReset the pads in `mask` (0 = all), then build the
+ * stick curve.
+ */
+void G3DInitPadStatus(u32 mask, s32 recalibrate) {
+    u32 resetMask;
+
+    if (VIGetTvFormat() == 1) {
+        sPadRepeatDelay = 25;
+        sPadRepeatRate = 5;
+    } else {
+        sPadRepeatDelay = 30;
+        sPadRepeatRate = 6;
+    }
+
+    resetMask = 0xF0000000;
+    sPadConnectedMask = mask;
+    if (mask != 0) {
+        resetMask &= mask;
+    }
+    if (recalibrate != 0) {
+        PADRecalibrate(resetMask);
+    } else {
+        PADReset(resetMask);
+    }
+    G3DInitStickCurve();
+}

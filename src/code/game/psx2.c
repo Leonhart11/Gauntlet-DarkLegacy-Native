@@ -1,0 +1,128 @@
+/*
+ * psx2.c -- retained PS2/IOP compatibility bootstrap (Xbox PSX2.OBJ).
+ *
+ * .text       0x8008BC50..0x8008BF88
+ * .rodata     0x801142F0..0x801143F8
+ * .sbss       0x80344B48..0x80344B50
+ * .sdata2     0x80347E70..0x80347E90
+ * extab       0x80006C50..0x80006C60
+ * extabindex  0x8000AAC8..0x8000AAE0
+ */
+
+#include "types.h"
+#include "code/game/psx2.h"
+#include "code/mb/ml_error.h"
+#include "code/fakeps2/fakelib.h"
+#include "code/iop/dcs.h"
+#include "code/game/controls.h"
+#include "code/mb/vsprintf.h"
+#include "bigape/g3dMath3D.h"
+
+s32 dbg_test_2mb;
+
+static s32 load_irx_args(char* dir, char* fname, s32 fatal,
+                         s32 argc, void* argv);
+static void fed_upper(char* s, char c);
+
+void LoadVU1GameLogic(void) {
+}
+
+/* bootArg (main_init passes *bootArg) is not used; its home slot is part of the frame. */
+void init_psx2(s32 bootArg) {
+    char tbuf[64];
+    s32 result;
+
+    sceSifInitRpc(0);
+    mathStub3__Fv(0);
+    mathStub2__Fv(1);
+    sprintf(tbuf, "REBOOT IOP (%s%s)", "cdrom0:\\\\", "IOPRP21.IMG");
+
+    do {
+        result = sceSifRebootIop("cdrom0:\\\\IOPRP21.IMG");
+    } while (result == 0);
+    if (result < 0) {
+        FatalErrorf("sceSifRebootIop %s%s Failed: %d", "cdrom0:\\\\",
+                    "IOPRP21.IMG", result);
+    }
+    while (sceSifSyncIop() == 0) {
+    }
+
+    sceSifInitRpc(0);
+    mathStub3__Fv(0);
+    mathStub2__Fv(1);
+    sceFsReset();
+    sceSifLoadFileReset();
+
+    if (dbg_test_2mb != 0) {
+        load_irx_args("cdrom0:\\\\IRX\\", "mem2MB.irx", 1, 0, 0);
+        while (sceSifRebootIop("cdrom0:\\\\IOPRP21.IMG") == 0) {
+        }
+        while (sceSifSyncIop() == 0) {
+        }
+        sceSifInitRpc(0);
+        mathStub3__Fv(0);
+        mathStub2__Fv(1);
+        sceFsReset();
+    }
+
+    sceSifInitIopHeap();
+    sprintf(tbuf, "LOAD IRX (%s)", "cdrom0:\\\\IRX\\");
+    load_irx_args("cdrom0:\\\\IRX\\", "sio2man.irx", 1, 0, 0);
+    if (load_irx_args("cdrom0:\\\\IRX\\", "mtapman.irx", 0, 0, 0) == 0) {
+        mtap_lib = -1;
+    }
+    load_irx_args("cdrom0:\\\\IRX\\", "mcman.irx", 1, 0, 0);
+    load_irx_args("cdrom0:\\\\IRX\\", "mcserv.irx", 1, 0, 0);
+    load_irx_args("cdrom0:\\\\IRX\\", "padman.irx", 1, 0, 0);
+    load_irx_args("cdrom0:\\\\IRX\\", "libsd.irx", 1, 0, 0);
+    IOPInitSound();
+    load_irx_args("cdrom0:\\\\IRX\\", "dcs.irx", 1, 0, 0);
+    *fake_T0_MODE = 0x83;
+}
+
+static void fed_upper(char* s, char c) {
+    while ((c = *s) != 0) {
+        if (c >= 'a' && c <= 'z') {
+            *s = c - 0x20;
+        }
+        s++;
+    }
+}
+
+static s32 load_irx_args(char* dir, char* fname, s32 fatal,
+                         s32 argc, void* argv) {
+    s32 tries;
+    s32 result;
+    s32 delay = 0x100000;
+    char tmp[128];
+
+    if (memcmp(dir, "cdrom", 5) == 0) {
+        fed_upper(fname, 0);
+        sprintf(tmp, "%s%s;1", dir, fname);
+    } else {
+        sprintf(tmp, "%s%s", dir, fname);
+    }
+
+    tries = 0;
+    do {
+        result = sceSifLoadModule(tmp, argc, argv);
+        if (result >= 0) {
+            break;
+        }
+        {
+            s32 i;
+            for (i = 0; i < delay; i++) {
+            }
+        }
+        tries++;
+    } while (tries < 100);
+
+    if (result < 0) {
+        bulletproof_printf("Can't load module: %s (%d) (%s)\n", tmp,
+                           result, "IOPRP21.IMG");
+        if (fatal != 0) {
+            FatalErrorf("%s(%d)(%s)\n", tmp, result, "IOPRP21.IMG");
+        }
+    }
+    return result >= 0;
+}

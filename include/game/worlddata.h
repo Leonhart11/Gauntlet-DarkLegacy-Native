@@ -12,7 +12,7 @@
  * and struct bosscam_data (Id=3273, 0x54). The short fields (dir,
  * pitch_dir, attcam, enemax, special_radius) are s16 as on Xbox;
  * gauntworld.c byte-swaps them with SwapU16. world_data is in
- * game/world/gauntworld.h.
+ * code/game/gauntworld.h.
  */
 
 typedef struct camera_data {

@@ -4,9 +4,9 @@
 #include "types.h"
 
 struct anodeinfo;     /* Xbox anodeinfo (0x3C); defined in
-                       * game/anim/atree.h                                 */
+                       * code/game/atree.h                                 */
 struct atreeseq;      /* Xbox atreeseq (misc.h Id=3262, 0x30); defined in
-                       * game/anim/atree.h with atreelist, atreeinfo and
+                       * code/game/atree.h with atreelist, atreeinfo and
                        * atreeheader                                       */
 
 /*

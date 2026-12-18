@@ -16,10 +16,10 @@ enum FileCmds {
 };
 
 /* Xbox fileinfo (misc.h, 0x12C), the enums above with their Xbox values: one
- * file read of sys/ml_mem.c (finfo_list). Xbox types `complete` as
+ * file read of code/mb/ml_mem.c (finfo_list). Xbox types `complete` as
  * void (*)(struct fileinfo *); GC only stores it (StartFileRead) and never
  * calls it. Its own header so critter.c, which cannot include
- * game/sys/ml_mem.h, shares it. */
+ * code/mb/ml_mem.h, shares it. */
 typedef struct fileinfo {
     /* 0x000 */ void* complete;
     /* 0x004 */ char* destbuf;

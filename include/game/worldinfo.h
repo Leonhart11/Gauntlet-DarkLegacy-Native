@@ -4,7 +4,7 @@
 #include "types.h"
 
 /* WORLDINFO: the loaded world (worlds.ps2) descriptor, WorldInfo (world.c,
- * declared in game/world/world.h) at 0x8028CA8C (.bss, 0xA4); world.c's
+ * declared in code/game/world.h) at 0x8028CA8C (.bss, 0xA4); world.c's
  * static ColWorldInfo (0x8028C9E8) is the "colworlds" one.  Field names,
  * offsets and size are those of Xbox WORLDINFO (misc.h Id=2207, 0xA4).
  */

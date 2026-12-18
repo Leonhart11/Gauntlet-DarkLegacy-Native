@@ -1,0 +1,75 @@
+#ifndef CODE_GAME_AUXSCREEN_H
+#define CODE_GAME_AUXSCREEN_H
+
+#include "types.h"
+#include "game/atree.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Map screen, game movies, captions and the good wizard (AUXSCREEN.OBJ). */
+struct mbnode;
+
+/* The good-wizard model state (gGoodWiz): an OBJGRP (Xbox misc.h, 0x68; worldmat kept flat
+ * because auxscreen.c indexes it as f32[16]) followed by the wizard's atree. */
+typedef struct AuxWiz {
+    f32 worldmat[16];
+    f32 attn_pos[4];         /* [3] not accessed */
+    f32 coll_pos[4];         /* [3] not accessed */
+    struct mbnode *node;
+    s32 flags;
+    atree tree;
+} AuxWiz;
+
+extern AuxWiz gGoodWiz;
+extern void *map_glow_blit;
+extern s32 mapmodel;
+extern s32 maptimeleft;
+extern s32 maptime;
+extern s32 maploaddelay;
+extern s32 maploaddone;
+extern s32 map_glow_timer;
+extern s32 map2_alpha;
+extern s32 caption_msgidx;
+extern s32 caption_startframe;
+extern s32 caption_delay;
+extern s32 movieactive;
+extern s32 movietype;
+extern s32 kill_gamemovie;
+extern s32 all_rune_stones;
+extern f32 good_wiz_timer;
+extern s32 good_wiz_alpha;
+extern s32 good_wiz_speech_idx;
+extern s32 good_wiz_speech_frame;
+extern s32 good_wiz_speech_pause;
+extern f32 good_wiz_yaw;
+extern s32 good_wiz_plyr_attn;
+extern s32 GoodWizard;
+extern s32 mapglow_fade;
+extern s32 mapglow_fade_hold;
+extern s32 mapglow_tottime;
+extern s32 map2_tottime;
+extern s32 EXIT_SKIN_TIME;
+extern s32 WizDelayGoldLeft;
+extern s32 WizDelayNoGold;
+
+void DoGoodWizard(void);
+void StartGoodWizard(void);
+s32 hide_rune_stones(void *atree);
+void calc_good_wiz_attn(s32 init, s32 newattn);
+void calc_wizard_pos(f32 *pos);
+s32 do_gamemovie(void);
+s32 init_gamemovie(s32 flag);
+void delete_map_blits(void);
+void CaptionTextReset(void);
+s32 CaptionText(s32 sidx, s32 msg, s32 msgidx, s32 iframe, s32 y);
+s32 CaptionTextSub(char *text, s32 font, s32 iframe, s32 y, f32 scale);
+s32 do_mapscreen(s32 comeback);
+s32 init_mapscreen(s32 time, s32 comeback);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

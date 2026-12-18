@@ -1,0 +1,68 @@
+/*
+ * mb_struct.c (.text 0x800B9EBC..0x800BA084, between mb_stats.c and mb_tree.c):
+ * the MB library's ROM-texture table accessors. MBRomTexPtr returns a pointer
+ * to a texture's 16-byte entry (FatalErrorC "MBRomTexPtr: texidx < 0" for a
+ * negative index); MBCopyTexture copies one entry over another;
+ * MBSetRomTexture stores a caller's entry but keeps the slot's flags and
+ * TexShiftIdx. Names from the Xbox mb_struct.obj (MBRomTexPtr, MBGetRomTexture,
+ * MBSetRomTexture, MBCopyTexture); MBGetRomTexture has no GC symbol.
+ */
+
+#include "types.h"
+#include "code/mb/mb_struct.h"
+#include "code/mb/mb_model.h"
+#include "code/mb/ml_error.h"
+#include "code/mb/pb_texture.h"
+#include "game/pbwindow.h"
+
+
+static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
+{
+    s32 model;
+    MODELHEADER* header;
+    MBRomTexture* tex;
+
+    if (texidx < 0) {
+        FatalErrorC("MBRomTexPtr: texidx < 0", 0x800000);
+    }
+    model = texidx >> 16;
+    header = globals->model_p->info[model].header;
+    tex = &header->romtexs[(u32) texidx & 0xFFFF];
+    return tex;
+}
+
+/* 0x800B9EBC */
+void MBCopyTexture(s32 srcidx, s32 dstidx)
+{
+    MBRomTexture* source;
+    MBRomTexture* destination;
+
+    pbDeleteTexture(dstidx);
+    source = romTexPtr(srcidx, pbg);
+    destination = romTexPtr(dstidx, pbg);
+    *destination = *source;
+}
+
+/* 0x800B9F88 */
+void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texptr)
+{
+    u16 keep8;
+    u16 keep2;
+    MBRomTexture* destination;
+    PBGLOBAL* globals;
+
+    pbDeleteTexture(texidx);
+    globals = pbg;
+    destination = romTexPtr(texidx, globals);
+    keep2 = destination->flags;
+    keep8 = destination->TexShiftIdx;
+    *destination = *texptr;
+    destination->flags = keep2;
+    destination->TexShiftIdx = keep8;
+}
+
+/* 0x800BA024 */
+MBRomTexture* MBRomTexPtr(s32 texindex)
+{
+    return romTexPtr(texindex, pbg);
+}

@@ -1,0 +1,213 @@
+/* Xbox HISCORE.OBJ: the per-player name-entry screen (.text 0x8005A738..0x8005ACE0). */
+#include "types.h"
+#include "code/game/hiscore.h"
+#include "code/game/controls.h"
+#include "game/gamemode.h"
+#include "code/game/gamedefs.h"
+#include "code/game/player.h"
+#include "code/mb/ml_fmath.h"
+#include "code/mb/ml_mem.h"
+#include "code/game/sounds.h"
+#include "code/game/clock.h"
+#include "code/game/btext.h"
+#include "code/game/gamemain.h"
+#include "game/libc.h"
+
+s32 get_initials(s32 pnum);
+
+/* default_names (the Xbox HISCORE.OBJ name; the only data symbol it lists)
+ * and flash_pal are this unit's whole .data; DoGetName reaches both from
+ * one ...data.0 base. */
+static char* default_names[20] = {
+    "LARRY",  "PELE",   "CHUCK", "TRENT", "SPENCR", "JOFFRY", "PABLO",
+    "JUSTIN", "MAT",    "CHIP ", "FRED",  "SHAWN",  "JAKE",   "CJ",
+    "ALEX",   "MARVIN", "WESLEY", "BRAND", "GORDON", "TRAVIS",
+};
+static u32 flash_pal[4] = { 0xFFFF00, 0x87CEEB, 0xFF0000, 0x00FF00 };
+static s16 hs_name_column[4] = { 42, 172, 300, 425 };
+static s16 hs_name_cx[4] = { 64, 192, 320, 448 };
+
+/* Drive one player's name entry: -1 = skipped (random name), 0 = in
+ * progress, 1 = done. */
+s32 DoGetName(s32 player)
+{
+    Player* p = &players[player];
+    s32 ret = 0;
+    s16 t;
+    u8 _spare[8]; /* without it the frame is 8 bytes smaller (0x20, not 0x28);
+                   * what it held is not recovered */
+
+    if (Options.skip & 1) {
+        strcpy(p->save.name, default_names[RandInt(20)]);
+        return -1;
+    }
+    if (p->world_text_active == 0) {
+        if ((ret = get_initials(player)) <= 0) {
+            goto out;
+        }
+        p->world_text_active = 1;
+        p->name_timer = 60;
+        ret = 0;
+        if (p->save.name[0] == 0) {
+            strcpy(p->save.name, default_names[RandInt(20)]);
+        }
+    } else {
+        t = p->name_timer - vb_elapsed;
+        p->name_timer = t;
+        if (t < 0) {
+            p->name_timer = 0;
+            ret = 1;
+        } else if (p->name_timer & 16) {
+            DrawTextScaled(-hs_name_cx[player], 340, 7, flash_pal[player], 0.75f,
+                              (char *)p->save.name);
+        }
+    }
+out:
+    return ret;
+}
+
+s32 get_initials(s32 pnum)
+{
+    s32 accept;
+    s32 skip;
+    s32 i;
+    u16 x;
+    u32 color;
+    u32 white;
+    char chr[2];
+    Player* p;
+    u32* rep;
+
+    p = &players[pnum];
+    accept = new_menu_accept(pnum, 0);
+    if (accept == 0) {
+        /* repedges (+0xC) through a bumped word pointer: written as
+         * PlayerControl[pnum].repedges the frame grows from 0x28 to 0x30 */
+        rep = (u32*)PlayerControl;
+        rep += pnum * (sizeof(PLAYERCONTROL) / sizeof(u32));
+        if ((*(rep += 3) & 0x40000030) != 0) {
+            switch (p->world_name_tail) {
+            default:
+                p->world_name_tail++;
+                break;
+            case 'Z':
+                p->world_name_tail = '_';
+                break;
+            case '_':
+                p->world_name_tail = '0';
+                break;
+            case '9':
+                p->world_name_tail = '@';
+                break;
+            case '@':
+                p->world_name_tail = 'A';
+                break;
+            }
+            AudioCursorV();
+        }
+        if ((*rep & 0x800000C0) != 0) {
+            switch (p->world_name_tail) {
+            default:
+                p->world_name_tail--;
+                break;
+            case 'A':
+                p->world_name_tail = '@';
+                break;
+            case '@':
+                p->world_name_tail = '9';
+                break;
+            case '0':
+                p->world_name_tail = '_';
+                break;
+            case '_':
+                p->world_name_tail = 'Z';
+                break;
+            }
+            AudioCursorV();
+        }
+    }
+
+    if ((new_left(pnum) != 0 || new_menu_back(pnum) != 0) &&
+        p->world_name_len > 0) {
+        p->world_name_len--;
+        p->world_name_tail = (s8)p->save.name[p->world_name_len];
+        p->save.name[p->world_name_len] = 0;
+        AudioCursorH();
+    }
+
+    if (accept != 0 || new_right(pnum) != 0) {
+        skip = 0;
+        if (p->world_name_tail == '@') {
+            if (accept != 0) {
+                p->world_name_len = 6;
+            } else {
+                skip = 1;
+            }
+        } else if (p->world_name_tail == '<') {
+            if (p->world_name_len > 0) {
+                p->world_name_len--;
+                p->save.name[p->world_name_len] = 0;
+            }
+        } else {
+            if (p->world_name_len + 1 < 7) {
+                p->save.name[p->world_name_len] = (s8)p->world_name_tail;
+                p->save.name[p->world_name_len + 1] = 0;
+            }
+            p->world_name_len++;
+        }
+        if (skip == 0) {
+            p->world_name_tail = '@';
+            AudioClick(pnum, 1);
+        }
+    }
+
+    white = 0xFFFFFF;
+    x = hs_name_column[pnum] - 30;
+    chr[1] = 0;
+    for (i = 0; i < p->world_name_len; i++, x += 18) {
+        chr[0] = p->save.name[i];
+        DrawTextScaled((u16)x - 4, 340, 7, flash_pal[pnum], 0.9f, chr);
+    }
+    if (i < 6) {
+        color = (pbLoad & 0x10) ? white : 0x404040;
+        chr[0] = (s8)p->world_name_tail;
+        DrawTextScaled((u16)x - 4, 340, 7, color, 0.9f, chr);
+        x += 18;
+    }
+    i++;
+    while (i < 6) {
+        DrawTextScaled((u16)x - 4, 340, 7, white, 0.9f, "_");
+        i++;
+        x += 18;
+    }
+    if (p->world_name_len >= 6) {
+        return 1;
+    }
+    return 0;
+}
+
+void InitGetName(s32 player)
+{
+    Player* p = &players[player];
+    s32 i;
+
+    p->world_text_active = 0;
+    p->world_name_len = 0;
+    for (i = 0; i < 7; i++) {
+        if (p->save.name[i] != 0) {
+            p->world_name_len++;
+        }
+    }
+
+    if (p->world_name_len >= 5) {
+        p->world_name_len = 5;
+        p->world_name_tail = (s8)p->save.name[p->world_name_len];
+        p->save.name[p->world_name_len] = 0;
+    } else {
+        p->world_name_tail = 0x40;
+    }
+
+    if (game_mode == MG_PLAYER_SELECT && (AuxLevels & 4) != 0) {
+        p->state = 1;
+    }
+}

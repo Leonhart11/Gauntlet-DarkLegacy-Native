@@ -27,7 +27,7 @@ rebuilt `main.dol` is identical to the original. It is a base for ports and mods
 
 Three assets embedded in `main.dol` (the "static" model, its animation set and the default font) are extracted
 from your copy at build time (`extract:` in `config/GUNE5D/config.yml`) and included by
-`src/game/sys/staticdata.c`; they are not in the repository.
+`src/gc/staticdata.c`; they are not in the repository.
 
 ## Progress
 
@@ -44,10 +44,19 @@ The linker is GC/1.2.5.
 
 ## Layout
 
-- `src/game/`: the game, one file per original translation unit (names from the Xbox build's PDB where known)
+The game sources follow the original source tree, as the Xbox build's PDB records it (`c:\proj\gauntlet\...`),
+one file per original translation unit:
+
+- `src/code/game/`: the game (flat, as the original `code\game`)
+- `src/code/iop/`: the sound driver that ran on the PS2's I/O processor (`code\iop`)
+- `src/code/mb/`: the model, blit and render layers (`mb_*`, `pb_*`), the `ml_*` support library and `vsprintf`
+- `src/code/fakeps2/fakelib.c`, `src/bigape/g3dMath3D.cpp`, `src/shell3d/gcontrolpads.c`: the PS2 API shims and
+  the GameCube helper layers, where the PDB has them
+- `src/gc/`: GameCube-only units with no Xbox or PS2 counterpart (pads, sound voices, memory card, movies,
+  embedded assets); the directory is this project's
 - `src/dolphin/`, `src/MSL/`, `src/Runtime.PPCEABI.H/`, `src/TRK_MINNOW_DOLPHIN/`, `src/zlib/`: SDK and libraries
-- `src/auto/`: two units whose original file names are unknown
-- `include/`: shared headers
+- `include/`: one header per game unit at the same path (`include/code/game/player.h`), records shared by
+  several units in `include/game/`, and the SDK and library headers
 - `config/GUNE5D/`: splits, symbols and build config for `dtk`
 
 ## Notes

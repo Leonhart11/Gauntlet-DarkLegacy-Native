@@ -4,7 +4,7 @@
 #include <dolphin/gx.h>
 #include <dolphin/vi.h>
 #include <dolphin/demo.h>
-#include "game/g3d/gpads.h"
+#include "gc/gpads.h"
 
 /* Dolphin demo-library DEMOInit.c, modified by the game: single framebuffer,
  * G3D pad init instead of DEMOPad, trimmed viewport/scissor (8 rows top and

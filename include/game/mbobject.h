@@ -4,14 +4,14 @@
 /*
  * MB records: the node-type enum, the 2D blit and the deferred-draw queue
  * entry. The scene-graph node is game/mbnode.h, the poly records
- * game/mb/mb_poly.h. Each matches its Xbox PDB record (misc.h) field for
+ * code/mb/mb_poly.h. Each matches its Xbox PDB record (misc.h) field for
  * field: enum MBNODE_TYPE, struct blitinst (0x38) -> MBBlit, struct
  * ViewObject (0x4C) -> MBObjEntry.
  */
 
 #include "types.h"
 #include "game/mbnode.h"
-#include "game/mb/mb_poly.h"
+#include "code/mb/mb_poly.h"
 
 struct MBBlit;
 

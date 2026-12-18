@@ -4,11 +4,11 @@
 /* pbwindow.h: the pb module-global block
  * (*pbg, Xbox struct PBGLOBAL), included by most mb and pb units.
  * The window types (PBWINDOW, PBGLOBAL_WINDOW, PBWINSTATIC) and the
- * pb_window.c globals are in game/pb/pb_window.h. */
+ * pb_window.c globals are in code/mb/pb_window.h. */
 
 #include "types.h"
-#include "game/pb/pb_window.h"
-#include "game/pb/pb_model.h" /* PBGLOBAL_MODEL */
+#include "code/mb/pb_window.h"
+#include "code/mb/pb_model.h" /* PBGLOBAL_MODEL */
 
 /* The per-module global blocks the pointers below lead to (Xbox names; the
  * offsets are GC's: Xbox's PBGLOBAL_TEXTURE is 0x370 with last_tex at 0x358). */
