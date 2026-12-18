@@ -260,7 +260,6 @@ void *__va_arg(struct __va_list_struct *list, unsigned char type);
 #define va_arg(ap, t) (*((t *)__va_arg(ap, _var_arg_typeof(t))))
 
 #include "game/libc.h"
-void *memchr(const void *s, int c, unsigned long n); /* not in game/libc.h */
 int cvt(double number, int prec, int flags, char *signp, int fmtch, char *startp, char *endp);
 
 #define __HI(x) (*(int *)&x)

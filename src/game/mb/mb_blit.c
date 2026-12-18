@@ -702,7 +702,6 @@ void MBResetBlits(void) {
 }
 
 /* C library call game/libc.h lacks */
-float floorf(float x);
 void DrawBlit(struct MBBlit *blit);
 void DrawBlitFlatQuad(void *);
 s32 MBDrawBlits(mbnode *node) {

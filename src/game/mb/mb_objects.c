@@ -36,8 +36,6 @@
  */
 
 /* C library calls game/libc.h lacks */
-void qsort(void* base, u32 num, u32 size,
-           int (*cmp)(const void*, const void*));
 f64 __sin(f64 angle);
 f64 __cos(f64 angle);
 

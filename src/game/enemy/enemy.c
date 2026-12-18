@@ -37,8 +37,6 @@
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
 
-/* MSL string.c; game/libc.h does not declare it. */
-char *strcat(char *, const char *);
 
 /* The type tables at .data 0x8011AF48..0x8011BFF8, separate globals in this
  * order. The Xbox PDB has enemy_table and offset_step5 (ENEMY.OBJ data) and an

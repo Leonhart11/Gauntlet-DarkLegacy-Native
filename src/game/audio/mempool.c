@@ -61,9 +61,6 @@ static s32 gnLock;
     "LIST Bad node 0x%08x -> 0x%08x\n"
 
 /* C library calls game/libc.h lacks */
-int printf(const char* format, ...);
-void qsort(void* base, u32 count, u32 width,
-           s32 (*compare)(const void*, const void*));
 s32 memblk_cmpaddr(const void* a, const void* b);
 
 /* Xbox MEMPOOL.OBJ's gcSort spans 0x2000 bytes (up to sPoolSem): 2048

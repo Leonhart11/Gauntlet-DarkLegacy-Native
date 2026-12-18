@@ -29,8 +29,6 @@
  * static aux_update are in the PDB (see below).
  */
 
-/* C library calls game/libc.h lacks */
-char* strncpy(char* dst, const char* src, u32 n);
 
 /* Dolphin SDK AX / AR; no header in include/dolphin declares these */
 s32 AXAcquireVoice(s32 prio, s32 cb, s32 ctx);

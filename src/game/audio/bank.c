@@ -123,10 +123,6 @@ s32 sNumChains;
 s32 sample_z;
 s32 bank_z;
 
-/* C library calls game/libc.h lacks */
-int printf(const char* format, ...);
-int strncmp(const char* a, const char* b, unsigned long n);
-void* memmove(void* dst, const void* src, u32 n);
 /* Dolphin SDK; no header in include/dolphin declares these */
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);

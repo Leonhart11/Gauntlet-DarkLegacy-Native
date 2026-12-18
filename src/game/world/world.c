@@ -83,7 +83,6 @@ s32    world_load_state; /* LoadWorldDone state: -1 none, 0..5, 100    */
 
 
 /* MSL; not in game/libc.h */
-extern char* strstr(const char*, const char*);
 
 static void sSetupWorldHeader(u32* wheader);
 

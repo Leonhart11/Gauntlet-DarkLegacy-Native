@@ -70,7 +70,6 @@ typedef struct BlitPlacement {
 
 
 /* MSL string.c; game/libc.h does not declare it. */
-extern int  strncmp(const char* a, const char* b, unsigned long n);
 
 void setup_sel_menu(s32 pidx, s32 mode);
 void player_selected(s32 player, s32 character);

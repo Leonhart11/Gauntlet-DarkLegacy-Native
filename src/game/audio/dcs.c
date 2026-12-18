@@ -57,9 +57,6 @@ void* ads;
 u32 gDcsCommand;
 u8 sWorkerThreadCreated;
 
-/* C library calls game/libc.h lacks */
-int printf(const char* format, ...);
-char* strcat(char* dst, const char* src);
 
 /* the n-th word of a request; base has no single type across the callers */
 #define DCS_REQUEST_ARG(base, n) \

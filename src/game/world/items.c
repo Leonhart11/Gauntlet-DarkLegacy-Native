@@ -54,9 +54,6 @@ typedef struct Vec3f {
 
 void ProcessEnemyItem(Item *, f32 *, f32 *);
 s32 generate_now(Item *, f32 *, s32, s32);
-/* MSL; not in game/libc.h */
-char* strcat(char* dst, const char* src);
-char* strncpy(char* dst, const char* src, u32 count);
 /* call-site casts: callers pass ints or other pointer types; without them the
  * file does not compile ("cannot convert"). */
 #define AtreeInit(a,b,c,d) AtreeInit((void*)(a), (void*)(b), (const char*)(c), d)

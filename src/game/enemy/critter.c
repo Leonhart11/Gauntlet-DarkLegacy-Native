@@ -46,8 +46,6 @@
 #include "game/mbobject.h"
 #include "game/libc.h"
 
-/* MSL atanf.c; game/libc.h does not declare it. */
-extern f32 acosf(f32 x);
 /* MLFILE, a copy of include/game/sys/ml_mem.h's: this file cannot include
  * that header (see the note at AllocFile). */
 #ifndef GAME_ML_MEM_H

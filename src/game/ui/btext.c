@@ -63,8 +63,6 @@ s32 shadow_color;
 
 /* ---- external primitives ---- */
 
-/* MSL string.c; game/libc.h does not declare it. */
-char *strcat(char *, const char *);
 
 /* ---- forward declarations (one real signature per function) ---- */
 

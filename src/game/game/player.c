@@ -652,8 +652,6 @@ s32 key_blit_idx;
 u32 WelcomeFlag;
 
 /* MSL functions game/libc.h does not declare. */
-s32 strncmp(void *a, void *b, u32 n);
-void strncpy(void *dst, void *src, s32 n);
 f64 __sin(f64 x);
 
 

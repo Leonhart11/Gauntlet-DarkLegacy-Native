@@ -37,9 +37,6 @@ volatile u8 gAdsArqDone;      /* set by the ARQ callback adsArqDone; spun on */
 ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
 
-/* C library calls game/libc.h lacks */
-int strncmp(const char *, const char *, unsigned long);
-int printf(const char *format, ...);
 /* Dolphin SDK; no header in include/dolphin declares these */
 void DCFlushRange(void *addr, u32 nBytes);
 void ARQPostRequest(void *req, u32 a, u32 b, u32 c, u32 src, u32 dst, u32 len, void *cb);

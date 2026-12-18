@@ -28,7 +28,6 @@
 
 /* ---- libc ------------------------------------------------------------- */
 #include "game/libc.h"
-char* strncpy(char* dst, const char* src, u32 n); /* not in game/libc.h */
 
 /* ---- dolphin/os (include/dolphin has no os.h) -------------------------- */
 void* OSAllocFromHeap(s32 heap, u32 size);

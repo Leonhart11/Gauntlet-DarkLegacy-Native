@@ -17,10 +17,6 @@
 #include "game/pbwindow.h"
 #include "game/libc.h"
 
-/* C library calls game/libc.h lacks */
-char *strncpy(char *, const char *, u32);
-int strncmp(const char *, const char *, int);
-void *bsearch(void *key, void *base, u32 num, u32 size, s32 (*cmp)(const void *, const void *));
 
 /* ---- data ---- */
 s32 model_count;
@@ -39,9 +35,9 @@ s32 MBOX_AllocModel(const char *dir);
 s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag);
 s32 MBOX_FindTexture_Sub(const char *name, TEXDEF **tex, s32 mbidx_min, s32 mbidx_max, s32 err);
 s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model);
-s32 texcmp(const void *, const void *);
-s32 texidxcmp(const void *, const void *);
-s32 objcmp(const void *, const void *);
+int texcmp(const void *, const void *);
+int texidxcmp(const void *, const void *);
+int objcmp(const void *, const void *);
 
 static const char sGeoFileName[] = "objects.ngc";
 static const char sTexFileName[] = "textures.ngc";
@@ -67,7 +63,7 @@ static inline f32 swapF32(f32 value) {
 
     return *(f32 *) &result;
 }
-s32 objcmp(const void *obj1, const void *obj2) {
+int objcmp(const void *obj1, const void *obj2) {
     if (obj1 == NULL || obj2 == NULL) {
         return -1;
     }
@@ -143,7 +139,7 @@ mbnode *MBOX_NewObject(const char *name, void *mat, void *parent, u32 flags) {
     return MBNewObject(MBOX_ReallyFindObject(name, -1, -1, 1), mat, parent, flags);
 }
 
-s32 texidxcmp(const void *ta, const void *tb) {
+int texidxcmp(const void *ta, const void *tb) {
     return ((TEXDEF *)ta)->Index - ((TEXDEF *)tb)->Index;
 }
 
@@ -180,7 +176,7 @@ void *MBOX_GetTexDef(s32 tidx) {
     return "???";
 }
 
-s32 texcmp(const void *ta, const void *tb) {
+int texcmp(const void *ta, const void *tb) {
     return strncmp(ta, tb, 30);
 }
 

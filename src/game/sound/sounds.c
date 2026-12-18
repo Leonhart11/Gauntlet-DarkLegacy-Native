@@ -81,8 +81,6 @@ static s32 monbiteL3[9];
 extern s32 AudioSFX(s32, f32*, s32, s32);
 extern s32 AudioSFX3(s32, f32*, s32, s32);
 extern s32 AudioTrackPan(u32, s32);
-/* not in game/libc.h */
-char* strcat(char*, const char*);
 
 const ElevSound sElevPairNone = {-1, -1};
 long pantab[5] = {127, 127, 127, 127, 127};

@@ -56,10 +56,6 @@ static inline f32 swapF32(f32 value) {
 }
 
 /* ---- external functions ---- */
-/* MSL; not in game/libc.h */
-extern int strncmp(const char *, const char *, unsigned long);
-extern char *strncpy(char *, const char *, u32);
-extern char *strncat(char *, const char *, u32);
 /* audio/audio.c defines it returning void and game/audio/audio.h leaves it
  * out; AtreeNodeInit stores a result (r3) from it. */
 extern void *AudioSetListenerPos(mbnode *, s32, void *);

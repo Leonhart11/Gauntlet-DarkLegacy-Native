@@ -135,8 +135,6 @@ f32 NormalVector2D(f32* vector);
 void ReflectVector(f32* vector, f32* normal, f32* out);
 s32 RandInt(s32 limit);
 
-/* MSL atanf.c; game/libc.h does not declare it. */
-f32 acosf(f32 x);
 
 /* .data from 0x80122088, in Xbox SFX.OBJ's .data order: fw_color, light_color,
  * pclr_idx, mclr_idx, EffectInfo (see sfx.h). */

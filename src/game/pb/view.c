@@ -88,7 +88,6 @@ typedef struct DiagState {
 
 /* ---- functions ---- */
 /* C library call game/libc.h lacks */
-int printf(const char* fmt, ...);
 f32 MenuModFP(s32 lrud, s32 joyidx, f32 value, f32 delta, f32 min, f32 max);
 s32 MenuModD(s32 lrud, s32 joyidx, s32 value, s32 dval, s32 min, s32 max);
 void mod_objpos(void);

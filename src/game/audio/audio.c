@@ -72,8 +72,6 @@ AudioQueEntry audioQue[2][16];
 CH_INFO ch_info[12];
 DcsResp streamresp;
 
-/* C library calls game/libc.h lacks */
-int strncmp(const char *, const char *, s32);
 
 /* Definitions that audio.h leaves out (see the notes there). */
 void AudioSetListenerPos(mbnode *node, s32 psys, f32 *pos);

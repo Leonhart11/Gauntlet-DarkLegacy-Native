@@ -112,8 +112,6 @@ s32 mapmodel;
 void *map_glow_blit;
 
 /* MSL string.c; game/libc.h does not declare them. */
-char *strcat(char *, const char *);
-char *strchr(const char *, int);
 
 void delete_map_blits(void);
 s32 CaptionTextSub(char *, s32, s32, s32, f32);

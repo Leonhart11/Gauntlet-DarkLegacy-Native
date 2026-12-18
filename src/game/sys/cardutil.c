@@ -61,12 +61,8 @@ u32 CARDGetXferredBytes(s32 chan);
 
 #include "game/libc.h"
 /* MSL functions game/libc.h does not declare */
-void* memmove(void* d, const void* s, u32 n);
-int memcmp(const void* a, const void* b, u32 n);
-char* strncpy(char* d, const char* s, u32 n);
 void DCFlushRange(void* p, u32 n);
 void DCStoreRange(void* p, u32 n);
-int printf(const char* fmt, ...);
 
 /* card commands (cardThreadMain's switch; its jump table is jumptable_80129710, 9 entries) */
 enum {

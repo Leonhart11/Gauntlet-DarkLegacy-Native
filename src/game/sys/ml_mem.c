@@ -26,11 +26,6 @@ extern int __OSCurrHeap;
 void* OSAllocFromHeap(s32 heap, u32 size);
 int OSCheckHeap(s32 heap);
 
-/* MSL string functions game/libc.h does not declare. */
-char* strncpy(char* d, const char* s, u32 n);
-char* strcat(char* d, const char* s);
-char* strncat(char* d, const char* s, u32 n);
-char* strrchr(const char* s, int c);
 
 /* zlib (src/zlib/uncompr.c); its header is not on the game include path. */
 int uncompress(void* dest, int* destLen, void* src, int srcLen);

@@ -49,9 +49,6 @@ u8 num_errors;
 u8 next_error;
 u8 first_error;
 
-/* C library calls game/libc.h lacks */
-int printf(const char* format, ...);
-char* strcat(char* dst, const char* src);
 
 
 /* 0x800BC2EC */

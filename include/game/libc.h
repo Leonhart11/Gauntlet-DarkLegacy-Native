@@ -17,6 +17,8 @@ extern "C" {
 f32 sin(f32 x);
 f32 cos(f32 x);
 f32 atan2(f32 y, f32 x);
+f32 acosf(f32 x);
+f32 floorf(f32 x);
 f64 sqrt(f64 x);
 f64 tan(f64 x);
 int abs(int x);
@@ -30,6 +32,19 @@ void *memcpy(void *dst, const void *src, size_t size);
 char *strcpy(char *dst, const char *src);
 size_t strlen(const char *s);
 int strcmp(const char *a, const char *b);
+int strncmp(const char *a, const char *b, size_t n);
+char *strncpy(char *dst, const char *src, size_t n);
+char *strcat(char *dst, const char *src);
+char *strncat(char *dst, const char *src, size_t n);
+char *strchr(const char *s, int c);
+char *strrchr(const char *s, int c);
+char *strstr(const char *s, const char *find);
+int memcmp(const void *a, const void *b, size_t n);
+void *memmove(void *dst, const void *src, size_t n);
+void *memchr(const void *s, int c, size_t n);
+void *bsearch(const void *key, const void *base, size_t num, size_t size,
+              int (*cmp)(const void *, const void *));
+int printf(const char *fmt, ...);
 s32 toupper(s32 c);
 
 #ifdef __cplusplus
