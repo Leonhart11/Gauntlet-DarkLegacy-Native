@@ -2,6 +2,7 @@
 #define GAME_MOVIE_MOVIEPLAYER_H
 
 #include "types.h"
+#include "dolphin/gx/GXStruct.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,7 +21,7 @@ struct VQCodec;
 extern u8 gMovieFrameTimeReset;
 extern s32 gMovieAllocCount;          /* blocks the movie code took with AllocHiMem; at 0, ResetAllocTot */
 extern struct MoviePlayer *gMovieStreamState;
-extern u8 gMovieTexObj[0x20];
+extern GXTexObj gMovieTexObj;
 extern char gMovieAudioCallback[0x18];
 
 void PlayVQMovie(char *name);

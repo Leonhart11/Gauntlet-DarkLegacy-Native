@@ -61,8 +61,8 @@ u64 gCardSerialNo[1][1];
 s32 gCardState[1][1];
 s32 gCardPresent[1][1];
 s32 gCardSlotFileId[1][1];
-s32 gMemCardHeap;
-s32 gMemCardPrevHeap;
+OSHeapHandle gMemCardHeap;
+OSHeapHandle gMemCardPrevHeap;
 CardDirEntry* gCardDirBuf;
 u8* gCardStartBuf;
 u8* gCardWorkArea;
@@ -78,7 +78,7 @@ u8 bBackPollPending;
 s32 iBackPollSlot;
 s32 prefs_loaded;
 
-static inline s32 makeHeap(u8 *start, u32 size) {
+static inline OSHeapHandle makeHeap(u8 *start, u32 size) {
     return OSCreateHeap(start, start + size);
 }
 

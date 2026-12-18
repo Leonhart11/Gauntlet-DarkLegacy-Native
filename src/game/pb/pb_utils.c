@@ -2,6 +2,7 @@
 #include "game/pb/pb_utils.h"
 #include "game/sys/ml_mem.h"
 #include "game/pbwindow.h"
+#include "dolphin/os.h"
 
 /* pb utilities, .text 0x800C8044..0x800C8294 (Xbox PB_UTILS.OBJ: rand, srand,
  * pbRand, pbGetCPUTime, pbSetTime, pbGetTime, pbPulseTime; Xbox PB_UTILS.OBJ
@@ -14,9 +15,6 @@
  * callers: MBEndFrame and MBOX_BGLoadModel* call pbGetTime, ClockOncePerFrame
  * and pbDebugObjSStep pbGetCPUTime. */
 
-typedef s64 OSTime;
-/* Dolphin SDK; no header in include/dolphin declares it */
-OSTime OSGetTime(void);
 /* C library call game/libc.h lacks */
 long time(long* t);
 

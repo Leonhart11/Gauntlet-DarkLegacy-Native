@@ -19,10 +19,8 @@ extern "C" {
 #undef NULL
 #define NULL 0
 
-/* Dolphin SDK; no header in include/dolphin declares these */
-void DCFlushRange(void* addr, u32 nBytes);
-void DCInvalidateRange(void* addr, u32 nBytes);
-void GXInvalidateTexAll(void);
+#include "dolphin/os.h"
+#include "dolphin/gx/GXTexture.h"
 
 #include "game/movie/movie.h"
 #include "game/movie/codec.h"

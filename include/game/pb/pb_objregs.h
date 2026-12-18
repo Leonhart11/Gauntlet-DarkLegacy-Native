@@ -2,6 +2,7 @@
 #define GAME_PB_PB_OBJREGS_H
 
 #include "types.h"
+#include "dolphin/gx/GXEnum.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -29,7 +30,7 @@ extern f32 sChromeS[4];
 extern f32 sChromeT[16];
 extern u32 sDrawTexIds[0x18];
 extern f32 texsh_def[4];
-extern s32 CullModes[4];
+extern GXCullMode CullModes[4];
 extern s32 pb_lm_tex_alpha_reg;
 extern f32 sIntensity;
 extern u8 sZWriteEnable;

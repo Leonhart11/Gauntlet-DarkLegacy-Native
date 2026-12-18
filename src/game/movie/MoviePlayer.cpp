@@ -48,20 +48,18 @@ extern "C" {
 #undef NULL
 #define NULL 0
 
-/* Runtime operator delete[] / delete under their mangled names (see above), and
- * Dolphin SDK functions no header in include/dolphin declares. */
+/* Runtime operator delete[] / delete under their mangled names (see above). */
 void __dla__FPv(void* p);
 void __dl__FPv(void* p);
-void DCFlushRange(void* addr, u32 nBytes);
-void DCInvalidateRange(void* addr, u32 nBytes);
-void GXInvalidateTexAll(void);
 
 #include "game/movie/movie.h"
 #include "game/movie/codec.h"
 #include "game/movie/moviestream.h"
 #include "game/movie/movieplayer.h"
 #include "dolphin/pad.h"
-#include "dolphin/gx/GXStruct.h"
+#include "dolphin/os.h"
+#include "dolphin/demo.h"
+#include "dolphin/gx.h"
 
 
 /* .sbss */
@@ -70,7 +68,7 @@ s32 gMovieAllocCount;
 MoviePlayer* gMovieStreamState __attribute__((aligned(8)));
 
 /* .bss */
-u8 gMovieTexObj[0x20];
+GXTexObj gMovieTexObj;
 char gMovieAudioCallback[0x18];
 struct RingBuf;
 extern "C++" {
@@ -963,18 +961,6 @@ void MovieServeAudio(MovieAudioState *p) {
 #pragma pop
 
 
-/* Dolphin SDK; no header in include/dolphin declares these */
-extern "C" {
-void DEMODoneRender(void);
-void DEMOSwapBuffers(void);
-void GXBegin(s32, s32, s32);
-void GXSetChanMatColor(s32, GXColor);
-void GXInitTexObj(void *obj, void *image, u16 width, u16 height, s32 format, s32 wrapS, s32 wrapT, u8 mipmap);
-void GXLoadTexObj(void *obj, s32 id);
-void GXSetZMode(s32, s32, s32);
-
-}
-
 static inline void *MovieAllocCopy2(s32 size) {
     void *p;
 
@@ -999,7 +985,7 @@ inline void *operator new[](unsigned long size) {
     return p;
 }
 
-static inline void SetupMovieTexDraw(u8 *t) {
+static inline void SetupMovieTexDraw(GXTexObj *t) {
     GXColor color;
 
     color.r = 0xFF;
@@ -1013,9 +999,9 @@ static inline void SetupMovieTexDraw(u8 *t) {
     SetVertexFormat(2);
     pbTextureFormatTextureCache(1);
     GXInvalidateTexAll();
-    GXLoadTexObj(t, 0);
-    GXSetChanMatColor(4, color);
-    GXSetZMode(1, 6, 1);
+    GXLoadTexObj(t, GX_TEXMAP0);
+    GXSetChanMatColor(GX_COLOR0A0, color);
+    GXSetZMode(GX_TRUE, GX_GEQUAL, GX_TRUE);
 }
 
 static inline void MovieAudioUpdate(MovieAudioState *p) {
@@ -1047,26 +1033,9 @@ static inline void MovieAudioUpdate(MovieAudioState *p) {
     }
 }
 
-typedef union {
-    u8 u8;
-    u16 u16;
-    u32 u32;
-    u64 u64;
-    s8 s8;
-    s16 s16;
-    s32 s32;
-    s64 s64;
-    f32 f32;
-    f64 f64;
-} MovieFifo;
-volatile MovieFifo GXWGFifo : 0xCC008000;
-
 static inline void MovieVertex(f32 x, f32 y, f32 z, f32 s, f32 t) {
-    GXWGFifo.f32 = x;
-    GXWGFifo.f32 = y;
-    GXWGFifo.f32 = z;
-    GXWGFifo.f32 = s;
-    GXWGFifo.f32 = t;
+    GXPosition3f32(x, y, z);
+    GXTexCoord2f32(s, t);
 }
 
 
@@ -1462,8 +1431,8 @@ extern "C" void PlayVQMovie(char *name)
   size = (gMovieStreamState->fileFormat.width * texHeight) * 2;
   buf = MovieAllocCopy2(size);
   memset(buf, 0, size);
-  GXInitTexObj(gMovieTexObj, buf, gMovieStreamState->fileFormat.width, texHeight, 4, 1, 1, 0);
-  SetupMovieTexDraw(gMovieTexObj);
+  GXInitTexObj(&gMovieTexObj, buf, gMovieStreamState->fileFormat.width, texHeight, GX_TF_RGB565, GX_REPEAT, GX_REPEAT, GX_FALSE);
+  SetupMovieTexDraw(&gMovieTexObj);
   pads = G3DGetPadStatusBuffer();
   for (int i = 0; i < 4; i++)
   {
@@ -1481,7 +1450,7 @@ extern "C" void PlayVQMovie(char *name)
     }
     if (gMsgBoxShown)
     {
-      SetupMovieTexDraw(gMovieTexObj);
+      SetupMovieTexDraw(&gMovieTexObj);
       gMsgBoxShown = 0;
     }
     sysResetService();
@@ -1490,14 +1459,14 @@ extern "C" void PlayVQMovie(char *name)
       if ((((pads[i].err == 0) && (prev[i].err == 0)) && (pads[i].button != 0)) && (prev[i].button == 0))
       {
         ++done;
-        SetupMovieTexDraw(gMovieTexObj);
+        SetupMovieTexDraw(&gMovieTexObj);
       }
       prev[i] = pads[i];
     }
 
     DCFlushRange(buf, size);
     DEMOSwapBuffers();
-    GXBegin(0x90, 0, 6);
+    GXBegin(GX_TRIANGLES, GX_VTXFMT0, 6);
     MovieVertex(-1.0f, -1.0f, -0.5f, 0.0f, ratio);
     MovieVertex(1.0f, -1.0f, -0.5f, 1.0f, ratio);
     MovieVertex(1.0f, 1.0f, -0.5f, 1.0f, 0.0f);
@@ -1505,7 +1474,7 @@ extern "C" void PlayVQMovie(char *name)
     MovieVertex(-1.0f, 1.0f, -0.5f, 0.0f, 0.0f);
     MovieVertex(-1.0f, -1.0f, -0.5f, 0.0f, ratio);
     DEMODoneRender();
-    GXSetZMode(1, 6, 1);
+    GXSetZMode(GX_TRUE, GX_GEQUAL, GX_TRUE);
     MovieAudioUpdate(gMovieStreamState->audio);
     pbPulseTime();
     now = sSeconds;

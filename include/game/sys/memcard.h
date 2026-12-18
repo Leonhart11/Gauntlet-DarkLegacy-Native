@@ -2,6 +2,7 @@
 #define GAME_SYS_MEMCARD_H
 
 #include "types.h"
+#include "dolphin/os/OSAlloc.h"
 #include "game/sys/texPalette.h"
 #include "game/ui/options.h" /* PREFS */
 
@@ -53,8 +54,8 @@ extern u64 gCardSerialNo[1][1];
 extern s32 gCardState[1][1];
 extern s32 gCardPresent[1][1];
 extern s32 gCardSlotFileId[1][1];
-extern s32 gMemCardHeap;
-extern s32 gMemCardPrevHeap;
+extern OSHeapHandle gMemCardHeap;
+extern OSHeapHandle gMemCardPrevHeap;
 extern struct CardDirEntry* gCardDirBuf;
 extern u8* gCardStartBuf;
 extern u8* gCardWorkArea;

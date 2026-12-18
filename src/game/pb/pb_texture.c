@@ -8,18 +8,15 @@
 #include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
 #include "game/libc.h"
+#include "dolphin/os.h"
+#include "dolphin/gx.h"
 
 /* ---- types ---- */
-typedef struct GXTlutRegion {
-    u32 dummy[4]; /* Dolphin SDK GXTlutRegion */
-} GXTlutRegion;
-typedef GXTlutRegion *(*GXTlutRegionCallback)(u32 name);
-
 /* 0x30-byte GX texture entry: GXTexObj + GXTlutObj + region selectors;
  * MODELHEADER.texinfo (game/mb/mb_model.h) points at one per texture */
 typedef struct PbTextureObject {
-    u8 object[0x20];
-    u8 tlutObject[0xC];
+    GXTexObj object;
+    GXTlutObj tlutObject;
     s8 region;
     s8 paletteRegion;
     u8 _pad2E[2];
@@ -37,7 +34,7 @@ typedef struct TEXDESCENT {
 } TEXDESCENT;
 
 typedef struct PbSpecialTlut {
-    u8 object[0xC];
+    GXTlutObj object;
     s32 handle;
 } PbSpecialTlut;
 
@@ -61,17 +58,6 @@ const s32 sTlutRegionEnd[2] = { 0x10, 0x2F };
 const s32 sTlutTexFormats[2] = { 8, 9 };
 const s32 sTlutNameBase[2] = { 0, 0x10 };
 
-/* Dolphin SDK; no header in include/dolphin declares these */
-void DCFlushRange(void *addr, u32 nBytes);
-void GXInitTlutRegion(GXTlutRegion *region, s32 addr, s32 size);
-GXTlutRegionCallback GXSetTlutRegionCallback(GXTlutRegionCallback cb);
-void GXInitTexObj(void *obj, void *image, u16 w, u16 h, s32 fmt, s32 wrapS, s32 wrapT, u8 mipmap);
-void GXInitTexObjCI(void *obj, void *image, u16 w, u16 h, s32 fmt, s32 wrapS, s32 wrapT, u8 mipmap, s32 tlut);
-void GXInitTexObjUserData(void *obj, s32 arg);
-void GXInitTexObjTlut(void *obj, s32 tlut);
-void GXInitTlutObj(void *tlut, void *lut, s32 fmt, u16 n);
-void GXLoadTlut(void *tlut, s32 region);
-void GXLoadTexObj(u8 *, u8);
 s32 pbAllocTlutRegion(u8 type, u32 id);
 s32 pbLoadTex(u32 texidx);
 void pbDeleteModelTextures(s32 model);
@@ -150,7 +136,9 @@ void sSetTexture(s32 TexIndex, s32 Stage) {
         obj = (u8 *)owner->texinfo;
         obj += idx * 0x30;
         pbLoadTex(TexIndex);
-        GXLoadTexObj(obj, Stage);
+        /* The map id is cut to a byte (clrlwi), as a u8 parameter would; a (u8) cast
+         * computes it before the first argument instead of after. */
+        GXLoadTexObj((GXTexObj *)obj, Stage & 0xFF);
         sCurrentWidth = e->width;
         sCurrentHeight = e->height;
     }
@@ -376,7 +364,7 @@ void pbSetupTextures(s32 id) {
                     GXInitTexObj(&obj->object, data, (u16)width, (u16)height, 5,
                                  1, 1, 0);
                 }
-                GXInitTexObjUserData(&obj->object, -1);
+                GXInitTexObjUserData(&obj->object, (void *)-1);
             }
         }
         i++;
@@ -504,9 +492,9 @@ void pbLoadPalettes(void) {
 
     if (sSpecialTlutState == 1) {
         DCFlushRange(sSpecialTlut16, 4);
-        GXInitTlutObj(sTlutSpecial[0].object, sSpecialTlut16, 2, 0x10);
+        GXInitTlutObj(&sTlutSpecial[0].object, sSpecialTlut16, 2, 0x10);
         DCFlushRange(sSpecialTlut256, 4);
-        GXInitTlutObj(sTlutSpecial[1].object, sSpecialTlut256, 2, 0x100);
+        GXInitTlutObj(&sTlutSpecial[1].object, sSpecialTlut256, 2, 0x100);
         sSpecialTlutState = 2;
     }
     if (sSpecialTlutState == 2 && *(slot = &sTlutSpecial[0].handle) == -1) {
@@ -515,7 +503,7 @@ void pbLoadPalettes(void) {
         id = *slot;
         sTlutRegionsLocked |= 1ULL << id;
         sNum16EntryPalettes++;
-        GXLoadTlut(sTlutSpecial[0].object, id);
+        GXLoadTlut(&sTlutSpecial[0].object, id);
     }
     if (sSpecialTlutState == 0) {
         sSpecialTlut16 = AllocMem32(0x20);
@@ -580,11 +568,11 @@ s32 pbLoadTex(u32 texidx) {
                 sNum256EntryPalettes++;
             }
             res->handle = pbAllocTlutRegion(flag, 0xFFFF0000 | (u16)k);
-            GXLoadTlut(res, res->handle);
+            GXLoadTlut(&res->object, res->handle);
             dirty = 0;
         }
         if (elem->region != res->handle) {
-            GXInitTexObjTlut(elem, res->handle);
+            GXInitTexObjTlut(&elem->object, res->handle);
             elem->region = res->handle;
         }
     } else {
@@ -599,8 +587,8 @@ s32 pbLoadTex(u32 texidx) {
                 sNum256EntryPalettes++;
             }
             elem->paletteRegion = elem->region = pbAllocTlutRegion(flag, (u16)sub | (idx << 16));
-            GXLoadTlut(elem->tlutObject, elem->paletteRegion);
-            GXInitTexObjTlut(elem, elem->paletteRegion);
+            GXLoadTlut(&elem->tlutObject, elem->paletteRegion);
+            GXInitTexObjTlut(&elem->object, elem->paletteRegion);
             dirty = 0;
         }
     }

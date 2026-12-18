@@ -18,64 +18,9 @@
 /* this unit passes f32 arrays and matrices, not vec4/mat44 objects */
 #define G3DMATH3D_C_VIEW
 #include "game/g3d/g3dMath3D.h"
+#include "dolphin/gx.h"
 extern "C" {
 
-/* GX */
-typedef union {
-    u8 u8;
-    u16 u16;
-    u32 u32;
-    u64 u64;
-    s8 s8;
-    s16 s16;
-    s32 s32;
-    s64 s64;
-    f32 f32;
-    f64 f64;
-} PPCWGPipe;
-
-volatile PPCWGPipe GXWGFifo : 0xCC008000;
-
-static inline void GXPosition3f32(f32 x, f32 y, f32 z) {
-    GXWGFifo.f32 = x;
-    GXWGFifo.f32 = y;
-    GXWGFifo.f32 = z;
-}
-
-static inline void GXColor4u8(u8 r, u8 g, u8 b, u8 a) {
-    GXWGFifo.u8 = r;
-    GXWGFifo.u8 = g;
-    GXWGFifo.u8 = b;
-    GXWGFifo.u8 = a;
-}
-
-static inline void GXTexCoord2f32(f32 s, f32 t) {
-    GXWGFifo.f32 = s;
-    GXWGFifo.f32 = t;
-}
-
-/* Dolphin SDK; no header in include/dolphin declares these */
-void GXSetCullMode(s32);
-void GXBegin(s32, s32, u16);
-void GXSetAlphaCompare(u32 comp0, u8 ref0, u32 op, u32 comp1, u8 ref1);
-void GXSetZCompLoc(u8 before_tex);
-void GXSetZMode(u8, u32, u8);
-void GXSetBlendMode(u8, u32, u32, u32);
-void GXSetColorUpdate(u8);
-void GXSetAlphaUpdate(u8);
-void GXSetViewport(f32, f32, f32, f32, f32, f32);
-void GXSetScissor(s32, s32, s32, s32);
-void GXSetProjection(void *, s32);
-void GXSetVtxDesc(s32,s32);
-void GXSetChanCtrl(s32,s32,s32,s32,s32,s32,s32);
-void GXSetNumTexGens(s32);
-void GXSetTevOp(s32, s32);
-void GXSetTevColorIn(s32, s32, s32, s32, s32);
-void GXSetTevAlphaIn(s32, s32, s32, s32, s32);
-void GXSetTevColorOp(s32, s32, s32, s32, s32, s32);
-void GXSetTevAlphaOp(s32, s32, s32, s32, s32, s32);
-void GXSetTevOrder(s32, s32, s32, s32);
-void GXSetNumTevStages(s32);
 /* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 s32 __cvt_fp2unsigned(f32);
 
@@ -88,15 +33,15 @@ typedef struct GfxEnv {
     u8 colorUpd;
     u8 alphaUpd;
     u8 pad07;
-    u32 srcFactor;
-    u32 dstFactor;
+    GXBlendFactor srcFactor;
+    GXBlendFactor dstFactor;
     u8 alphaOn;
     u8 pad11[3];
-    s32 alphaFunc;
+    GXCompare alphaFunc;
     u8 alphaRef;
     u8 zCmpEn;
     u8 pad1A[2];
-    u32 zFunc;
+    GXCompare zFunc;
 } GfxEnv;
 
 /* 64-bit register value, accessed as words, double or s64 */
@@ -265,7 +210,7 @@ ObjRegsUv ordb = {
     { 0.0f, 0.0f, 1.0f, 0.0f },
 };
 f32 texsh_def[4] = { 1.0f, 0.0f, 1.0f, 0.0f };
-s32 CullModes[4] = { 0, 2, 1, 0 };
+GXCullMode CullModes[4] = { GX_CULL_NONE, GX_CULL_BACK, GX_CULL_FRONT, GX_CULL_NONE };
 
 s32 pb_lm_tex_alpha_reg = 0x44;
 DoRegs *spaddr_doregs = (DoRegs *)rdb;
@@ -345,7 +290,7 @@ void sFlushSubVertBuffer(s32 NumVerts, DrawVtx *Buffer) {
             sCullMode = tex;
             GXSetCullMode(CullModes[tex]);
         }
-        GXBegin(0x98, 0, NumVerts);
+        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, NumVerts);
         for (i = 0; i < NumVerts; i++) {
             GXPosition3f32(Buffer[i].pos[0], Buffer[i].pos[1], Buffer[i].pos[2]);
             GXColor4u8(Buffer[i].color[0], Buffer[i].color[1], Buffer[i].color[2], Buffer[i].color[3]);
@@ -363,17 +308,17 @@ void sFlushSubVertBuffer(s32 NumVerts, DrawVtx *Buffer) {
 #pragma dont_inline on
 void sSetGFXEnv(GfxEnv *Env) {
     pbSetTexture(Env->m00, 0);
-    GXSetZCompLoc(Env->alphaOn == 0 || Env->alphaFunc == 7);
+    GXSetZCompLoc(Env->alphaOn == 0 || Env->alphaFunc == GX_ALWAYS);
     if (Env->alphaOn != 0) {
-        GXSetAlphaCompare(Env->alphaFunc, Env->alphaRef, 0, 7, 0);
+        GXSetAlphaCompare(Env->alphaFunc, Env->alphaRef, GX_AOP_AND, GX_ALWAYS, 0);
     } else {
-        GXSetAlphaCompare(7, 0, 0, 7, 0);
+        GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
     }
     GXSetZMode(Env->zCmpEn, Env->zFunc, sZWriteEnable);
     if (Env->blendOn != 0) {
-        GXSetBlendMode(1, Env->srcFactor, Env->dstFactor, 0);
+        GXSetBlendMode(GX_BM_BLEND, Env->srcFactor, Env->dstFactor, GX_LO_CLEAR);
     } else {
-        GXSetBlendMode(0, 0, 0, 0);
+        GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
     }
     GXSetColorUpdate(Env->colorUpd);
     GXSetAlphaUpdate(Env->alphaUpd);
@@ -411,9 +356,9 @@ void SetPerspectiveMode(s32 Style) {
     if (Style != sPerspMode) {
         sPerspMode = Style;
         if (Style == 0) {
-            GXSetProjection(orthoProjMtx, 1);
+            GXSetProjection(orthoProjMtx, GX_ORTHOGRAPHIC);
         } else {
-            GXSetProjection(gPerspProjMtx, 0);
+            GXSetProjection(gPerspProjMtx, GX_PERSPECTIVE);
         }
     }
 }
@@ -428,44 +373,44 @@ void SetCullMode(s32 Style) {
 
 /* SetVertexFormat (0x800C4330) */
 void SetVertexFormat(s32 Style) {
-    s32 a;
-    s32 b;
-    s32 c;
-    s32 d;
+    GXColorSrc a;
+    GXAttrType b;
+    GXAttrType c;
+    GXAttrType d;
 
     if (Style != sVtxFormat) {
         sVtxFormat = Style;
-        a = 1;
-        b = 1;
-        c = 0;
-        d = 1;
+        a = GX_SRC_VTX;
+        b = GX_DIRECT;
+        c = GX_NONE;
+        d = GX_DIRECT;
         switch (Style) {
         case 0:
             break;
         case 1:
-            c = 1;
+            c = GX_DIRECT;
             break;
         case 2:
-            a = 0;
-            d = 0;
+            a = GX_SRC_REG;
+            d = GX_NONE;
             break;
         case 3:
-            a = 0;
-            d = 0;
-            b = 0;
+            a = GX_SRC_REG;
+            d = GX_NONE;
+            b = GX_NONE;
             break;
         }
-        GXSetChanCtrl(4, 0, 0, a, 0, 0, 2);
-        GXSetVtxDesc(0xD, b);
-        GXSetVtxDesc(0xE, c);
-        GXSetVtxDesc(0xB, d);
+        GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, a, 0, GX_DF_NONE, GX_AF_NONE);
+        GXSetVtxDesc(GX_VA_TEX0, b);
+        GXSetVtxDesc(GX_VA_TEX1, c);
+        GXSetVtxDesc(GX_VA_CLR0, d);
     }
 }
 
 /* SetMultiPassTextureParams (0x800C43FC) */
 
 void SetMultiPassTextureParams(s32 Style) {
-    s32 mode;
+    u8 mode;
     s32 prev;
 
     prev = sNumTevStages;
@@ -474,23 +419,23 @@ void SetMultiPassTextureParams(s32 Style) {
         mode = 1;
         switch (Style) {
         case 1:
-            GXSetTevOrder(1, 1, 1, 0xFF);
-            GXSetTevOp(1, 4);
-            GXSetTevColorOp(1, 0, 0, 0, 1, 0);
-            GXSetTevColorIn(1, 0xF, 0, 9, 0xF);
+            GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR_NULL);
+            GXSetTevOp(GX_TEVSTAGE1, GX_PASSCLR);
+            GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+            GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_CPREV, GX_CC_TEXA, GX_CC_ZERO);
             GXSetNumTexGens(2);
             mode = 2;
             break;
         case 2:
-            GXSetTevOrder(1, 0, 1, 4);
-            GXSetTevAlphaIn(1, 0, 6, 4, 7);
-            GXSetTevAlphaOp(1, 0xE, 0, 0, 1, 0);
-            GXSetTevColorOp(1, 0, 0, 1, 1, 0);
-            GXSetTevColorIn(1, 0xF, 0xA, 8, 0xF);
+            GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP1, GX_COLOR0A0);
+            GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_APREV, GX_CA_KONST, GX_CA_TEXA, GX_CA_ZERO);
+            GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_COMP_A8_GT, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+            GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_2, GX_TRUE, GX_TEVPREV);
+            GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
             mode = 3;
             break;
         case 3:
-            GXSetTevOp(0, 4);
+            GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
             break;
         }
         switch (prev) {
@@ -500,9 +445,9 @@ void SetMultiPassTextureParams(s32 Style) {
         case 2:
             break;
         case 3:
-            GXSetTevOp(0, 0);
-            GXSetTevColorOp(0, 0, 0, 1, 1, 0);
-            GXSetTevColorIn(0, 0xF, 0xA, 8, 0xF);
+            GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_2, GX_TRUE, GX_TEVPREV);
+            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
             break;
         }
         GXSetNumTevStages(mode);
@@ -1130,11 +1075,11 @@ void setupKeepA(DoRegs *oi, s32 altidx) {
     p->defState2.m00 = __rlwimi(val, altidx, 0, 16, 31);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
-    p->defState2.srcFactor = 4;
-    p->defState2.dstFactor = 5;
-    p->defState2.alphaFunc = 0;
+    p->defState2.srcFactor = GX_BL_SRCALPHA;
+    p->defState2.dstFactor = GX_BL_INVSRCALPHA;
+    p->defState2.alphaFunc = GX_NEVER;
     p->defState2.zCmpEn = 1;
-    p->defState2.zFunc = 6;
+    p->defState2.zFunc = GX_GEQUAL;
 }
 
 /* setChrome (0x800C5DA8) */
@@ -1312,11 +1257,11 @@ static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
     s64 v = big ? 0x48 : 0x44;
     if (obj->alpha.q != v) {
         if (big) {
-            s->defState.srcFactor = 4;
-            s->defState.dstFactor = 1;
+            s->defState.srcFactor = GX_BL_SRCALPHA;
+            s->defState.dstFactor = GX_BL_ONE;
         } else {
-            s->defState.srcFactor = 4;
-            s->defState.dstFactor = 5;
+            s->defState.srcFactor = GX_BL_SRCALPHA;
+            s->defState.dstFactor = GX_BL_INVSRCALPHA;
         }
         obj->alpha.q = v;
         obj->send_prim = 4;
@@ -1356,11 +1301,11 @@ void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node) {
         s->defState.alphaOn = 1;
         s->defState.alphaRef = 2;
         s->defState.zCmpEn = 1;
-        s->defState.alphaFunc = 4;
+        s->defState.alphaFunc = GX_GREATER;
         if (zatr_flags & 0x40) {
-            s->defState.zFunc = 7;
+            s->defState.zFunc = GX_ALWAYS;
         } else {
-            s->defState.zFunc = 6;
+            s->defState.zFunc = GX_GEQUAL;
         }
     }
     if (!(oi->ctrl & 2)) {
@@ -1506,13 +1451,13 @@ void setLmapInfo(DoRegs *oi, s32 model, s32 lmidx) {
     p->defState2.m00 = __rlwimi(model << 16, lmidx, 0, 16, 31);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
-    p->defState2.srcFactor = 0;
-    p->defState2.dstFactor = 4;
-    p->defState2.alphaFunc = 0;
+    p->defState2.srcFactor = GX_BL_ZERO;
+    p->defState2.dstFactor = GX_BL_SRCALPHA;
+    p->defState2.alphaFunc = GX_NEVER;
     p->defState2.zCmpEn = 1;
-    p->defState2.zFunc = 6;
-    p->defState.srcFactor = 4;
-    p->defState.dstFactor = 5;
+    p->defState2.zFunc = GX_GEQUAL;
+    p->defState.srcFactor = GX_BL_SRCALPHA;
+    p->defState.dstFactor = GX_BL_INVSRCALPHA;
 }
 
 }

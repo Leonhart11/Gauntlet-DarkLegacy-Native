@@ -36,6 +36,8 @@ extern "C" {
 #include "game/pb/pb_objregs.h"
 #include "game/world/world.h"
 #include "game/libc.h"
+#include "dolphin/demo.h"
+#include "dolphin/gx/GXPixel.h"
 
 /* .sdata */
 s32 mb_frame_timeout = 2000;         /* frame-budget threshold (0 = disabled) */
@@ -54,10 +56,6 @@ s32 MboxGlobal[6];             /* PS2 MboxGlobal (0x18 bytes); [1] is the blit p
 u32 MB_ProfileFrameRate[128];           /* per-frame pbGetTime history ring */
 f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitInvSqrtTable) */
 
-/* Dolphin SDK; no header in include/dolphin declares these */
-void DEMOSwapBuffers(void);
-void DEMODoneRender(void);
-void GXSetZMode(int enable, int func, int update);
 
 typedef union MBFloatBits {
     u32 u;
@@ -192,7 +190,7 @@ void MBEndFrame(void) {
     MBResetBlits();
     pbGetTime();
     DEMODoneRender();
-    GXSetZMode(1, 6, 1);
+    GXSetZMode(GX_TRUE, GX_GEQUAL, GX_TRUE);
 }
 
 /* First call: pbInitGlobal and friends; later calls: pbCloseGlobal. Either
