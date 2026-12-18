@@ -6336,7 +6336,6 @@ s32 SafeRockNearestTarget(s32 pidx)
     f32 tmat[16];
     f32 ppos[4];
     f32 dpos[4];
-    u8 unused[8];
     f32 distance;
     f32 mindist;
     s32 i;
@@ -6359,6 +6358,7 @@ s32 SafeRockNearestTarget(s32 pidx)
         return -1;
     }
     ppos[0] = players[pidx].pos[0];
+    ppos[1] = players[pidx].pos[1];
     ppos[2] = players[pidx].pos[2];
     for (i = 0; i < SafeRockNum; i++) {
         if (SafeRockActive(SafeRockItemIdx[i]) != 0) {
@@ -6370,6 +6370,7 @@ s32 SafeRockNearestTarget(s32 pidx)
         }
         GetWorldMat(node, tmat, NULL);
         dpos[0] = tmat[12] - ppos[0];
+        dpos[1] = 0.0f;
         dpos[2] = tmat[14] - ppos[2];
         distance = fqdist(dpos[0], dpos[2]);
         if (distance < mindist) {
@@ -6797,7 +6798,6 @@ s32 CritterCollideEnemies(Critter *critter, f32 *dpos, s32 hit) {
     f32 colp[4];
     f32 npos[4];
     f32 tcol[3];
-    f32 unused3[1];
     f32 mindist;
     f32 critrad;
     f32 crithht;
@@ -6847,6 +6847,7 @@ s32 CritterCollideEnemies(Critter *critter, f32 *dpos, s32 hit) {
             continue;
         }
         tpos[0] = colp[0] - npos[0];
+        tpos[1] = colp[1] - npos[1];
         tpos[2] = colp[2] - npos[2];
         d = fqdist(tpos[0], tpos[2]);
         if (best < 0 || d < mindist) {
