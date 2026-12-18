@@ -983,7 +983,7 @@ void PlayerMotion(Player* pp) {
             if (collision != 0) {
                 if (directionKind == 0 && pp->attack_type == 0 &&
                     pp->camera_limit == 0) {
-                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                    ModifyPlayerDpos(pp, ppos, dpos, npos, hit);
                 } else {
                     dpos[0] = 0.0f;
                     dpos[2] = 0.0f;
@@ -1033,10 +1033,10 @@ void PlayerMotion(Player* pp) {
                     if ((f64)Time >
                         1.5 + pp->combo_fade) {
                         hitKind = 1;
-                        ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                        ModifyPlayerDpos(pp, ppos, dpos, npos, hit);
                     }
                 } else {
-                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                    ModifyPlayerDpos(pp, ppos, dpos, npos, hit);
                 }
                 transporter = 0;
             }
@@ -1097,7 +1097,7 @@ void PlayerMotion(Player* pp) {
                     dpos[0] = 0.0f;
                     dpos[2] = 0.0f;
                 } else {
-                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                    ModifyPlayerDpos(pp, ppos, dpos, npos, hit);
                 }
             }
         } else {
@@ -2792,42 +2792,42 @@ f32 GetAttackDir(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u3
 }
 
 
-int ModifyPlayerDpos(Player *self, s32 unused, f32 *vel, f32 *a, f32 *b) {
+int ModifyPlayerDpos(Player *pp, f32 *ppos, f32 *dpos, f32 *npos, f32 *newpos) {
     s32 n = 0;
-    f32 dx = b[0] - a[0];
-    f32 dz = b[2] - a[2];
+    f32 dx = newpos[0] - npos[0];
+    f32 dz = newpos[2] - npos[2];
 
-    if (dx > 0.0f && vel[0] < 0.0f) {
-        vel[0] += dx;
-        if (vel[0] > 0.0f) {
-            vel[0] = 0.0f;
+    if (dx > 0.0f && dpos[0] < 0.0f) {
+        dpos[0] += dx;
+        if (dpos[0] > 0.0f) {
+            dpos[0] = 0.0f;
         }
         n = 1;
-    } else if (dx < 0.0f && vel[0] > 0.0f) {
-        vel[0] += dx;
-        if (vel[0] < 0.0f) {
-            vel[0] = 0.0f;
+    } else if (dx < 0.0f && dpos[0] > 0.0f) {
+        dpos[0] += dx;
+        if (dpos[0] < 0.0f) {
+            dpos[0] = 0.0f;
         }
         n = 1;
     } else {
-        self->light_vel[0] += FPS * dx;
-        vel[0] = 0.0f;
+        pp->light_vel[0] += FPS * dx;
+        dpos[0] = 0.0f;
     }
-    if (dz > 0.0f && vel[2] < 0.0f) {
-        vel[2] += dz;
-        if (vel[2] > 0.0f) {
-            vel[2] = 0.0f;
+    if (dz > 0.0f && dpos[2] < 0.0f) {
+        dpos[2] += dz;
+        if (dpos[2] > 0.0f) {
+            dpos[2] = 0.0f;
         }
         n++;
-    } else if (dz < 0.0f && vel[2] > 0.0f) {
-        vel[2] += dz;
-        if (vel[2] < 0.0f) {
-            vel[2] = 0.0f;
+    } else if (dz < 0.0f && dpos[2] > 0.0f) {
+        dpos[2] += dz;
+        if (dpos[2] < 0.0f) {
+            dpos[2] = 0.0f;
         }
         n++;
     } else {
-        self->light_vel[2] += FPS * (b[2] - a[2]);
-        vel[2] = 0.0f;
+        pp->light_vel[2] += FPS * (newpos[2] - npos[2]);
+        dpos[2] = 0.0f;
     }
     return n;
 }
