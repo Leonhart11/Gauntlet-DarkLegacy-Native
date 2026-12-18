@@ -792,7 +792,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
                 e->sel = -1;
             } else if (LastFinishedWorld == 8 && LastFinishedLevel == 3) {
                 e->sel = -1;
-            } else if (vmu_directory_exists() >= 1) {
+            } else if (vmu_exists() >= 1) {
                 e->sel = 0;
             } else {
                 e->sel = -1;
@@ -801,7 +801,7 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
         case 0x3EA:
             if (DemoMode != 0) {
                 e->sel = -1;
-            } else if (vmu_directory_exists() >= 1) {
+            } else if (vmu_exists() >= 1) {
                 e->sel = 0;
             } else {
                 e->sel = -1;
@@ -1508,7 +1508,7 @@ s32 do_player_select(void)
                     menu = &sel_menus[pnum];
                     if (menu->active == 0) {
                         setup_sel_menu(pnum, 0);
-                        if (vmu_directory_exists() >= 2 && saveExists() != 0) {
+                        if (vmu_exists() >= 2 && vmu_directory_exists() != 0) {
                             OPTMENU_ENTRY* items = menu->entries;
                             s32 found = -1;
                             for (i = 0;; i++) {
@@ -1560,7 +1560,7 @@ s32 do_player_select(void)
                 menu = &sel_menus[pnum];
                 if (menu->active == 0) {
                     setup_sel_menu(pnum, 1);
-                    if (vmu_directory_exists() < 2 || saveExists() == 0) {
+                    if (vmu_exists() < 2 || vmu_directory_exists() == 0) {
                         u8* base = (u8 *)menu->entries;
                         s32 found = -1;
                         s32 k = 0;
@@ -1754,7 +1754,7 @@ s32 do_player_select(void)
                     menu->nentries = 0;
                     show_optmenu(menu);
                     choice = do_optmenu(menu, 1);
-                    if (vmu_directory_exists() <= 0) {
+                    if (vmu_exists() <= 0) {
                         choice = -1;
                     }
                     do_sel_menu(pnum, 5);
@@ -1912,7 +1912,7 @@ s32 do_player_select(void)
                 menu->nentries = 0;
                 show_optmenu(menu);
                 choice = do_optmenu(menu, 1);
-                if (vmu_directory_exists() <= 0) {
+                if (vmu_exists() <= 0) {
                     choice = -1;
                 }
                 do_sel_menu(pnum, 10);
@@ -2131,7 +2131,7 @@ s32 do_player_select(void)
                 show_optmenu(menu);
                 setup_file_entries(pl, 1);
                 choice = do_optmenu(menu, 1);
-                if (vmu_directory_exists() <= 0) {
+                if (vmu_exists() <= 0) {
                     choice = -1;
                 }
                 do_sel_menu(pnum, 13);

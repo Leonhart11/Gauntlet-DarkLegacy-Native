@@ -3521,7 +3521,7 @@ s32 PlayerLoadSaveFile(s32 pidx, s32 file) {
             break;
         }
     } while (ret == 0);
-    if (ret != 0 && InitPreferences(p->sel_card_chan, p->sel_card_slot) != 0) {
+    if (ret != 0 && check_prefs_loaded(p->sel_card_chan, p->sel_card_slot) != 0) {
         OptionsSetup();
     }
     player_get_from_save(p, -1);

@@ -914,7 +914,7 @@ void game_main(void)
             case MA_CONTEST:
                 if (!prefs_initted) {
                     prefs_initted = 1;
-                    check_prefs_loaded();
+                    InitPreferences();
                 }
                 do_screen2d();
                 break;

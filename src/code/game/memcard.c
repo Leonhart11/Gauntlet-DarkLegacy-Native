@@ -159,7 +159,7 @@ u8 loadGauntletSave(void);
 u8 writeGauntletSave(void);
 void* loadOpeningBanner(void);
 void cardRemovedCallback(s32 chan, s32 result);
-u8 vmu_exists(s32 chan, const char* name, s32* fileNoOut);
+u8 findCardFile(s32 chan, const char* name, s32* fileNoOut);
 s32 saveMount(s32 portnum, s32 slotnum, s32 formatok);
 
 
@@ -215,7 +215,14 @@ s32 add_vmu_file(s32 port, s32 slot, s32 file, const char *desc, s32 level, s32 
     return ret;
 }
 
-s32 saveExists(void) {
+/* PS2/Xbox vmu_directory_exists: PS2 calls the static saveExists(port, slot,
+ * -1) for each ready card; here that body is open code for port 0 / slot 0
+ * (saveMount, the translatePortAndSlot range test, getSaveFileName with
+ * filenum -1 in fileNo, then the card lookup). PS2 do_player_select calls
+ * vmu_exists and vmu_directory_exists, as select.c does. GC emits memcard's
+ * functions in reverse PS2 order: add_vmu_file, vmu_directory_exists,
+ * get_vmu_directory, vmu_exists. */
+s32 vmu_directory_exists(void) {
     union {
         char *ptr;
     } saveName;
@@ -247,7 +254,7 @@ s32 saveExists(void) {
                 r = 0;
             } else {
                 getSaveFileName(fn, fileNo);
-                r = vmu_exists(0, saveName.ptr, &fileNo);
+                r = findCardFile(0, saveName.ptr, &fileNo);
             }
         }
         if (r != 0) {
@@ -313,7 +320,10 @@ s32 get_vmu_directory(s32 port, s32 slot) {
 }
 
 
-s32 vmu_directory_exists(void) {
+/* PS2/Xbox vmu_exists: no calls; per card, 1 or more when ready, -1/-2
+ * otherwise, as the PS2 body (which loops over 2 ports x 4 slots); here
+ * port 0 / slot 0 only. */
+s32 vmu_exists(void) {
     s32 ret = 0;
     s32 *p = &gCardPresent[0][0];
     s32 state;
@@ -445,6 +455,8 @@ s32 saveFileSize(void) {
 }
 
 
+/* The range test of PS2/Xbox translatePortAndSlot(int *pport, int *pslot);
+ * written with pointer parameters it grows saveGetFreeBytes' frame by 40. */
 static inline u8 IsValidIndex(s32 i) {
     u8 valid;
 
@@ -485,7 +497,10 @@ static inline s32 soundModeIsStereo(void) {
     return 1;
 }
 
-void check_prefs_loaded(void) {
+/* Xbox InitPreferences (void(), PDB); gamemain.c calls it once from the
+ * attract loop under Xbox game_main's static prefs_initted. Not in the PS2
+ * build. */
+void InitPreferences(void) {
     PREFS *p = &GamePrefs;
     const char *msg = sFinishSaveCache;
     s32 i = 0;
@@ -769,7 +784,10 @@ static inline s32 resetImageSrcIsStereo(void) {
     v = OSGetSoundMode() == NULL ? 0 : 1;
     return v;
 }
-s32 InitPreferences(s32 chan, s32 slot) {
+/* PS2/Xbox check_prefs_loaded(port, slot) (int(int, int), PDB): loads the
+ * options once (PS2 saveLoad with filenum -2) and returns 1, else 0; PS2
+ * PlayerLoadSaveFile calls it before OptionsSetup, as player.c does. */
+s32 check_prefs_loaded(s32 port, s32 slot) {
     s32 ret = 0;
 
     if (prefs_loaded == 0) {
@@ -1260,7 +1278,9 @@ static inline void freeHeaps3(void) {
     sysClearFlags(0x40);
 }
 
-u8 vmu_exists(s32 chan, const char *name, s32 *out) {
+/* GC-only: looks a file up by name on the card and returns its file number in
+ * *out (stands in for PS2 saveExists' sceMcGetDir); name descriptive. */
+u8 findCardFile(s32 chan, const char *name, s32 *out) {
     s32 found;
     s32 allocSize;
     CardDirEntry *ents;
