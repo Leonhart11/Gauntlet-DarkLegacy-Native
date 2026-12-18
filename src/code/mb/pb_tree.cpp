@@ -12,7 +12,8 @@
 #include "code/mb/pb_dma.h"
 #include "code/mb/pb_texture.h"
 #include "game/pbwindow.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
+#include "code/fakeps2/vucode.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (Xbox PB_TREE.OBJ).
  *
@@ -236,8 +237,7 @@ void pbRenderNode(PBTREENODE* node)
         if (alpha_tree_dist >= 0.0) {
             Errorf("ALPHATREE_NODE child of ALPHATREE_NODE");
         }
-        pbApplyMatrix(res, *(vec4*)mat->m[3],
-                       *(mat44*)win->cwin_p->world_screen);
+        pbApplyMatrix(&res.x, mat->m[3], win->cwin_p->world_screen);
         alpha_tree_dist = res.w;
         alpha_tree_dist_add = 0.0f;
         clear_alpha_dist = 1;

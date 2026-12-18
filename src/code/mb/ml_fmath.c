@@ -3,14 +3,13 @@
  * build/copy/multiply/invert, yaw/pitch/roll rotations, body/world vector
  * transforms, PYR/YPR/RYP Euler conversions, angle helpers and the RNG
  * (RandInt/Random over pbRand, Randomize = srand). MulMat4 and CopyMat4 call
- * sceVu0MulMatrix and sceVu0CopyMatrix (Xbox fakelib.obj names; see
- * bigape/g3dMath3D.h). */
+ * sceVu0MulMatrix and sceVu0CopyMatrix (Xbox fakelib.obj, code/fakeps2/fakelib.c). */
 #include "types.h"
 #include "code/mb/ml_fmath.h"
 #include "code/mb/ml_ffsincos.h"
 #include "code/game/mathfunc.h"
 #include "code/mb/pb_utils.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
 #include "game/libc.h"
 
 /* .sbss (emitted in reverse definition order) */
@@ -846,7 +845,7 @@ void MulMat4(f32* a, f32* b, f32* c)
 {
     a[15] = 1.0f;
     b[15] = 1.0f;
-    sceVu0MulMatrix(c, a, b);
+    sceVu0MulMatrix((f32 (*)[4]) c, (f32 (*)[4]) a, (f32 (*)[4]) b);
 }
 
 /* fabsf as a bit mask through memory; inlined in the six *Mat3 rotations. */
@@ -1015,7 +1014,7 @@ void CopyMat3(const f32* a, f32* b)
 /* 0x800BE8F4 */
 void CopyMat4(const f32* a, f32* b)
 {
-    sceVu0CopyMatrix(b, a);
+    sceVu0CopyMatrix((f32 (*)[4]) b, (f32 (*)[4]) a);
 }
 
 /* 0x800BE920 */

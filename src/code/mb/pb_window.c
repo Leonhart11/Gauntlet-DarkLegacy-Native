@@ -14,7 +14,7 @@
 #include "code/mb/pb_frame.h"
 #include "code/mb/pb_objregs.h"
 #include "code/game/world.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
 #include "game/libc.h"
 
 /* C library call game/libc.h lacks (float, as sin/cos/atan2 there) */
@@ -557,10 +557,10 @@ void pbWinSetup(void)
 
     g = pbg;
     getLights(g, lights);
-    sceVu0NormalLightMatrix(pkt + 0xB0 / 4, lights[0] + 4, lights[1] + 4, lights[2] + 4);
-    sceVu0LightColorMatrix(pkt + 0xF0 / 4, lights[0], lights[1], lights[2], g->attribute_p->amb.color);
+    sceVu0NormalLightMatrix((f32 (*)[4]) (pkt + 0xB0 / 4), lights[0] + 4, lights[1] + 4, lights[2] + 4);
+    sceVu0LightColorMatrix((f32 (*)[4]) (pkt + 0xF0 / 4), lights[0], lights[1], lights[2], g->attribute_p->amb.color);
     sceSamp0CopyMatrix34((f32 (*)[4]) (base + 0x740), (f32 (*)[4]) (pkt + 0xB0 / 4));
-    sceVu0CopyMatrix(base + 0x700, pkt + 0xF0 / 4);
+    sceVu0CopyMatrix((f32 (*)[4]) (base + 0x700), (f32 (*)[4]) (pkt + 0xF0 / 4));
     pbCameraUpdate(pkt);
 
     {

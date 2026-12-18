@@ -4,7 +4,7 @@
  */
 #include "types.h"
 #include "code/iop/intq.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
 
 /* Xbox lists ERR.OBJ, INTQ.OBJ and MEMPOOL.OBJ as separate objects after DCS,
  * and INTQ's data include ap and sIntEnable. As a unit of its own between

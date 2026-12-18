@@ -9,7 +9,7 @@
 #include "types.h"
 #include "code/mb/pb_attribute.h"
 #include "game/pbwindow.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
 
 
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default attribute_p block (0x650) */

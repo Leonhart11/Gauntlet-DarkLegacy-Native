@@ -8,7 +8,7 @@
  */
 #include "types.h"
 #include "code/game/mathfunc.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
 #include "dolphin/mtx.h"
 
 /* the 3x4 part of a SAMPMATRIX aliases a dolphin Mtx */

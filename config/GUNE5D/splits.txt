@@ -491,22 +491,21 @@ code/game/action.c:
 	.data       start:0x80126C68 end:0x80127798
 	.sdata2     start:0x803487C0 end:0x80348A40
 
-bigape/g3dMath3D.cpp:
-	extab       start:0x80007538 end:0x800075B8
-	extabindex  start:0x8000B824 end:0x8000B8E4
-	.text       start:0x800ADE30 end:0x800AEA54
-	.sdata2     start:0x80348A40 end:0x80348A50
+code/fakeps2/vucode.c:
+	extab       start:0x80007538 end:0x80007550
+	extabindex  start:0x8000B824 end:0x8000B848
+	.text       start:0x800ADE30 end:0x800ADEAC
 
 code/fakeps2/fakelib.c:
-	extab       start:0x800075B8 end:0x80007618
-	extabindex  start:0x8000B8E4 end:0x8000B974
-	.text       start:0x800AEA54 end:0x800AF574
+	extab       start:0x80007550 end:0x80007618
+	extabindex  start:0x8000B848 end:0x8000B974
+	.text       start:0x800ADEAC end:0x800AF574
 	.rodata     start:0x80115860 end:0x80115A6E
 	.data       start:0x80127798 end:0x80127870
 	.bss        start:0x8028CB30 end:0x802953C0
 	.sdata      start:0x80343E78 end:0x80343EA0
 	.sbss       start:0x80344DB8 end:0x80344DC0
-	.sdata2     start:0x80348A50 end:0x80348A74
+	.sdata2     start:0x80348A40 end:0x80348A74
 
 zlib/zutil.c:
 	extab       start:0x80007618 end:0x80007620

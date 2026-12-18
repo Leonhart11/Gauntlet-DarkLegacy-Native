@@ -15,9 +15,8 @@
 #include "code/mb/mb_model.h"
 #include "game/libc.h"
 #include "code/mb/pb_frame.h"
-/* this unit passes f32 arrays and matrices, not vec4/mat44 objects */
-#define G3DMATH3D_C_VIEW
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
+#include "code/fakeps2/vucode.h"
 #include "dolphin/gx.h"
 extern "C" {
 
@@ -749,7 +748,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 sceVu0CopyVector(RGBA, diffuse);
                 sceVu0MulVectorXYZ(RGBA, RGBA, vcol);
             } else {
-                d = sceVu0InnerProduct(w->lightDirMtx, nrm);
+                d = sceVu0InnerProduct(w->lightDirMtx[0], nrm);
 
                 if (d < 0.0f) {
                     d = 0.0f;
@@ -773,7 +772,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                     f32 len;
                     f32 att;
 
-                    sceVu0SubVector(diff, l, in);
+                    sceVu0SubVector(diff, l->pos, in);
                     dp = sceVu0InnerProduct(diff, nrm);
                     len = sceVu0InnerProduct(diff, diff);
                     att = -(l->k * len - 1.0f);
@@ -1032,8 +1031,8 @@ s32 pbSetupPosLights(s32 ptr, s32 node, f32 (*mtx)[4], f32 bnd_rad) {
     for (i = 0; i < p->attribute_p->nplights; i++) {
         src = &p->attribute_p->plights_vu[i];
         dst = &lights[cnt];
-        pbApplyMatrix(dst, src, imtx);
-        if (pbVec3LenSq(dst) < (bnd_rad + p->attribute_p->plights_radius[i]) * (bnd_rad + p->attribute_p->plights_radius[i])) {
+        pbApplyMatrix(dst->pos, src->pos, imtx);
+        if (pbVec3LenSq(dst->pos) < (bnd_rad + p->attribute_p->plights_radius[i]) * (bnd_rad + p->attribute_p->plights_radius[i])) {
             sceVu0CopyVector(dst->color, src->color);
             cnt++;
             dst->k = src->k;

@@ -68,8 +68,38 @@ s32 DIntr(void);
 s32 EIntr(void);
 s32 Deci2Call(s32 call, u16 flags, void* data);
 
-/* VU0 */
+/* Thread, libcdvd, libsd: empty stubs. The PS2 callers' arguments are still passed. */
+s32 DelayThread(s32 usec);
+void sceSdSetSwitch(s32 entry, u32 value);
+void sceSdSetParam(s32 entry, s32 value);
+s32 sceCdMmode(s32 media);
+s32 sceCdInit(s32 init_mode);
+
+/* libvu0 (parameter names are the Xbox PDB's) */
+void sceVu0ClampVector(f32* vOut, f32* vIn, f32 min, f32 max);
+void sceVu0LightColorMatrix(f32 (*m)[4], f32* c0, f32* c1, f32* c2, f32* a);
+void sceVu0NormalLightMatrix(f32 (*m)[4], f32* l0, f32* l1, f32* l2);
+void sceVu0CameraMatrix(f32 (*m)[4], f32* p, f32* zd, f32* yd);
+void sceVu0InversMatrix(f32 (*mOut)[4], f32 (*mIn)[4]);
+void sceVu0MulMatrix(f32 (*mOut)[4], f32 (*mTransf)[4], f32 (*mIn)[4]);
+void sceVu0ApplyMatrix(f32* vOut, f32 (*m)[4], f32* vIn);
+void sceVu0CopyMatrix(f32 (*mOut)[4], f32 (*mIn)[4]);
+void sceVu0UnitMatrix(f32 (*m)[4]);
+void sceVu0Normalize(f32* vOut, f32* vIn);
+void sceVu0OuterProduct(f32* vOut, f32* vIn1, f32* vIn2);
+f32 sceVu0InnerProduct(f32* vIn1, f32* vIn2);
+void sceVu0DivVectorXYZ(f32* vOut, f32* vIn, f32 q);
+void sceVu0DivVector(f32* vOut, f32* vIn, f32 q);
+void sceVu0MulVectorXYZ(f32* vOut, f32* vIn1, f32* vIn2);
+void sceVu0MulVector(f32* vOut, f32* vIn1, f32* vIn2);
+void sceVu0SubVector(f32* vOut, f32* vIn1, f32* vIn2);
+void sceVu0AddVector(f32* vOut, f32* vIn1, f32* vIn2);
+void sceVu0ScaleVectorXYZ(f32* vOut, f32* vIn, f32 s);
+void sceVu0ScaleVector(f32* vOut, f32* vIn, f32 s);
 void sceVu0ITOF0Vector(f32* vOut, s32* vIn);
+void sceVu0FTOI0Vector(s32* vOut, f32* vIn);
+void sceVu0CopyVectorXYZ(f32* vOut, f32* vIn);
+void sceVu0CopyVector(f32* vOut, f32* vIn);
 
 /* Pads (G3D-backed) */
 s32 scePadEnterPressMode(s32 port, s32 slot);

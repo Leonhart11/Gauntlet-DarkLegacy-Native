@@ -21,7 +21,8 @@
 #include "code/mb/mb_window.h"
 #include "code/mb/mb_blit.h"
 #include "code/mb/pb_window.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
+#include "code/fakeps2/vucode.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -98,7 +99,7 @@ void MBScreenToWorld(f32* world, f32* screen)
         (yDenomA * yDenomB);
 
     pbApplyMatrix(
-        world, view, (f32*)globals->cwin_p->icamera);
+        world, view, globals->cwin_p->icamera);
 }
 
 /* 0x800B5554 - MBWorldToScreen : project a world point to screen space. */
@@ -117,7 +118,7 @@ void MBWorldToScreen(f32* screen, f32* world)
         pbCameraCalc();
     }
     pbApplyMatrix(
-        screen, world, (f32*)globals->cwin_p->world_screen);
+        screen, world, globals->cwin_p->world_screen);
 
     invW = mbFloatOne / screen[3];
     width = (f32)globals->frame_p->width;
@@ -172,7 +173,7 @@ int MBWorldSphereClip(f32* center_w, f32 radius)
     PBWINDOW* camera;
 
     pbApplyMatrix(
-        center_v, center_w, (f32*)globals->cwin_p->camera);
+        center_v, center_w, globals->cwin_p->camera);
     camera = globals->cwin_p;
     if (center_v[2] < camera->near_z - radius) {
         return 6;

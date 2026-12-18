@@ -12,7 +12,7 @@
 #include "code/iop/buffile.h"
 #include "code/iop/adstream.h"
 #include "code/game/dcs_ps2.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
 #include "game/libc.h"
 
 /* code/iop/bank.c; defined with one parameter, called with two (see code/iop/bank.h). */

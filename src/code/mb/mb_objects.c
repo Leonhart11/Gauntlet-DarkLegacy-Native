@@ -15,7 +15,8 @@
 #include "code/mb/pb_window.h"
 #include "game/pbwindow.h"
 #include "game/mbobject.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
+#include "code/fakeps2/vucode.h"
 #include "game/libc.h"
 
 /* mb_objects.c - MB object nodes and the deferred draw queues (Xbox
@@ -183,7 +184,7 @@ void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
 
         pbApplyMatrix(
             transformed, &mat->mtx[12],
-            (f32*)pbg->cwin_p->world_screen);
+            pbg->cwin_p->world_screen);
         if ((node->flags & 0x00100000) != 0) {
             fade = (f32)(transformed[3] * (255.0 / ALPHADIST2MAX));
         } else {
@@ -207,7 +208,7 @@ void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
 
         pbApplyMatrix(
             sortTransformed, &mat->mtx[12],
-            (f32*)pbg->cwin_p->world_screen);
+            pbg->cwin_p->world_screen);
         if (0.0 == dist) {
             key = sortTransformed[3];
         } else {

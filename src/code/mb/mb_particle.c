@@ -48,7 +48,7 @@
 #include "code/game/clock.h"
 #include "game/pbwindow.h"
 #include "code/mb/mb_struct.h"
-#include "bigape/g3dMath3D.h"
+#include "code/fakeps2/fakelib.h"
 #include "game/libc.h"
 #include "dolphin/gx.h"
 

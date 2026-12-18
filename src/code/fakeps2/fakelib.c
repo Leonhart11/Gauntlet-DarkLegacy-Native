@@ -1,5 +1,6 @@
-/* code/fakeps2/fakelib.c (Xbox fakelib.obj), .text 0x800AEA54-0x800AF574: PS2 SDK
- * shims, mostly stubs; files go to the DVD, pads to the G3D pad layer. */
+/* code/fakeps2/fakelib.c (Xbox fakelib.obj), .text 0x800ADEAC-0x800AF574: PS2 SDK
+ * shims, mostly stubs; libvu0 math on dolphin PSMTX/PSVEC, files go to the
+ * DVD, pads to the G3D pad layer. */
 #include "common.h"
 #include "dolphin/dvd.h"
 #include "code/fakeps2/fakelib.h"
@@ -8,6 +9,8 @@
 #include "code/game/dcs_ps2.h"
 #include "code/game/message.h"
 #include "game/libc.h"
+#include "code/game/mathfunc.h"
+#include "dolphin/mtx.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
@@ -43,6 +46,407 @@ ButtonMap sce_pressure_ids[12] = {
     {1}, {0}, {2}, {3}, {7}, {6}, {4}, {5}, {10}, {12}, {11}, {13},
 };
 
+/* .text 0x800ADEAC-0x800AEA54: the empty libsd/libcdvd/thread stubs and the
+ * libvu0 functions, in the reverse of the Xbox source order like the rest of
+ * this file. The libvu0 bodies use dolphin PSMTX/PSVEC and mathfunc's
+ * sceSamp0* functions. */
+
+/* 0x800ADEAC */
+s32 DelayThread(s32 usec)
+{
+    return 0;
+}
+
+/* 0x800ADEB4 */
+void sceSdSetSwitch(s32 entry, u32 value)
+{
+}
+
+/* 0x800ADEB8 */
+void sceSdSetParam(s32 entry, s32 value)
+{
+}
+
+/* 0x800ADEBC */
+s32 sceCdMmode(s32 media)
+{
+    return 0;
+}
+
+/* 0x800ADEC4 */
+s32 sceCdInit(s32 init_mode)
+{
+    return 0;
+}
+
+/* Unreferenced, so the linker strips it, but it is compiled first and puts
+   1.0, 0.0, -1.0 at the start of .sdata2, before sceVu0NormalLightMatrix's epsilon;
+   without it main.dol changes. */
+static void poolOrder(f32* v)
+{
+    v[0] = 1.0f;
+    v[1] = 0.0f;
+    v[2] = -1.0f;
+}
+
+/* 0x800ADECC */
+void sceVu0ClampVector(f32* vOut, f32* vIn, f32 min, f32 max)
+{
+    memcpy(vOut, vIn, 0x10);
+    if (vOut[0] < min) {
+        vOut[0] = min;
+    }
+    if (vOut[1] < min) {
+        vOut[1] = min;
+    }
+    if (vOut[2] < min) {
+        vOut[2] = min;
+    }
+    if (vOut[0] > max) {
+        vOut[0] = max;
+    }
+    if (vOut[1] > max) {
+        vOut[1] = max;
+    }
+    if (vOut[2] > max) {
+        vOut[2] = max;
+    }
+}
+
+/* 0x800ADF74 */
+void sceVu0LightColorMatrix(f32 (*m)[4], f32* c0, f32* c1, f32* c2, f32* a)
+{
+    memcpy(m[0], c0, 0x10);
+    memcpy(m[1], c1, 0x10);
+    memcpy(m[2], c2, 0x10);
+    memcpy(m[3], a, 0x10);
+}
+
+/* needs opt_loop_invariants on: this file is built with -opt noloopinvariants
+ * (for sceOpen, sceClose, sceFileSize); without the pragma transposeGuts (inlined
+ * into sceVu0NormalLightMatrix) and sceVu0MulMatrix allocate their loop
+ * registers differently; no pragma-free source found */
+#pragma push
+#pragma opt_loop_invariants on
+
+/* In-place transpose: static and defined before sceVu0NormalLightMatrix, so -inline
+   auto inlines it there (see the call). */
+static void transposeGuts(f32 (*d)[4], f32 (*w)[4])
+{
+    int i, j;
+
+    for (i = 0; i < 4; i++) {
+        d[i][i] = w[i][i];
+        for (j = i + 1; j < 4; j++) {
+            f32 a = w[i][j];
+            d[i][j] = w[j][i];
+            d[j][i] = a;
+        }
+    }
+}
+
+/* 0x800ADFE0: negate the three basis rows, normalize each (guarded),
+   assemble with 0,0,0,1 bottom row, then transpose in place. */
+void sceVu0NormalLightMatrix(f32 (*m)[4], f32* l0, f32* l1, f32* l2)
+{
+    f32 t[4];
+    f32 mt[4][4];
+    u8 pad[8]; /* unused, matches original frame */
+    f32 neg = -1.0f;
+
+    t[0] = l0[0] * neg;
+    t[1] = l0[1] * neg;
+    t[2] = l0[2] * neg;
+    t[3] = l0[3] * neg;
+    if (t[0] * t[0] + t[1] * t[1] + t[2] * t[2] >= 0.00000000000001f) {
+        PSVECNormalize((Vec*) t, (Vec*) mt[0]);
+    } else {
+        mt[0][2] = 0.0f;
+        mt[0][1] = 0.0f;
+        mt[0][0] = 0.0f;
+    }
+    mt[0][3] = t[3];
+
+    t[0] = l1[0] * neg;
+    t[1] = l1[1] * neg;
+    t[2] = l1[2] * neg;
+    t[3] = l1[3] * neg;
+    if (t[0] * t[0] + t[1] * t[1] + t[2] * t[2] >= 0.00000000000001f) {
+        PSVECNormalize((Vec*) t, (Vec*) mt[1]);
+    } else {
+        mt[1][2] = 0.0f;
+        mt[1][1] = 0.0f;
+        mt[1][0] = 0.0f;
+    }
+    mt[1][3] = t[3];
+
+    t[0] = l2[0] * neg;
+    t[1] = l2[1] * neg;
+    t[2] = l2[2] * neg;
+    t[3] = l2[3] * neg;
+    if (t[0] * t[0] + t[1] * t[1] + t[2] * t[2] >= 0.00000000000001f) {
+        PSVECNormalize((Vec*) t, (Vec*) mt[2]);
+    } else {
+        mt[2][2] = 0.0f;
+        mt[2][1] = 0.0f;
+        mt[2][0] = 0.0f;
+    }
+    mt[2][3] = t[3];
+
+    mt[3][2] = 0.0f;
+    mt[3][1] = 0.0f;
+    mt[3][0] = 0.0f;
+    mt[3][3] = 1.0f;
+
+    /* Through the inlined helper: open-coding the same loop here puts i in
+       r11 instead of r7 and shifts the address registers; main.dol changes. */
+    transposeGuts(m, mt);
+}
+
+/* 0x800AE244: x axis yd x zd, z axis zd, y axis z x x, translated by p, then
+   inverted. Written out here: the unit matrix, the copy of m0 onto itself plus
+   the row-3 add (what libvu0's sceVu0TransMatrix(m0, m0, p) does) and the
+   rigid inverse into m (the code of sceVu0InversMatrix below). */
+void sceVu0CameraMatrix(f32 (*m)[4], f32* p, f32* zd, f32* yd)
+{
+    f32 m0[4][4];
+    u8 pad0[0x40]; /* unused, matches original frame */
+    f32 xd[4];
+    f32 t[4][4];
+    u8 pad1[0x20]; /* unused, matches original frame */
+    f32 sum;
+
+    memset(m0, 0, 0x40);
+    m0[3][3] = 1.0f;
+    m0[2][2] = 1.0f;
+    m0[1][1] = 1.0f;
+    m0[0][0] = 1.0f;
+    sceSamp0OuterProduct(xd, yd, zd);
+    sceSamp0Normalize(m0[0], xd);
+    sceSamp0Normalize(m0[2], zd);
+    sceSamp0OuterProduct(m0[1], m0[2], m0[0]);
+    PSMTXCopy((MtxPtr) m0, (MtxPtr) m0);
+    memcpy(m0[3], m0[3], 0x10);
+    m0[3][0] += p[0];
+    m0[3][1] += p[1];
+    m0[3][2] += p[2];
+    m0[3][3] += p[3];
+    sceSamp0CopyMatrix(t, m0);
+    sceSamp0TransposeMatrix(m, m0);
+    sum = t[3][0] * t[0][0] + t[3][1] * t[0][1] + t[3][2] * t[0][2];
+    m[3][0] = -sum;
+    sum = t[3][0] * t[1][0] + t[3][1] * t[1][1] + t[3][2] * t[1][2];
+    m[3][1] = -sum;
+    sum = t[3][0] * t[2][0] + t[3][1] * t[2][1] + t[3][2] * t[2][2];
+    m[3][2] = -sum;
+    m[2][3] = 0.0f;
+    m[1][3] = 0.0f;
+    m[0][3] = 0.0f;
+    m[3][3] = 1.0f;
+}
+
+/* 0x800AE3E8: rigid-body inverse (transpose rotation, negated translation) */
+void sceVu0InversMatrix(f32 (*mOut)[4], f32 (*mIn)[4])
+{
+    f32 m[4][4];
+    u8 pad[0xA0]; /* unused, matches original frame */
+    f32 sum;
+
+    sceSamp0CopyMatrix(m, mIn);
+    sceSamp0TransposeMatrix(mOut, mIn);
+    sum = m[3][0] * m[0][0] + m[3][1] * m[0][1] + m[3][2] * m[0][2];
+    mOut[3][0] = -sum;
+    sum = m[3][0] * m[1][0] + m[3][1] * m[1][1] + m[3][2] * m[1][2];
+    mOut[3][1] = -sum;
+    sum = m[3][0] * m[2][0] + m[3][1] * m[2][1] + m[3][2] * m[2][2];
+    mOut[3][2] = -sum;
+    mOut[2][3] = 0.0f;
+    mOut[1][3] = 0.0f;
+    mOut[0][3] = 0.0f;
+    mOut[3][3] = 1.0f;
+}
+
+/* 0x800AE4C4: mOut[i][j] = sum over k of mIn[i][k] * mTransf[k][j], through a copy of mIn */
+void sceVu0MulMatrix(f32 (*mOut)[4], f32 (*mTransf)[4], f32 (*mIn)[4])
+{
+    f32 m[4][4];
+    f32 pad0[4][4]; /* unused, matches original frame */
+    f32 pad1[4][4];
+    f32 pad2[4][4];
+    int i, j;
+
+    PSMTXCopy((MtxPtr) mIn, (MtxPtr) m);
+    memcpy(m[3], mIn[3], 0x10);
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 4; j++) {
+            mOut[i][j] = mTransf[0][j] * m[i][0] + mTransf[1][j] * m[i][1] + mTransf[2][j] * m[i][2] +
+                         mTransf[3][j] * m[i][3];
+        }
+    }
+}
+
+#pragma pop
+
+/* 0x800AE580 */
+void sceVu0ApplyMatrix(f32* vOut, f32 (*m)[4], f32* vIn)
+{
+    u8 pad0[8]; /* unused, matches original frame */
+    f32 v[3];
+    u8 pad1[0x50]; /* unused, matches original frame */
+
+    memcpy(v, vIn, 0xC);
+    vOut[0] = m[0][0] * v[0] + m[1][0] * v[1] + m[2][0] * v[2] + m[3][0];
+    vOut[1] = m[0][1] * v[0] + m[1][1] * v[1] + m[2][1] * v[2] + m[3][1];
+    vOut[2] = m[0][2] * v[0] + m[1][2] * v[1] + m[2][2] * v[2] + m[3][2];
+    vOut[3] = m[0][3] * v[0] + m[1][3] * v[1] + m[2][3] * v[2] + m[3][3];
+}
+
+/* 0x800AE67C */
+void sceVu0CopyMatrix(f32 (*mOut)[4], f32 (*mIn)[4])
+{
+    PSMTXCopy((MtxPtr) mIn, (MtxPtr) mOut);
+    memcpy(mOut[3], mIn[3], 0x10);
+}
+
+/* 0x800AE6C4 */
+void sceVu0UnitMatrix(f32 (*m)[4])
+{
+    memset(m, 0, 0x40);
+    m[0][0] = m[1][1] = m[2][2] = m[3][3] = 1.0f;
+}
+
+/* x*x + y*y + z*z; inlined, its result takes a frame slot */
+static inline f32 lengthSquared3(f32* v)
+{
+    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+}
+
+/* 0x800AE70C */
+void sceVu0Normalize(f32* vOut, f32* vIn)
+{
+    if (lengthSquared3(vIn) >= 0.00000000000001f) {
+        PSVECNormalize((Vec*) vIn, (Vec*) vOut);
+    } else {
+        vOut[0] = vOut[1] = vOut[2] = 0.0f;
+    }
+    vOut[3] = vIn[3];
+}
+
+/* 0x800AE790 */
+void sceVu0OuterProduct(f32* vOut, f32* vIn1, f32* vIn2)
+{
+    f32 pad[4]; /* unused, matches original frame */
+
+    PSVECCrossProduct((Vec*) vIn1, (Vec*) vIn2, (Vec*) vOut);
+    vOut[3] = 0.0f;
+}
+
+/* 0x800AE7D0 */
+f32 sceVu0InnerProduct(f32* vIn1, f32* vIn2)
+{
+    return vIn1[0] * vIn2[0] + vIn1[1] * vIn2[1] + vIn1[2] * vIn2[2];
+}
+
+/* 0x800AE7F8 */
+void sceVu0DivVectorXYZ(f32* vOut, f32* vIn, f32 q)
+{
+    vOut[0] = vIn[0] / q;
+    vOut[1] = vIn[1] / q;
+    vOut[2] = vIn[2] / q;
+}
+
+/* 0x800AE820 */
+void sceVu0DivVector(f32* vOut, f32* vIn, f32 q)
+{
+    vOut[0] = vIn[0] / q;
+    vOut[1] = vIn[1] / q;
+    vOut[2] = vIn[2] / q;
+    vOut[3] = vIn[3] / q;
+}
+
+/* 0x800AE854 */
+void sceVu0MulVectorXYZ(f32* vOut, f32* vIn1, f32* vIn2)
+{
+    vOut[0] = vIn1[0] * vIn2[0];
+    vOut[1] = vIn1[1] * vIn2[1];
+    vOut[2] = vIn1[2] * vIn2[2];
+}
+
+/* 0x800AE888 */
+void sceVu0MulVector(f32* vOut, f32* vIn1, f32* vIn2)
+{
+    vOut[0] = vIn1[0] * vIn2[0];
+    vOut[1] = vIn1[1] * vIn2[1];
+    vOut[2] = vIn1[2] * vIn2[2];
+    vOut[3] = vIn1[3] * vIn2[3];
+}
+
+/* 0x800AE8CC */
+void sceVu0SubVector(f32* vOut, f32* vIn1, f32* vIn2)
+{
+    vOut[0] = vIn1[0] - vIn2[0];
+    vOut[1] = vIn1[1] - vIn2[1];
+    vOut[2] = vIn1[2] - vIn2[2];
+    vOut[3] = vIn1[3] - vIn2[3];
+}
+
+/* 0x800AE910 */
+void sceVu0AddVector(f32* vOut, f32* vIn1, f32* vIn2)
+{
+    vOut[0] = vIn1[0] + vIn2[0];
+    vOut[1] = vIn1[1] + vIn2[1];
+    vOut[2] = vIn1[2] + vIn2[2];
+    vOut[3] = vIn1[3] + vIn2[3];
+}
+
+/* 0x800AE954 */
+void sceVu0ScaleVectorXYZ(f32* vOut, f32* vIn, f32 s)
+{
+    vOut[0] = vIn[0] * s;
+    vOut[1] = vIn[1] * s;
+    vOut[2] = vIn[2] * s;
+}
+
+/* 0x800AE97C */
+void sceVu0ScaleVector(f32* vOut, f32* vIn, f32 s)
+{
+    vOut[0] = vIn[0] * s;
+    vOut[1] = vIn[1] * s;
+    vOut[2] = vIn[2] * s;
+    vOut[3] = vIn[3] * s;
+}
+
+/* Unreferenced (stripped by the linker); its s32->f32 conversion puts the
+ * magic double right after the constants above in .sdata2: without it
+ * main.dol changes. */
+void sceVu0ITOF0Vector(f32* vOut, s32* vIn)
+{
+    vOut[0] = vIn[0];
+    vOut[1] = vIn[1];
+    vOut[2] = vIn[2];
+    vOut[3] = vIn[3];
+}
+
+/* 0x800AE9B0 */
+void sceVu0FTOI0Vector(s32* vOut, f32* vIn)
+{
+    vOut[0] = (s32) vIn[0];
+    vOut[1] = (s32) vIn[1];
+    vOut[2] = (s32) vIn[2];
+    vOut[3] = (s32) vIn[3];
+}
+
+/* 0x800AEA0C */
+void sceVu0CopyVectorXYZ(f32* vOut, f32* vIn)
+{
+    memcpy(vOut, vIn, 0xC);
+}
+
+/* 0x800AEA30 */
+void sceVu0CopyVector(f32* vOut, f32* vIn)
+{
+    memcpy(vOut, vIn, 0x10);
+}
 
 void sceSifInitRpc(s32 mode) {
 
@@ -421,16 +825,6 @@ s32 scePadSetMainMode(s32 port, s32 slot, s32 offs, s32 lock) {
 
 s32 scePadGetReqState(s32 port, s32 slot) {
     return 0;
-}
-
-/* Unreferenced PS2 VU0 helper (Xbox fakelib.obj has it), stripped by the
- * linker; its s32->f32 conversion puts the magic double first in .sdata2:
- * without it main.dol changes. */
-void sceVu0ITOF0Vector(f32 *vOut, s32 *vIn) {
-    vOut[0] = vIn[0];
-    vOut[1] = vIn[1];
-    vOut[2] = vIn[2];
-    vOut[3] = vIn[3];
 }
 
 s32 scePadGetState(s32 port, s32* slot) {

@@ -30,7 +30,6 @@
 #include "code/iop/err.h"
 #include "code/fakeps2/fakelib.h"
 #include "code/mb/ml_mem.h"
-#include "bigape/g3dMath3D.h"
 #include "game/libc.h"
 
 struct MemListNode;

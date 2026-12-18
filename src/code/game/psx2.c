@@ -16,7 +16,6 @@
 #include "code/iop/dcs.h"
 #include "code/game/controls.h"
 #include "code/mb/vsprintf.h"
-#include "bigape/g3dMath3D.h"
 
 s32 dbg_test_2mb;
 

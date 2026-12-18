@@ -29,7 +29,7 @@
  *    PlayVQMovie's, Close's and the ctor's, their text comes last.
  *  - .sdata2 pool {0.0f, 1.0f, -1.0f, -0.5f, 1000.0f, ...}: PlayVQMovie is generated first and would pool its
  *    inlined SetViewportHeight(1.0f) before 0.0f, so the unreferenced static MovieResetClock (dead-stripped
- *    by mwld, as in g3dMath3D.cpp / mathfunc.c) is compiled before it to pool 0.0f first.
+ *    by mwld, as in fakelib.c / mathfunc.c) is compiled before it to pool 0.0f first.
  */
 #include "common.h"
 #include "code/fakeps2/fakelib.h"
