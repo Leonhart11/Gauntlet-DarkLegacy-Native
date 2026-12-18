@@ -28,6 +28,7 @@
 #include "game/movie/movieplayer.h"
 #include "game/ui/btext.h"
 #include "game/ui/message.h"
+#include "game/ui/menu.h"
 #include "game/ui/options.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"

@@ -9,18 +9,10 @@ extern "C" {
 #endif
 
 /* Game-mode dispatch, level start/exit, wave timer, compass and HUD blits (GAMEMAIN.OBJ).
- * game_mode holds one of the M_* / MA_* / MG_* ids from game/gamemode.h. */
+ * game_mode (gamedefs.c) holds one of the M_* / MA_* / MG_* ids from game/gamemode.h. */
 extern void* SandglassBlit[4];
 extern s32 soft_reset[4];
 extern f32 restore_pos[4][3];
-extern s32 NumLivePlayers;
-extern s32 NumVirtualPlayers;
-extern s32 NumInGamePlayers;
-extern s32 NumActivePlayers;
-extern s32 help;
-extern s32 timer2;
-extern s32 timer1;
-extern s32 game_mode;
 extern s32 show_path_old;
 extern s32 ResetCount;
 extern s32 old_game_mode;

@@ -20,6 +20,7 @@
 #include "game/boss/boss.h"
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
 

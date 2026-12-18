@@ -25,6 +25,8 @@
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
 #include "game/ui/options.h"
+#include "game/game/gamedefs.h"
+#include "game/ui/menu.h"
 /* game/world/tower.c (Xbox TOWER.OBJ), .text 0x800A18E8-0x800A4870: the tower hub and
  * Sumner's speeches. */
 

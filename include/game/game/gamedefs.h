@@ -29,6 +29,17 @@ extern s32 doprint;
 
 extern s32 recording_now;          /* PS2 gamedefs.c global; game_init_once clears it, as on PS2 */
 
+/* PS2 gamedefs.c globals (game_mode holds one of the M_* / MA_* / MG_* ids from
+ * game/gamemode.h). */
+extern s32 NumLivePlayers;
+extern s32 NumVirtualPlayers;
+extern s32 NumInGamePlayers;
+extern s32 NumActivePlayers;
+extern s32 help;
+extern s32 timer2;
+extern s32 timer1;
+extern s32 game_mode;
+
 void default_options(void);
 void load_options(void);
 void SetNumPlayers(s32 nplayers, s32 gameplayers, s32 liveplayers);

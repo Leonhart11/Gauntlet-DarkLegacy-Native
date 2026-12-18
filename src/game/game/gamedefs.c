@@ -48,7 +48,16 @@ void default_options(void)
     init_prefs();
 }
 
-/* this file's .sbss (0x80344758..0x80344760), in reverse address order: MWCC
- * allocates .sbss in reverse order of definition (swapping them fails) */
+/* this file's .sbss (0x80344758..0x80344780), in reverse address order: MWCC
+ * allocates .sbss in reverse order of definition (swapping doprint and recording_now
+ * fails). PS2 gamedefs.c lists these globals in the same order. */
+s32 game_mode;
+s32 timer1;
+s32 timer2;
+s32 help;
+s32 NumActivePlayers;
+s32 NumInGamePlayers;
+s32 NumVirtualPlayers;
+s32 NumLivePlayers;
 s32 doprint;
 s32 recording_now;

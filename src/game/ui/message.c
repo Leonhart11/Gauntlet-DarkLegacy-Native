@@ -34,6 +34,7 @@
 #include "game/ui/tutorial.h"
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
 #include "game/libc.h"
@@ -135,8 +136,6 @@ s32 fscrollmask_base;
 s32 fscroll_base;
 void *scroll_zmask;
 int messagebox_state;
-s32 RestartReq;       /* referenced only outside this file (gamemain/attract) */
-s32 menu_on;       /* PS2 menu.c debug-menu flag (PS2 write_health_and_items tests it at this point); no GC code sets it */
 
 /* ---- .bss ---- */
 static s32 panel_fx[4];

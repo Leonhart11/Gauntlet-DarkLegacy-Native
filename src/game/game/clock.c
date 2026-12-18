@@ -9,6 +9,7 @@
 #include "game/ui/message.h"
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 
 /* CLOCK state, .sbss 0x80344558..0x80344598. MWCC emits these tentative
  * definitions in reverse declaration order (swapping two fails). paused is

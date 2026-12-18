@@ -46,6 +46,7 @@
 #include "game/ui/btext.h"
 #include "game/ui/tutorial.h"
 #include "game/ui/message.h"
+#include "game/ui/menu.h"
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/ui/auxscreen.h"
@@ -1869,7 +1870,7 @@ void StartCompass(void)
     }
 }
 
-/* This file's .sbss (0x80344760..0x80344838), in reverse address order:
+/* This file's .sbss (0x80344780..0x80344838), in reverse address order:
  * MWCC allocates it in reverse order of definition. */
 s32 max_health;
 s32 gore_level;
@@ -1915,11 +1916,3 @@ s32 hot_voice2;
 s32 old_game_mode;
 s32 ResetCount;
 s32 show_path_old;
-s32 game_mode;
-s32 timer1;
-s32 timer2;
-s32 help;
-s32 NumActivePlayers;
-s32 NumInGamePlayers;
-s32 NumVirtualPlayers;
-s32 NumLivePlayers;

@@ -22,6 +22,7 @@
 #include "game/boss/boss.h"
 #include "game/ui/tutorial.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 #include "game/crt/vsprintf.h"
 #include "game/world/world.h"
 #include "game/libc.h"

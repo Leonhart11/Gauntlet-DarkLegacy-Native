@@ -1,4 +1,4 @@
-/* game/ui/select.c: .text 0x8008C52C-0x800911C8 (Xbox SELECT.OBJ). */
+/* game/ui/select.c: .text 0x8008C53C-0x800911C8 (Xbox SELECT.OBJ). */
 #include "common.h"
 #include "game/ui/select.h"
 #include "game/ps2/ml_error.h"
@@ -2542,14 +2542,3 @@ s32 GetBossNumRunes(s32 scene) {
     }
     return 0;
 }
-
-/* PS2/Xbox recorder.c CountNumDemos (PS2 0x14 bytes: NumDemos = 0, CurDemoIdx = 0; Xbox
- * RECORDER.OBJ).  PS2 calls it at the same point of game init, between recorded_wave = -1
- * and reset_attract_mode.  It is the first function of PS2 recorder.c, so in GC's reversed
- * emission it is recorder.c's last: the recorder.c/select.c split boundary (0x8008C52C)
- * likely belongs after it. */
-void CountNumDemos(void) {
-    NumDemos = 0;
-    CurDemoIdx = 0;
-}
-

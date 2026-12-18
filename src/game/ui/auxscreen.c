@@ -26,6 +26,7 @@
 #include "game/ui/attract.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
 

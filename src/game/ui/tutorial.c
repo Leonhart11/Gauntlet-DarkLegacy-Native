@@ -15,6 +15,7 @@
 #include "game/ui/options.h"
 #include "game/ui/attract.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 
 
 /* game/ui/tutorial.c: .text 0x800A4870-0x800A5734 (6 functions). In-game

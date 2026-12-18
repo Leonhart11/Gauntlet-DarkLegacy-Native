@@ -25,6 +25,7 @@ extern s32 secret_leader[2];
 
 void LoadAllRecords(void);
 void SaveAllRecords(void);
+void CountNumDemos(void);
 void LoadStage(void);
 void SaveStage(s32 exitidx, s32 player, f32* pos, u32 unused);
 

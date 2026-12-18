@@ -3,7 +3,7 @@
  * player takes a level exit (items.c calls SaveStage) and restores it in
  * gamemain.c (LoadStage).
  *
- * .text       0x8008BF88..0x8008C52C
+ * .text       0x8008BF88..0x8008C53C
  * .bss        0x80282940..0x80284878
  * .sbss       0x80344B50..0x80344B90
  * extab       0x80006C60..0x80006C80
@@ -224,4 +224,11 @@ void SaveAllRecords(void) {
     SupervisorModebak = SupervisorMode;
     HorzOffsetbak = HorzOffset;
     VertOffsetbak = VertOffset;
+}
+
+/* Xbox RECORDER.OBJ's and PS2 recorder.c's first function; GC emits the unit reversed, so it
+ * is last here. */
+void CountNumDemos(void) {
+    NumDemos = 0;
+    CurDemoIdx = 0;
 }

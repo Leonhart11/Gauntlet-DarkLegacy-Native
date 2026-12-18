@@ -18,6 +18,7 @@
 #include "game/game/clock.h"
 #include "game/game/controls.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 #include "game/crt/vsprintf.h"
 
 /* .sdata */

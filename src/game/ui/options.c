@@ -23,6 +23,7 @@
 #include "game/ui/message.h"
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
 #include "dolphin/os.h"

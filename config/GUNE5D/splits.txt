@@ -219,7 +219,7 @@ game/game/gamedefs.c:
 	extabindex  start:0x80009BD4 end:0x80009BE0
 	.text       start:0x8005207C end:0x80052134
 	.bss        start:0x80257590 end:0x802575C0
-	.sbss       start:0x80344758 end:0x80344760
+	.sbss       start:0x80344758 end:0x80344780
 
 game/game/gamemain.c:
 	extab       start:0x80006260 end:0x80006320
@@ -229,7 +229,7 @@ game/game/gamemain.c:
 	.data       start:0x8011C300 end:0x8011C3C0
 	.bss        start:0x802575C0 end:0x80257680
 	.sdata      start:0x80343C00 end:0x80343C28
-	.sbss       start:0x80344760 end:0x80344838
+	.sbss       start:0x80344780 end:0x80344838
 	.sdata2     start:0x80346AB0 end:0x80346BE0
 
 game/world/gauntworld.c:
@@ -297,6 +297,9 @@ game/sys/memcard.c:
 	.sbss       start:0x803449D0 end:0x80344A28
 	.sdata2     start:0x803472D8 end:0x80347300
 
+game/ui/menu.c:
+	.sbss       start:0x80344A28 end:0x80344A30
+
 game/ui/message.c:
 	extab       start:0x80006718 end:0x800067A8
 	extabindex  start:0x8000A2F4 end:0x8000A3CC
@@ -305,7 +308,7 @@ game/ui/message.c:
 	.data       start:0x8011D568 end:0x8011DD1C
 	.bss        start:0x80274600 end:0x80274AA0
 	.sdata      start:0x80343C80 end:0x80343CD0
-	.sbss       start:0x80344A28 end:0x80344A68
+	.sbss       start:0x80344A30 end:0x80344A68
 	.sdata2     start:0x80347300 end:0x80347448
 
 game/world/newcam.c:
@@ -375,14 +378,14 @@ game/sys/psx2.c:
 game/sys/recorder.c:
 	extab       start:0x80006C60 end:0x80006C80
 	extabindex  start:0x8000AAE0 end:0x8000AB10
-	.text       start:0x8008BF88 end:0x8008C52C
+	.text       start:0x8008BF88 end:0x8008C53C
 	.bss        start:0x80282940 end:0x80284878
 	.sbss       start:0x80344B50 end:0x80344B90
 
 game/ui/select.c:
 	extab       start:0x80006C80 end:0x80006D00
 	extabindex  start:0x8000AB10 end:0x8000ABD0
-	.text       start:0x8008C52C end:0x800911C8
+	.text       start:0x8008C53C end:0x800911C8
 	.rodata     start:0x801143F8 end:0x8011478A
 	.data       start:0x80121688 end:0x80122088
 	.bss        start:0x80284878 end:0x80285018

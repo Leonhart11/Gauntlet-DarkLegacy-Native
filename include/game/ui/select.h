@@ -39,7 +39,6 @@ extern s32 sel_namemsg_y;
 extern s32 sel_vmumsg_dy;
 extern s8 letter[4];
 
-void CountNumDemos(void);
 s32 GetBossNumRunes(s32 scene);
 s32 GetBossRunes(s32 scene);
 s32 do_player_select(void);

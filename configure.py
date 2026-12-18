@@ -398,13 +398,13 @@ config.libs = [
             Object(Matching, "game/world/items.c", cflags=cflags_game_deferred),
             Object(Matching, "game/sys/main.c", cflags=cflags_demo),
             Object(Matching, "game/sys/memcard.c", cflags=cflags_demo),
+            Object(Matching, "game/ui/menu.c", cflags=cflags_game_deferred),
             Object(Matching, "game/ui/message.c", cflags=cflags_game_deferred),
             Object(Matching, "game/world/newcam.c", cflags=cflags_demo),
             Object(Matching, "game/ui/options.c", cflags=cflags_demo),
             Object(Matching, "game/game/player.c", cflags=cflags_demo),
             Object(Matching, "game/game/pmotion.c", cflags=cflags_demo),
             Object(Matching, "game/sys/psx2.c", cflags=cflags_demo),
-            Object(Matching, "game/sys/rfont.c", cflags=cflags_demo),
             Object(Matching, "game/ui/select.c", cflags=[*cflags_game_noauto_deferred, "-opt nopropagation"]),  # without -opt nopropagation: setup_file_entries, do_player_select and three more change
             Object(Matching, "game/sfx/sfx.c", cflags=[*cflags_demo, "-O4,p", "-inline auto,level=4"]),  # -O4,p: StartBagFX changes without it; level=4: AddPlayerHitCol
             Object(Matching, "game/sound/sounds.c", cflags=cflags_demo),
@@ -526,6 +526,7 @@ config.libs = [
             Object(Matching, "game/world/lights.c", cflags=cflags_demo),
             Object(Matching, "game/sfx/psfx.c", cflags=cflags_demo),
             Object(Matching, "game/sys/recorder.c", cflags=cflags_demo),
+            Object(Matching, "game/sys/rfont.c", cflags=cflags_demo),
             Object(Matching, "game/shop/shop.c", cflags=cflags_demo),
             Object(Matching, "game/game/timing.c", cflags=cflags_demo),
             Object(Matching, "zlib/infblock.c", mw_version="GC/1.2.5", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-Cpp_exceptions", "on", "-str", "reuse,readonly", "-lang=c"]),

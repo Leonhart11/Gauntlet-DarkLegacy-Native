@@ -17,6 +17,7 @@
 #include "game/game/pmotion.h"
 #include "game/game/player.h"
 #include "game/game/gamemain.h"
+#include "game/game/gamedefs.h"
 #include "game/world/worldcol.h"
 #include "game/libc.h"
 
