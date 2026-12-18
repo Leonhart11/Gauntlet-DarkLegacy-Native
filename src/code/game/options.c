@@ -1138,7 +1138,7 @@ void do_audiomenu(OPTMENU *menu) {
     s32 i;
     s32 sel;
     OPTMENU_ENTRY *e;
-    s32 unused[2];
+    s32 unused[1];
 
     base = (u8 *)tbuf;
     i = 0;

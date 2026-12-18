@@ -739,7 +739,7 @@ MB_NODE_INSERT_BODY(MBNodeLastSibling(head)->next = node)
 /* 0x800BB29C */
 mbnode* MBNewNode(mbnode* parent, const f32* mat, s32 type)
 {
-    u8 unused[8];
+    u8 unused[4];
     mbnode* node;
 
     if (mat == 0)

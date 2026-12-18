@@ -118,7 +118,7 @@ f32 mbInvSqrtLookup(f64 x);
  * previous present, then set up and render the next frame (pbTreeTraverse). */
 void MBEndFrame(void) {
     PBGLOBAL* wg = pbg;
-    u8 unused[8];
+    u8 unused[4];
 
     DEMOSwapBuffers();
     /* frame pacing: at least 0x22 ticks since the last present */

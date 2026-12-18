@@ -112,23 +112,30 @@ void Randomize(u32 seed) {
     srand(seed);
 }
 
+/* MSL-style atan2f/cosf: PS2 ExtractYPR/ExtractPYR call atan2f and cosf.
+ * Their value parameters take 32 of the 48 pad bytes each function had. */
+static inline f32 atan2f(f32 y, f32 x) {
+    return atan2(y, x);
+}
+
+static inline f32 cosf(f32 x) {
+    return cos(x);
+}
+
 /* 0x800BCD68 - extract yaw/pitch/roll angles from a 4x4 matrix. */
 void ExtractYPR(const f32* mat, f32* pyr)
 {
     f32 absValue = mat[9];
-    u8 unused[48];
+    u8 unused[16];
     f32 R;
     f32 P;
     f32 Y;
-    f32 magnitude;
-    f32 r;
-    f32 y;
-    f32 x;
+    f32 cosR;
 
     *(u32*)&absValue &= 0x7FFFFFFF;
     if (__fabs(1.0 - absValue) < 0.0001) {
         f64 lockedAngle;
-        Y = atan2(-mat[2], mat[0]);
+        Y = atan2f(-mat[2], mat[0]);
         if (mat[9] > 0.0f) {
             lockedAngle = 1.570796327;
         } else {
@@ -137,39 +144,20 @@ void ExtractYPR(const f32* mat, f32* pyr)
         P = lockedAngle;
         R = 0.0f;
     } else {
-        R = atan2(-mat[1], mat[5]);
-        magnitude = cos(R);
-        if (0.0 == magnitude) {
+        R = atan2f(-mat[1], mat[5]);
+        cosR = cosf(R);
+        if (0.0 == cosR) {
             if (R > 0.0) {
-                f32 a = -mat[1];
-                r = atan2(mat[9], a);
-                x = -mat[4];
-                y = mat[6];
-                P = r;
-                Y = atan2(y, x);
+                P = atan2f(mat[9], -mat[1]);
+                Y = atan2f(mat[6], -mat[4]);
             } else {
-                f32 rr;
-                f32 yy;
-                x = mat[1];
-                rr = atan2(mat[9], x);
-                yy = mat[6];
-                yy = -yy;
-                x = mat[4];
-                P = rr;
-                Y = atan2(yy, x);
+                P = atan2f(mat[9], mat[1]);
+                Y = atan2f(-mat[6], mat[4]);
             }
         } else {
-            f32 yy;
-            f32 rr;
-            magnitude = mat[5] / magnitude;
-            y = mat[9];
-            rr = atan2(y, magnitude);
-            yy = mat[8];
-            x = mat[10];
-            yy = yy / magnitude;
-            x = x / magnitude;
-            P = rr;
-            Y = atan2(yy, x);
+            cosR = mat[5] / cosR;
+            P = atan2f(mat[9], cosR);
+            Y = atan2f(mat[8] / cosR, mat[10] / cosR);
         }
     }
     pyr[0] = P;
@@ -181,20 +169,16 @@ void ExtractYPR(const f32* mat, f32* pyr)
 void ExtractPYR(const f32* mat, f32* pyr)
 {
     f32 absValue = mat[2];
-    u8 unused[48];
+    u8 unused[16];
     f32 angle0;
     f32 angle1;
     f32 angle2;
     f32 magnitude;
-    f32 y;
-    f32 x;
-    f32 r;
 
     *(u32*)&absValue &= 0x7FFFFFFF;
     if (__fabs(1.0 - absValue) < 0.0001) {
         f64 lockedAngle;
-        f32 s = mat[5];
-        angle0 = atan2(mat[9], s);
+        angle0 = atan2f(mat[9], mat[5]);
         if (mat[2] > 0.0f) {
             lockedAngle = -1.570796327;
         } else {
@@ -203,35 +187,20 @@ void ExtractPYR(const f32* mat, f32* pyr)
         angle1 = lockedAngle;
         angle2 = 0.0f;
     } else {
-        angle0 = atan2(-mat[6], mat[10]);
-        magnitude = cos(angle0);
+        angle0 = atan2f(-mat[6], mat[10]);
+        magnitude = cosf(angle0);
         if (0.0 == magnitude) {
             if (angle0 > 0.0) {
-                f32 a = -mat[6];
-                angle1 = atan2(-mat[2], a);
-                y = mat[8];
-                x = mat[9];
-                y = -y;
-                x = -x;
-                angle2 = atan2(y, x);
+                angle1 = atan2f(-mat[2], -mat[6]);
+                angle2 = atan2f(-mat[8], -mat[9]);
             } else {
-                r = atan2(-mat[2], mat[6]);
-                x = mat[9];
-                y = mat[8];
-                angle1 = r;
-                angle2 = atan2(y, x);
+                angle1 = atan2f(-mat[2], mat[6]);
+                angle2 = atan2f(mat[8], mat[9]);
             }
         } else {
             magnitude = mat[10] / magnitude;
-            y = -mat[2];
-            r = atan2(y, magnitude);
-            y = mat[1];
-            x = mat[0];
-            y = -y;
-            x = x / magnitude;
-            y = y / magnitude;
-            angle1 = r;
-            angle2 = atan2(y, x);
+            angle1 = atan2f(-mat[2], magnitude);
+            angle2 = atan2f(-mat[1] / magnitude, mat[0] / magnitude);
         }
     }
     pyr[0] = angle0;
@@ -272,7 +241,7 @@ void CreateYPRMatrix(f32* mat, const f32* pyr)
 /* 0x800BD154 */
 void CreateRYPMatrix(f32* mat, const f32* pyr)
 {
-    u8 unused[8];
+    u8 unused[4];
     f32 cosP = ffcos(pyr[0]);
     f32 sinP = -ffsin(pyr[0]);
     f32 cosY = ffcos(pyr[1]);

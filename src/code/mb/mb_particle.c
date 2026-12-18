@@ -2133,7 +2133,6 @@ void setWorldParms(mbnode *node, Psys *psys, WORLDPSYS *wpsys, f32 *e_dir) {
     u32 flags;
     s32 i;
     WORLDPSYS *def;
-    u8 unused[4];
 
     if (param->version < 0x100 || (u8 *)&param->preset - (u8 *)param != 4 || (u8 *)&param->flags - (u8 *)param != 8 ||
         (u8 *)&param->flag_enables - (u8 *)param != 0xC || (u8 *)&param->enables - (u8 *)param != 0x10 ||

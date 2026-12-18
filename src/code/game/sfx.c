@@ -2274,7 +2274,7 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 dmgtype, s32 kill, s32 etype, f32 hht
     s32 idx;
     f32 scale;
     Effect *ent;
-    u8 unused[8];
+    u8 unused[4];
 
     if (etype == 11 || etype == 21) {
         if (kill != 0) {

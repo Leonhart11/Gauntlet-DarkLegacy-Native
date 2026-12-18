@@ -1612,8 +1612,7 @@ static inline void cam_orient_toCopy2(s32 camIdx, Camera *cam) {
 
 void FirstPersonCamera(s32 num) {
     Camera *cam = &Cam[num];
-    f32 unused[2];
-    f32 d[3];
+    f32 d[4]; /* fourth element: the 8 pad bytes above d */
     f32 delta[3];
     f32 svec[3];
     f32 XYxform[16];
@@ -3155,12 +3154,15 @@ void MoveCam_walk(s32 num) {
     f32 XYxform[16];
     f32 svec[3];
     f32 delta[3];
-    f32 unused[7];
+    /* PS2 keeps this vector at sp+0x60 (milestone minus camera position, the
+     * fqdist arguments; y is stored and never read); the Xbox PDB's one
+     * other float[3] local here is `temp`. */
+    f32 temp[3];
+    f32 unused[4];
     f32 d[3];
     f32 b[3];
     f32 a[3];
     f32 dir[3];
-    f32 unused2[1];
     f32 dist;
     f32 y;
     f32 c;
@@ -3182,8 +3184,10 @@ void MoveCam_walk(s32 num) {
         cam->wpos[1] = 4.5 + FloorPos(&cam->wpos[0], 0, cam->wpos[1] - 4.5, 0.1f);
         node = Milestones;
         node += cam->mode;
-        if (fqdist(node->objgrp.worldmat[3][0] - cam->wpos[0],
-                        node->objgrp.worldmat[3][2] - cam->wpos[2]) <= 1.5) {
+        temp[0] = node->objgrp.worldmat[3][0] - cam->wpos[0];
+        temp[1] = node->objgrp.worldmat[3][1] - cam->wpos[1];
+        temp[2] = node->objgrp.worldmat[3][2] - cam->wpos[2];
+        if (fqdist(temp[0], temp[2]) <= 1.5) {
             cam->mode = find_next_milestone(cam->mode, 0.17453292f);
         }
         cam->num1 = get_yaw(getMilestone(cam->mode)->objgrp.worldmat[3], &cam->wpos[0]);

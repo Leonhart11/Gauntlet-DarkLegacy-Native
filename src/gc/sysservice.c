@@ -210,7 +210,7 @@ void sysHandleReset(void) {
 }
 
 void sysFadeToBlack(void) {
-    u8 unused[0x30];
+    u8 unused[44];
     s32 i;
 
     sndTestStopAll();

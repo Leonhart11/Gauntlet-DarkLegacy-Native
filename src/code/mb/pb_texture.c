@@ -247,7 +247,7 @@ void pbSetupTextures(s32 id) {
     u8 found;
     PbTextureObject* texObjs;
     s32 bitsPerPixel;
-    u8 unused[20];
+    u8 unused[16];
 
     lookup = texfmt; /* [10 + type]: GX format, [15 + type]: palette bytes before the pixels, [20 + subtype]: format of unpaletted types */
     desc = ((TEXDESCENT *)pbg->model_p)[id].header;

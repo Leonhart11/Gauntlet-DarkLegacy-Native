@@ -92,7 +92,7 @@ MBWINDOW* MBWindowInit(f32 hang, f32 vang) {
     MBWINDOW* w = MboxWinPtr;
     s32 width;
     s32 height;
-    u8 unused[16];
+    u8 unused[12];
 
     width = pbg->frame_p->width;
     height = pbg->frame_p->height;
@@ -301,7 +301,7 @@ void MBWindowSetRegion(f32 left, f32 right, f32 top, f32 bottom, f32 fudge) {
  * identity camera); window 0 becomes current and active. */
 void MBInitWindows(void) {
     s32 i;
-    u8 unused[24];
+    u8 unused[20];
 
     MboxGlobal[2] = 0;
     MboxGlobal[3] = 0;

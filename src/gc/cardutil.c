@@ -80,7 +80,7 @@ s32 cardInit(void) {
 /* 0x800DC1A0 - post the quit command and wait for the worker to acknowledge */
 void cardExit(void) {
     /* Unrecovered local storage: removal changes the native frame 24 -> 16. */
-    u8 unused[8];
+    u8 unused[4];
     cardSubmitCommand(0, CARDCMD_QUIT, 0, NULL, 0);
     do {
         VIWaitForRetrace();

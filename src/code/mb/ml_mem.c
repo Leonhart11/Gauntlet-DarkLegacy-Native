@@ -536,7 +536,7 @@ int FileMap(const char* dir, const char* name, char* fsname, s32 fsname_z, u32* 
 
 int FileSize(const char* dir, const char* name)
 {
-    u8 unused[8];
+    u8 unused[4];
     char fullpath[256];
     u32 size;
 

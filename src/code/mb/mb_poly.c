@@ -93,7 +93,7 @@ PolyInstance* MBNewPoly(PolyContext* node, s32 nverts, s32 texidx, f32* xyz) {
     PolyInstance* tail;
     s32 free;
     s32 i;
-    u8 unused[8];
+    u8 unused[4];
 
     if (nverts < 3 || nverts > 4) {
         return NULL;
@@ -230,7 +230,7 @@ void MBPolyInstUpdateTex(PolyInstance* poly, s32 texidx) {
     PolyVert* pverts = poly->verts;
     MBRomTexture* t;
     s32 i;
-    u8 unused[8];
+    u8 unused[4];
 
     if (texidx >= 0) {
         poly->tex_idx = texidx;
