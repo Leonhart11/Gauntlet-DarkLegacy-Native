@@ -27,9 +27,10 @@ extern s32 loading_lightmaps;
 extern s32 sNum256EntryPalettes;
 extern s32 sNum16EntryPalettes;
 extern u8 sBlitTexChanged;
-/* tex_page_addr[2] and tex_page_start[2] are not declared here: pb_attribute.c
- * declares them unsized and so addresses them as non-small data, and a
- * sized declaration in its scope moves them to r13. */
+/* u32[2] in pb_texture.c. Unsized on purpose: pb_attribute.c addresses them
+ * as non-small data, and a sized declaration moves them to r13 there. */
+extern u32 tex_page_addr[];
+extern u32 tex_page_start[];
 extern s32 pb_default_tex_idx;
 extern u16 * sSpecialTlut256;
 extern u16 * sSpecialTlut16;

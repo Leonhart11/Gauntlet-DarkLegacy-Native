@@ -21,6 +21,7 @@
 #include "game/audio/err.h"
 #include "game/audio/buffile.h"
 #include "game/audio/dcs_ps2.h"
+#include "game/libc.h"
 
 
 
@@ -109,6 +110,7 @@ u32 dcsCodePos;
 u32 dcsCodeLastInput;
 s32 iFixup;
 s32 dcsNextVoice;
+/* cleared by the ARQ callbacks dcsAramCallback/dcsSampleCallback; spun on */
 volatile u8 dcsAramBusy;
 volatile u8 dcsSampleBusy;
 s32 iSampleFree;
@@ -121,11 +123,11 @@ s32 sNumChains;
 s32 sample_z;
 s32 bank_z;
 
+/* C library calls game/libc.h lacks */
 int printf(const char* format, ...);
 int strncmp(const char* a, const char* b, unsigned long n);
-void* memcpy(void* dst, const void* src, u32 n);
-void* memset(void* dst, int c, u32 n);
 void* memmove(void* dst, const void* src, u32 n);
+/* Dolphin SDK; no header in include/dolphin declares these */
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void ARQPostRequest(ARQRequest* req, u32 owner, u32 type, u32 priority, u32 src, u32 dst, u32 len, void* cb);

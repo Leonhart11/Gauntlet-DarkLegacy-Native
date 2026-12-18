@@ -75,9 +75,6 @@ s32 pb_do_poslights = 1;        /* nonzero: pbDrawObject calls pbSetupPosLights.
                                  * pb_do_poslights (int), in pb_objects' .data just before odb */
 PBObjDebug *pb_obj_debug = &odb;
 
-/* pb/pb_objregs.cpp; typed with its local records, see game/pb/pb_objregs.h. */
-s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 e, u32 f, f32 *mtx, void *geom, void *i);
-
 s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags);
 s32 pbSendObjTexturesSub(s32 model, ROMOBJECT *obj);
 void pbDebugObjSStep(PBObject *node, s32 state);
@@ -124,7 +121,7 @@ s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
     if ((int)pb_do_poslights != 0) {
         pbSetupPosLights(0, (s32)node, (f32 (*)[4])mtx, data->BndRad);
     }
-    pbSetDORegs(0, texidx, lodk, lmidx, zatr_flags, id, mtx, geom, node);
+    pbSetDORegs(0, texidx, lodk, lmidx, zatr_flags, id, (f32 (*)[4])mtx, geom, (struct mbnode *)node);
     so_cnt = pbDrawObjectExtra(data);
     if (so_cnt) {
         unsigned long w;

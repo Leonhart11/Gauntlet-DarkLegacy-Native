@@ -10,12 +10,11 @@
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_window.h"
 #include "game/pbwindow.h"
+#include "game/libc.h"
 
 
-extern f32 sin(f32);        /* single precision, src/MSL/sincos.c */
-extern f32 cos(f32);
-extern double tan(double);
-extern double __atan(double);
+/* C library call game/libc.h lacks */
+double __atan(double);
 
 
 

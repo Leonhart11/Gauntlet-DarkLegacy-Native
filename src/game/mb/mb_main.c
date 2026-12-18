@@ -32,6 +32,7 @@ extern "C" {
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_objregs.h"
 #include "game/world/world.h"
+#include "game/libc.h"
 
 /* .sdata */
 s32 mb_frame_timeout = 2000;         /* frame-budget threshold (0 = disabled) */
@@ -39,7 +40,7 @@ s32 mb_frame_timeout = 2000;         /* frame-budget threshold (0 = disabled) */
 /* .sbss */
 u32 MB_frame_start_ticks;            /* MBInit pbGetTime base (PS2 MBInitStuff stores pbGetTime() here) */
 s32 MB_IndexProfileFrameRate;                /* CPU-time history write cursor (0..0x7F) */
-vs32 SwapBuf;               /* PS2 SwapBuf (by position and use); MBEndFrame spins while nonzero; nothing on GC sets it */
+vs32 SwapBuf;               /* PS2 SwapBuf (by position and use); MBEndFrame spins while nonzero (volatile: the loop rereads it); nothing on GC sets it */
 s32 firsttime;                /* 1 until the first MBInit; later calls tear down instead */
 s8 firsttime_init;                 /* init guard for firsttime */
 s32 mb_slow_frame;                /* slow-frame (over-budget) counter */
@@ -50,20 +51,17 @@ s32 MboxGlobal[6];             /* PS2 MboxGlobal (0x18 bytes); [1] is the blit p
 u32 MB_ProfileFrameRate[128];           /* per-frame pbGetTime history ring */
 f32 mb_invsqrt_table[1001];          /* MB 1/sqrt lookup table (built by mbInitInvSqrtTable) */
 
-/* ---- declarations from other units ---- */
-extern void DEMOSwapBuffers(void);
-extern void DEMODoneRender(void);
-extern void GXSetZMode(int enable, int func, int update);
-
-
-extern f64 sqrt(f64 x);
-extern f64 __frsqrte(f64 x);
+/* Dolphin SDK; no header in include/dolphin declares these */
+void DEMOSwapBuffers(void);
+void DEMODoneRender(void);
+void GXSetZMode(int enable, int func, int update);
 
 typedef union MBFloatBits {
     u32 u;
     f32 f;
 } MBFloatBits;
 
+/* MSL float constants (src/MSL/atanf.c); the game includes no MSL header */
 extern u8 __float_nan[];
 extern u8 __float_huge[];
 

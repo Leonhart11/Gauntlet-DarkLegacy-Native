@@ -16,6 +16,7 @@
 #include "game/pbwindow.h"
 #include "game/mbobject.h"
 #include "game/g3d/g3dMath3D.h"
+#include "game/libc.h"
 
 /* mb_objects.c - MB object nodes and the deferred draw queues (Xbox
  * MB_OBJECTS.OBJ), .text 0x800B90A4..0x800B9E4C.
@@ -34,12 +35,11 @@
  * are qsorted by CmpDist first.
  */
 
-/* ---- declarations from other units ---- */
-extern void qsort(void* base, u32 num, u32 size,
-                  int (*cmp)(const void*, const void*));
-extern f32 atan2(f32 y, f32 x);
-extern f64 __sin(f64 angle);
-extern f64 __cos(f64 angle);
+/* C library calls game/libc.h lacks */
+void qsort(void* base, u32 num, u32 size,
+           int (*cmp)(const void*, const void*));
+f64 __sin(f64 angle);
+f64 __cos(f64 angle);
 
 /* .bss */
 static MBObjEntry psys_objects[256];

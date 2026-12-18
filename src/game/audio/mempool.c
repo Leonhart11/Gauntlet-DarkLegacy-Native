@@ -31,6 +31,7 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 #include "game/g3d/g3dMath3D.h"
+#include "game/libc.h"
 
 struct MemListNode;
 /* File-local pool state: node table/count, semaphore, owner and lock depth.
@@ -38,7 +39,8 @@ struct MemListNode;
  * order of Xbox MEMPOOL.OBJ's gBlk/gBlk_z/sPoolSem/gLockThid/gnLock. */
 static struct MemListNode* gBlk;
 static s32 gBlk_z;
-static volatile s32 sPoolSem;
+static s32 sPoolSem;
+/* volatile: the pool-lock owner thread id; without it the code changes */
 static volatile s32 gLockThid;
 static s32 gnLock;
 
@@ -58,7 +60,7 @@ static s32 gnLock;
     "LIST Bad node 0x%08x <- 0x%08x\n\0"                                    \
     "LIST Bad node 0x%08x -> 0x%08x\n"
 
-void* memset(void* dst, s32 value, u32 size);
+/* C library calls game/libc.h lacks */
 int printf(const char* format, ...);
 void qsort(void* base, u32 count, u32 width,
            s32 (*compare)(const void*, const void*));

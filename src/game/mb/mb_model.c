@@ -15,15 +15,12 @@
 #include "game/pb/pb_texture.h"
 #include "game/game/clock.h"
 #include "game/pbwindow.h"
+#include "game/libc.h"
 
-/* ---- externs ---- */
-
-char *strcpy(char *, const char *);
+/* C library calls game/libc.h lacks */
 char *strncpy(char *, const char *, u32);
-s32 strcmp(char *, char *);
 int strncmp(const char *, const char *, int);
-int toupper(int c);
-extern void *bsearch(void *key, void *base, u32 num, u32 size, s32 (*cmp)(const void *, const void *));
+void *bsearch(void *key, void *base, u32 num, u32 size, s32 (*cmp)(const void *, const void *));
 
 /* ---- data ---- */
 s32 model_count;

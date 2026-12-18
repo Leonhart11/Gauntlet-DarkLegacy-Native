@@ -13,6 +13,7 @@
 #include "game/mbnode.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_model.h"
+#include "game/libc.h"
 #include "game/pb/pb_frame.h"
 /* this unit passes f32 arrays and matrices, not vec4/mat44 objects */
 #define G3DMATH3D_C_VIEW
@@ -53,6 +54,7 @@ static inline void GXTexCoord2f32(f32 s, f32 t) {
     GXWGFifo.f32 = t;
 }
 
+/* Dolphin SDK; no header in include/dolphin declares these */
 void GXSetCullMode(s32);
 void GXBegin(s32, s32, u16);
 void GXSetAlphaCompare(u32 comp0, u8 ref0, u32 op, u32 comp1, u8 ref1);
@@ -75,20 +77,10 @@ void GXSetTevAlphaOp(s32, s32, s32, s32, s32, s32);
 void GXSetTevOrder(s32, s32, s32, s32);
 void GXSetNumTevStages(s32);
 void GXLoadTexObj(u8 *, u8);
+/* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 s32 __cvt_fp2unsigned(f32);
 
 /* module types */
-
-/* immediate-mode vertex, 0x24 bytes */
-typedef struct DrawVtx {
-    u8 color[4];
-    f32 uv0[2];
-    f32 uv1[2];
-    f32 pos[3];
-    u8 restart;
-    u8 tex;
-    u8 pad22[2];
-} DrawVtx;
 
 /* GFX environment blob handed to sSetGFXEnv */
 typedef struct GfxEnv {
@@ -326,8 +318,7 @@ s32 pb_global_stats[2];
 s32 pb_global_text[2];
 
 
-/* functions */
-f32 atan2(f32, f32);
+/* C library call game/libc.h lacks (float, as atan2 there) */
 f32 atan(f32);
 
 

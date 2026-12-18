@@ -17,19 +17,11 @@
 #include "game/g3d/g3dpad.h"
 #include "dolphin/pad.h"
 #include "dolphin/vi/vifuncs.h"
-
-extern f64 __frsqrte(f64 value);
+#include "game/libc.h"
 
 /* MWCC's inline __abs intrinsic; calling abs() instead changes main.dol.  Every
  * argument below is an s8 promoted to int (-128..127), never INT_MIN. */
-#ifdef __MWERKS__
-extern int __abs(int value);
-#else
-#ifdef __cplusplus
-extern "C" int abs(int value);
-#else
-extern int abs(int value);
-#endif
+#ifndef __MWERKS__
 #define __abs abs
 #endif
 

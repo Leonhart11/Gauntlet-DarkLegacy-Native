@@ -13,6 +13,7 @@
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_blit.h"
 #include "game/pbwindow.h"
+#include "game/libc.h"
 
 
 
@@ -47,10 +48,6 @@ s32 current_font_index;
 s32 font_count;
 
 
-extern u32 strlen(const char* s);
-extern char* strcpy(char* d, const char* s);
-extern void* memset(void* p, s32 c, u32 n);
-extern void* memcpy(void* d, const void* s, u32 n);
 
 /* .bss, laid out in declaration order; fonts is also read by
  * message.c. */

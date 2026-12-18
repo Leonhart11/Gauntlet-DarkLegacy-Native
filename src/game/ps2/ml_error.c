@@ -7,6 +7,7 @@
 #include "game/pb/pb_error.h"
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
+#include "game/libc.h"
 void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h */
 /*
  * game/ps2/ml_error.c: Xbox ML_ERROR.OBJ, .text 0x800BC2EC-0x800BC8D8 (8
@@ -48,8 +49,8 @@ u8 num_errors;
 u8 next_error;
 u8 first_error;
 
+/* C library calls game/libc.h lacks */
 int printf(const char* format, ...);
-u32 strlen(const char* text);
 char* strcat(char* dst, const char* src);
 
 

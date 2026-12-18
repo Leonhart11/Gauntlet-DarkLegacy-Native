@@ -26,10 +26,6 @@ PBGLOBAL_BLIT pb_global_blit;         /* default blit_p block */
 s32 seq = 1;          /* Xbox/PS2: MBPosLightNew static `seq`; light id generation: counts down, wraps 0 -> 0xFFF1 */
 
 u32 pb_global_diag[2];           /* default diag_p block (PBGLOBAL+0x28) */
-/* pb_texture.c's u32[2] tables.  Unsized, so they are addressed absolutely;
- * declared [2] they move to r13 and main.dol changes. */
-extern u32 tex_page_start[];     /* per-flip source values */
-extern u32 tex_page_addr[];     /* per-flip current values */
 
 s32 MBPosLightDelete(u32 id);
 void MBPosLightDeleteAll(void);

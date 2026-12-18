@@ -7,6 +7,7 @@
 #include "types.h"
 #include "game/ps2/mathfunc.h"
 #include "game/g3d/g3dMath3D.h"
+#include "game/libc.h"
 
 extern "C" {
 
@@ -29,9 +30,6 @@ void PSMTXMultVec(Mtx m, Vec* src, Vec* dst);
 void C_MTXOrtho(Mtx44 m, f32 t, f32 b, f32 l, f32 r, f32 n, f32 f);
 void PSVECNormalize(Vec* src, Vec* unit);
 void PSVECCrossProduct(Vec* a, Vec* b, Vec* axb);
-
-void* memset(void* dst, int c, unsigned long n);
-void* memcpy(void* dst, const void* src, unsigned long n);
 }
 
 /* The functions are defined with C linkage under their mangled names (see

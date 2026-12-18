@@ -14,7 +14,9 @@
  * and pbDebugObjSStep pbGetCPUTime. */
 
 typedef s64 OSTime;
+/* Dolphin SDK; no header in include/dolphin declares it */
 OSTime OSGetTime(void);
+/* C library call game/libc.h lacks */
 long time(long* t);
 
 

@@ -49,11 +49,11 @@
 #include "game/pbwindow.h"
 #include "game/mb/mb_struct.h"
 #include "game/g3d/g3dMath3D.h"
+#include "game/libc.h"
 
 
 
-/* --- declarations from other units --- */
-void* memset(void* p, int c, u32 n);
+/* Dolphin SDK; no header in include/dolphin declares these */
 void  GXBegin(s32 prim, s32 fmt, s32 count);
 
 /* Module .bss, in address order: descr1 (PS2 mb_particle.c static, 0xE8 =
@@ -854,6 +854,7 @@ static inline void VecScaleAdd(f32 *out, f32 *axis, f32 s, f32 *base) {
     out[2] = axis[2] * s + base[2];
 }
 
+/* Dolphin SDK; no header in include/dolphin declares it */
 void GXSetChanMatColor(s32, GXColor);
 
 void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width) {

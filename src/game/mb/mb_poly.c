@@ -13,6 +13,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
+#include "game/libc.h"
 /* ---- copy of the Dolphin SDK's dolphin/gx/GXVert.h ---- */
 #ifndef _DOLPHIN_GX_GXVERT_H_
 #define _DOLPHIN_GX_GXVERT_H_
@@ -157,15 +158,13 @@ FUNC_1PARAM(GXMatrixIndex, u8)
 
 /* ---- end dolphin/gx/GXVert.h ---- */
 
-void* memset(void* p, int c, u32 n);
+/* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 u32  __cvt_fp2unsigned(f64 x);
+/* Dolphin SDK; no header in include/dolphin declares these */
 void PSMTXIdentity(void* m);
 void GXLoadPosMtxImm(void* m, u32 id);
 void GXBegin(s32 prim, s32 fmt, s32 count);
 
-/* pb_objregs.cpp defines it as DrawVtx * (a type local to that file); here it
- * is scratch of 5 floats per vertex (u, v, x, y, z). */
-extern f32* VertBufferLoc;
 /* Unit texcoords of each vertex: [0] triangle, [1] quad (Xbox name). */
 static const f32 stvals[2][4][2] = {
     { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 1.0f }, { 0.0f, 0.0f } },
@@ -473,7 +472,8 @@ s32 DoPolyInstSub(PolyInstance* poly, s32 noregs) {
     PSMTXIdentity(mtx);
     GXLoadPosMtxImm(mtx, 0);
 
-    VertBuf = VertBufferLoc;
+    /* used here as scratch of 5 floats per vertex (u, v, x, y, z) */
+    VertBuf = (f32 *)VertBufferLoc;
     if (noregs == 0) {
         pbBlitSetTexture(poly->tex_idx);
         pbBlitSetDrawRegs(0, 0, 0);

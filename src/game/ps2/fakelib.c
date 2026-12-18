@@ -1,11 +1,13 @@
 /* game/ps2/fakelib.c (Xbox fakelib.obj), .text 0x800AEA54-0x800AF574: PS2 SDK
  * shims, mostly stubs; files go to the DVD, pads to the G3D pad layer. */
 #include "common.h"
+#include "dolphin/dvd.h"
 #include "game/ps2/fakelib.h"
 #include "game/sys/sysservice.h"
 #include "game/sys/main.h"
 #include "game/audio/dcs_ps2.h"
 #include "game/ui/message.h"
+#include "game/libc.h"
 
 /* An open sceOpen file: handle = (StreamEntry pointer) >> 1.  Reads go through a 32-byte aligned window
  * of buffer that holds file bytes [bufStart, diskPos). */
@@ -19,33 +21,22 @@ typedef struct {
     /* 0x10 */ u32 bufStart;    /* file offset of the window start */
     /* 0x14 */ u32 diskPos;     /* file offset of the next DVD read */
     /* 0x18 */ u32 pos;         /* seek position (sceLseek) */
-    /* 0x1C */ u8 fileInfo[0x3C]; /* DVDFileInfo */
+    /* 0x1C */ DVDFileInfo fileInfo;
 } StreamEntry;
 
-/* DVDFileInfo (dolphin/dvd.h; only the length is read here). */
-typedef struct {
-    /* 0x00 */ u8 cb[0x30];   /* DVDCommandBlock */
-    /* 0x30 */ u32 startAddr;
-    /* 0x34 */ s32 length;
-    /* 0x38 */ void *callback;
-} FileInfo;
-
-s32 DVDConvertPathToEntrynum(void);
-s32 DVDOpen(char *path, void *fileInfo);
-s32 DVDClose(void *fileInfo);
-void *memcpy(void *dst, const void *src, u32 n);
-s32 DVDReadAsyncPrio(void *fileInfo, void *addr, s32 length, s32 offset, void (*callback)(s32, void *), s32 prio);
+/* Dolphin SDK; dolphin/dvd.h does not declare it */
 s32 DVDGetCommandBlockStatus(void *block);
 u8 sDvdBusy;                     /* .sbss */
 /* g3d/gcontrolpads.c functions as these PS2 shims call them: pointer pads,
  * u8 results and float rumble arguments, unlike the definitions in
- * game/g3d/gcontrolpads.h. Kept as the calls below were written. */
+ * game/g3d/gcontrolpads.h (G3DSetRumble there takes two ints, and is called
+ * with three arguments here), which this file cannot include. */
 u8 G3DIsPadEnabled(s32*);
 void G3DSetRumble(f32, f32, s32);
 s32 G3DGetActivePadCount(void);
-extern u8 G3DControlPadButtonPressed(void *padID, s32 buttonID);
-extern void G3DGetControlPadAnalogStick(f32 *x, f32 *y, void *padID, s32 stickID);
-extern f32 G3DGetControlPadAnalog(void *padID, s32 axisID);
+u8 G3DControlPadButtonPressed(void *padID, s32 buttonID);
+void G3DGetControlPadAnalogStick(f32 *x, f32 *y, void *padID, s32 stickID);
+f32 G3DGetControlPadAnalog(void *padID, s32 axisID);
 ButtonMap sce_button_bits[16] = {
     {0x8000}, {0x2000}, {0x1000}, {0x4000}, {0x0040}, {0x0080}, {0x0020}, {0x0010},
     {0x0200}, {0x0008}, {0}, {0}, {0}, {0}, {0x0800}, {0x0400},
@@ -89,7 +80,7 @@ s32 sceFsReset(void) {
 }
 
 u8 sceFileExists(const char* FileName) {
-    return DVDConvertPathToEntrynum() >= 0;
+    return DVDConvertPathToEntrynum(FileName) >= 0;
 }
 
 #pragma push
@@ -97,7 +88,7 @@ u8 sceFileExists(const char* FileName) {
 /* needs optimize_for_size on: without it sceFileSize saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
 #pragma optimize_for_size on
 s32 sceFileSize(char *FileName) {
-    FileInfo info;
+    DVDFileInfo info;
     s32 off;
     s32 length;
 
@@ -139,10 +130,10 @@ s32 sceLseek(s32 fd, s32 offset, s32 whence) {
     } else if (whence == 1) {
         entry->pos = (s32) (entry->pos + offset);
     } else {
-        entry->pos = (s32) ((u32) ((FileInfo *)entry->fileInfo)->length + offset);
+        entry->pos = (s32) ((u32) entry->fileInfo.length + offset);
     }
     newPos = entry->pos;
-    if ((newPos < 0) || ((u32) newPos > (u32) ((FileInfo *)entry->fileInfo)->length)) {
+    if ((newPos < 0) || ((u32) newPos > (u32) entry->fileInfo.length)) {
         return -1;
     }
     return newPos;
@@ -251,7 +242,7 @@ s32 sceRead(s32 fd, u8 *buf, s32 nbyte) {
             e->diskPos = pos;
         }
         if (chunk > 0) {
-            if (chunk != sDvdReadSync(e->fileInfo, e->buffer + (e->bufAlign + pos - e->bufStart), len, e->diskPos)) {
+            if (chunk != sDvdReadSync(&e->fileInfo, e->buffer + (e->bufAlign + pos - e->bufStart), len, e->diskPos)) {
                 return -1;
             }
         }
@@ -265,7 +256,7 @@ s32 sceRead(s32 fd, u8 *buf, s32 nbyte) {
     left -= n;
     while (toRead > e->bufferSize) {
         e->bufStart = e->diskPos;
-        if (e->bufferSize != sDvdReadSync(e->fileInfo, e->buffer + e->bufAlign, e->bufferSize, e->diskPos)) {
+        if (e->bufferSize != sDvdReadSync(&e->fileInfo, e->buffer + e->bufAlign, e->bufferSize, e->diskPos)) {
             return -1;
         }
         e->diskPos += e->bufferSize;
@@ -277,7 +268,7 @@ s32 sceRead(s32 fd, u8 *buf, s32 nbyte) {
     }
     if (toRead > 0) {
         e->bufStart = e->diskPos;
-        if (toRead != sDvdReadSync(e->fileInfo, e->buffer + e->bufAlign, toRead, e->diskPos)) {
+        if (toRead != sDvdReadSync(&e->fileInfo, e->buffer + e->bufAlign, toRead, e->diskPos)) {
             return -1;
         }
         e->diskPos += toRead;
@@ -310,7 +301,7 @@ s32 sceClose(s32 fd) {
     n = fd * 2;
     off = (u8*)(((u32)buf + 0x1F) & ~0x1F) - buf;
     do {
-        p = DVDClose(((StreamEntry *)n)->fileInfo);
+        p = DVDClose(&((StreamEntry *)n)->fileInfo);
         if (p == 0) {
             sDvdReadSync(gDvdScratchFileInfo, buf + off, 0x20, 0);
         }
@@ -374,7 +365,7 @@ s32 sceOpen(char *path, u32 flags, ...) {
         s32 r;
         void *info;
         s32 off;
-        info = e->fileInfo;
+        info = &e->fileInfo;
         off = (u8 *)(((u32)buf + 0x1F) & ~0x1F) - buf;
         do {
             r = DVDOpen(path, info);

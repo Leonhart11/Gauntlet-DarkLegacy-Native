@@ -7,11 +7,23 @@
 extern "C" {
 #endif
 
-/* Not declared here: the functions and data whose types (DrawVtx, DoRegs,
- * GfxEnv, TexShiftCtx) are local to pb_objregs.cpp, among them
- * pbSetDORegs, sFlushSubVertBuffer, sDrawGeom and VertBufferLoc. pb_objects.c
- * declares its own pbSetDORegs and mb_poly.c its own VertBufferLoc; no other
- * file uses the rest. */
+struct mbnode;
+
+/* immediate-mode vertex, 0x24 bytes */
+typedef struct DrawVtx {
+    u8 color[4];
+    f32 uv0[2];
+    f32 uv1[2];
+    f32 pos[3];
+    u8 restart;
+    u8 tex;
+    u8 pad22[2];
+} DrawVtx;
+
+/* Not declared here: sFlushSubVertBuffer and sDrawGeom, whose types (DoRegs,
+ * GfxEnv, TexShiftCtx) are local to pb_objregs.cpp; no other file uses them. */
+extern DrawVtx *VertBufferLoc;
+s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 zatr_flags, u32 model, f32 (*mtx)[4], u32 *geom, struct mbnode *node);
 extern u8 rdb[0xF8];
 extern f32 sChromeS[4];
 extern f32 sChromeT[16];

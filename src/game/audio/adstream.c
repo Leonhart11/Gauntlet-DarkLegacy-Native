@@ -14,6 +14,7 @@
 #include "dolphin/ax.h"
 #include "game/audio/dcs_ps2.h"
 #include "game/g3d/sndvoice.h"
+#include "game/libc.h"
 
 typedef struct ARQRequest {
     u8 data[0x20];
@@ -31,19 +32,19 @@ s32 gAddrSpuNext;
 s32 gAdsVoiceId;
 s32 gBuf_z;
 void *gBuf;
-volatile u8 gAdsArqDone;
+volatile u8 gAdsArqDone;      /* set by the ARQ callback adsArqDone; spun on */
 /* .bss */
 ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
 
-extern void *memset(void *, int, unsigned long);
-extern void *memcpy(void *, const void *, unsigned long);
-extern int strncmp(const char *, const char *, unsigned long);
-extern int printf(const char *format, ...);
-extern void DCFlushRange(void *addr, u32 nBytes);
-extern void ARQPostRequest(void *req, u32 a, u32 b, u32 c, u32 src, u32 dst, u32 len, void *cb);
-extern void AXSetVoiceAdpcmLoop(AXVPB *voice, void *p);
-extern void AXSetVoiceType(AXVPB *, s32);
+/* C library calls game/libc.h lacks */
+int strncmp(const char *, const char *, unsigned long);
+int printf(const char *format, ...);
+/* Dolphin SDK; no header in include/dolphin declares these */
+void DCFlushRange(void *addr, u32 nBytes);
+void ARQPostRequest(void *req, u32 a, u32 b, u32 c, u32 src, u32 dst, u32 len, void *cb);
+void AXSetVoiceAdpcmLoop(AXVPB *voice, void *p);
+void AXSetVoiceType(AXVPB *, s32);
 
 s32 _AdsThread(void);
 s32 AdsStart(ADSTREAM *ads);

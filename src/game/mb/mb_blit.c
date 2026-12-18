@@ -20,12 +20,14 @@
 #include "game/pb/pb_objregs.h"
 #include "game/g3d/g3dpad.h"
 #include "game/pbwindow.h"
+#include "game/libc.h"
 
 #undef NULL
 #define NULL 0
 
 extern "C" {
-extern s64 OSGetTime(void);
+/* Dolphin SDK; no header in include/dolphin declares it */
+s64 OSGetTime(void);
 void mbInitControlPads(void);
 }
 
@@ -115,6 +117,7 @@ typedef struct BlitGsAlpha {
 typedef struct _GXColor {
     u8 r, g, b, a;
 } GXColor;
+/* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 s32 __cvt_fp2unsigned(f32 x);
 s32 pbTexLoaded(u32 model, u16 index, s32 mask); /* see pb_texture.h */
 
@@ -544,7 +547,6 @@ MBBlit *MBOX_NewBlit(const char *name, s32 x, s32 y) {
     return MBCreateBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, -1, -1);
 }
 
-void *memset(void *, int, unsigned long);
 void MBInitBlits(s32 create) {
     memset(BlitInstanceList, 0, 0x5400);
     BlitInstanceList[1] = -1;
@@ -699,6 +701,7 @@ void MBResetBlits(void) {
     DidTempBlits = DidTempQuads = 0;
 }
 
+/* C library call game/libc.h lacks */
 float floorf(float x);
 void DrawBlit(struct MBBlit *blit);
 void DrawBlitFlatQuad(void *);
@@ -1155,11 +1158,11 @@ s32 corner_hilite(s32 x, s32 y) {
     return (f32)(v < 0.0 ? 0.0 : (v > 127.0 ? 127.0 : v));
 }
 
+/* Dolphin SDK; no header in include/dolphin declares these */
 void GXSetBlendMode(s32 type, s32 src_factor, s32 dst_factor, s32 op);
 void GXSetAlphaCompare(u32 comp0, u8 ref0, u32 op, u32 comp1, u8 ref1);
 void GXSetZMode(u8 compare_enable, s32 func, u8 update_enable);
 void GXSetZCompLoc(u8 before_tex);
-void *memset(void *, int, u32);
 void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
     BlitGsAlpha unused0;
     BlitGsAlpha blend;

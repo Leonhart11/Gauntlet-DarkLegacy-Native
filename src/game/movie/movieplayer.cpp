@@ -41,19 +41,19 @@
 #include "game/audio/dcs_ps2.h"
 #include "game/audio/audio.h"
 #include "game/ui/message.h"
+#include "game/libc.h"
 
 extern "C" {
 #undef NULL
 #define NULL 0
 
-/* SDK and runtime prototypes used below. */
+/* Runtime operator delete[] / delete under their mangled names (see above), and
+ * Dolphin SDK functions no header in include/dolphin declares. */
 void __dla__FPv(void* p);
 void __dl__FPv(void* p);
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void GXInvalidateTexAll(void);
-void* memcpy(void* dst, const void* src, u32 n);
-void* memset(void* dst, int c, u32 n);
 
 #include "game/movie/movie.h"
 #include "game/movie/codec.h"
@@ -960,6 +960,7 @@ void MovieServeAudio(MovieAudioState *p) {
 #pragma pop
 
 
+/* Dolphin SDK; no header in include/dolphin declares these */
 extern "C" {
 void DEMODoneRender(void);
 void DEMOSwapBuffers(void);
@@ -1351,6 +1352,7 @@ s32 MoviePlayer::Open(char* name) {
     return 1;
 }
 #undef this_
+/* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 u32 __cvt_fp2unsigned(f32);
 bool MoviePlayer::Update(void* buf, f32 dt) {
     MoviePlayer* this_ = (MoviePlayer*)this;

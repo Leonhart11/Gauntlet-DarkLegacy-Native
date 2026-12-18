@@ -132,6 +132,8 @@ void fb_all_clear(void) {
 }
 
 u32 pb_global_error;
+/* volatile: pbErrorDie spins until something outside the program (a
+ * debugger) sets it; without it the loop reads it once */
 volatile s32 pb_error_die_mode;
 void pbErrorDie(void) {
     while (pb_error_die_mode == 0) {

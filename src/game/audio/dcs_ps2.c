@@ -4,6 +4,7 @@
 #include "game/audio/dcs.h"
 #include "game/audio/adstream.h"
 #include "game/game/controls.h"
+#include "game/libc.h"
 
 /*
  * game/audio/dcs_ps2.c: .text 0x8004239C-0x800433EC (27 functions).
@@ -28,11 +29,10 @@
  * static aux_update are in the PDB (see below).
  */
 
-void* memset(void* dst, int val, u32 n);
+/* C library calls game/libc.h lacks */
 char* strncpy(char* dst, const char* src, u32 n);
-u32 strlen(const char* s);
 
-/* Dolphin SDK AX / AR */
+/* Dolphin SDK AX / AR; no header in include/dolphin declares these */
 s32 AXAcquireVoice(s32 prio, s32 cb, s32 ctx);
 void AXRegisterCallback(void* cb);
 void* ARGetBaseAddress(void);

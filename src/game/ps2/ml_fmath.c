@@ -10,17 +10,12 @@
 #include "game/ps2/mathfunc.h"
 #include "game/pb/pbutils.h"
 #include "game/g3d/g3dMath3D.h"
+#include "game/libc.h"
 
 /* .sbss (emitted in reverse definition order) */
 f32 sint;
 f32 cost;
 u32 latest_seed;
-extern f64 sqrt(f64 x);
-extern f64 __fabs(f64 x);
-extern f64 __frsqrte(f64 x);
-extern f32 sin(f32 x);
-extern f32 cos(f32 x);
-extern f32 atan2(f32 y, f32 x);
 /* .data: shared unit vectors and basis matrices; PS2/Xbox ML_FMATH names (values
  * read from the PS2 ELF; dvector, rvector, hugevector and lrmat are not on GC) */
 f32 zerovector[4] = {0.0f, 0.0f, 0.0f, 0.0f};

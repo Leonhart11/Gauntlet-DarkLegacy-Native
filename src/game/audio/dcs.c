@@ -13,6 +13,7 @@
 #include "game/audio/adstream.h"
 #include "game/audio/dcs_ps2.h"
 #include "game/g3d/g3dMath3D.h"
+#include "game/libc.h"
 
 /* audio/bank.c; defined with one parameter, called with two (see game/audio/bank.h). */
 s32 BankLoad(FILEBUF_OPEN* open, s32 mode);
@@ -56,10 +57,8 @@ void* ads;
 u32 gDcsCommand;
 u8 sWorkerThreadCreated;
 
+/* C library calls game/libc.h lacks */
 int printf(const char* format, ...);
-void* memset(void* dst, s32 value, u32 size);
-void* memcpy(void* dst, const void* src, u32 size);
-char* strcpy(char* dst, const char* src);
 char* strcat(char* dst, const char* src);
 
 /* the n-th word of a request; base has no single type across the callers */

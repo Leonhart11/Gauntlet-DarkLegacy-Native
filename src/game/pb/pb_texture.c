@@ -1,13 +1,13 @@
 /* Texture setup and GX TLUT region allocation: Xbox pb_texture.obj.
  * .text 0x800C6AD4..0x800C79E4 (splits.txt). */
 #include "common.h"
-#include "game/pb/pb_texture.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_struct.h"
 #include "game/mb/mb_model.h"
 #include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
+#include "game/libc.h"
 
 /* ---- types ---- */
 typedef struct GXTlutRegion {
@@ -61,6 +61,7 @@ const s32 sTlutRegionEnd[2] = { 0x10, 0x2F };
 const s32 sTlutTexFormats[2] = { 8, 9 };
 const s32 sTlutNameBase[2] = { 0, 0x10 };
 
+/* Dolphin SDK; no header in include/dolphin declares these */
 void DCFlushRange(void *addr, u32 nBytes);
 void GXInitTlutRegion(GXTlutRegion *region, s32 addr, s32 size);
 GXTlutRegionCallback GXSetTlutRegionCallback(GXTlutRegionCallback cb);
@@ -70,7 +71,6 @@ void GXInitTexObjUserData(void *obj, s32 arg);
 void GXInitTexObjTlut(void *obj, s32 tlut);
 void GXInitTlutObj(void *tlut, void *lut, s32 fmt, u16 n);
 void GXLoadTlut(void *tlut, s32 region);
-void *memset(void *, int, unsigned long);
 s32 pbAllocTlutRegion(u8 type, u32 id);
 s32 pbLoadTex(u32 texidx);
 void pbDeleteModelTextures(s32 model);
@@ -107,6 +107,11 @@ u16 *sSpecialTlut256;
 u16 *sSpecialTlut16;
 u64 sTlutRegionsLocked;
 u64 sTlutRegionsUsed;
+
+/* The module header comes after the definitions above: its unsized
+ * tex_page_addr/tex_page_start declarations (see there) would otherwise move
+ * the two u32[2] arrays from .sbss to .bss. */
+#include "game/pb/pb_texture.h"
 
 /* ---- bss ---- */
 static u8 sTlutCounts[0x30];

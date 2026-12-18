@@ -3,6 +3,7 @@
 #include "game/g3d/sndvoice.h"
 #include "dolphin/ax.h"
 
+/* Dolphin SDK; no header in include/dolphin declares these */
 int OSDisableInterrupts(void);
 void OSRestoreInterrupts(int level);
 void AISetStreamVolLeft(u8 vol);

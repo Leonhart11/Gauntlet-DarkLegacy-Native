@@ -13,16 +13,16 @@
 #include "game/sys/ml_mem.h"
 #include "game/audio/adstream.h"
 #include "game/audio/dcs_ps2.h"
+#include "game/libc.h"
 
 extern "C" {
 #undef NULL
 #define NULL 0
 
+/* Dolphin SDK; no header in include/dolphin declares these */
 void DCFlushRange(void* addr, u32 nBytes);
 void DCInvalidateRange(void* addr, u32 nBytes);
 void GXInvalidateTexAll(void);
-void* memcpy(void* dst, const void* src, u32 n);
-void* memset(void* dst, int c, u32 n);
 
 #include "game/movie/movie.h"
 #include "game/movie/codec.h"

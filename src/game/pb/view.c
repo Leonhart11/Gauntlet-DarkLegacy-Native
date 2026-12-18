@@ -20,6 +20,8 @@
 #include "game/pbwindow.h"
 #include "game/atree.h"
 #include "game/anim/atree.h"
+#include "game/audio/audio.h"
+#include "game/libc.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -84,24 +86,9 @@ typedef struct DiagState {
 } DiagState;
 
 
-/* ---- data ---- */
-/* audio/audio.c. game/audio/audio.h is not included: its prototypes
- * conflict with the ones below (AudioSetMode, AudioTrack4, ...). */
-extern s32 audQueMod;
-extern s32 AudioLoading;
-
 /* ---- functions ---- */
-extern int strlen(const char* s);
-extern int printf(const char* fmt, ...);
-/* audio/audio.c, with this file's own argument types. */
-extern void audio_init(void);
-extern void AudioGameVolume(void);
-extern void AudioUnloadAll(void);
-extern s32 AudioLoadBankDesc(u8* pname, u8* bname, int play);
-extern s32 AudioTrack4(s32 track, u32 idx, s32 vol, s32 pos, s32 pan, s32 pri);
-extern s32 AudioSetMode(u8* s);
-extern void AudioTrackKill(u32 trackmask);
-extern void audio_stop_all(void);
+/* C library call game/libc.h lacks */
+int printf(const char* fmt, ...);
 f32 MenuModFP(s32 lrud, s32 joyidx, f32 value, f32 delta, f32 min, f32 max);
 s32 MenuModD(s32 lrud, s32 joyidx, s32 value, s32 dval, s32 min, s32 max);
 void mod_objpos(void);
@@ -207,53 +194,6 @@ static s32 gDiag_D58;
 static f32 waittime;
 static u16 ack;
 
-/* The sound tables of audatps2.rom, as loaded by audio.c LoadAudioData.
- * Local copies of the game/audio/audio.h records: SndSlots = SndPart,
- * AudioRomMode = SndMode, AudioSubEntry = SndBank, VoiceRec = SndSound,
- * AudioBankTable = SndHeader. */
-typedef struct SndSlots {
-    char name[20];   /* 0x00: SndPart name[16] and size */
-    s32 f014;        /* 0x14 (20): SndPart maxsounds; AudioMenu bounds a cursor by it */
-    s32 numParts;    /* 0x18 (24): valid slots[] entries (loop bound) */
-    s32 slots[64];   /* 0x1C (28): SndPart ids: SndBank (subs[]) indices */
-    s32 loadedPart;  /* 0x11C (284): SndPart cur */
-    s32 loadedHandle;/* 0x120 (288) */
-} SndSlots;            /* 0x124 (292): one of AudioRomMode.banks[32] */
-
-/* AudioData->banks[] element: SndMode, 0x2494 bytes */
-typedef struct AudioRomMode {
-    char     name[16];  /* 0x00 */
-    s32      bankCount; /* 0x10 (16): valid banks[] entries */
-    SndSlots banks[32]; /* 0x14 (20) */
-} AudioRomMode;          /* 0x2494 (9364) */
-
-/* AudioData->subs[] element: SndBank (Xbox s_audbank), 0x2C bytes */
-typedef struct AudioSubEntry {
-    char fname[16];  /* 0x00: Xbox fname (audio.h SndBank name) */
-    char name[16];   /* 0x10: SndBank file */
-    s32 size;        /* 0x20 */
-    s16 soundCount;  /* 0x24 (36): voice[] entries owned by this sub-bank */
-    s16 firstSound;  /* 0x26 (38): first voice[] index */
-    s16 loadState;   /* 0x28 (40): SndBank bankidx */
-    u16 handle;      /* 0x2A (42) */
-} AudioSubEntry;       /* 0x2C (44) */
-
-typedef struct VoiceRec {
-    char name[16];
-    u32 idx;        /* 0x10 */
-    f32 dur;        /* 0x14: Xbox len */
-    f32 time;       /* 0x18 */
-} VoiceRec;         /* SndSound (Xbox s_audsound), 0x1C */
-typedef struct AudioBankTable {
-    s32 count;          /* Xbox nummodes */
-    s32 numbanks;       /* 0x04 */
-    s32 numsounds;      /* 0x08 */
-    AudioRomMode* banks;
-    AudioSubEntry* subs;
-    VoiceRec* voices;
-} AudioBankTable;
-/* audio/audio.c; see above. */
-extern AudioBankTable* AudioData;
 
 
 /* Inline helpers of AudioMenu. Calling MenuModD directly instead
@@ -265,7 +205,7 @@ static inline s32 DiagCtrl(s32 row, s32 pad, s32 cur, s32 max)
 
 static inline u32 CurVoiceId(void)
 {
-    return gDiag_D30 | (AudioData->banks[AudViewModeIdx].banks[gDiag_D2C].slots[gDiag_D34] << 16);
+    return gDiag_D30 | (AudioData->modes[AudViewModeIdx].parts[gDiag_D2C].ids[gDiag_D34] << 16);
 }
 
 static inline f64 DiagMin(f64 a, f64 b)
@@ -273,9 +213,9 @@ static inline f64 DiagMin(f64 a, f64 b)
     return (a < b) ? a : b;
 }
 
-static inline AudioRomMode* CurAudioMode(void)
+static inline SndMode* CurAudioMode(void)
 {
-    return AudioData->banks + AudViewModeIdx;
+    return AudioData->modes + AudViewModeIdx;
 }
 
 s32 ExitMenu(void) {
@@ -285,10 +225,10 @@ s32 ExitMenu(void) {
 s32 AudioMenu(void)
 {
     char buf[76];
-    VoiceRec* f;
-    SndSlots* seq;
-    AudioSubEntry* e;
-    AudioRomMode* grp;
+    SndSound* f;
+    SndPart* seq;
+    SndBank* e;
+    SndMode* grp;
     s32 v;
     u32 id;
     u32 w;
@@ -318,9 +258,9 @@ s32 AudioMenu(void)
     xyechofc(0x00FF0000, 2, 4, "MODE    PART/BANK      Sound NAME         NUM       LENGTH");
     DispAudioMenu();
     grp = CurAudioMode();
-    seq = &grp->banks[gDiag_D2C];
-    e = AudioData->subs + seq->slots[gDiag_D34];
-    f = AudioData->voices + e->firstSound;
+    seq = &grp->parts[gDiag_D2C];
+    e = AudioData->entries + seq->ids[gDiag_D34];
+    f = AudioData->sounds + e->index;
     v = gDiag_D58;
     if (v != 0 && Time >= waittime) {
         if (v >= 2 && v <= 4) {
@@ -328,31 +268,31 @@ s32 AudioMenu(void)
         } else if (v > 4) {
             gDiag_D30 += RandInt(v) + 1;
         }
-        while (gDiag_D30 >= e->soundCount) {
-            gDiag_D30 = gDiag_D30 - e->soundCount;
-            if (gDiag_D34 < seq->numParts - 1) {
+        while (gDiag_D30 >= e->numsounds) {
+            gDiag_D30 = gDiag_D30 - e->numsounds;
+            if (gDiag_D34 < seq->count - 1) {
                 gDiag_D34 = gDiag_D34 + 1;
             } else {
-                v = (gDiag_D2C + 1) % grp->bankCount;
+                v = (gDiag_D2C + 1) % grp->count;
                 gDiag_D34 = 0;
                 gDiag_D2C = v;
             }
-            seq = &grp->banks[gDiag_D2C];
-            e = AudioData->subs +
-                grp->banks[gDiag_D2C].slots[gDiag_D34];
+            seq = &grp->parts[gDiag_D2C];
+            e = AudioData->entries +
+                grp->parts[gDiag_D2C].ids[gDiag_D34];
         }
-        f = AudioData->voices + e->firstSound;
-        if (f[gDiag_D30].dur > 0.0) {
-            if (seq->loadedPart != gDiag_D34) {
+        f = AudioData->sounds + e->index;
+        if (f[gDiag_D30].len > 0.0) {
+            if (seq->cur != gDiag_D34) {
                 AudioUnloadAll();
-                ack = AudioLoadBankDesc((u8*)seq, (u8*)e + 16, 0);
+                ack = AudioLoadBankDesc(seq->name, e->file, 0);
             }
-            id = gDiag_D30 | (AudioData->banks[AudViewModeIdx].banks[gDiag_D2C].slots[gDiag_D34] << 16);
+            id = gDiag_D30 | (AudioData->modes[AudViewModeIdx].parts[gDiag_D2C].ids[gDiag_D34] << 16);
             v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
             ack = v;
             gDiag_D54 = (v >> 8) & 0xFF;
             if (gDiag_D58 <= 2) {
-                dur = f[gDiag_D30].dur;
+                dur = f[gDiag_D30].len;
                 waittime = (f32)(Time + DiagMin(10.0, dur));
             } else if (gDiag_D58 == 4) {
                 waittime = (f32)(0.1 + Time);
@@ -375,13 +315,13 @@ s32 AudioMenu(void)
     xyechofc((gDiag_D3C == 4) ? 0x0000FF00 : 0x00FFFFFF, 16, 38, buf);
     switch (gDiag_D38 = DiagCtrl(0, 0, gDiag_D38, 3)) {
     case 0:
-        v = DiagCtrl(1, 0, AudViewModeIdx, AudioData->count);
+        v = DiagCtrl(1, 0, AudViewModeIdx, AudioData->numModes);
         if (v != AudViewModeIdx) {
             AudViewModeIdx = v;
             gDiag_D30 = 0;
             gDiag_D34 = 0;
             gDiag_D2C = 0;
-            ack = AudioSetMode((u8*)(AudioData->banks + v));
+            ack = AudioSetMode(AudioData->modes[v].name);
         }
         break;
     case 1:
@@ -391,40 +331,40 @@ s32 AudioMenu(void)
         w = view_levels[0];
         if (w & 0xC0) {
             inputdelay = nextdelay;
-            if (gDiag_D34 < seq->numParts - 1) {
+            if (gDiag_D34 < seq->count - 1) {
                 gDiag_D34 = gDiag_D34 + 1;
-                e = AudioData->subs + seq->slots[gDiag_D34];
+                e = AudioData->entries + seq->ids[gDiag_D34];
             } else {
-                gDiag_D2C = (gDiag_D2C + 1) % grp->bankCount;
+                gDiag_D2C = (gDiag_D2C + 1) % grp->count;
                 gDiag_D34 = 0;
-                seq = &grp->banks[gDiag_D2C];
-                e = AudioData->subs + seq->slots[0];
+                seq = &grp->parts[gDiag_D2C];
+                e = AudioData->entries + seq->ids[0];
             }
         } else if (w & 0x30) {
             inputdelay = nextdelay;
             if (gDiag_D34 > 0) {
                 gDiag_D34 = gDiag_D34 - 1;
-                e = AudioData->subs + seq->slots[gDiag_D34];
+                e = AudioData->entries + seq->ids[gDiag_D34];
             } else {
                 gDiag_D2C = gDiag_D2C - 1;
                 if (gDiag_D2C < 0) {
-                    gDiag_D2C = grp->bankCount - 1;
+                    gDiag_D2C = grp->count - 1;
                 }
-                seq = &grp->banks[gDiag_D2C];
-                gDiag_D34 = seq->numParts - 1;
-                e = AudioData->subs + seq->slots[gDiag_D34];
+                seq = &grp->parts[gDiag_D2C];
+                gDiag_D34 = seq->count - 1;
+                e = AudioData->entries + seq->ids[gDiag_D34];
             }
         } else {
             break;
         }
         gDiag_D30 = 0;
-        if (seq->loadedPart != gDiag_D34) {
+        if (seq->cur != gDiag_D34) {
             AudioUnloadAll();
-            ack = AudioLoadBankDesc((u8*)seq, (u8*)e + 16, 0);
+            ack = AudioLoadBankDesc(seq->name, e->file, 0);
         }
         break;
     case 2:
-        w = seq->f014;
+        w = seq->maxsounds;
         v = DiagCtrl(1, 0, gDiag_D30, w);
         if (v != gDiag_D30) {
             gDiag_D30 = v;
@@ -433,7 +373,7 @@ s32 AudioMenu(void)
                 v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
                 ack = v;
                 gDiag_D54 = (v >> 8) & 0xFF;
-                dur = f[gDiag_D30].dur;
+                dur = f[gDiag_D30].len;
                 if (dur > 0.0) {
                     waittime = (f32)(Time + DiagMin(10.0, dur));
                 } else {
@@ -449,7 +389,7 @@ s32 AudioMenu(void)
         v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
         ack = v;
         gDiag_D54 = (v >> 8) & 0xFF;
-        dur = f[gDiag_D30].dur;
+        dur = f[gDiag_D30].len;
         if (dur > 0.0) {
             waittime = (f32)(Time + DiagMin(10.0, dur));
         } else {
@@ -520,7 +460,7 @@ s32 AudioMenu(void)
         v = AudioTrack4(gDiag_D4C, id, gDiag_D40, 0, gDiag_D44, gDiag_D50);
         ack = v;
         gDiag_D54 = (v >> 8) & 0xFF;
-        dur = f[gDiag_D30].dur;
+        dur = f[gDiag_D30].len;
         if (dur > 0.0) {
             waittime = (f32)(Time + DiagMin(10.0, dur));
         } else {
@@ -574,29 +514,29 @@ void DispAudioMenu(void)
   s32 k;
   s32 selcolor;
   s32 i;
-  AudioRomMode *a;
-  SndSlots *b;
+  SndMode *a;
+  SndPart *b;
   s32 ymax;
   s32 ymin;
   s32 sel;
   s32 y;
-  AudioSubEntry *part;
+  SndBank *part;
   selcolor = (gDiag_D38 == 0) ? (0xFFFF00) : (0xFF00);
-  for (i = 0; i < AudioData->count; i++)
+  for (i = 0; i < AudioData->numModes; i++)
   {
-    sprintf(buf, "%-19s", AudioData->banks[i].name);
+    sprintf(buf, "%-19s", AudioData->modes[i].name);
     xyechofc((i == AudViewModeIdx) ? (selcolor) : (0xFFFFFF), 2, i + 5, buf);
   }
 
-  a = &AudioData->banks[AudViewModeIdx];
+  a = &AudioData->modes[AudViewModeIdx];
   selcolor = (gDiag_D38 == 1) ? (0xFFFF00) : (0xFF00);
   selB = gDiag_D2C;
   sel = -1;
   selC = gDiag_D34;
-  cnt = a->bankCount;
+  cnt = a->count;
   for (k = 0, y = 0; k < cnt; k++, y++)
   {
-    for (m = 0; m < a->banks[k].numParts; m++, y++)
+    for (m = 0; m < a->parts[k].count; m++, y++)
     {
       if ((k == selB) && (m == selC))
       {
@@ -614,21 +554,21 @@ void DispAudioMenu(void)
     ymin = ((ymax - 29) > 0) ? (ymax - 29) : (0);
   }
   y = 0;
-  for (i = y; i < a->bankCount; i++)
+  for (i = y; i < a->count; i++)
   {
-    b = &a->banks[i];
+    b = &a->parts[i];
     if ((y >= ymin) && (y <= ymax))
     {
       sprintf(buf, "%-19s", b->name);
       xyechofc((i == gDiag_D2C) ? (selcolor) : (0xFFFFFF), 10, (y + 5) - ymin, buf);
     }
     y++;
-    for (j = 0; j < b->numParts; j++)
+    for (j = 0; j < b->count; j++)
     {
-      part = &AudioData->subs[b->slots[j]];
+      part = &AudioData->entries[b->ids[j]];
       if ((y >= ymin) && (y <= ymax))
       {
-        sprintf(buf, "  %-17s", part->name);
+        sprintf(buf, "  %-17s", part->file);
         xyechofc(((i == gDiag_D2C) && (j == gDiag_D34)) ? (selcolor) : (0xFFFFFF), 10, (y + 5) - ymin, buf);
       }
       y++;
@@ -642,16 +582,16 @@ void DispAudioMenu(void)
   }
 
   {
-    SndSlots *b = &AudioData->banks[AudViewModeIdx].banks[gDiag_D2C];
-    AudioSubEntry *part = &AudioData->subs[b->slots[gDiag_D34]];
+    SndPart *b = &AudioData->modes[AudViewModeIdx].parts[gDiag_D2C];
+    SndBank *part = &AudioData->entries[b->ids[gDiag_D34]];
     s32 j;
-    VoiceRec *d = &AudioData->voices[part->firstSound];
+    SndSound *d = &AudioData->sounds[part->index];
     s32 ymax;
     s32 count;
     selcolor = (gDiag_D38 == 2) ? (0xFFFF00) : (0xFF00);
     ymin = ((ymin = gDiag_D30 - 15) > 0) ? (ymin) : (0);
     ymax = ymin + 29;
-    count = part->soundCount;
+    count = part->numsounds;
     if (ymax >= count)
     {
       ymax = count - 1;
@@ -665,11 +605,11 @@ void DispAudioMenu(void)
       }
     }
     y = 0;
-    for (j = 0; j < part->soundCount; j++)
+    for (j = 0; j < part->numsounds; j++)
     {
       if ((y >= ymin) && (y <= ymax))
       {
-        sprintf(buf, "%-18s 0x%06x  %05.2Lf  ", d[j].name, ((b->slots[gDiag_D34] & 0x7FFF) << 16) | j, d[j].dur);
+        sprintf(buf, "%-18s 0x%06x  %05.2Lf  ", d[j].name, ((b->ids[gDiag_D34] & 0x7FFF) << 16) | j, d[j].len);
         xyechofc((j == gDiag_D30) ? (selcolor) : (0xFFFFFF), 25, (y + 5) - ymin, buf);
       }
       y++;

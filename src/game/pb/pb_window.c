@@ -19,6 +19,7 @@
 #include "game/pb/pb_objregs.h"
 #include "game/world/world.h"
 #include "game/g3d/g3dMath3D.h"
+#include "game/libc.h"
 
 
 typedef float f32;
@@ -26,10 +27,8 @@ typedef float f32;
 #define mat44LookAt mat44LookAt__FR5mat44R4vec4R4vec4R4vec4
 #define mat44InvRigid mat44InvRigid__FR5mat44R5mat44
 #define mat44Mult mat44Mult__FR5mat44R5mat44R5mat44
+/* C library call game/libc.h lacks (float, as sin/cos/atan2 there) */
 float atan(float x);
-float atan2(float y, float x);
-float sin(float x);
-float cos(float x);
 
 
 /* Same layout as Xbox VU1NEWMTXPACKET (misc.h, 0xA0; hdr = pad0..2, unpack). setupMatrices

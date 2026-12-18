@@ -10,12 +10,13 @@
 #include "types.h"
 #include "game/audio/buffile.h"
 #include "game/ps2/fakelib.h"
+#include "game/libc.h"
 
 /* .bss: Xbox BUFFILE.OBJ gFileBuf (one handle). */
 FileBuf gFileBuf[1];
 
+/* C library calls game/libc.h lacks */
 int printf(const char* format, ...);
-void* memcpy(void* dst, const void* src, u32 length);
 
 /* 0x800D4308  close handle, sceClose */
 s32 FileBufClose(FileBuf* file)

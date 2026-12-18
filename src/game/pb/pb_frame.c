@@ -27,6 +27,8 @@ u32 pb_scrn_adjust_x;
 s32 pb_scrn_border_y;
 s32 pb_scrn_border_x;
 s32 pb_scrn_smode;
+/* volatile: ipbSwapBuffer (the swap path) and pbFrameMode share them, and
+ * pbFrameMode spins on pb_swapping; without volatile on either the code changes */
 volatile u32 pb_swap_ok;
 volatile u32 pb_swapping;
 
@@ -165,7 +167,6 @@ typedef struct PbClearTpl {
     u8 _pad24[4];
     P8 xyz2b;
 } PbClearTpl;
-extern f64 sPbFrameIntBias;
 
 /* ipbSwapBuffer: unless pb_swap_ok is 0, make frame packet `which` current
  * (cfrm_p, gCurFrameMirror, fdb), copy its display registers to the GS
