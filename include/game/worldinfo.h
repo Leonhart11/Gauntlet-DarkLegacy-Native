@@ -59,8 +59,8 @@ typedef struct WORLDINFO {
     /* 0x3C */ f32                worldcenter[3];
     /* 0x48 */ f32                gridsize;
     /* 0x4C */ f32                invgridsize;
-    /* 0x50 */ s32                gridnumx;
-    /* 0x54 */ s32                gridnumz;
+    /* 0x50 */ int                gridnumx;   /* int, not s32 (long): WorldCollide's grid clamp needs it */
+    /* 0x54 */ int                gridnumz;
     /* 0x58 */ s32                checknum;
     /* 0x5C */ char*              coltrichecked;
     /* 0x60 */ s32                nwobjs;

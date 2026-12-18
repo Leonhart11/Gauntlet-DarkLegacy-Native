@@ -414,14 +414,10 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
     if (i == 0) {
         x = (s32)(WorldInfo.invgridsize * (startx - originX));
         z = (s32)(WorldInfo.invgridsize * (startz - oz));
-        /* The clamp needs int, not s32 (long): WORLDINFO's gridnumx/gridnumz
-         * are s32 in worldinfo.h, int in the Xbox PDB. Without the casts
-         * WorldCollide's register allocation changes (105 of its 472
-         * instructions; 7-9 when only one line keeps them). */
         x = x < 0 ? 0 :
-             (x > (int)WorldInfo.gridnumx - 1 ? (int)WorldInfo.gridnumx - 1 : x);
+             (x > WorldInfo.gridnumx - 1 ? WorldInfo.gridnumx - 1 : x);
         z = z < 0 ? 0 :
-             (z > (int)WorldInfo.gridnumz - 1 ? (int)WorldInfo.gridnumz - 1 : z);
+             (z > WorldInfo.gridnumz - 1 ? WorldInfo.gridnumz - 1 : z);
         do {
             GRIDROW* gcol = &WorldInfo.gridrow[z];
             if (x >= gcol->first && x <= gcol->last) {
