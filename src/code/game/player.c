@@ -45,10 +45,11 @@
  * PlayerIncSpeed/Magic/Armor/Fight are in reverse.
  * Xbox PLAYER.OBJ functions without a GC symbol: some are inline helpers
  * here (advance_ok, WriteName, hide_power_meter, def_char_type, UserYes,
- * player_dies, anybody_playing, SetDebugNode, clearDebugNode, end_see_thru; SetPlayerLevel
+ * player_dies, anybody_playing, SetDebugNode, clearDebugNode, end_see_thru,
+ * PlayerProcessScale; SetPlayerLevel
  * is static and inlined into load_player_geo); the
  * rest (CopyPlayer, DropMikey, GetArmor/Fight/Magic/MissileDmg/MissileSpd/
- * Speed, IncAtt, IncLevel, LevelDeltaExp, PlayerProcessScale,
+ * Speed, IncAtt, IncLevel, LevelDeltaExp,
  * ReplaceTree,
  * del_item_blits, drop_keys, init_player_powerups,
  * load_player_atts, save_player_atts, mini_inventory_hide/setup/
@@ -1070,6 +1071,9 @@ void write_health_and_items(s32 num) {
 
 
 void debug_player_pos(s32 num) {
+    /* PS2 debug_player_pos also has an unused 16-byte local, initialised to
+     * {1, 15, 37, 51}; the GC object has no such data (with that initialiser
+     * MWCC keeps it in .data), so only the frame space is kept here. */
     s32 unused[4];
     s32 oldflags;
     f32 x;
@@ -1710,6 +1714,48 @@ static inline s32 anybody_playing(void) {
  * ambient audio. */
 /* needs #pragma opt_propagation off: without it do_players colors its locals one register lower (r28 for the -1 sentinel instead of r19, r19-r25 instead of r20-r26) ; no pragma-free source found */
 #pragma opt_propagation off
+/* Xbox/PS2 PLAYER.OBJ PlayerProcessScale (PDB `(pp, powerupsok, oldspecial)`; no GC
+ * symbol). PS2 do_players calls it with powerupsok 0 (and no third argument),
+ * PS2 PlayerProcessPowerups with 1 and its oldspecial. */
+static inline void PlayerProcessScale(Player *pp, s32 powerupsok, s32 oldspecial) {
+    if (pp->character == 0xC) {
+        MBTreeSetScale(pp->node, 1.6f, 1.6f, 1.6f);
+    } else if (powerupsok && (pp->flags & 0x100)) {
+        MBTreeSetScale(pp->node, 1.3f, 1.3f, 1.3f);
+    } else if (pp->level >= 99) {
+        MBTreeSetScale(pp->node, 1.2f, 1.2f, 1.2f);
+    } else {
+        MBTreeClearFlags(pp->node, 8, 0);
+        pp->node->scale[0] = 1.0f;
+        pp->node->scale[1] = 1.0f;
+        pp->node->scale[2] = 1.0f;
+        if (oldspecial & 0x100) {
+            AudioUngrow(pp->index);
+        }
+    }
+}
+
+/* Word-for-word copy of PlayerSelecting (defined later in this file); PS2
+ * do_players calls PlayerSelecting(i) at these two places. */
+static inline BOOL PlayerSelectingCopy(s32 idx) {
+    if (players[idx].state == 2 || players[idx].state == 3) {
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/* Word-for-word copy of UpdatePlayerWorldMat (defined later in this file);
+ * PS2 do_players calls UpdatePlayerWorldMat(pp, 0) at these three places. */
+static inline void UpdatePlayerWorldMatCopy(Player *pp, s32 offsets) {
+    u8 *obj = (u8 *)pp;
+    if (!(((Player *)obj)->hud_flags & 0x20)) {
+        UpdateObjWorldMat((OBJGRP*)(obj + 0x14));
+        if (offsets != 0) {
+            UpdateObjOffsets((OBJGRP*)(obj + 0x14), ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
+        }
+    }
+}
+
 s32 do_players(void) {
     Player* p;
     s32 advance_flag;
@@ -1773,15 +1819,7 @@ s32 do_players(void) {
         DoHelp();
         for (i = 0, p = PT(0); i < 4; i++, p++) {
             if (p->state != 0) {
-                s32 sel;
-
-                if (PT(i)->state == 2 || PT(i)->state == 3) {
-                    sel = 1;
-                } else {
-                    sel = 0;
-                }
-
-                if (!sel) {
+                if (!PlayerSelectingCopy(i)) {
                     GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
                     if (p->atree.root != NULL && p->atree.root->node != 0) {
                         WorldVector(((mbnode *)p->atree.root->node)->mat[3], p->beacon_pos,
@@ -1821,9 +1859,7 @@ s32 do_players(void) {
                         DoPlayerAction(r);
                     }
                     r->daction = 0;
-                    if (!(r->hud_flags & 0x20)) {
-                        UpdateObjWorldMat((void *)r->mat);
-                    }
+                    UpdatePlayerWorldMatCopy(r, 0);
                 }
             }
             WritePlayerInfo(-1);
@@ -1897,17 +1933,10 @@ s32 do_players(void) {
         }
     }
     for (i = 0, r = PT(0); i < 4; i++, r++) {
-        s32 selected;
-
         if (game_mode == MG_PLAYER_SELECT || game_mode == MG_MAPSCREEN) {
             continue;
         }
-        if (PT(i)->state == 2 || 3 == PT(i)->state) {
-            selected = 1;
-        } else {
-            selected = 0;
-        }
-        if (selected == 0) {
+        if (!PlayerSelectingCopy(i)) {
             if (game_mode == MG_SHOP || game_mode == MG_WORLD_SELECT || game_mode == MG_MAPSCREEN ||
                 game_mode == MG_STATS) {
                 continue;
@@ -1918,9 +1947,7 @@ s32 do_players(void) {
                     DoPlayerStart(r);
                     PlayerProcessSkinFX(r);
                     PlayerDoWeapTrail(r);
-                    if (!(r->hud_flags & 0x20)) {
-                        UpdateObjWorldMat((void *)r->mat);
-                    }
+                    UpdatePlayerWorldMatCopy(r, 0);
                     r->shadow->mat[3][0] = r->pos[0];
                     r->shadow->mat[3][1] = r->pos[1];
                     r->shadow->mat[3][2] = r->pos[2];
@@ -2108,16 +2135,7 @@ s32 do_players(void) {
                         r->shadow->mat[3][1] = r->pos[1];
                         r->shadow->mat[3][2] = r->pos[2];
                         PlayerProcessFamiliar(r);
-                        if (r->character == 0xC) {
-                            MBTreeSetScale(r->node, 1.6f, 1.6f, 1.6f);
-                        } else if (r->level >= 99) {
-                            MBTreeSetScale(r->node, 1.2f, 1.2f, 1.2f);
-                        } else {
-                            MBTreeClearFlags(r->node, 8, 0);
-                            r->node->scale[0] = 1.0f;
-                            r->node->scale[1] = 1.0f;
-                            r->node->scale[2] = 1.0f;
-                        }
+                        PlayerProcessScale(r, 0, 0);
                     }
                     advance_flag = 0;
                 } else {
@@ -2185,9 +2203,8 @@ s32 do_players(void) {
     if (game_mode != MG_PLAYER_SELECT && game_mode != MG_WORLD_SELECT && game_mode != MG_SHOP &&
         game_mode != MG_MAPSCREEN && game_mode != MG_STATS) {
         for (i = 0, p = PT(0); i < 4; i++, p++) {
-            if (p->state != 0 && (p->hud_flags & 1) &&
-                !(p->hud_flags & 0x20)) {
-                UpdateObjWorldMat((void *)p->mat);
+            if (p->state != 0 && (p->hud_flags & 1)) {
+                UpdatePlayerWorldMatCopy(p, 0);
             }
         }
     }
@@ -4949,21 +4966,7 @@ void PlayerProcessPowerups(Player *pp) {
                 AudioUnpojo(player);
             }
         }
-        if (pp->character == 0xC) {
-            MBTreeSetScale(pp->node, 1.6f, 1.6f, 1.6f);
-        } else if (pp->flags & 0x100) {
-            MBTreeSetScale(pp->node, 1.3f, 1.3f, 1.3f);
-        } else if (pp->level >= 99) {
-            MBTreeSetScale(pp->node, 1.2f, 1.2f, 1.2f);
-        } else {
-            MBTreeClearFlags(pp->node, 8, 0);
-            pp->node->scale[0] = 1.0f;
-            pp->node->scale[1] = 1.0f;
-            pp->node->scale[2] = 1.0f;
-            if (oldspecial & 0x100) {
-                AudioUngrow(pp->index);
-            }
-        }
+        PlayerProcessScale(pp, 1, oldspecial);
         if (!(pp->flags & 1) && (oldspecial & 1)) {
             AudioLevitatedown(player);
         }

@@ -163,13 +163,6 @@ u8 vmu_exists(s32 chan, const char* name, s32* fileNoOut);
 s32 saveMount(s32 portnum, s32 slotnum, s32 formatok);
 
 
-static inline void setDirEntryInfo(SavedFileInfo *e, const char *name, s32 v0, s32 v4) {
-    strncpy(e->name, name, 8);
-    e->level = v0;
-    e->type = v4;
-}
-
-
 static inline s32 beginSaveCacheOk(void) {
     u8 result;
     s32 ret;
@@ -194,11 +187,12 @@ static inline void endSaveCacheTransaction(void) {
     gSaveImageSrc = 0;
 }
 
-s32 add_vmu_file(s32 port, s32 slot, s32 file, const char *desc, s32 level, s32 type) {
+/* Xbox/PS2 MEMCARD static save_vmu_directory(port, slot) (PDB parameters);
+ * PS2 add_vmu_file calls it and keeps its result in a local, as here; that
+ * local holds the frame slot an unused pad array stood in for. */
+static inline s32 save_vmu_directory(s32 port, s32 slot) {
     s32 ret;
-    s32 unused[2]; /* never used; without it the frame shrinks from 64 to 56 bytes */
 
-    setDirEntryInfo(&(&gCardDirSlots[port])[slot].entries[file], desc, level, type);
     ret = beginSaveCacheOk();
     if (ret) {
         memcpy(gSaveRecordPtr->dir, &(&gCardDirSlots[port])[slot], 0x80);
@@ -208,6 +202,16 @@ s32 add_vmu_file(s32 port, s32 slot, s32 file, const char *desc, s32 level, s32 
     } else {
         endSaveCacheTransaction();
     }
+    return ret;
+}
+
+s32 add_vmu_file(s32 port, s32 slot, s32 file, const char *desc, s32 level, s32 type) {
+    s32 ret;
+
+    strncpy((&gCardDirSlots[port])[slot].entries[file].name, desc, 8);
+    (&gCardDirSlots[port])[slot].entries[file].level = level;
+    (&gCardDirSlots[port])[slot].entries[file].type = type;
+    ret = save_vmu_directory(port, slot);
     return ret;
 }
 
@@ -261,32 +265,23 @@ static inline void copySaveDirToSlot(s32 a, s32 b) {
     memcpy(&((AllDirInfo (*)[1])gCardDirSlots)[a][b], gSaveRecordPtr->dir, 0x80);
 }
 
-static inline s32 refreshVmuDirectory(s32 a, s32 b) {
-    s32 bit = a * 4 + b;
+/* Xbox/PS2 MEMCARD load_vmu_directory(port, slot) (PDB parameters); PS2
+ * get_vmu_directory calls it and keeps its result in a local, as here. */
+static inline s32 load_vmu_directory(s32 port, s32 slot) {
+    s32 bit = port * 4 + slot;
     s32 ok = 1;
 
     if (gSaveCacheDirty[0] & (1 << bit)) {
-        if (beginSaveCacheTransaction() == 1) {
-            ok = 1;
-        } else {
-            ok = 0;
-        }
+        ok = beginSaveCacheOk();
         if (ok) {
-            copySaveDirToSlot(a, b);
+            copySaveDirToSlot(port, slot);
         }
-        cardExit();
-        cardWaitResult();
-        OSSetCurrentHeap(gMemCardPrevHeap);
-        OSDestroyHeap(gMemCardHeap);
-        restoreSaveCache(0x310000);
-        sysClearFlags(0x40);
-        bulletproof_printf(sFinishSaveCache);
-        gSaveImageSrc = 0;
+        endSaveCacheTransaction();
         if (ok) {
             gSaveCacheDirty[0] &= ~(1 << bit);
         }
     } else {
-        copySaveDirToSlot(a, b);
+        copySaveDirToSlot(port, slot);
     }
     return ok;
 }
@@ -296,9 +291,10 @@ s32 get_vmu_directory(s32 port, s32 slot) {
     char *name;
     SavedFileInfo *e;
     s32 i;
-    s32 unused[2]; /* never used; without it the frame shrinks from 56 to 48 bytes */
+    s32 ret;
 
-    if (!refreshVmuDirectory(port, slot)) {
+    ret = load_vmu_directory(port, slot);
+    if (!ret) {
         return -1;
     }
     s = dirSlotAt(gCardDirSlots, port, slot);
