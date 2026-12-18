@@ -123,19 +123,18 @@ MBWINDOW* MBWindowInit(f32 hang, f32 vang) {
     return w;
 }
 
-/* Multiply helpers: MBWindowSetAng's mulf(ang, 0.5f) keeps ang first in the
- * fmuls; `ang * 0.5f` also shrinks its frame by 8. MBWindowZoom's
- * muld(z, 0.5) gives fmul f1,f30,f0; `z * 0.5` gives fmul f1,f0,f30. */
+/* Multiply helper: MBWindowSetAng's mulf(ang, 0.5f) keeps ang first in the
+ * fmuls; `ang * 0.5f` also shrinks its frame by 8. */
 static f32 mulf(f32 a, f32 b) {
     return a * b;
 }
 
+/* No caller left (MBWindowZoom matches with z / 2.0); the object still emits
+ * it (dead-stripped from the DOL), so it stays for object identity. */
 static double muld(double a, double b) {
     return a * b;
 }
 
-/* needs opt_propagation off: without it MBWindowZoom uses zoom (f31) directly in the then-branch tan argument instead of its copy z (fmr f30,f31 first) ; no pragma-free source found */
-#pragma opt_propagation off
 /* 0x800BBB70 - set the horizontal view angle zoom (radians) and derive the
  * vertical one; zoom <= 0 uses -zoom and the frame's aspect. */
 void MBWindowZoom(f32 zoom) {
@@ -148,16 +147,15 @@ void MBWindowZoom(f32 zoom) {
     aspect = 0.75 * (w->height / (f32)g->frame_p->height);
     if (zoom > 0.0f) {
         z = zoom;
-        hang = 2.0 * __atan(aspect * tan(muld(z, 0.5)));
+        hang = 2.0 * __atan(aspect * tan(z / 2.0));
         MBWindowSetAng(z, hang);
     } else {
         z = -zoom;
-        hang = 2.0 * __atan(((f32)g->frame_p->height / (f32)g->frame_p->width) * tan(muld(z, 0.5)));
+        hang = 2.0 * __atan(((f32)g->frame_p->height / (f32)g->frame_p->width) * tan(z / 2.0));
         MBWindowSetAng(z, hang);
     }
     MBWindowProjection(0.31830988614222805 * (180.0 * zoom), mbWindowAspect);
 }
-#pragma opt_propagation reset
 
 /* 0x800BBCA8 - set view angles (radians): tan, cot and cos of the half
  * angles, pixel scale and centre, viewport scale and offset. */

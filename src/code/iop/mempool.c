@@ -603,39 +603,30 @@ u32 pool_init(u32 overhead) {
 }
 
 /* 0x800D5F94  insert a node, keeping the list sorted by ascending size (verified) */
-/* needs #pragma opt_common_subs off: without it list_insert_size swaps registers, keeping list head in r4 and the scan node in r5 instead of r5/r4 ; no pragma-free source found */
-#pragma opt_common_subs off
 void list_insert_size(MemList* list, MemListNode* node) {
     MemListNode** link;
 
     link = &list->head;
     list_verify(list);
-    {
-        MemListNode* current;
-        MemListNode* head;
-
-        head = list->head;
-        if (head == NULL) {
-            node->prev = node;
-            node->next = node;
-            list->head = node;
-        } else {
-            while (node->size > (current = *link)->size) {
-                link = &current->next;
-                if (*link == head) {
-                    break;
-                }
+    if (list->head == NULL) {
+        node->prev = node;
+        node->next = node;
+        list->head = node;
+    } else {
+        while (node->size > (*link)->size) {
+            link = &(*link)->next;
+            if (*link == list->head) {
+                break;
             }
-            node->next = *link;
-            node->prev = (*link)->prev;
-            node->next->prev = node;
-            node->prev->next = node;
-            *link = node;
         }
+        node->next = *link;
+        node->prev = (*link)->prev;
+        node->next->prev = node;
+        node->prev->next = node;
+        *link = node;
     }
     list_verify(list);
 }
-#pragma opt_common_subs reset
 
 /* 0x800D603C  insert a node at the tail (verified) */
 void list_insert_tail(MemList* list, MemListNode* node) {

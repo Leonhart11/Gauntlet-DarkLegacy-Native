@@ -26,6 +26,12 @@
 #include "code/mb/vsprintf.h"
 #include "code/game/world.h"
 #include "game/libc.h"
+
+/* The whole file is compiled for size: about 20 functions need it (stmw/lmw
+ * and _savefpr/_restfpr prologues, no loop unrolling), all others but
+ * StartBagFX build the same either way. Building with -O4,s instead of -O4,p
+ * and without this line gives the same object. */
+#pragma optimize_for_size on
 /*
  * The effects engine: the Effects[64] live-fx pool (stride 0xF0, see
  * include/code/game/sfx.h), the EffectHeaders[218] def table, the Start* spawn
@@ -294,9 +300,6 @@ s32 ProcessSkinFX(skinfx *skinfx, mbnode *node, mbnode *undo) {
     return 0;
 }
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it DoProcessSkinFX saves/restores r28-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 void DoProcessSkinFX(skinfx *skinfx, mbnode *node, mbnode *undo) {
     s32 oldflags = 0;
     s32 v;
@@ -323,11 +326,7 @@ void DoProcessSkinFX(skinfx *skinfx, mbnode *node, mbnode *undo) {
         undo->flags = oldflags;
     }
 }
-#pragma pop
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it DmgFxConeAdd saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r28-r31 with stw instead of stmw ; no pragma-free source found */
-#pragma optimize_for_size on
 u8 *DmgFxConeAdd(f32 rad, f32 range, f32 pitch, f32 yaw, void *parent, f32 *offset, s32 alpha) {
     u8 *obj;
     s32 flags;
@@ -354,11 +353,7 @@ u8 *DmgFxConeAdd(f32 rad, f32 range, f32 pitch, f32 yaw, void *parent, f32 *offs
     }
     return obj;
 }
-#pragma pop
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it DmgFxCircleAdd saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r28-r31 with stw instead of stmw ; no pragma-free source found */
-#pragma optimize_for_size on
 u8 *DmgFxCircleAdd(f32 rad, f32 pitch, f32 yaw, void *parent, f32 *offset, s32 alpha) {
     u8 *obj;
     s32 flags;
@@ -385,7 +380,6 @@ u8 *DmgFxCircleAdd(f32 rad, f32 pitch, f32 yaw, void *parent, f32 *offset, s32 a
     }
     return obj;
 }
-#pragma pop
 
 void DmgFxConeUpdate(u8 *obj, s32 vis, f32 rad, f32 range, f32 pitch, f32 yaw) {
     DmgFxNodeUpdate(obj, vis, rad, range, pitch, yaw);
@@ -395,7 +389,6 @@ void DmgFxCircleUpdate(u8 *obj, s32 vis, f32 rad) {
     DmgFxNodeUpdate(obj, vis, rad, rad, 0.0f, 0.0f);
 }
 
-#pragma push
 static inline void nodeSetScale(mbnode *obj, f32 x, f32 y, f32 z) {
     obj->scale[0] = x;
     obj->scale[1] = y;
@@ -429,8 +422,6 @@ static inline void nodeGetParentScale(mbnode *obj, f32 *x, f32 *y, f32 *z) {
     }
 }
 
-/* needs #pragma optimize_for_size on: without it DmgFxNodeUpdate saves f30-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr ; no pragma-free source found */
-#pragma optimize_for_size on
 /* obj is an mbnode; dividing scale[] through the type adds 3 instructions. */
 void DmgFxNodeUpdate(u8 *obj, s32 vis, f32 rad, f32 range, f32 pitch, f32 yaw) {
     f32 sx;
@@ -459,7 +450,6 @@ void DmgFxNodeUpdate(u8 *obj, s32 vis, f32 rad, f32 range, f32 pitch, f32 yaw) {
         }
     }
 }
-#pragma pop
 
 /* DmgFxUpdate (Xbox SFX.OBJ, global, 0x5D bytes). The GameCube DOL has no body
  * for it; ProcessEffects has the same code inline. This uncalled copy is
@@ -478,11 +468,8 @@ static void DmgFxUpdate(Effect *e, f32 rad)
     }
 }
 
-#pragma push
 #define Effects ((u8 *)Effects)
 
-/* needs #pragma optimize_for_size on: without it DmgFxAdd saves f30-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r29-r31 with stw instead of stmw ; no pragma-free source found */
-#pragma optimize_for_size on
 void DmgFxAdd(s32 idx) {
     Effect *p;
     mbnode *obj;
@@ -531,7 +518,6 @@ void DmgFxAdd(s32 idx) {
     p->dmgdebug = obj;
 }
 #undef Effects
-#pragma pop
 
 void SfxSetLight(s32 fxidx, f32 *color, f32 rad) {
     EffectPage *data = (EffectPage *)EffectHeaders;
@@ -551,9 +537,6 @@ void SfxSetLight(s32 fxidx, f32 *color, f32 rad) {
     }
 }
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it StartHealFx saves/restores r30-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartHealFx(u8 *mat, s32 fx) {
     s32 ret;
     s32 idx;
@@ -572,7 +555,6 @@ s32 StartHealFx(u8 *mat, s32 fx) {
     }
     return ret;
 }
-#pragma pop
 
 
 
@@ -619,9 +601,6 @@ s32 StartDeathFX(void *parent, s32 lvl, s32 mbflags) {
     return idx;
 }
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it StartGenHitFx saves/restores r29-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartGenHitFx(u8 *mat, s32 type, s32 die) {
     EffectPage *t = (EffectPage *)EffectHeaders;
     s32 ret;
@@ -655,7 +634,6 @@ s32 StartGenHitFx(u8 *mat, s32 type, s32 die) {
     }
     return ret;
 }
-#pragma pop
 
 #pragma push
 static inline void SfxSetDamage_EnemyDeath(u8 *base, s32 idx, s32 tf) {
@@ -894,6 +872,9 @@ static inline void SfxSetPhysics_Bag(Effect *entries, s32 idx, f32 *pos, f32 *ro
     }
 }
 
+#pragma push
+/* needs #pragma optimize_for_size off: with it on, the two 3-element copies of the inlined SfxSetPhysics_Bag stay loops (bdnz) and the frame shrinks from 112 to 88 bytes ; no other source found */
+#pragma optimize_for_size off
 s32 StartBagFX(f32 *pos, struct item *item, f32 speed) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     f32 spd = 50.0f;
@@ -922,6 +903,7 @@ s32 StartBagFX(f32 *pos, struct item *item, f32 speed) {
     data->fx[idx].additem = item;
     return idx;
 }
+#pragma pop
 
 
 static inline s32 StartFXSub_Enter(s32 pos, s32 flags, s32 state) {
@@ -1099,7 +1081,6 @@ s32 StartLevelUpFX(s32 pos, s32 idx) {
     return fxidx;
 }
 
-#pragma push
 #define fw_color (*(SfxData *)fw_color)
 
 static inline s32 StartFXMissile_Shield(EffectPage *data, s32 sound, s32 pos, s32 flags, f32 vol, s32 vel, s32 be,
@@ -1188,8 +1169,6 @@ static inline void SfxSetLight_Shield(EffectPage *data, s32 idx, f32 *pos, f32 v
     }
 }
 
-/* needs #pragma optimize_for_size on: without it StartShieldFX saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and schedules the prologue differently ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartShieldFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad) {
     f32 scale = (1.0 / 12.0) * rad;
     u32 type = dmgtype & 0xF;
@@ -1209,9 +1188,7 @@ s32 StartShieldFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad) {
     return idx;
 }
 #undef fw_color
-#pragma pop
 
-#pragma push
 static inline s32 StartFXSub_MagicHeal(s32 pos, s32 flags, s32 state) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     EffectHeader *sub = &data->info[FX_MAGICHEAL];
@@ -1235,28 +1212,26 @@ static inline f32 clampScaleToOne(f32 s) {
     return s;
 }
 
-/* needs #pragma opt_lifetimes off: without it StartMagicHealFX computes the effect address in r4 and copies it to r27 instead of reusing r27 for both values of view ; no pragma-free source found */
-#pragma opt_lifetimes off
+/* Inlined copy of ScaleFX (defined below): the PS2 StartMagicHealFX calls
+ * ScaleFX(idx, scale, scale, scale). */
+static inline void ScaleFX_i(s32 idx, f32 x, f32 y, f32 z) {
+    Effect *entry = &Effects[idx];
+    if (entry->node != NULL) {
+        MBTreeSetFlags(entry->node, 8, 0);
+        entry->node->scale[0] = x;
+        entry->node->scale[1] = y;
+        entry->node->scale[2] = z;
+    }
+}
+
 s32 StartMagicHealFX(f32 *pos, f32 rad) {
-    EffectPage *data = (EffectPage *)EffectHeaders;
     f32 scale = 0.03125 * rad;
     s32 idx = StartFXSub_MagicHeal((s32)pos, 0x880, 0x33);
-    EffectPage *view;
-    mbnode *obj;
 
     scale = clampScaleToOne(scale);
-    view = (EffectPage *)((u8 *)data + idx * sizeof(Effect));
-    obj = view->fx[0].node;
-    view = (EffectPage *)view->fx;
-    if (obj != NULL) {
-        MBTreeSetFlags(obj, 8, 0);
-        ((Effect *)view)->node->scale[0] = scale;
-        ((Effect *)view)->node->scale[1] = scale;
-        ((Effect *)view)->node->scale[2] = scale;
-    }
+    ScaleFX_i(idx, scale, scale, scale);
     return idx;
 }
-#pragma pop
 
 
 static inline s32 StartFXSub_MagicPlayer(s32 pos, s32 flags, s32 state) {
@@ -1281,7 +1256,6 @@ s32 StartMagicPlayerFX(f32 *pos) {
     return idx;
 }
 
-#pragma push
 typedef struct ThrowMagicFxVec {
     f32 x, y, z;
 } ThrowMagicFxVec;
@@ -1375,8 +1349,6 @@ static inline void SfxSetLight_ThrowMagic(EffectPage *data, s32 idx, ThrowMagicF
     }
 }
 
-/* needs #pragma optimize_for_size on: without it StartThrowMagicFX saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr (167 -> 171 instructions) ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartThrowMagicFX(f32 *pos, ThrowMagicFxVec *vel, u32 dmgtype, s32 owner, s32 aud, f32 weight, f32 amt, f32 rad) {
     SfxData *tbl = &fw_color;
     EffectPage *data = (EffectPage *)EffectHeaders;
@@ -1394,9 +1366,7 @@ s32 StartThrowMagicFX(f32 *pos, ThrowMagicFxVec *vel, u32 dmgtype, s32 owner, s3
     return idx;
 }
 #undef fw_color
-#pragma pop
 
-#pragma push
 #define fw_color (*(SfxData *)fw_color)
 
 static inline s32 StartFXMissile_Magic(EffectPage *data, s32 sound, s32 pos, s32 flags) {
@@ -1444,8 +1414,6 @@ static inline void setLightColor_Magic(EffectPage *data, s32 idx, f32 *pos) {
     data->fx[idx].lightcolor[2] = pos[2];
 }
 
-/* needs #pragma optimize_for_size on: without it StartMagicFX saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and schedules the prologue differently ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartMagicFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad) {
     f32 scale = 0.03125 * rad;
     u32 type = dmgtype & 0xF;
@@ -1474,7 +1442,6 @@ s32 StartMagicFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad) {
     return idx;
 }
 #undef fw_color
-#pragma pop
 
 
 
@@ -1654,7 +1621,6 @@ s32 SuicideExplosion(f32* pos, f32 amt)
     return ret;
 }
 
-#pragma push
 
 static inline s32 StartFXMissile_i(s32 sound, f32 *pos, s32 flags, f32 vol, f32 *vel, s32 be, s32 cc, s32 d0) {
     s32 idx = StartFXSub(sound, pos, flags, 0x800, vol);
@@ -1666,16 +1632,6 @@ static inline s32 StartFXMissile_i(s32 sound, f32 *pos, s32 flags, f32 vol, f32 
     Effects[idx].hit_audio = cc;
     Effects[idx].wall_sound = d0;
     return idx;
-}
-
-static inline void ScaleFX_i(s32 idx, f32 x, f32 y, f32 z) {
-    Effect *entry = &Effects[idx];
-    if (entry->node != NULL) {
-        MBTreeSetFlags(entry->node, 8, 0);
-        entry->node->scale[0] = x;
-        entry->node->scale[1] = y;
-        entry->node->scale[2] = z;
-    }
 }
 
 static inline void SfxSetMorph_i(s32 idx, s32 a, s32 b, f32 t) {
@@ -1754,8 +1710,6 @@ static inline s32 StartFXSubN(s32 type, f32 *pos, u32 fla, u32 flb, f32 vol) {
     }
     return idx;
 }
-/* needs #pragma optimize_for_size on: without it StartExplosion saves f23-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr (343 -> 357 instructions) ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartExplosion(u8 *mat, s32 type, f32 amt)
 {
     s32 ret;
@@ -1831,9 +1785,7 @@ s32 StartExplosion(u8 *mat, s32 type, f32 amt)
     }
     return ret;
 }
-#pragma pop
 
-#pragma push
 typedef struct FamiliarFxVec {
     f32 x, y, z;
 } FamiliarFxVec;
@@ -1892,8 +1844,6 @@ static inline void SfxSetLight_Familiar(EffectPage *data, s32 idx, FamiliarFxVec
     }
 }
 
-/* needs #pragma optimize_for_size on: without it StartFamiliarFireBall saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and hoists the fw_color/EffectHeaders address loads into the prologue ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartFamiliarFireBall(s32 idx, s32 pidx, f32 *pos, f32 *dir, f32 speed, f32 amt, f32 weight) {
     SfxData *tbl = &fw_color;
     EffectPage *data = (EffectPage *)EffectHeaders;
@@ -1915,7 +1865,6 @@ s32 StartFamiliarFireBall(s32 idx, s32 pidx, f32 *pos, f32 *dir, f32 speed, f32 
     return fxidx;
 }
 #undef fw_color
-#pragma pop
 
 
 
@@ -2036,11 +1985,8 @@ void SfxSetMorph(s32 idx, s32 fxmorph, s32 fxmorph2, f32 morphtime) {
     entry->morphtime = morphtime;
 }
 
-#pragma push
 
 
-/* needs #pragma optimize_for_size on: without it SfxSetStreak saves f30-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r29-r31 with stw instead of stmw ; no pragma-free source found */
-#pragma optimize_for_size on
 void SfxSetStreak(s32 idx, s32 texidx, s32 color, s32 alpha, f32 scale, f32 fwdmul) {
     Effect *entry;
 
@@ -2060,13 +2006,9 @@ void SfxSetStreak(s32 idx, s32 texidx, s32 color, s32 alpha, f32 scale, f32 fwdm
         entry->streakscale = entry->colrad;
     }
 }
-#pragma pop
-
-#pragma push
 
 
-/* needs #pragma optimize_for_size on: without it SfxSetPhysics saves f30-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r29-r31 with stw instead of stmw ; no pragma-free source found */
-#pragma optimize_for_size on
+
 void SfxSetPhysics(s32 idx, f32 *vel, f32 *pyrvel, f32 weight, f32 colrad) {
     Effect *entry;
 
@@ -2096,7 +2038,6 @@ void SfxSetPhysics(s32 idx, f32 *vel, f32 *pyrvel, f32 weight, f32 colrad) {
         entry->colrad = colrad;
     }
 }
-#pragma pop
 
 
 void SfxSetDamage(s32 idx, s32 type, s32 owner, f32 damage, f32 radius, f32 delay) {
@@ -2128,11 +2069,8 @@ void SfxSetHit(s32 idx, s32 fxhit, s32 hitaudio, s32 wallsnd) {
     entry->wall_sound = wallsnd;
 }
 
-#pragma push
 
 
-/* needs #pragma optimize_for_size on: without it SfxSetMat saves/restores r30-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 void SfxSetMat(s32 fxidx, u8 *mat, f32 *pos) {
     Effect *entry;
 
@@ -2148,7 +2086,6 @@ void SfxSetMat(s32 fxidx, u8 *mat, f32 *pos) {
         }
     }
 }
-#pragma pop
 
 
 void SfxSetParent(s32 fxidx, void *parent) {
@@ -2383,12 +2320,9 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 dmgtype, s32 kill, s32 etype, f32 hht
 }
 #undef fw_color
 
-#pragma push
 
 
 
-/* needs #pragma optimize_for_size on: without it ScaleFX saves f29-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr ; no pragma-free source found */
-#pragma optimize_for_size on
 void ScaleFX(s32 idx, f32 sx, f32 sy, f32 sz) {
     Effect *entry;
 
@@ -2400,11 +2334,7 @@ void ScaleFX(s32 idx, f32 sx, f32 sy, f32 sz) {
         entry->node->scale[2] = sz;
     }
 }
-#pragma pop
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it StartFXMat saves/restores r30-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 StartFXMat(s32 fxtype, u8 *mat) {
     s32 ret;
     Effect *p;
@@ -2420,7 +2350,6 @@ s32 StartFXMat(s32 fxtype, u8 *mat) {
     }
     return ret;
 }
-#pragma pop
 
 
 s32 StartFXSub(s32 type, f32 *pos, s32 flags, s32 mbflags, f32 maxlen) {
@@ -2498,9 +2427,6 @@ s32 StartFXTree(void *atreehdr, f32 *pos, s32 flags, s32 mbflags, f32 maxlen) {
     return idx;
 }
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it ProcessEffects saves f14-f31 with inline stfd/lfd instead of _savefpr_14/_restfpr_14 and is scheduled differently (2309 -> 2350 instructions) ; no pragma-free source found */
-#pragma optimize_for_size on
 /* Inline copy of StartFXSub for ProcessEffects, which inlines it (it has no
  * StartFXSub calls). Writing the body out at a call site instead gives the same
  * instruction count with other nonvolatile registers. */
@@ -3664,7 +3590,6 @@ void ProcessEffects(void)
     }
 }
 
-#pragma pop
 
 s32 SfxSkipItem(Item *ip, u32 flags, u32 dmgtype) {
     u32 *info = (u32 *)ip->info;
@@ -3739,7 +3664,6 @@ s32 SfxSkipItem(Item *ip, u32 flags, u32 dmgtype) {
     return r;
 }
 
-#pragma push
 static inline void vecScaleAdd(f32 *out, f32 *v, f32 s, f32 *base) {
     out[0] = v[0] * s + base[0];
     out[1] = v[1] * s + base[1];
@@ -3747,8 +3671,6 @@ static inline void vecScaleAdd(f32 *out, f32 *v, f32 s, f32 *base) {
 }
 
 
-/* needs #pragma optimize_for_size on: without it UpdateFXStreak saves f28-f31 with inline stfd/lfd instead of calling _savefpr/_restfpr and r30-r31 with stw instead of stmw ; no pragma-free source found */
-#pragma optimize_for_size on
 void UpdateFXStreak(Effect *fx, f32 *fxpos) {
     f32 xyz[4][3];
     f32 dir[3];
@@ -3798,11 +3720,7 @@ void UpdateFXStreak(Effect *fx, f32 *fxpos) {
     vecScaleAdd(xyz[3], c, -side, b);
     MBPolyInstUpdateVerts(fx->streak, 4, (f32 *)xyz);
 }
-#pragma pop
 
-#pragma push
-/* needs #pragma optimize_for_size on: without it FindEffectIdx strength-reduces its Effects[i] loop to a moving pointer instead of base+offset and grows its frame from 16 to 24 bytes ; no pragma-free source found */
-#pragma optimize_for_size on
 
 s32 FindEffectIdx(void) {
     s32 best = 0;
@@ -3831,7 +3749,6 @@ s32 FindEffectIdx(void) {
     DeleteEffect(i, 1);
     return i;
 }
-#pragma pop
 
 void *SfxGetNode(s32 sfxidx) {
     return Effects[sfxidx].node;
@@ -3855,10 +3772,7 @@ void PlaceEffectOnFloor(s32 idx, mbnode *mat) {
 }
 #undef Effects
 
-#pragma push
 
-/* needs #pragma optimize_for_size on: without it ChangeEffect saves/restores r28-r31 with separate stw/lwz instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 void ChangeEffect(s32 idx, s32 hdridx, s32 mbflags) {
     EffectHeader *e = &EffectHeaders[hdridx];
     Effect *s = &Effects[idx];
@@ -3883,7 +3797,6 @@ void ChangeEffect(s32 idx, s32 hdridx, s32 mbflags) {
         MBTreeSetFlags(s->node, mbflags, 1);
     }
 }
-#pragma pop
 
 void SfxDeleteParented(void *parent, s32 subtree, s32 pidx) {
     s32 i;
@@ -4037,11 +3950,8 @@ void ZeroEffect(s32 idx) {
 }
 #undef Effects
 
-#pragma push
 
 
-/* needs #pragma optimize_for_size on: without it InitEffects unrolls one more loop (an extra bdnz loop, 747 -> 816 instructions) and grows its frame from 448 to 456 bytes ; no pragma-free source found */
-#pragma optimize_for_size on
 
 
 static inline BOOL IsTexLoaded(s32 i) {
@@ -4217,7 +4127,6 @@ void InitEffects(void) {
         AltTexDeath = -1;
     }
 }
-#pragma pop
 
 void ClearCustomEffect(s32 idx) {
     if (idx < 0) {

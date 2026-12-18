@@ -642,8 +642,24 @@ static inline f32 pbAtanf(f32 x)
     return atan(x);
 }
 
-/* needs opt_common_subs off: without it pbCameraUpdate keeps cwin_p+72/+76 in a register (lfsu) for the cam_pitch/cam_yaw scaling, computes fx+fz into f1 plus an fmr, and moves the volatile y slot from 16(r1) to 20(r1) ; no pragma-free source found */
-#pragma opt_common_subs off
+/* sqrtf: MSL math.h's inline wrapper (Newton steps from frsqrte), as in
+ * pb_objregs.cpp. */
+static inline f32 sqrtf(f32 x) {
+    static const f64 _half = 0.5;
+    static const f64 _three = 3.0;
+    volatile f32 y;
+    if (x > 0.0f) {
+        f64 guess = __frsqrte((f64)x);
+        guess = _half * guess * (_three - guess * guess * x);
+        guess = _half * guess * (_three - guess * guess * x);
+        guess = _half * guess * (_three - guess * guess * x);
+        guess = _half * guess * (_three - guess * guess * x);
+        y = (f32)(x * guess);
+        return y;
+    }
+    return x;
+}
+
 /* 0x800C9448: positional light packets + camera pitch/yaw */
 void pbCameraUpdate(u32 *pkt)
 {
@@ -655,8 +671,7 @@ void pbCameraUpdate(u32 *pkt)
     int count;
     f32 one;
     f32 fz, fx;
-    double scale;
-    volatile float y;
+    f32 len;
 
     count = 0;
     ri = 0;
@@ -679,23 +694,11 @@ void pbCameraUpdate(u32 *pkt)
     fz = g->cwin_p->cam_look[2];
     fx = fx * fx;
     fz = fz * fz;
-    one = fx + fz;
-    if (one > 0.0f) {
-        double gg = __frsqrte((double) one);
-        gg = 0.5 * gg * (3.0 - gg * gg * one);
-        gg = 0.5 * gg * (3.0 - gg * gg * one);
-        gg = 0.5 * gg * (3.0 - gg * gg * one);
-        y = (float) (one * (0.5 * gg * (3.0 - gg * gg * one)));
-        one = y;
-    }
-    g->cwin_p->cam_pitch = pbAtanf(g->cwin_p->cam_look[1] / one);
+    len = sqrtf(fx + fz);
+    g->cwin_p->cam_pitch = pbAtanf(g->cwin_p->cam_look[1] / len);
     g->cwin_p->cam_yaw = pbAtan2Ordered(g->cwin_p->cam_look[0], g->cwin_p->cam_look[2]);
-    scale = 0.31830988614222805;
-    one = g->cwin_p->cam_pitch;
-    g->cwin_p->cam_pitch = (f32) ((double) one * scale);
-    scale = 0.15915494307111402;
-    one = g->cwin_p->cam_yaw;
-    g->cwin_p->cam_yaw = (f32) ((double) one * scale);
+    g->cwin_p->cam_pitch *= 0.31830988614222805;
+    g->cwin_p->cam_yaw *= 0.15915494307111402;
     if (pb_print_cam_ang != 0) {
         cnt = cnt + 1;
         if (cnt > 0x14) {
@@ -706,7 +709,6 @@ void pbCameraUpdate(u32 *pkt)
         }
     }
 }
-#pragma opt_common_subs reset
 /* needs dont_inline on: stops MBSetCurrentWindow and pbInitWindow from inlining MBWindowClip ; no pragma-free source found */
 #pragma dont_inline on
 
