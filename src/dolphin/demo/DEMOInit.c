@@ -1,46 +1,16 @@
 /* dolphin/demo/DEMOInit.c: 0x800CB600-0x800CBC4C. From sabishii-bit's Gauntlet decomp (dolphin/demo/DEMOInit.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/dvd.h>
 #include <dolphin/gx.h>
 #include <dolphin/vi.h>
+#include <dolphin/demo.h>
+#include "game/g3d/gpads.h"
 
 /* Dolphin demo-library DEMOInit.c, modified by the game: single framebuffer,
  * G3D pad init instead of DEMOPad, trimmed viewport/scissor (8 rows top and
  * bottom), and the created heap kept in DemoHeap. The Bypass workaround
  * functions are never called and get dead-stripped at link, but they stay in
  * the source so the string/float constant pools match. */
-
-typedef s32 OSHeapHandle;
-extern volatile OSHeapHandle __OSCurrHeap;
-
-void OSInit(void);
-void OSPanic(char* file, int line, char* msg, ...);
-void OSReport(char* msg, ...);
-void* OSGetArenaHi(void);
-void* OSGetArenaLo(void);
-void OSSetArenaHi(void* newHi);
-void OSSetArenaLo(void* newLo);
-void* OSInitAlloc(void* arenaStart, void* arenaEnd, int maxHeaps);
-OSHeapHandle OSCreateHeap(void* start, void* end);
-OSHeapHandle OSSetCurrentHeap(OSHeapHandle heap);
-void* OSAllocFromHeap(OSHeapHandle heap, u32 size);
-void OSFreeToHeap(OSHeapHandle heap, void* ptr);
-void OSAllocFixed(void** rstart, void** rend);
-long OSDumpHeap(OSHeapHandle heap);
-u32 OSGetConsoleType(void);
-u32 OSGetPhysicalMemSize(void);
-u32 OSGetConsoleSimulatedMemSize(void);
-
-#define OSPhysicalToCached(paddr) ((void*) ((u32) (paddr) + 0x80000000))
-
-void DVDInit(void);
-void G3DInitControlPads(void);
-
-void DEMOInit(GXRenderModeObj* mode);
-void DEMOReInit(GXRenderModeObj* mode);
-void DEMODoneRender(void);
-void DEMOSwapBuffers(void);
-void DEMOEnableBypassWorkaround(u32 timeoutFrames);
 
 OSHeapHandle DemoHeap = 0;
 static void* DefaultFifo;

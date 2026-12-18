@@ -9,6 +9,7 @@
 extern "C" {
 #endif
 
+void __VIInit(VITVMode mode);
 VIRetraceCallback VISetPreRetraceCallback(VIRetraceCallback cb);
 VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback cb);
 void VIInit(void);

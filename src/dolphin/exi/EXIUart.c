@@ -1,8 +1,6 @@
 /* dolphin/exi/EXIUart.c: 0x80110458-0x801106D0. From sabishii-bit's Gauntlet decomp (dolphin/exi/EXIUart.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/exi.h>
-
-u32 OSGetConsoleType(void);
 
 static s32 Chan;
 static u32 Dev;

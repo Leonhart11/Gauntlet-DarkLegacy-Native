@@ -1,41 +1,8 @@
 /* dolphin/dvd/fstload.c: 0x800FB4C0-0x800FB700. From sabishii-bit's Gauntlet decomp (dolphin/dvd/fstload.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/dvd.h>
-
-void OSReport(const char* msg, ...);
-void* OSGetArenaHi(void);
-void OSSetArenaHi(void* newHi);
-void* memcpy(void* dst, const void* src, u32 n);
-
-#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + 0x80000000))
-#define OSRoundUp32B(x) (((u32)(x) + 32 - 1) & ~(32 - 1))
-
-struct OSBootInfo_s {
-    /* 0x00 */ DVDDiskID DVDDiskID;
-    /* 0x20 */ u32 magic;
-    /* 0x24 */ u32 version;
-    /* 0x28 */ u32 memorySize;
-    /* 0x2C */ u32 consoleType;
-    /* 0x30 */ void* arenaLo;
-    /* 0x34 */ void* arenaHi;
-    /* 0x38 */ void* FSTLocation;
-    /* 0x3C */ u32 FSTMaxLength;
-};
-
-BOOL DVDReadAbsAsyncForBS(DVDCommandBlock* block, void* addr, s32 length, s32 offset,
-                          DVDCBCallback callback);
-BOOL DVDReadDiskID(DVDCommandBlock* block, DVDDiskID* diskID, DVDCBCallback callback);
-void DVDReset(void);
-s32 DVDGetDriveStatus(void);
-
-#define DVD_STATE_FATAL_ERROR -1
-#define DVD_STATE_END 0
-#define DVD_STATE_BUSY 1
-#define DVD_STATE_WAITING 2
-#define DVD_STATE_COVER_CLOSED 3
-#define DVD_STATE_NO_DISK 4
-#define DVD_STATE_COVER_OPEN 5
-#define DVD_STATE_MOTOR_STOPPED 7
+#include <string.h>
+#include <dolphin/os.h>
+#include <dolphin/os/OSBootInfo.h>
+#include <__dvd.h>
 
 static u8 bb2Buf[64];
 

@@ -2,6 +2,8 @@
 /*
  * odemustubs.c - ODEMU presence probe (real driver linked, so not a stub).
  */
+#include <dolphin/odemustubs/odemustubs.h>
+
 int Hu_IsStub(void)
 {
     return 0;

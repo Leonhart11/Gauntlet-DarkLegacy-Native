@@ -1,5 +1,5 @@
 /* dolphin/card/CARDDir.c: 0x800F28E4-0x800F2B48. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDDir.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

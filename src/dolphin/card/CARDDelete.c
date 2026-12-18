@@ -1,5 +1,5 @@
 /* dolphin/card/CARDDelete.c: 0x800F5E90-0x800F6200. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDDelete.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

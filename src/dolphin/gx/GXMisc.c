@@ -1,23 +1,9 @@
 /* dolphin/gx/GXMisc.c: 0x800FDE50-0x800FE1F8. From sabishii-bit's Gauntlet decomp (dolphin/gx/GXMisc.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/base/PPCArch.h>
 #include <dolphin/gx.h>
-#include <dolphin/os/OSContext.h>
 
 #include <__gx.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-void OSInitThreadQueue(OSThreadQueue* queue);
-void OSSleepThread(OSThreadQueue* queue);
-void OSWakeupThread(OSThreadQueue* queue);
-void PPCSync(void);
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-u32 __OSUnmaskInterrupts(u32 global);
 
 static GXDrawSyncCallback TokenCB;
 static GXDrawDoneCallback DrawDoneCB;

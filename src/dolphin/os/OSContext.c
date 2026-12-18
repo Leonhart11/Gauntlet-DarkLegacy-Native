@@ -1,14 +1,7 @@
 /* dolphin/os/OSContext.c: 0x80105F18-0x80106780. From sabishii-bit's Gauntlet decomp (dolphin/os/OSContext.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-#define HID2 920
-
-void __OSSetExceptionHandler(u8 exception, void (*handler)(u8, OSContext*));
-void DBPrintf(char*, ...);
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int enabled);
-void OSReport(const char* msg, ...);
+#include <dolphin/os.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/db.h>
 
 OSContext* volatile __OSCurrentContext : 0x800000D4;
 OSContext* volatile __OSFPUContext : 0x800000D8;

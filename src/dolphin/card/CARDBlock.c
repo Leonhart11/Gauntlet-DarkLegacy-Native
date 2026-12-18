@@ -1,5 +1,5 @@
 /* dolphin/card/CARDBlock.c: 0x800F24E0-0x800F28E4. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDBlock.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

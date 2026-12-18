@@ -1,14 +1,10 @@
 /* dolphin/os/__start.c: 0x800051BC-0x80005440 (.init). Startup code (file boundaries from sabishii-bit's Gauntlet decomp). */
-#include "common.h"
-#ifndef TRUE
-#define TRUE 1
-#endif
-#ifndef DECL_SECT
-#define DECL_SECT(name) __declspec(section name)
-#endif
-#ifndef SECTION_INIT
-#define SECTION_INIT DECL_SECT(".init")
-#endif
+#include <stdlib.h>
+#include <string.h>
+#include <dolphin/os.h>
+#include <dolphin/db.h>
+#include <__os.h>
+
 #define PAD3_BUTTON_ADDR 0x800030E4
 #define EXCEPTIONMASK_ADDR 0x80000044
 #define BOOTINFO2_ADDR 0x800000F4
@@ -19,15 +15,7 @@
 extern void InitMetroTRK();
 
 extern int main(int argc, char* argv[]);
-extern void exit(int);
 extern void __init_user(void);
-extern void OSInit(void);
-extern void DBInit(void);
-extern void __OSPSInit(void);
-extern void __OSCacheInit(void);
-extern void OSResetSystem(BOOL reset, u32 resetCode, BOOL forceMenu);
-extern void* memset(void* dst, int val, u32 n);
-extern void* memcpy(void* dst, const void* src, u32 n);
 
 __declspec(section ".init") static void __check_pad3(void);
 __declspec(section ".init") extern __declspec(weak) void __start(void);

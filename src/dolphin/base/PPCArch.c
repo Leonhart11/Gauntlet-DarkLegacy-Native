@@ -1,18 +1,6 @@
 /* dolphin/base/PPCArch.c: 0x800EFCB0-0x800EFD14. From sabishii-bit's Gauntlet decomp (dolphin/base/PPCArch.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/base/PPCArch.h>
 
-#define HID0 1008
-#define HID1 1009
-#define HID2 920
-#define WPAR 921
-#define L2CR 1017
-#define MMCR0 952
-#define MMCR1 956
-#define PMC1 953
-#define PMC2 954
-#define PMC3 957
-#define PMC4 958
-#define SIA 955
 
 asm u32 PPCMfmsr(void) {
     // clang-format off

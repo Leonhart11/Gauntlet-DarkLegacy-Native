@@ -1,70 +1,23 @@
 /* dolphin/os/OS.c: 0x80103ECC-0x80104764. From sabishii-bit's Gauntlet decomp (dolphin/os/OS.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
+#include <string.h>
+#include <dolphin/os.h>
+#include <dolphin/os/OSBootInfo.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/db.h>
+#include <dolphin/exi.h>
+#include <dolphin/pad.h>
+#include <dolphin/si.h>
+#include <__dvd.h>
+#include <__os.h>
 
 #pragma peephole off
 
-typedef s64 OSTime;
-typedef u8 __OSException;
-typedef void (*__OSExceptionHandler)(__OSException exception, OSContext* context);
+void EnableMetroTRKInterrupts(void); /* TRK_MINNOW_DOLPHIN */
 
-struct OSBootInfo_s {
-    /* 0x00 */ u8 DiskID[0x20];
-    /* 0x20 */ u32 magic;
-    /* 0x24 */ u32 version;
-    /* 0x28 */ u32 memorySize;
-    /* 0x2C */ u32 consoleType;
-    /* 0x30 */ void* arenaLo;
-    /* 0x34 */ void* arenaHi;
-    /* 0x38 */ void* FSTLocation;
-    /* 0x3C */ u32 FSTMaxLength;
-};
-
-int OSDisableInterrupts(void);
-int OSEnableInterrupts(void);
-OSTime __OSGetSystemTime(void);
-void OSSetArenaLo(void* newLo);
-void OSSetArenaHi(void* newHi);
-void* OSGetArenaLo(void);
-void* OSGetArenaHi(void);
-unsigned long OSGetResetCode(void);
-void* memset(void* dst, int val, u32 n);
-void* memcpy(void* dst, const void* src, u32 n);
-void DCFlushRangeNoSync(void* addr, u32 nBytes);
-void ICInvalidateRange(void* addr, u32 nBytes);
-void ICFlashInvalidate(void);
-void OSReport(const char* msg, ...);
-void DBPrintf(char*, ...);
-int __DBIsExceptionMarked(__OSException exception);
-void EnableMetroTRKInterrupts(void);
-u32 PPCMfhid2(void);
-void PPCMthid2(u32 hid2);
-void EXIInit(void);
-void SIInit(void);
-void OSInitAlarm(void);
-void __OSInitSystemCall(void);
-void __OSModuleInit(void);
-void __OSInterruptInit(void);
-void __OSContextInit(void);
-void __OSCacheInit(void);
-void __OSInitSram(void);
-void __OSThreadInit(void);
-void __OSInitAudioSystem(void);
-void __OSInitMemoryProtection(void);
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-void __OSResetSWInterruptHandler(s16 exception, OSContext* context);
-void __OSUnhandledException(u8 exception, OSContext* context, u32 dsisr, u32 dar);
-
-extern unsigned long __DVDLongFileNameFlag;
-extern unsigned long __PADSpec;
 extern unsigned char __ArenaLo[];
 extern char _stack_addr[];
 extern unsigned char __ArenaHi[];
-
-volatile u32 __DIRegs[] : 0xCC006000;
-volatile u32 __PIRegs[] : 0xCC003000;
 
 // dummy entry points to the OS Exception vector
 void __OSEVStart(void);
@@ -79,11 +32,9 @@ void __OSDBJUMPEND(void);
 
 #define NOP 0x60000000
 
-#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + 0x80000000))
-
 #define __sync() asm { sync }
 
-u64 __OSStartTime;
+OSTime __OSStartTime;
 int __OSInIPL;
 
 static struct OSBootInfo_s* BootInfo;
@@ -93,9 +44,6 @@ static int AreWeInitialized;
 static __OSExceptionHandler* OSExceptionTable;
 
 static void OSExceptionInit(void);
-void OSDefaultExceptionHandler(register __OSException exception, register OSContext* context);
-__OSExceptionHandler __OSSetExceptionHandler(__OSException exception, __OSExceptionHandler handler);
-__OSExceptionHandler __OSGetExceptionHandler(__OSException exception);
 
 unsigned long OSGetConsoleType() {
     if ((!BootInfo) || (BootInfo->consoleType == 0)) {

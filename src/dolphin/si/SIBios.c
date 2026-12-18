@@ -1,45 +1,9 @@
 /* dolphin/si/SIBios.c: 0x8010D3D4-0x8010EAB4. From sabishii-bit's Gauntlet decomp (dolphin/si/SIBios.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
 #include <dolphin/si.h>
-#include <dolphin/os/OSContext.h>
-
-typedef s64 OSTime;
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-OSTime __OSGetSystemTime(void);
-void OSReport(const char* msg, ...);
-u16 OSGetWirelessID(s32 chan);
-void OSSetWirelessID(s32 chan, u16 id);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-u32 __OSUnmaskInterrupts(u32 global);
-u32 VIGetCurrentLine(void);
-
-typedef struct OSAlarm OSAlarm;
-typedef void (*OSAlarmHandler)(OSAlarm* alarm, OSContext* context);
-
-struct OSAlarm {
-    /* 0x00 */ OSAlarmHandler handler;
-    /* 0x04 */ u32 tag;
-    /* 0x08 */ OSTime fire;
-    /* 0x10 */ OSAlarm* prev;
-    /* 0x14 */ OSAlarm* next;
-    /* 0x18 */ OSTime period;
-    /* 0x20 */ OSTime start;
-};
-
-void OSSetAlarm(OSAlarm* alarm, OSTime tick, OSAlarmHandler handler);
-void OSCancelAlarm(OSAlarm* alarm);
-
-u32 __OSBusClock : 0x800000F8;
-#define OS_BUS_CLOCK __OSBusClock
-#define OS_TIMER_CLOCK (OS_BUS_CLOCK / 4)
-#define OSMicrosecondsToTicks(usec) (((OS_TIMER_CLOCK / 125000) * (usec)) / 8)
-#define OSMillisecondsToTicks(msec) ((msec) * (OS_TIMER_CLOCK / 1000))
-
-volatile u32 __SIRegs[] : 0xCC006400;
+#include <dolphin/vi.h>
+#include <__os.h>
 
 #define SI_STATUS_IDX 14
 #define SI_COMCSR_IDX 13

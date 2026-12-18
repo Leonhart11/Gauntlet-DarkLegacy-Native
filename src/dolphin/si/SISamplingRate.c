@@ -1,13 +1,8 @@
 /* dolphin/si/SISamplingRate.c: 0x8010EAB4-0x8010EBBC. From sabishii-bit's Gauntlet decomp (dolphin/si/SISamplingRate.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
 #include <dolphin/si.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-void OSReport(const char* msg, ...);
-u32 VIGetTvFormat(void);
-
-volatile u16 __VIRegs[] : 0xCC002000;
+#include <dolphin/vi.h>
 
 #define VI_NTSC 0
 #define VI_PAL 1

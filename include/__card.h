@@ -34,6 +34,7 @@ s32 __CARDGetFileNo(CARDControl* card, const char* fileName, s32* pfileNo);
 BOOL __CARDIsOpened(CARDControl *card, s32 fileNo);
 
 // CARDMount.c
+extern u16 __CARDVendorID;
 void __CARDMountCallback(s32 chan, s32 result);
 
 // CARDFormat.c

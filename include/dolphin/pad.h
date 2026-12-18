@@ -64,6 +64,8 @@ typedef struct PADStatus {
 
 typedef void (*PADSamplingCallback)(void);
 
+extern u32 __PADSpec;
+
 BOOL PADInit(void);
 u32 PADRead(PADStatus* status);
 void PADClamp(PADStatus* status);

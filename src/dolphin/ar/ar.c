@@ -1,27 +1,9 @@
 /* dolphin/ar/ar.c: 0x800EC738-0x800ED2BC. From sabishii-bit's Gauntlet decomp (dolphin/ar/ar.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-u32 __OSUnmaskInterrupts(u32 global);
-
-void DCFlushRange(void* addr, u32 nBytes);
-void DCInvalidateRange(void* addr, u32 nBytes);
-void PPCSync(void);
-void* memset(void* dest, int c, unsigned long n);
-
-typedef void (*ARCallback)(void);
-
-volatile u16 __DSPRegs[32] : 0xCC005000;
-
-#define OSPhysicalToUncached(paddr) ((void*)((u32)(paddr) + 0xC0000000))
+#include <string.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/ar.h>
 
 static ARCallback __AR_Callback;
 static u32 __AR_Size;

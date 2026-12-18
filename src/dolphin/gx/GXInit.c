@@ -1,21 +1,12 @@
 /* dolphin/gx/GXInit.c: 0x800FB92C-0x800FCA18. From sabishii-bit's Gauntlet decomp (dolphin/gx/GXInit.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/base/PPCArch.h>
 #include <dolphin/gx.h>
+#include <dolphin/vi.h>
 
 #include <__gx.h>
 
 #pragma peephole off
-
-u32 VIGetTvFormat(void);
-
-u32 PPCMfhid2(void);
-void PPCMthid2(u32 newhid2);
-void PPCMtwpar(u32 newwpar);
-
-u32 __OSBusClock : 0x800000F8;
-
-#define OSPhysicalToUncached(paddr) ((void*)((u32)(paddr) + 0xC0000000))
-#define OSUncachedToPhysical(caddr) ((u32)(caddr)-0xC0000000)
 
 static struct __GXData_struct gxData;
 struct __GXData_struct* gx = &gxData;

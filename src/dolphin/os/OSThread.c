@@ -1,10 +1,6 @@
 /* dolphin/os/OSThread.c: 0x80108D8C-0x80109DDC. From sabishii-bit's Gauntlet decomp (dolphin/os/OSThread.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSThread.h>
-
-int OSDisableInterrupts(void);
-int OSEnableInterrupts(void);
-int OSRestoreInterrupts(int level);
+#include <dolphin/os.h>
+#include <__os.h>
 
 extern unsigned char _stack_end[];
 extern unsigned char _stack_addr[];
@@ -91,9 +87,6 @@ static void UnsetRun(struct OSThread* thread);
 static struct OSThread* SetEffectivePriority(struct OSThread* thread, long priority);
 static void UpdatePriority(struct OSThread* thread);
 static struct OSThread* SelectThread(int yield);
-int OSCreateThread(struct OSThread* thread, void* (*func)(void*), void* param, void* stack,
-                   unsigned long stackSize, long priority, unsigned short attr);
-void OSExitThread(void* val);
 
 void __OSThreadInit() {
     struct OSThread* thread = &DefaultThread;

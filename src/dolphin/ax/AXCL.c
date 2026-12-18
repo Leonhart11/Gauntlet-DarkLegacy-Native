@@ -1,10 +1,8 @@
 /* dolphin/ax/AXCL.c: 0x800EDD30-0x800EE1A0. From sabishii-bit's Gauntlet decomp (dolphin/ax/AXCL.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/ax.h>
 
 #include <__ax.h>
-
-void DCFlushRange(void* addr, u32 nBytes);
 
 static u16 __AXCommandList[2][384];
 

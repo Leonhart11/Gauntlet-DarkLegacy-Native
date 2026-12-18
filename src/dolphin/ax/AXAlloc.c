@@ -1,11 +1,8 @@
 /* dolphin/ax/AXAlloc.c: 0x800ED684-0x800EDA24. From sabishii-bit's Gauntlet decomp (dolphin/ax/AXAlloc.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/ax.h>
 
 #include <__ax.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
 
 static AXVPB* __AXStackHead[AX_PRIORITY_STACKS];
 static AXVPB* __AXStackTail[AX_PRIORITY_STACKS];

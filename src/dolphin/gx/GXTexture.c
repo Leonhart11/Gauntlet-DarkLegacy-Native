@@ -1,10 +1,8 @@
 /* dolphin/gx/GXTexture.c: 0x800FF2A4-0x800FFEB8. From sabishii-bit's Gauntlet decomp (dolphin/gx/GXTexture.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/gx.h>
 
 #include <__gx.h>
-
-void* memset(void* dst, int val, u32 n);
 
 // GXTexObj internal data
 typedef struct __GXTexObjInt_struct {

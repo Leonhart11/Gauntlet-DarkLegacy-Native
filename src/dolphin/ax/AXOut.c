@@ -1,33 +1,10 @@
 /* dolphin/ax/AXOut.c: 0x800EE1A0-0x800EE80C. From sabishii-bit's Gauntlet decomp (dolphin/ax/AXOut.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/ai.h>
 #include <dolphin/ax.h>
-
 #include <dolphin/dsp.h>
 
 #include <__ax.h>
-typedef struct _AXPROFILE {
-    /* 0x00 */ u64 axFrameStart;
-    /* 0x08 */ u64 auxProcessingStart;
-    /* 0x10 */ u64 auxProcessingEnd;
-    /* 0x18 */ u64 userCallbackStart;
-    /* 0x20 */ u64 userCallbackEnd;
-    /* 0x28 */ u64 axFrameEnd;
-    /* 0x30 */ u32 axNumVoices;
-} AXPROFILE;
-
-s64 OSGetTime(void);
-void DCFlushRange(void* addr, u32 nBytes);
-
-typedef void (*AIDCallback)(void);
-AIDCallback AIRegisterDMACallback(AIDCallback callback);
-void AIInitDMA(u32 start_addr, u32 length);
-void AIStartDMA(void);
-
-extern u16 axDspSlave[];
-extern u16 axDspSlaveLength;
-
-u32 __AXGetNumVoices(void);
-u32 __AXGetCurrentProfile(void);
 
 static s16 __AXOutBuffer[2][320];
 static long __AXOutSBuffer[160];

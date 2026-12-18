@@ -1,27 +1,6 @@
 /* dolphin/ar/arq.c: 0x800ED2BC-0x800ED650. From sabishii-bit's Gauntlet decomp (dolphin/ar/arq.c), names mapped to this project's symbols. */
-#include <types.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-
-typedef void (*ARCallback)(void);
-ARCallback ARRegisterDMACallback(ARCallback callback);
-void ARStartDMA(u32 type, u32 mainmem_addr, u32 aram_addr, u32 length);
-
-typedef void (*ARQCallback)(u32 pointerToRequest);
-
-typedef struct ARQRequest ARQRequest;
-
-struct ARQRequest {
-    /* 0x00 */ ARQRequest* next;
-    /* 0x04 */ u32 owner;
-    /* 0x08 */ u32 type;
-    /* 0x0C */ u32 priority;
-    /* 0x10 */ u32 source;
-    /* 0x14 */ u32 destination;
-    /* 0x18 */ u32 length;
-    /* 0x1C */ ARQCallback callback;
-};
+#include <dolphin/os.h>
+#include <dolphin/ar.h>
 
 static ARQRequest* __ARQRequestQueueHi;
 static ARQRequest* __ARQRequestTailHi;

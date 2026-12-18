@@ -63,6 +63,17 @@ struct OSThread {
     /* 0x30C */ s32 error;
 }; // size 0x310
 
+#define OS_THREAD_ATTR_DETACH 0x0001u
+
+#define OS_THREAD_STATE_READY 1
+#define OS_THREAD_STATE_RUNNING 2
+#define OS_THREAD_STATE_WAITING 4
+#define OS_THREAD_STATE_MORIBUND 8
+
+#define OS_PRIORITY_MIN 0
+#define OS_PRIORITY_MAX 31
+#define OS_PRIORITY_IDLE OS_PRIORITY_MAX
+
 void OSInitThreadQueue(OSThreadQueue* queue);
 OSThread* OSGetCurrentThread(void);
 void OSSleepThread(OSThreadQueue* queue);
@@ -72,6 +83,12 @@ long OSEnableScheduler(void);
 long __OSGetEffectivePriority(OSThread* thread);
 void __OSPromoteThread(OSThread* thread, long priority);
 void __OSReschedule(void);
+BOOL OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* stack, u32 stackSize,
+                    OSPriority priority, u16 attr);
+void OSExitThread(void* val);
+void OSCancelThread(OSThread* thread);
+s32 OSResumeThread(OSThread* thread);
+s32 OSSuspendThread(OSThread* thread);
 
 void OSInitMutex(OSMutex* mutex);
 void OSLockMutex(OSMutex* mutex);

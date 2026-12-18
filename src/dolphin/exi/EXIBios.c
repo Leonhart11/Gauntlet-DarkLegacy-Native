@@ -1,32 +1,10 @@
 /* dolphin/exi/EXIBios.c: 0x8010EBBC-0x80110458. From sabishii-bit's Gauntlet decomp (dolphin/exi/EXIBios.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
 #include <dolphin/exi.h>
-#include <dolphin/os/OSContext.h>
+#include <__os.h>
 
-typedef s64 OSTime;
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-OSTime OSGetTime(void);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-u32 OSGetConsoleType(void);
-u32 __OSGetDIConfig(void);
-void* memmove(void* dst, const void* src, u32 n);
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-__OSInterruptHandler __OSGetInterruptHandler(__OSInterrupt interrupt);
-u32 __OSMaskInterrupts(u32 global);
-u32 __OSUnmaskInterrupts(u32 global);
-
-u32 __OSBusClock : 0x800000F8;
-#define OS_BUS_CLOCK __OSBusClock
-#define OS_TIMER_CLOCK (OS_BUS_CLOCK / 4)
-#define OSTicksToMilliseconds(ticks) ((ticks) / (OS_TIMER_CLOCK / 1000))
-
-volatile u32 __EXIRegs[] : 0xCC006800;
 vs32 __EXIProbeStartTime[2] : 0x800030C0;
 
 typedef struct EXIControl {

@@ -1,5 +1,5 @@
 /* dolphin/os/OSLink.c: 0x80107408-0x80107420. From sabishii-bit's Gauntlet decomp (dolphin/os/OSLink.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <__os.h>
 
 typedef struct OSModuleQueue {
     void* head;

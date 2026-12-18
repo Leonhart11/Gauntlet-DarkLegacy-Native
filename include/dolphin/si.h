@@ -69,6 +69,9 @@ typedef void (*SICallback)(s32 chan, u32 sr, OSContext* context);
 typedef void (*SITypeAndStatusCallback)(s32 chan, u32 type);
 typedef void (*SIPollingHandler)(s16 interrupt, OSContext* context);
 
+/* SIBios.c */
+extern u32 __PADFixBits;
+
 BOOL SIBusy(void);
 BOOL SIIsChanBusy(s32 chan);
 u32 SIGetStatus(s32 chan);
@@ -87,6 +90,8 @@ void SISetSamplingRate(u32 msec);
 void SIRefreshSamplingRate(void);
 BOOL SIRegisterPollingHandler(SIPollingHandler handler);
 BOOL SIUnregisterPollingHandler(SIPollingHandler handler);
+void SIInit(void);
+u32 SISync(void);
 
 #ifdef __cplusplus
 }

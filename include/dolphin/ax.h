@@ -211,6 +211,28 @@ typedef void (*AXVoiceCallback)(void*);
 typedef void (*AXAuxCallback)(void* data, void* context);
 typedef void (*AXUserCallback)(void);
 
+typedef struct _AXPROFILE {
+    /* 0x00 */ u64 axFrameStart;
+    /* 0x08 */ u64 auxProcessingStart;
+    /* 0x10 */ u64 auxProcessingEnd;
+    /* 0x18 */ u64 userCallbackStart;
+    /* 0x20 */ u64 userCallbackEnd;
+    /* 0x28 */ u64 axFrameEnd;
+    /* 0x30 */ u32 axNumVoices;
+} AXPROFILE; // size 0x38
+
+/* AX.c */
+void AXInit(void);
+
+/* AXAlloc.c */
+AXVPB* AXAcquireVoice(u32 priority, AXVoiceCallback callback, u32 userContext);
+
+/* AXOut.c */
+void AXRegisterCallback(AXUserCallback callback);
+
+/* AXVPB.c */
+/* AXSetVoiceType(AXVPB*, u16) and AXSetVoiceAdpcmLoop(AXVPB*, AXPBADPCMLOOP*) are left out until
+ * game/audio/adstream.c, which declares them with other parameter types, uses this header alone. */
 void AXSetVoiceSrcType(AXVPB* voice, u32 type);
 void AXSetVoiceState(AXVPB* voice, u16 state);
 void AXSetVoiceAddr(AXVPB* voice, AXPBADDR* addr);

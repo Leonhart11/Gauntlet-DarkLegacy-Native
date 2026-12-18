@@ -1,22 +1,8 @@
 /* dolphin/os/OSCache.c: 0x80105ACC-0x80105F18. From sabishii-bit's Gauntlet decomp (dolphin/os/OSCache.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-typedef void (*OSErrorHandler)(int exception, ...);
-
-u32 PPCMfmsr(void);
-void PPCMtmsr(u32 msr);
-u32 PPCMfhid0(void);
-u32 PPCMfhid2(void);
-void PPCMthid2(u32 hid2);
-u32 PPCMfl2cr(void);
-void PPCMtl2cr(u32 l2cr);
-void PPCHalt(void);
-void OSReport(const char* msg, ...);
-void DBPrintf(char*, ...);
-OSErrorHandler OSSetErrorHandler(u16 error, OSErrorHandler handler);
-
-#define HID2 920
+#include <dolphin/os.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/db.h>
+#include <__os.h>
 
 #define __sync() asm { sync }
 
@@ -201,7 +187,7 @@ void L2GlobalInvalidate(void) {
     }
 }
 
-void DMAErrorHandler(int error, OSContext* context, ...) {
+void DMAErrorHandler(OSError error, OSContext* context, ...) {
     u32 hid2 = PPCMfhid2();
 
     OSReport("Machine check received\n");

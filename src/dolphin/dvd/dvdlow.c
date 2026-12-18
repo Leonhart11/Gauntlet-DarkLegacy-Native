@@ -1,44 +1,8 @@
 /* dolphin/dvd/dvdlow.c: 0x800F76C0-0x800F8514. From sabishii-bit's Gauntlet decomp (dolphin/dvd/dvdlow.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <__os.h>
 #include <dolphin/dvd.h>
-#include <dolphin/os/OSContext.h>
-
-typedef s64 OSTime;
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-OSTime __OSGetSystemTime(void);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-u32 __OSMaskInterrupts(u32 global);
-
-typedef struct OSAlarm OSAlarm;
-typedef void (*OSAlarmHandler)(OSAlarm* alarm, OSContext* context);
-
-struct OSAlarm {
-    /* 0x00 */ OSAlarmHandler handler;
-    /* 0x04 */ u32 tag;
-    /* 0x08 */ OSTime fire;
-    /* 0x10 */ OSAlarm* prev;
-    /* 0x14 */ OSAlarm* next;
-    /* 0x18 */ OSTime period;
-    /* 0x20 */ OSTime start;
-};
-
-void OSInitAlarm(void);
-void OSCreateAlarm(OSAlarm* alarm);
-void OSSetAlarm(OSAlarm* alarm, OSTime tick, OSAlarmHandler handler);
-void OSCancelAlarm(OSAlarm* alarm);
-
-u32 __OSBusClock : 0x800000F8;
-#define OS_BUS_CLOCK __OSBusClock
-#define OS_TIMER_CLOCK (OS_BUS_CLOCK / 4)
-#define OSMicrosecondsToTicks(usec) (((OS_TIMER_CLOCK / 125000) * (usec)) / 8)
-#define OSMillisecondsToTicks(msec) ((msec) * (OS_TIMER_CLOCK / 1000))
-#define OSSecondsToTicks(sec) ((sec)*OS_TIMER_CLOCK)
-
-volatile u32 __DIRegs[] : 0xCC006000;
-volatile u32 __PIRegs[] : 0xCC003000;
 
 typedef struct DVDCommand {
     /* 0x00 */ s32 cmd;

@@ -1,41 +1,8 @@
 /* dolphin/dvd/dvdfs.c: 0x800F8514-0x800F8D7C. From sabishii-bit's Gauntlet decomp (dolphin/dvd/dvdfs.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/dvd.h>
-
-int tolower(int c);
-void OSReport(const char* msg, ...);
-void OSPanic(const char* file, int line, const char* msg, ...);
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-
-typedef struct OSThreadQueue {
-    struct OSThread* head;
-    struct OSThread* tail;
-} OSThreadQueue;
-
-void OSSleepThread(OSThreadQueue* queue);
-void OSWakeupThread(OSThreadQueue* queue);
-
-struct OSBootInfo_s {
-    /* 0x00 */ u8 DiskID[0x20];
-    /* 0x20 */ u32 magic;
-    /* 0x24 */ u32 version;
-    /* 0x28 */ u32 memorySize;
-    /* 0x2C */ u32 consoleType;
-    /* 0x30 */ void* arenaLo;
-    /* 0x34 */ void* arenaHi;
-    /* 0x38 */ void* FSTLocation;
-    /* 0x3C */ u32 FSTMaxLength;
-};
-
-BOOL DVDReadAbsAsyncPrio(DVDCommandBlock* block, void* addr, s32 length, s32 offset,
-                         DVDCBCallback callback, s32 prio);
-BOOL DVDCancel(DVDCommandBlock* block);
-
-#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + 0x80000000))
-
-#define DVD_STATE_END 0
-#define DVD_MIN_TRANSFER_SIZE 32
+#include <ctype.h>
+#include <dolphin/os.h>
+#include <dolphin/os/OSBootInfo.h>
+#include <__dvd.h>
 
 typedef struct FSTEntry {
     /* 0x00 */ u32 isDirAndStringOff;

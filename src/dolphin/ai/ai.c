@@ -1,35 +1,13 @@
 /* dolphin/ai/ai.c: 0x8010C074-0x8010C91C. From sabishii-bit's Gauntlet decomp (dolphin/ai/ai.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-s64 OSGetTime(void);
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-u32 __OSUnmaskInterrupts(u32 global);
-
-typedef s64 OSTime;
-
-u32 __OSBusClock : 0x800000F8;
-#define OS_TIMER_CLOCK (__OSBusClock / 4)
-#define OSNanosecondsToTicks(nsec) (((nsec) * (OS_TIMER_CLOCK / 125000)) / 8000)
-
-volatile u32 __AIRegs[16] : 0xCC006C00;
-volatile u16 __DSPRegs[32] : 0xCC005000;
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/ai.h>
 
 #define SET_REG_FIELD(reg, size, shift, val)                                  \
     do {                                                                      \
         (reg) = ((u32) (reg) & ~(((1 << (size)) - 1) << (shift))) |           \
                 ((u32) (val) << (shift));                                     \
     } while (0)
-
-typedef void (*AISCallback)(u32 count);
-typedef void (*AIDCallback)(void);
 
 static AISCallback __AIS_Callback;
 static AIDCallback __AID_Callback;
@@ -46,16 +24,6 @@ static void __AIDHandler(__OSInterrupt interrupt, OSContext* context);
 static void __AISHandler(__OSInterrupt interrupt, OSContext* context);
 static void __AICallbackStackSwitch(register void* cb);
 static void __AI_SRC_INIT(void);
-
-u32 AIGetStreamPlayState(void);
-u32 AIGetDSPSampleRate(void);
-void AISetStreamSampleRate(u32 rate);
-u32 AIGetStreamSampleRate(void);
-void AISetStreamVolLeft(u8 vol);
-u8 AIGetStreamVolLeft(void);
-void AISetStreamVolRight(u8 vol);
-u8 AIGetStreamVolRight(void);
-void AISetStreamPlayState(u32 state);
 
 AIDCallback AIRegisterDMACallback(AIDCallback callback)
 {

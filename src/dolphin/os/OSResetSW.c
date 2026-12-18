@@ -1,28 +1,9 @@
 /* dolphin/os/OSResetSW.c: 0x80108064-0x801083F0. From sabishii-bit's Gauntlet decomp (dolphin/os/OSResetSW.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <__os.h>
 
-typedef s64 OSTime;
-typedef void (*OSResetCallback)(void);
-
-int OSDisableInterrupts(void);
-int OSRestoreInterrupts(int level);
-u32 __OSMaskInterrupts(u32 global);
-OSTime __OSGetSystemTime(void);
-
-extern OSTime __OSStartTime;
-
-volatile u32 __PIRegs[] : 0xCC003000;
 u8 __gUnknown800030E3 : 0x800030E3;
-
-u32 __OSBusClock : 0x800000F8;
-
-#define OS_BUS_CLOCK __OSBusClock
-#define OS_TIMER_CLOCK (OS_BUS_CLOCK / 4)
-#define OSMicrosecondsToTicks(usec) (((OS_TIMER_CLOCK / 125000) * (usec)) / 8)
-#define OSMillisecondsToTicks(msec) ((msec) * (OS_TIMER_CLOCK / 1000))
-#define OSSecondsToTicks(sec) ((sec)*OS_TIMER_CLOCK)
-#define OSTicksToSeconds(ticks) ((ticks) / OS_TIMER_CLOCK)
 
 static OSResetCallback ResetCallback;
 static int Down;

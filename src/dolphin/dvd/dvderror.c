@@ -1,20 +1,6 @@
 /* dolphin/dvd/dvderror.c: 0x800FB328-0x800FB4C0. From sabishii-bit's Gauntlet decomp (dolphin/dvd/dvderror.c), names mapped to this project's symbols. */
-#include <types.h>
-
-typedef struct OSSramEx {
-    /* 0x00 */ u8 flashID[2][12];
-    /* 0x18 */ u32 wirelessKeyboardID;
-    /* 0x1C */ u16 wirelessPadID[4];
-    /* 0x24 */ u8 dvdErrorCode;
-    /* 0x25 */ u8 _padding0;
-    /* 0x26 */ u8 flashIDChecksum[2];
-    /* 0x28 */ u32 __padding1[2];
-} OSSramEx; // size 0x2C
-
-OSSramEx* __OSLockSramEx(void);
-int __OSUnlockSramEx(int commit);
-
-void __DVDStoreErrorCode(u32 error);
+#include <dolphin/os.h>
+#include <__dvd.h>
 
 static u32 ErrorTable[] = {
     0x00000000, 0x00023A00, 0x00062800, 0x00030200, 0x00031100, 0x00052000,

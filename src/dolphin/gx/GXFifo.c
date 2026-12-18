@@ -1,23 +1,8 @@
 /* dolphin/gx/GXFifo.c: 0x800FCA18-0x800FD038. From sabishii-bit's Gauntlet decomp (dolphin/gx/GXFifo.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/gx.h>
-#include <dolphin/os/OSContext.h>
 
 #include <__gx.h>
-
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-OSThread* OSGetCurrentThread(void);
-s32 OSResumeThread(OSThread* thread);
-s32 OSSuspendThread(OSThread* thread);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-u32 __OSUnmaskInterrupts(u32 global);
 
 // __sync() is the MWCC builtin intrinsic here, NOT melee's asm{sync} macro:
 // the asm block changes peephole behavior around the sync (mr vs addi moves).

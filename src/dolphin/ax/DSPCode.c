@@ -1,5 +1,5 @@
 /* dolphin/ax/DSPCode.c: AX DSP slave microcode. .data 0x80238B80-0x8023A560, .sdata 0x80344080-0x80344088. */
-typedef unsigned short u16;
+#include <__ax.h>
 
 u16 axDspSlave[] __attribute__((aligned(32))) = {
     0x0000, 0x0000, 0x029F, 0x0C10, 0x029F, 0x0C1F, 0x029F, 0x0C3B,

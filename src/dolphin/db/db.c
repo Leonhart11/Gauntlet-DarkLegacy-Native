@@ -1,30 +1,12 @@
 /* dolphin/db/db.c: 0x800F69E8-0x800F6AD4. From sabishii-bit's Gauntlet decomp (dolphin/db/db.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-typedef u8 __OSException;
-
-void OSReport(const char* msg, ...);
-void OSDumpContext(OSContext* context);
-void PPCHalt(void);
-
-typedef struct DBInterface {
-    /* 0x0 */ u32 bPresent;
-    /* 0x4 */ u32 exceptionMask;
-    /* 0x8 */ u32 ExceptionDestination;
-    /* 0xC */ u32 exceptionReturn;
-} DBInterface;
+#include <dolphin/os.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/db.h>
 
 // Tentative globals link in reverse declaration order (-common):
 // __DBInterface ends up at 0x80345488, DBVerbose at 0x8034548C.
 BOOL DBVerbose;
 DBInterface* __DBInterface;
-
-#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + 0x80000000))
-#define OSCachedToPhysical(caddr) ((u32)(caddr)-0x80000000)
-
-void __DBExceptionDestinationAux(void);
-void __DBExceptionDestination(void);
 
 void DBInit(void) {
     __DBInterface = OSPhysicalToCached(0x40);

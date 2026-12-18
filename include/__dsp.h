@@ -1,11 +1,9 @@
 #ifndef __DSP_H__
 #define __DSP_H__
 
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
 #include <dolphin/dsp.h>
-#include <dolphin/os/OSContext.h>
-
-typedef s16 __OSInterrupt;
 
 extern DSPTaskInfo* __DSP_curr_task;
 extern DSPTaskInfo* __DSP_first_task;
@@ -20,7 +18,5 @@ void __DSP_exec_task(DSPTaskInfo* curr, DSPTaskInfo* next);
 void __DSP_boot_task(DSPTaskInfo* task);
 void __DSP_insert_task(DSPTaskInfo* task);
 void __DSP_remove_task(DSPTaskInfo* task);
-
-volatile u16 __DSPRegs[32] : 0xCC005000;
 
 #endif

@@ -1,27 +1,6 @@
 /* dolphin/os/OSRtc.c: 0x801083F0-0x80108D08. From sabishii-bit's Gauntlet decomp (dolphin/os/OSRtc.c), names mapped to this project's symbols. */
-#include <types.h>
-
-typedef struct OSSram {
-    /* 0x00 */ u16 checkSum;
-    /* 0x02 */ u16 checkSumInv;
-    /* 0x04 */ u32 ead0;
-    /* 0x08 */ u32 ead1;
-    /* 0x0C */ u32 counterBias;
-    /* 0x10 */ s8 displayOffsetH;
-    /* 0x11 */ u8 ntd;
-    /* 0x12 */ u8 language;
-    /* 0x13 */ u8 flags;
-} OSSram; // size 0x14
-
-typedef struct OSSramEx {
-    /* 0x00 */ u8 flashID[2][12];
-    /* 0x18 */ u32 wirelessKeyboardID;
-    /* 0x1C */ u16 wirelessPadID[4];
-    /* 0x24 */ u8 dvdErrorCode;
-    /* 0x25 */ u8 _padding0;
-    /* 0x26 */ u8 flashIDChecksum[2];
-    /* 0x28 */ u32 __padding1[2];
-} OSSramEx; // size 0x2C
+#include <dolphin/os.h>
+#include <dolphin/exi.h>
 
 struct SramControl {
     /* 0x00 */ u8 sram[0x40];
@@ -31,19 +10,6 @@ struct SramControl {
     /* 0x4C */ int sync;
     /* 0x50 */ void (*callback)(void);
 };
-
-int OSDisableInterrupts(void);
-int OSRestoreInterrupts(int level);
-void DCInvalidateRange(void* addr, u32 nBytes);
-
-int EXILock(long chan, unsigned long dev, void (*callback)());
-int EXIUnlock(long chan);
-int EXISelect(long chan, unsigned long dev, unsigned long freq);
-int EXIDeselect(long chan);
-int EXISync(long chan);
-int EXIImm(long chan, void* buf, long len, unsigned long type, void (*callback)());
-int EXIImmEx(long chan, void* buf, long len, unsigned long type);
-int EXIDma(long chan, void* buf, long len, unsigned long type, void (*callback)());
 
 static struct SramControl Scb __attribute__((aligned(32)));
 

@@ -1,9 +1,5 @@
 /* dolphin/os/OSMutex.c: 0x80107718-0x80107A78. From sabishii-bit's Gauntlet decomp (dolphin/os/OSMutex.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSThread.h>
-
-int OSDisableInterrupts(void);
-int OSRestoreInterrupts(int level);
+#include <dolphin/os.h>
 
 #define ENQUEUE_MUTEX(mutex, queue, link)       \
     do {                                        \

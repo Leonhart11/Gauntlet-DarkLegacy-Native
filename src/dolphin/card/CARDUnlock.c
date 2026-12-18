@@ -1,11 +1,10 @@
 /* dolphin/card/CARDUnlock.c: 0x800F1034-0x800F2248. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDUnlock.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <stdlib.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>
 
-int rand(void);
-void srand(unsigned int seed);
 
 static u8 CardData[352] ATTRIBUTE_ALIGN(32) = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,

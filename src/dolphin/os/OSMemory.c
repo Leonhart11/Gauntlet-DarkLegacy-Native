@@ -1,29 +1,7 @@
 /* dolphin/os/OSMemory.c: 0x80107420-0x80107718. From sabishii-bit's Gauntlet decomp (dolphin/os/OSMemory.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-typedef void (*OSErrorHandler)(int exception, ...);
-
-typedef struct OSResetFunctionInfo {
-    int (*func)(int final);
-    u32 priority;
-    struct OSResetFunctionInfo* next;
-    struct OSResetFunctionInfo* prev;
-} OSResetFunctionInfo;
-
-int OSDisableInterrupts(void);
-int OSRestoreInterrupts(int level);
-u32 __OSMaskInterrupts(u32 global);
-u32 __OSUnmaskInterrupts(u32 global);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-void OSRegisterResetFunction(OSResetFunctionInfo* info);
-void __OSUnhandledException(u8 exception, OSContext* context, u32 dsisr, u32 dar);
-
-extern OSErrorHandler __OSErrorTable[16];
-
-volatile u16 __MEMRegs[] : 0xCC004000;
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <__os.h>
 
 static int OnReset(int final);
 

@@ -1,11 +1,8 @@
 /* dolphin/ax/AXAux.c: 0x800EDA24-0x800EDD30. From sabishii-bit's Gauntlet decomp (dolphin/ax/AXAux.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/ax.h>
 
 #include <__ax.h>
-
-void DCInvalidateRange(void* addr, u32 nBytes);
-void DCFlushRangeNoSync(void* addr, u32 nBytes);
 
 struct AX_AUX_DATA {
     long* l;

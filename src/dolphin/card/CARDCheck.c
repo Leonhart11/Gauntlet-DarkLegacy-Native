@@ -1,5 +1,5 @@
 /* dolphin/card/CARDCheck.c: 0x800F2B48-0x800F3AB0. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDCheck.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

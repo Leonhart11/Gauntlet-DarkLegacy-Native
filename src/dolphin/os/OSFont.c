@@ -1,7 +1,6 @@
 /* dolphin/os/OSFont.c: 0x80106B48-0x80106BA0. From sabishii-bit's Gauntlet decomp (dolphin/os/OSFont.c), names mapped to this project's symbols. */
-#include <types.h>
-
-volatile u16 __VIRegs[] : 0xCC002000;
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
 
 static u16 FontEncode = 0xFFFF;
 

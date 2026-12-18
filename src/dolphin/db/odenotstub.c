@@ -3,23 +3,12 @@
  * odenotstub.c - real ODEMU debugger EXI driver (Dolphin SDK).
  * Reference: melee extern/dolphin/src/dolphin/odenotstub/odenotstub.c
  */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/db.h>
 
 #define ALIGN_PREV(X, N) ((X) & ~((N) - 1))
 #define ALIGN_NEXT(X, N) ALIGN_PREV(((X) + (N) - 1), N)
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-
-BOOL OSDisableInterrupts(void);
-BOOL OSRestoreInterrupts(BOOL enabled);
-u32 __OSMaskInterrupts(u32 mask);
-u32 __OSUnmaskInterrupts(u32 mask);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-
-volatile u32 __EXIRegs[] : 0xCC006800;
-volatile u32 __PIRegs[] : 0xCC003000;
 
 static u8 SendCount = 0x80;
 

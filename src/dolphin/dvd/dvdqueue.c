@@ -1,20 +1,11 @@
 /* dolphin/dvd/dvdqueue.c: 0x800FB130-0x800FB328. From sabishii-bit's Gauntlet decomp (dolphin/dvd/dvdqueue.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/dvd.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
+#include <dolphin/os.h>
+#include <__dvd.h>
 
 static struct {
     /* 0x00 */ DVDCommandBlock* next;
     /* 0x04 */ DVDCommandBlock* prev;
 } WaitingQueue[4];
-
-void __DVDClearWaitingQueue(void);
-BOOL __DVDPushWaitingQueue(s32 prio, DVDCommandBlock* block);
-DVDCommandBlock* __DVDPopWaitingQueue(void);
-BOOL __DVDCheckWaitingQueue(void);
-BOOL __DVDDequeueWaitingQueue(DVDCommandBlock* block);
 
 void __DVDClearWaitingQueue(void) {
     u32 i;

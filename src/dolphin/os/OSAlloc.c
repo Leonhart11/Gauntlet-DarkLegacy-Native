@@ -1,7 +1,5 @@
 /* dolphin/os/OSAlloc.c: 0x80104E0C-0x80105818. From sabishii-bit's Gauntlet decomp (dolphin/os/OSAlloc.c), names mapped to this project's symbols. */
-#include <types.h>
-
-void OSReport(const char* msg, ...);
+#include <dolphin/os.h>
 
 #define ALIGNMENT 32
 #define HEADERSIZE 32u
@@ -176,7 +174,7 @@ void* OSAllocFromHeap(int heap, unsigned long size) {
     return (u8*)cell + 0x20;
 }
 
-void* OSAllocFixed(void* rstart, void* rend) {
+void* OSAllocFixed(void** rstart, void** rend) {
     int i;
     struct Cell* cell;
     struct Cell* newCell;

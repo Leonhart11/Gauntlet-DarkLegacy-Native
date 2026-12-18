@@ -1,5 +1,5 @@
 /* dolphin/card/CARDStat.c: 0x800F6200-0x800F66E0. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDStat.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

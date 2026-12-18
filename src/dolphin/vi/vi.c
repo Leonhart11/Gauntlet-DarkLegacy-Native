@@ -1,46 +1,12 @@
 /* dolphin/vi/vi.c: 0x800EAE2C-0x800EC738. From sabishii-bit's Gauntlet decomp (dolphin/vi/vi.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/si.h>
 #include <dolphin/vi.h>
-#include <dolphin/os/OSContext.h>
-#include <dolphin/os/OSThread.h>
 
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-void OSInitThreadQueue(OSThreadQueue* queue);
-void OSSleepThread(OSThreadQueue* queue);
-void OSWakeupThread(OSThreadQueue* queue);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-
-typedef s16 __OSInterrupt;
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-u32 __OSUnmaskInterrupts(u32 global);
-
-typedef struct OSSram {
-    /* 0x00 */ u16 checkSum;
-    /* 0x02 */ u16 checkSumInv;
-    /* 0x04 */ u32 ead0;
-    /* 0x08 */ u32 ead1;
-    /* 0x0C */ u32 counterBias;
-    /* 0x10 */ s8 displayOffsetH;
-    /* 0x11 */ u8 ntd;
-    /* 0x12 */ u8 language;
-    /* 0x13 */ u8 flags;
-} OSSram;
-
-OSSram* __OSLockSram(void);
-int __OSUnlockSram(int commit);
-
-void SIRefreshSamplingRate(void);
-void OSReport(const char* msg, ...);
-
-volatile u16 __VIRegs[59] : 0xCC002000;
 u32 __OSTVMode : 0x800000CC;
 
-#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + 0x80000000))
-
-void __VIInitPhilips(void);
+void __VIInitPhilips(void); /* not in this build: the getEncoderType() branch that calls it folds away */
 
 typedef struct {
     u8 equ;
@@ -161,7 +127,6 @@ static u32 getCurrentFieldEvenOdd(void);
 
 static VITiming* getTiming(VITVMode mode);
 static void __VIRetraceHandler(__OSInterrupt unused, OSContext* context);
-void __VIInit(VITVMode mode);
 
 static u32 getEncoderType(void)
 {

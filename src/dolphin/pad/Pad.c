@@ -1,37 +1,17 @@
 /* dolphin/pad/Pad.c: 0x8010A12C-0x8010BCAC. From sabishii-bit's Gauntlet decomp (dolphin/pad/Pad.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
+#include <dolphin/os.h>
 #include <dolphin/pad.h>
 #include <dolphin/si.h>
-#include <dolphin/os/OSContext.h>
-
-typedef s64 OSTime;
 
 #define PAD_ALL                                                                                  \
     (PAD_BUTTON_LEFT | PAD_BUTTON_RIGHT | PAD_BUTTON_DOWN | PAD_BUTTON_UP | PAD_TRIGGER_Z |      \
      PAD_TRIGGER_R | PAD_TRIGGER_L | PAD_BUTTON_A | PAD_BUTTON_B | PAD_BUTTON_X | PAD_BUTTON_Y | \
      PAD_BUTTON_MENU | 0x2000 | 0x0080)
 
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-OSTime OSGetTime(void);
-void OSSetWirelessID(s32 chan, u16 id);
-void OSClearContext(OSContext* context);
-void OSSetCurrentContext(OSContext* context);
-void* memset(void* dst, int val, u32 n);
-
-typedef struct OSResetFunctionInfo OSResetFunctionInfo;
-struct OSResetFunctionInfo {
-    /* 0x0 */ BOOL (*func)(BOOL final);
-    /* 0x4 */ u32 priority;
-    /* 0x8 */ OSResetFunctionInfo* next;
-    /* 0xC */ OSResetFunctionInfo* prev;
-};
-void OSRegisterResetFunction(OSResetFunctionInfo* info);
-
 u16 __OSWirelessPadFixMode : 0x800030E0;
 u8 GameChoice : 0x800030E3;
 
-extern u32 __PADFixBits;
 u32 __PADSpec;
 
 static s32 ResettingChan = 32;

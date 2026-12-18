@@ -1,5 +1,5 @@
 /* dolphin/card/CARDCreate.c: 0x800F5304-0x800F569C. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDCreate.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

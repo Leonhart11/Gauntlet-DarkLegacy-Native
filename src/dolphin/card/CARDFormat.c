@@ -1,10 +1,10 @@
 /* dolphin/card/CARDFormat.c: 0x800F4560-0x800F4D50. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDFormat.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
+#include <dolphin/hw_regs.h>
 #include <dolphin/card.h>
 
 #include <__card.h>
 
-volatile u16 __VIRegs[59] : 0xCC002000;
 
 #define formatStep mountStep // huh?
 

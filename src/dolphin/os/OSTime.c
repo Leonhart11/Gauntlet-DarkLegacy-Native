@@ -1,8 +1,6 @@
 /* dolphin/os/OSTime.c: 0x80109DDC-0x80109E60. From sabishii-bit's Gauntlet decomp (dolphin/os/OSTime.c), names mapped to this project's symbols. */
-#include <dolphin/types.h>
-
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int enabled);
+#include <dolphin/os.h>
+#include <__os.h>
 
 /* clang-format off */
 ASM s64 OSGetTime(void) {

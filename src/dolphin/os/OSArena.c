@@ -1,5 +1,5 @@
 /* dolphin/os/OSArena.c: 0x80105818-0x80105838. From sabishii-bit's Gauntlet decomp (dolphin/os/OSArena.c), names mapped to this project's symbols. */
-#include <dolphin/types.h>
+#include <dolphin/os.h>
 
 static void* __OSArenaHi;
 static void* __OSArenaLo = (void*)-1;

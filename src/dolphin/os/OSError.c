@@ -1,27 +1,9 @@
 /* dolphin/os/OSError.c: 0x80106780-0x80106B48. From sabishii-bit's Gauntlet decomp (dolphin/os/OSError.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <__va_arg.h>
-#include <dolphin/os/OSContext.h>
-
-int vprintf(const char* format, va_list arg);
-
-typedef u16 __OSException;
-typedef void (*OSErrorHandler)(int exception, ...);
-typedef s64 OSTime;
-
-int OSDisableInterrupts(void);
-void OSDisableScheduler(void);
-void OSEnableScheduler(void);
-void __OSReschedule(void);
-OSTime OSGetTime(void);
-void PPCHalt(void);
-
-extern volatile s16 __OSLastInterrupt;
-extern volatile u32 __OSLastInterruptSrr0;
-extern volatile OSTime __OSLastInterruptTime;
-
-volatile u16 __DSPRegs[] : 0xCC005000;
-volatile u32 __DIRegs[] : 0xCC006000;
+#include <stdio.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/base/PPCArch.h>
+#include <__os.h>
 
 OSErrorHandler __OSErrorTable[16];
 
@@ -52,7 +34,7 @@ void OSPanic(const char* file, int line, const char* msg, ...) {
     PPCHalt();
 }
 
-OSErrorHandler OSSetErrorHandler(__OSException error, OSErrorHandler handler) {
+OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) {
     OSErrorHandler oldHandler;
 
     oldHandler = __OSErrorTable[error];

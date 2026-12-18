@@ -8,7 +8,6 @@ u8 GameChoice : 0x800030E3;
 
 u16 __CARDVendorID = 0xFFFF;
 
-typedef void (*EXICallback)(s32 chan, OSContext *context);
 
 static u32 SectorSizeTable[8] =
 {

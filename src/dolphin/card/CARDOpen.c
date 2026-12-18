@@ -1,5 +1,5 @@
 /* dolphin/card/CARDOpen.c: 0x800F4D50-0x800F5304. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDOpen.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

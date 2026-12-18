@@ -1,15 +1,8 @@
 /* dolphin/ax/AXVPB.c: 0x800EECD0-0x800EFC68. From sabishii-bit's Gauntlet decomp (dolphin/ax/AXVPB.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/ax.h>
 
 #include <__ax.h>
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-void DCInvalidateRange(void* addr, u32 nBytes);
-void DCFlushRange(void* addr, u32 nBytes);
-
-u32 __OSBusClock : 0x800000F8;
-#define OS_BUS_CLOCK __OSBusClock
 
 static unsigned long __AXSrcCycles[5] = { 0x00000DF8, 0x00000F78, 0x000014B8,
                                           0x000019F8, 0x000019F8 };

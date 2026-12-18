@@ -1,9 +1,8 @@
 /* dolphin/ax/AXSPB.c: 0x800EE80C-0x800EECD0. From sabishii-bit's Gauntlet decomp (dolphin/ax/AXSPB.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <dolphin/os.h>
 #include <dolphin/ax.h>
 
 #include <__ax.h>
-void DCFlushRange(void* addr, u32 nBytes);
 
 static AXSPB __AXStudio ATTRIBUTE_ALIGN(32);
 

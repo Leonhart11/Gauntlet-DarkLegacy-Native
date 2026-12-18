@@ -1,35 +1,12 @@
 /* dolphin/os/OSAlarm.c: 0x80104764-0x80104E0C. From sabishii-bit's Gauntlet decomp (dolphin/os/OSAlarm.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-typedef s64 OSTime;
-typedef struct OSAlarm OSAlarm;
-typedef void (*OSAlarmHandler)(OSAlarm* alarm, OSContext* context);
-
-struct OSAlarm {
-    /* 0x00 */ OSAlarmHandler handler;
-    /* 0x04 */ u32 tag;
-    /* 0x08 */ OSTime fire;
-    /* 0x10 */ OSAlarm* prev;
-    /* 0x14 */ OSAlarm* next;
-    /* 0x18 */ OSTime period;
-    /* 0x20 */ OSTime start;
-};
+#include <dolphin/os.h>
+#include <dolphin/base/PPCArch.h>
+#include <__os.h>
 
 struct OSAlarmQueue {
     OSAlarm* head;
     OSAlarm* tail;
 };
-
-int OSDisableInterrupts(void);
-int OSRestoreInterrupts(int level);
-long OSDisableScheduler(void);
-long OSEnableScheduler(void);
-void __OSReschedule(void);
-OSTime __OSGetSystemTime(void);
-void PPCMtdec(u32 dec);
-void* __OSGetExceptionHandler(u8 exception);
-void __OSSetExceptionHandler(u8 exception, void (*handler)(u8, OSContext*));
 
 static struct OSAlarmQueue AlarmQueue;
 

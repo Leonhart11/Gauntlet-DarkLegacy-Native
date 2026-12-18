@@ -1,12 +1,8 @@
 /* dolphin/os/OSAudioSystem.c: 0x80105838-0x80105ACC. From sabishii-bit's Gauntlet decomp (dolphin/os/OSAudioSystem.c), names mapped to this project's symbols. */
-#include <types.h>
-
-void* OSGetArenaHi(void);
-u32 OSGetTick(void);
-void DCFlushRange(void* addr, u32 nBytes);
-void* memcpy(void* dst, const void* src, u32 n);
-
-volatile u16 __DSPRegs[] : 0xCC005000;
+#include <string.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <__os.h>
 
 static u8 DSPInitCode[128] = {
     0x02, 0x9F, 0x00, 0x10, 0x02, 0x9F, 0x00, 0x33, 0x02, 0x9F, 0x00, 0x34, 0x02, 0x9F, 0x00, 0x35,

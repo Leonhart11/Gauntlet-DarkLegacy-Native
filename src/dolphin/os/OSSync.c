@@ -1,9 +1,7 @@
 /* dolphin/os/OSSync.c: 0x80108D08-0x80108D8C. From sabishii-bit's Gauntlet decomp (dolphin/os/OSSync.c), names mapped to this project's symbols. */
-#include <types.h>
-
-void* memcpy(void* dst, const void* src, u32 n);
-void DCFlushRangeNoSync(void* addr, u32 nBytes);
-void ICInvalidateRange(void* addr, u32 nBytes);
+#include <string.h>
+#include <dolphin/os.h>
+#include <__os.h>
 
 #define __sync() asm { sync }
 

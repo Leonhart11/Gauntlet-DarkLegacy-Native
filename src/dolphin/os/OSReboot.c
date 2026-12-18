@@ -1,38 +1,7 @@
 /* dolphin/os/OSReboot.c: 0x80107A78-0x80107C90. From sabishii-bit's Gauntlet decomp (dolphin/os/OSReboot.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSContext.h>
-
-typedef struct DVDCommandBlock DVDCommandBlock;
-typedef void (*DVDCBCallback)(s32 result, DVDCommandBlock* block);
-
-struct DVDCommandBlock {
-    /* 0x00 */ DVDCommandBlock* next;
-    /* 0x04 */ DVDCommandBlock* prev;
-    /* 0x08 */ u32 command;
-    /* 0x0C */ s32 state;
-    /* 0x10 */ u32 offset;
-    /* 0x14 */ u32 length;
-    /* 0x18 */ void* addr;
-    /* 0x1C */ u32 currTransferSize;
-    /* 0x20 */ u32 transferredSize;
-    /* 0x24 */ void* id;
-    /* 0x28 */ DVDCBCallback callback;
-    /* 0x2C */ void* userData;
-};
-
-int OSDisableInterrupts(void);
-int OSEnableInterrupts(void);
-u32 __OSMaskInterrupts(u32 global);
-u32 __OSUnmaskInterrupts(u32 global);
-void ICFlashInvalidate(void);
-void ICInvalidateRange(void* addr, u32 nBytes);
-void DVDInit(void);
-void DVDSetAutoInvalidation(int autoInval);
-void __DVDPrepareResetAsync(DVDCBCallback callback);
-int DVDCheckDisk(void);
-int DVDReadAbsAsyncForBS(DVDCommandBlock* block, void* addr, u32 length, u32 offset,
-                         DVDCBCallback callback);
-void __OSDoHotReset(int resetCode);
+#include <dolphin/os.h>
+#include <__dvd.h>
+#include <__os.h>
 
 static void* SaveStart;
 static void* SaveEnd;
@@ -45,7 +14,6 @@ void* BOOT_REGION_START : 0x812FDFF0;
 void* BOOT_REGION_END : 0x812FDFEC;
 
 #define OS_BOOTROM_ADDR ((void*)0x81300000)
-#define OSRoundUp32B(x) (((u32)(x) + 32 - 1) & ~(32 - 1))
 
 typedef struct _ApploaderHeader {
     /* 0x00 */ char date[16];

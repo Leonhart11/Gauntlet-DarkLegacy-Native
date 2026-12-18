@@ -1,48 +1,16 @@
 /* dolphin/os/OSReset.c: 0x80107C90-0x80108064. From sabishii-bit's Gauntlet decomp (dolphin/os/OSReset.c), names mapped to this project's symbols. */
-#include <types.h>
-#include <dolphin/os/OSThread.h>
-
-typedef struct OSResetFunctionInfo OSResetFunctionInfo;
-
-struct OSResetFunctionInfo {
-    /* 0x0 */ int (*func)(int final);
-    /* 0x4 */ u32 priority;
-    /* 0x8 */ OSResetFunctionInfo* next;
-    /* 0xC */ OSResetFunctionInfo* prev;
-};
+#include <string.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include <dolphin/pad.h>
+#include <__os.h>
 
 struct OSResetFunctionQueue {
     OSResetFunctionInfo* head;
     OSResetFunctionInfo* tail;
 };
 
-typedef struct OSSram {
-    /* 0x00 */ u16 checkSum;
-    /* 0x02 */ u16 checkSumInv;
-    /* 0x04 */ u32 ead0;
-    /* 0x08 */ u32 ead1;
-    /* 0x0C */ u32 counterBias;
-    /* 0x10 */ s8 displayOffsetH;
-    /* 0x11 */ u8 ntd;
-    /* 0x12 */ u8 language;
-    /* 0x13 */ u8 flags;
-} OSSram;
-
-int OSDisableInterrupts(void);
-void __OSStopAudioSystem(void);
-int __PADDisableRecalibration(int disable);
-int __OSSyncSram(void);
-OSSram* __OSLockSram(void);
-int __OSUnlockSram(int commit);
-void LCDisable(void);
-void ICFlashInvalidate(void);
-void OSCancelThread(OSThread* thread);
-void __OSReboot(u32 resetCode, u32 bootDol);
-void* memset(void* dst, int val, u32 n);
-
 OSThreadQueue __OSActiveThreadQueue : 0x800000DC;
-volatile u16 __VIRegs[] : 0xCC002000;
-volatile u32 __PIRegs[] : 0xCC003000;
 u8 OS_REBOOT_BOOL : 0x800030E2;
 
 #define ENQUEUE_INFO(info, queue)                          \

@@ -3,12 +3,9 @@
  * AmcExi2Stubs.c - AMC EXI2 stub library (Dolphin SDK).
  * Reference: melee extern/dolphin/src/dolphin/amcstubs/AmcExi2Stubs.c
  */
-#include <types.h>
+#include <dolphin/amcstubs/AmcExi2Stubs.h>
 
-typedef int AmcExiError;
-typedef void (*EXICallback)(int chan, void* context);
-
-void EXI2_Init(volatile unsigned char** inputPendingPtrRef, EXICallback monitorCallback)
+void EXI2_Init(volatile unsigned char** inputPendingPtrRef, AmcEXICallback monitorCallback)
 {
 }
 

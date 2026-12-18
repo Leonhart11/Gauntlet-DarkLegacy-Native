@@ -3,6 +3,7 @@
 
 #include <types.h>
 #include <dolphin/ax.h>
+#include <dolphin/dsp.h>
 
 /* AXAlloc.c */
 AXVPB* __AXGetStackHead(u32 priority);
@@ -29,9 +30,15 @@ void __AXNextFrame(void* sbuffer, void* buffer);
 extern u32 __AXClMode;
 
 /* AXOut.c */
+extern AXPROFILE __AXLocalProfile;
+extern DSPTaskInfo task;
+extern u16 ax_dram_image[8192];
 void __AXOutNewFrame(u32 lessDspCycles);
 void __AXOutAiCallback(void);
 void __AXOutInitDSP(void);
+
+/* AXProf.c */
+AXPROFILE* __AXGetCurrentProfile(void);
 
 /* AXSPB.c */
 u32 __AXGetStudio(void);
@@ -53,5 +60,9 @@ void __AXSPBInit(void);
 /* AXVPB.c */
 void __AXVPBInit(void);
 void __AXSetPBDefault(AXVPB* p);
+
+/* DSPCode.c: AX DSP microcode */
+extern u16 axDspSlave[];
+extern u16 axDspSlaveLength;
 
 #endif

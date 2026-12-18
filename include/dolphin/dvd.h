@@ -7,6 +7,22 @@
 extern "C" {
 #endif
 
+#define DVD_STATE_FATAL_ERROR -1
+#define DVD_STATE_END 0
+#define DVD_STATE_BUSY 1
+#define DVD_STATE_WAITING 2
+#define DVD_STATE_COVER_CLOSED 3
+#define DVD_STATE_NO_DISK 4
+#define DVD_STATE_COVER_OPEN 5
+#define DVD_STATE_WRONG_DISK 6
+#define DVD_STATE_MOTOR_STOPPED 7
+#define DVD_STATE_PAUSING 8
+#define DVD_STATE_IGNORED 9
+#define DVD_STATE_CANCELED 10
+#define DVD_STATE_RETRY 11
+
+#define DVD_MIN_TRANSFER_SIZE 32
+
 typedef struct DVDDiskID {
     /* 0x00 */ char gameName[4];
     /* 0x04 */ char company[2];
@@ -111,7 +127,25 @@ s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 p
 
 // dvd.c
 void DVDInit(void);
+BOOL DVDReadAbsAsyncPrio(DVDCommandBlock* block, void* addr, s32 length, s32 offset,
+                         DVDCBCallback callback, s32 prio);
+BOOL DVDSeekAbsAsyncPrio(DVDCommandBlock* block, s32 offset, DVDCBCallback callback, s32 prio);
+BOOL DVDReadAbsAsyncForBS(DVDCommandBlock* block, void* addr, s32 length, s32 offset,
+                          DVDCBCallback callback);
+BOOL DVDReadDiskID(DVDCommandBlock* block, DVDDiskID* diskID, DVDCBCallback callback);
+void DVDReset(void);
+BOOL DVDResetRequired(void);
+/* s32 DVDGetCommandBlockStatus(DVDCommandBlock* block): left out until game/ps2/fakelib.c,
+ * which declares it with a void* parameter, uses this header. */
+s32 DVDGetDriveStatus(void);
+BOOL DVDSetAutoInvalidation(BOOL autoInval);
+void DVDPause(void);
+void DVDResume(void);
+BOOL DVDCancelAsync(DVDCommandBlock* block, DVDCBCallback callback);
+s32 DVDCancel(volatile DVDCommandBlock* block);
+BOOL DVDCancelAllAsync(DVDCBCallback callback);
 DVDDiskID* DVDGetCurrentDiskID(void);
+BOOL DVDCheckDisk(void);
 
 #ifdef __cplusplus
 }

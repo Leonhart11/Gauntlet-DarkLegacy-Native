@@ -103,6 +103,8 @@ struct __GXFifoObj {
     u8 bind_gp;
 };
 
+extern void* __GXCurrentBP;
+
 void __GXSaveCPUFifoAux(struct __GXFifoObj* realFifo);
 void __GXFifoInit(void);
 void __GXInsaneWatermark(void);
@@ -204,6 +206,7 @@ extern u16* __memReg;
 extern u16* __peReg;
 extern u16* __cpReg;
 extern u32* __piReg;
+extern GXFifoObj FifoObj;
 
 void __GXInitGX(void);
 

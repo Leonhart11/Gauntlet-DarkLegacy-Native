@@ -1,5 +1,5 @@
 /* dolphin/card/CARDRename.c: 0x800F66E0-0x800F69E8. From sabishii-bit's Gauntlet decomp (dolphin/card/CARDRename.c), names mapped to this project's symbols. */
-#include <types.h>
+#include <string.h>
 #include <dolphin/card.h>
 
 #include <__card.h>

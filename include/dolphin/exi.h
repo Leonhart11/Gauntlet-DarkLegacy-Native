@@ -53,6 +53,11 @@ BOOL EXIUnlock(s32 chan);
 u32 EXIGetState(s32 chan);
 s32 EXIGetID(s32 chan, u32 dev, u32* id);
 
+/* EXIUart.c */
+u32 InitializeUART(u32 baudRate);
+u32 ReadUARTN(void* bytes, u32 length);
+u32 WriteUARTN(void* buf, u32 len);
+
 #ifdef __cplusplus
 }
 #endif

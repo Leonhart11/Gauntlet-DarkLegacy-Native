@@ -4,13 +4,6 @@
 
 #include <__dsp.h>
 
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-
-typedef void (*__OSInterruptHandler)(__OSInterrupt interrupt, OSContext* context);
-__OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler);
-u32 __OSUnmaskInterrupts(u32 global);
-
 static int __DSP_init_flag;
 
 u32 DSPCheckMailToDSP(void)
