@@ -236,7 +236,7 @@ void pbRenderNode(PBTREENODE* node)
         if (alpha_tree_dist >= 0.0) {
             Errorf("ALPHATREE_NODE child of ALPHATREE_NODE");
         }
-        vec4ApplyTrans__FR4vec4R4vec4R5mat44(res, *(vec4*)mat->m[3],
+        pbApplyMatrix(res, *(vec4*)mat->m[3],
                        *(mat44*)win->cwin_p->world_screen);
         alpha_tree_dist = res.w;
         alpha_tree_dist_add = 0.0f;

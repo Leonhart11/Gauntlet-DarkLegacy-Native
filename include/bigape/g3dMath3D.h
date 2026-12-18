@@ -1,20 +1,30 @@
 #ifndef BIGAPE_G3DMATH3D_H
 #define BIGAPE_G3DMATH3D_H
 
-#include "types.h"
-
-/* bigape/g3dMath3D.cpp: Midway 3D math helpers on the C++ classes vec3 (f32[3]),
- * vec4 (f32[4]) and mat44 (f32[4][4]). The unit defines every function with C
- * linkage under its C++ mangled name, so C units call them by that name.
+/* PS2 library stand-ins at .text 0x800ADE30..0x800AEA54 (the unit this
+ * project calls bigape/g3dMath3D.cpp). They are not Midway's bigape math
+ * classes: every function is an Xbox code\fakeps2 function, matched by body,
+ * signature and order (GC emits them in reverse Xbox source order):
+ * - pbVec3LenSq, pbApplySRMatrix, pbApplyMatrix: Xbox vucode.obj
+ *   (code\fakeps2\vucode.c; PS2 pb_vumath.S); PS2 MBWorldToScreen calls
+ *   pbApplyMatrix where GC calls it.
+ * - DelayThread, sceSdSetSwitch, sceSdSetParam, sceCdMmode, sceCdInit and the
+ *   sceVu0* functions: Xbox fakelib.obj (code\fakeps2\fakelib.c), the PS2
+ *   libvu0/libcdvd/libsd calls the PS2 callers make at the same places.
+ * All have C linkage (Xbox publics _sceVu0CopyVector, _pbApplyMatrix, ...;
+ * C units call them). Parameter names are the Xbox PDB's.
  *
  * Two views of the same functions:
- * - C++ (g3dMath3D.cpp, pb_tree.cpp): reference parameters to the classes.
+ * - C++ (g3dMath3D.cpp, pb_tree.cpp): reference parameters to this unit's
+ *   vec3 (f32[3]), vec4 (f32[4]) and mat44 (f32[4][4]) classes.
  * - C, or C++ with G3DMATH3D_C_VIEW defined (pb_objregs.cpp): untyped
- *   pointers, because the callers pass f32 arrays, matrices and struct members
- *   that are not vec3/vec4/mat44 objects. The calling code is the same (a
- *   reference is passed as a pointer).
+ *   pointers, because the callers pass f32 arrays, matrices and struct members.
+ *   The calling code is the same (a reference is passed as a pointer). The
+ *   Xbox prototypes take float * and float (*)[4].
  * MWCC rejects the two views in one C++ unit ("illegal function overloading"),
  * so a C++ unit picks one. */
+
+#include "types.h"
 
 #if defined(__cplusplus) && !defined(G3DMATH3D_C_VIEW)
 class vec3;
@@ -45,60 +55,43 @@ typedef void* G3DMat44Ptr;
 extern "C" {
 #endif
 
-f32 vec3LengthSquared__FR4vec3(G3DVec3Ref v);
-void vec4Apply__FR4vec4R4vec4R5mat44(G3DVec4Ref d, G3DVec4Ref v, G3DMat44Ref m);
-void vec4ApplyTrans__FR4vec4R4vec4R5mat44(G3DVec4Ref d, G3DVec4Ref v, G3DMat44Ref m);
-void vec4ApplyTransBody__FR4vec4R5mat44R4vec3(G3DVec4Ref d, G3DMat44Ref m, G3DVec3Ref v);
-void vec3Clamp__FR4vec4R4vec4ff(G3DVec4Ref d, G3DVec4Ref v, f32 lo, f32 hi);
+/* Xbox vucode.obj */
+f32 pbVec3LenSq(G3DVec3Ref vec);
+void pbApplySRMatrix(G3DVec4Ref dst, G3DVec4Ref v, G3DMat44Ref m);
+void pbApplyMatrix(G3DVec4Ref dst, G3DVec4Ref v, G3DMat44Ref m);
 
-void mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(G3DMat44Ref m, G3DVec4Ref r0, G3DVec4Ref r1,
-                                                    G3DVec4Ref r2, G3DVec4Ref r3);
-void mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(G3DMat44Ref d, G3DVec4Ref r0, G3DVec4Ref r1,
-                                               G3DVec4Ref r2);
-void mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(G3DMat44Ref m, G3DVec4Ref p, G3DVec4Ref zd,
-                                             G3DVec4Ref yd);
-void mat44InvRigid__FR5mat44R5mat44(G3DMat44Ref d, G3DMat44Ref s);
-void mat44Mult__FR5mat44R5mat44R5mat44(G3DMat44Ref d, G3DMat44Ref a, G3DMat44Ref b);
+/* Xbox fakelib.obj: empty stubs. The PS2 callers' arguments are still passed. */
+s32 DelayThread(s32 usec);
+void sceSdSetSwitch(s32 entry, u32 value);
+void sceSdSetParam(s32 entry, s32 value);
+s32 sceCdMmode(s32 media);
+s32 sceCdInit(s32 init_mode);
 
-/* operator= and mat44::identity, this first */
-void __as__4vec3FRC4vec3(G3DVec3Ptr self, G3DVec3CRef o);
-void __as__4vec4FRC4vec4(G3DVec4Ptr self, G3DVec4CRef o);
-void __as__5mat44FRC5mat44(G3DMat44Ptr self, G3DMat44CRef o);
-void identity__5mat44Fv(G3DMat44Ptr self);
-f32 DotProduct__8Math3D_BFR4vec3R4vec3(G3DVec3Ref a, G3DVec3Ref b);
-
-/* The GCN port rewrites the Xbox by-value operators as void dst-first
-   helpers; callers routinely pass the same object as dst and src (the
-   serialized per-component codegen follows from that aliasing).
-   These names are invented -- no 3-arg forms exist in the Xbox PDB. */
-void vec4Normalize__FR4vec4R4vec4(G3DVec4Ref d, G3DVec4Ref v);
-void vec4Cross__FR4vec4R4vec4R4vec4(G3DVec4Ref d, G3DVec4Ref a, G3DVec4Ref b);
-void vec3Div__FR4vec3R4vec3f(G3DVec3Ref d, G3DVec3Ref v, f32 s);
-void vec4Div__FR4vec4R4vec4f(G3DVec4Ref d, G3DVec4Ref v, f32 s);
-void vec3Mul__FR4vec3R4vec3R4vec3(G3DVec3Ref d, G3DVec3Ref a, G3DVec3Ref b);
-void vec4Mul__FR4vec4R4vec4R4vec4(G3DVec4Ref d, G3DVec4Ref a, G3DVec4Ref b);
-void vec4Sub__FR4vec4R4vec4R4vec4(G3DVec4Ref d, G3DVec4Ref a, G3DVec4Ref b);
-void vec4Add__FR4vec4R4vec4R4vec4(G3DVec4Ref d, G3DVec4Ref a, G3DVec4Ref b);
-void vec3Scale__FR4vec3R4vec3f(G3DVec3Ref d, G3DVec3Ref v, f32 s);
-void vec4Scale__FR4vec4R4vec4f(G3DVec4Ref d, G3DVec4Ref v, f32 s);
-void vec4FTOI__FPlR4vec4(long* d, G3DVec4Ref v);
-
-/* Empty stubs standing in for PS2 calls. The mangled names take no
- * arguments, but the C callers (dcs.c, mempool.c, psx2.c) still pass the
- * PS2 call's arguments, so the C view declares those. */
-#if defined(__cplusplus)
-long mathStub0__Fv(void);
-void mathStub1__Fv(void);
-void mathStub1b__Fv(void);
-long mathStub2__Fv(void);
-long mathStub3__Fv(void);
-#else
-long mathStub0__Fv(s32 a);
-void mathStub1__Fv(s32 a);
-void mathStub1b__Fv(s32 a, s32 b);
-long mathStub2__Fv(s32 a);
-long mathStub3__Fv(s32 a);
-#endif
+/* Xbox fakelib.obj: libvu0 */
+void sceVu0ClampVector(G3DVec4Ref vOut, G3DVec4Ref vIn, f32 min, f32 max);
+void sceVu0LightColorMatrix(G3DMat44Ref m, G3DVec4Ref c0, G3DVec4Ref c1, G3DVec4Ref c2,
+                            G3DVec4Ref a);
+void sceVu0NormalLightMatrix(G3DMat44Ref m, G3DVec4Ref l0, G3DVec4Ref l1, G3DVec4Ref l2);
+void sceVu0CameraMatrix(G3DMat44Ref m, G3DVec4Ref p, G3DVec4Ref zd, G3DVec4Ref yd);
+void sceVu0InversMatrix(G3DMat44Ref mOut, G3DMat44Ref mIn);
+void sceVu0MulMatrix(G3DMat44Ref mOut, G3DMat44Ref mTransf, G3DMat44Ref mIn);
+void sceVu0ApplyMatrix(G3DVec4Ref vOut, G3DMat44Ref m, G3DVec3Ref vIn);
+void sceVu0CopyMatrix(G3DMat44Ptr mOut, G3DMat44CRef mIn);
+void sceVu0UnitMatrix(G3DMat44Ptr m);
+void sceVu0Normalize(G3DVec4Ref vOut, G3DVec4Ref vIn);
+void sceVu0OuterProduct(G3DVec4Ref vOut, G3DVec4Ref vIn1, G3DVec4Ref vIn2);
+f32 sceVu0InnerProduct(G3DVec3Ref vIn1, G3DVec3Ref vIn2);
+void sceVu0DivVectorXYZ(G3DVec3Ref vOut, G3DVec3Ref vIn, f32 q);
+void sceVu0DivVector(G3DVec4Ref vOut, G3DVec4Ref vIn, f32 q);
+void sceVu0MulVectorXYZ(G3DVec3Ref vOut, G3DVec3Ref vIn1, G3DVec3Ref vIn2);
+void sceVu0MulVector(G3DVec4Ref vOut, G3DVec4Ref vIn1, G3DVec4Ref vIn2);
+void sceVu0SubVector(G3DVec4Ref vOut, G3DVec4Ref vIn1, G3DVec4Ref vIn2);
+void sceVu0AddVector(G3DVec4Ref vOut, G3DVec4Ref vIn1, G3DVec4Ref vIn2);
+void sceVu0ScaleVectorXYZ(G3DVec3Ref vOut, G3DVec3Ref vIn, f32 s);
+void sceVu0ScaleVector(G3DVec4Ref vOut, G3DVec4Ref vIn, f32 s);
+void sceVu0FTOI0Vector(long* vOut, G3DVec4Ref vIn);
+void sceVu0CopyVectorXYZ(G3DVec3Ptr vOut, G3DVec3CRef vIn);
+void sceVu0CopyVector(G3DVec4Ptr vOut, G3DVec4CRef vIn);
 
 #ifdef __cplusplus
 }

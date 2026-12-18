@@ -72,8 +72,8 @@ void IOPInitSound(void)
 
     sWorkerThreadCreated = 1;
     for (i = 0; i < 2; i++) {
-        mathStub1b__Fv(i | 0x980, 0x3FFF);
-        mathStub1b__Fv(i | 0xA80, 0x3FFF);
+        sceSdSetParam(i | 0x980, 0x3FFF);
+        sceSdSetParam(i | 0xA80, 0x3FFF);
     }
     pool_init(0x2000);
     bankInfo.addrSPU = 0x4000;
@@ -95,7 +95,7 @@ static inline s32 _streamStop(ADSTREAM* stream)
 
     AdsKeyVoices(stream);
     while (AdsGetStatus(stream) == 0x1000) {
-        mathStub0__Fv(1000);
+        DelayThread(1000);
         count++;
         if (count > 500) {
             break;
@@ -133,8 +133,8 @@ void IOPWorkerThread(void)
                 ads = 0;
             }
             for (i = 0; i < 2; i++) {
-                mathStub1b__Fv(i | 0x980, 0x3FFF);
-                mathStub1b__Fv(i | 0xA80, 0x3FFF);
+                sceSdSetParam(i | 0x980, 0x3FFF);
+                sceSdSetParam(i | 0xA80, 0x3FFF);
             }
             sConfig = 0;
             sPending = 1;
@@ -213,8 +213,8 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
 
     case 18:
         for (i = 0; i < 2; i++) {
-            mathStub1b__Fv(i | 0x980, 0x3FFF);
-            mathStub1b__Fv(i | 0xA80, 0x3FFF);
+            sceSdSetParam(i | 0x980, 0x3FFF);
+            sceSdSetParam(i | 0xA80, 0x3FFF);
         }
         break;
 

@@ -44,8 +44,8 @@ s32 MBPosLightNew(f32* pos, f32* color, f32 radius, f32 atten)
     w->id = id;
     w->next = g->attribute_p->plight_list;
     g->attribute_p->plight_list = w;
-    __as__4vec4FRC4vec4(w->color, color);
-    __as__4vec4FRC4vec4(w->pos, pos);
+    sceVu0CopyVector(w->color, color);
+    sceVu0CopyVector(w->pos, pos);
     w->radius = radius;
     w->atten = atten;
     return id;

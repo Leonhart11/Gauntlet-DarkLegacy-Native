@@ -1,7 +1,9 @@
-/* bigape/g3dMath3D.cpp, .text 0x800ADE30-0x800AEA54: Midway's 3D math
- * classes (vec3/vec4, mat44, Math3D_B). Xbox g3dMath3D.obj has 183 functions
- * (vec2..vec4, mat22..mat44, quat, Math3D_B); the GC unit keeps only these
- * helpers and calls dolphin PSMTX/PSVEC and mathfunc's sceSamp0* where it can.
+/* .text 0x800ADE30-0x800AEA54 (named bigape/g3dMath3D.cpp in this project):
+ * the GC versions of Xbox code\fakeps2 functions, see bigape/g3dMath3D.h.
+ * In GC address order, the reverse of the Xbox source order: three from
+ * vucode.obj (pbVec3LenSq, pbApplySRMatrix, pbApplyMatrix), then fakelib.obj's
+ * empty libsd/libcdvd/thread stubs and its libvu0 functions (DelayThread ..
+ * sceVu0CopyVector). The bodies use dolphin PSMTX/PSVEC and mathfunc's sceSamp0*.
  */
 
 #include "types.h"
@@ -10,87 +12,78 @@
 #include "game/libc.h"
 #include "dolphin/mtx.h"
 
-/* The functions are defined with C linkage under their mangled names (see
-   g3dMath3D.h); the class members forward to them (same code, this in r3). */
+/* Typed views of the f32[3], f32[4] and f32[4][4] arguments (the Xbox
+   prototypes take float * and float (*)[4]). */
 
 class vec3 {
   public:
     f32 x, y, z;
     vec3() {}
     vec3(f32 ax, f32 ay, f32 az) : x(ax), y(ay), z(az) {}
-    void operator=(const vec3& o) { __as__4vec3FRC4vec3(this, o); }
 };
 
 class vec4 {
   public:
     f32 x, y, z, w;
     vec4() {}
-    void operator=(const vec4& o) { __as__4vec4FRC4vec4(this, o); }
 };
 
 class mat44 {
   public:
     f32 m[4][4];
     mat44() {}
-    void operator=(const mat44& o) { __as__5mat44FRC5mat44(this, o); }
-    void identity() { identity__5mat44Fv(this); }
-};
-
-class Math3D_B {
-  public:
-    static f32 DotProduct(vec3& a, vec3& b) { return DotProduct__8Math3D_BFR4vec3R4vec3(a, b); }
 };
 
 extern "C" {
 
 /* 0x800ADE30 */
-f32 vec3LengthSquared__FR4vec3(vec3& v)
+f32 pbVec3LenSq(vec3& vec)
 {
-    return Math3D_B::DotProduct(v, v);
+    return sceVu0InnerProduct(vec, vec);
 }
 
 /* 0x800ADE54 */
-void vec4Apply__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m)
+void pbApplySRMatrix(vec4& dst, vec4& v, mat44& m)
 {
-    sceSamp0ApplyMatrix((f32*) &d, (f32 (*)[4]) &m, (f32*) &v);
+    sceSamp0ApplyMatrix((f32*) &dst, (f32 (*)[4]) &m, (f32*) &v);
 }
 
 /* 0x800ADE80 */
-void vec4ApplyTrans__FR4vec4R4vec4R5mat44(vec4& d, vec4& v, mat44& m)
+void pbApplyMatrix(vec4& dst, vec4& v, mat44& m)
 {
-    vec4ApplyTransBody__FR4vec4R5mat44R4vec3(d, m, *(vec3*) &v);
+    sceVu0ApplyMatrix(dst, m, *(vec3*) &v);
 }
 
 /* 0x800ADEAC */
-long mathStub0__Fv(void)
+s32 DelayThread(s32 usec)
 {
     return 0;
 }
 
 /* 0x800ADEB4 */
-void mathStub1__Fv(void)
+void sceSdSetSwitch(s32 entry, u32 value)
 {
 }
 
 /* 0x800ADEB8 */
-void mathStub1b__Fv(void)
+void sceSdSetParam(s32 entry, s32 value)
 {
 }
 
 /* 0x800ADEBC */
-long mathStub2__Fv(void)
+s32 sceCdMmode(s32 media)
 {
     return 0;
 }
 
 /* 0x800ADEC4 */
-long mathStub3__Fv(void)
+s32 sceCdInit(s32 init_mode)
 {
     return 0;
 }
 
 /* Unreferenced, so the linker strips it, but it is compiled first and puts
-   1.0, 0.0, -1.0 at the start of .sdata2, before mat44InvBasis's epsilon;
+   1.0, 0.0, -1.0 at the start of .sdata2, before sceVu0NormalLightMatrix's epsilon;
    without it main.dol changes. */
 static void poolOrder(vec4& v)
 {
@@ -100,39 +93,39 @@ static void poolOrder(vec4& v)
 }
 
 /* 0x800ADECC */
-void vec3Clamp__FR4vec4R4vec4ff(vec4& d, vec4& v, f32 lo, f32 hi)
+void sceVu0ClampVector(vec4& vOut, vec4& vIn, f32 min, f32 max)
 {
-    memcpy(&d, &v, 0x10);
-    if (d.x < lo) {
-        d.x = lo;
+    memcpy(&vOut, &vIn, 0x10);
+    if (vOut.x < min) {
+        vOut.x = min;
     }
-    if (d.y < lo) {
-        d.y = lo;
+    if (vOut.y < min) {
+        vOut.y = min;
     }
-    if (d.z < lo) {
-        d.z = lo;
+    if (vOut.z < min) {
+        vOut.z = min;
     }
-    if (d.x > hi) {
-        d.x = hi;
+    if (vOut.x > max) {
+        vOut.x = max;
     }
-    if (d.y > hi) {
-        d.y = hi;
+    if (vOut.y > max) {
+        vOut.y = max;
     }
-    if (d.z > hi) {
-        d.z = hi;
+    if (vOut.z > max) {
+        vOut.z = max;
     }
 }
 
 /* 0x800ADF74 */
-void mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(mat44& m, vec4& r0, vec4& r1, vec4& r2, vec4& r3)
+void sceVu0LightColorMatrix(mat44& m, vec4& c0, vec4& c1, vec4& c2, vec4& a)
 {
-    memcpy(m.m[0], &r0, 0x10);
-    memcpy(m.m[1], &r1, 0x10);
-    memcpy(m.m[2], &r2, 0x10);
-    memcpy(m.m[3], &r3, 0x10);
+    memcpy(m.m[0], &c0, 0x10);
+    memcpy(m.m[1], &c1, 0x10);
+    memcpy(m.m[2], &c2, 0x10);
+    memcpy(m.m[3], &a, 0x10);
 }
 
-/* In-place transpose: static and defined before mat44InvBasis, so -inline
+/* In-place transpose: static and defined before sceVu0NormalLightMatrix, so -inline
    auto inlines it there (see the call). */
 static void transposeGuts(mat44& d, mat44& w)
 {
@@ -150,89 +143,92 @@ static void transposeGuts(mat44& d, mat44& w)
 
 /* 0x800ADFE0: negate the three basis rows, normalize each (guarded),
    assemble with 0,0,0,1 bottom row, then transpose in place. */
-void mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(mat44& d, vec4& r0, vec4& r1, vec4& r2)
+void sceVu0NormalLightMatrix(mat44& m, vec4& l0, vec4& l1, vec4& l2)
 {
     vec4 t;
-    mat44 w;
+    mat44 mt;
     u8 pad[8]; /* unused, matches original frame */
     f32 neg = -1.0f;
 
-    t.x = r0.x * neg;
-    t.y = r0.y * neg;
-    t.z = r0.z * neg;
-    t.w = r0.w * neg;
+    t.x = l0.x * neg;
+    t.y = l0.y * neg;
+    t.z = l0.z * neg;
+    t.w = l0.w * neg;
     if (t.x * t.x + t.y * t.y + t.z * t.z >= 0.00000000000001f) {
-        PSVECNormalize((Vec*) &t, (Vec*) w.m[0]);
+        PSVECNormalize((Vec*) &t, (Vec*) mt.m[0]);
     } else {
-        w.m[0][2] = 0.0f;
-        w.m[0][1] = 0.0f;
-        w.m[0][0] = 0.0f;
+        mt.m[0][2] = 0.0f;
+        mt.m[0][1] = 0.0f;
+        mt.m[0][0] = 0.0f;
     }
-    w.m[0][3] = t.w;
+    mt.m[0][3] = t.w;
 
-    t.x = r1.x * neg;
-    t.y = r1.y * neg;
-    t.z = r1.z * neg;
-    t.w = r1.w * neg;
+    t.x = l1.x * neg;
+    t.y = l1.y * neg;
+    t.z = l1.z * neg;
+    t.w = l1.w * neg;
     if (t.x * t.x + t.y * t.y + t.z * t.z >= 0.00000000000001f) {
-        PSVECNormalize((Vec*) &t, (Vec*) w.m[1]);
+        PSVECNormalize((Vec*) &t, (Vec*) mt.m[1]);
     } else {
-        w.m[1][2] = 0.0f;
-        w.m[1][1] = 0.0f;
-        w.m[1][0] = 0.0f;
+        mt.m[1][2] = 0.0f;
+        mt.m[1][1] = 0.0f;
+        mt.m[1][0] = 0.0f;
     }
-    w.m[1][3] = t.w;
+    mt.m[1][3] = t.w;
 
-    t.x = r2.x * neg;
-    t.y = r2.y * neg;
-    t.z = r2.z * neg;
-    t.w = r2.w * neg;
+    t.x = l2.x * neg;
+    t.y = l2.y * neg;
+    t.z = l2.z * neg;
+    t.w = l2.w * neg;
     if (t.x * t.x + t.y * t.y + t.z * t.z >= 0.00000000000001f) {
-        PSVECNormalize((Vec*) &t, (Vec*) w.m[2]);
+        PSVECNormalize((Vec*) &t, (Vec*) mt.m[2]);
     } else {
-        w.m[2][2] = 0.0f;
-        w.m[2][1] = 0.0f;
-        w.m[2][0] = 0.0f;
+        mt.m[2][2] = 0.0f;
+        mt.m[2][1] = 0.0f;
+        mt.m[2][0] = 0.0f;
     }
-    w.m[2][3] = t.w;
+    mt.m[2][3] = t.w;
 
-    w.m[3][2] = 0.0f;
-    w.m[3][1] = 0.0f;
-    w.m[3][0] = 0.0f;
-    w.m[3][3] = 1.0f;
+    mt.m[3][2] = 0.0f;
+    mt.m[3][1] = 0.0f;
+    mt.m[3][0] = 0.0f;
+    mt.m[3][3] = 1.0f;
 
     /* Through the inlined helper: open-coding the same loop here puts i in
        r11 instead of r7 and shifts the address registers; main.dol changes. */
-    transposeGuts(d, w);
+    transposeGuts(m, mt);
 }
 
-/* 0x800AE244 */
-void mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(mat44& m, vec4& p, vec4& zd, vec4& yd)
+/* 0x800AE244: x axis yd x zd, z axis zd, y axis z x x, translated by p, then
+   inverted. Written out here: the unit matrix, the copy of m0 onto itself plus
+   the row-3 add (what libvu0's sceVu0TransMatrix(m0, m0, p) does) and the
+   rigid inverse into m (the code of sceVu0InversMatrix below). */
+void sceVu0CameraMatrix(mat44& m, vec4& p, vec4& zd, vec4& yd)
 {
-    mat44 w;
+    mat44 m0;
     u8 pad0[0x40]; /* unused, matches original frame */
-    vec4 vc;
+    vec4 xd;
     mat44 t;
     u8 pad1[0x20]; /* unused, matches original frame */
     f32 sum;
 
-    memset(&w, 0, 0x40);
-    w.m[3][3] = 1.0f;
-    w.m[2][2] = 1.0f;
-    w.m[1][1] = 1.0f;
-    w.m[0][0] = 1.0f;
-    sceSamp0OuterProduct((f32*) &vc, (f32*) &yd, (f32*) &zd);
-    sceSamp0Normalize(w.m[0], (f32*) &vc);
-    sceSamp0Normalize(w.m[2], (f32*) &zd);
-    sceSamp0OuterProduct(w.m[1], w.m[2], w.m[0]);
-    PSMTXCopy((MtxPtr) &w, (MtxPtr) &w);
-    memcpy(w.m[3], w.m[3], 0x10);
-    w.m[3][0] += p.x;
-    w.m[3][1] += p.y;
-    w.m[3][2] += p.z;
-    w.m[3][3] += p.w;
-    sceSamp0CopyMatrix((f32 (*)[4]) &t, (f32 (*)[4]) &w);
-    sceSamp0TransposeMatrix((f32 (*)[4]) &m, (f32 (*)[4]) &w);
+    memset(&m0, 0, 0x40);
+    m0.m[3][3] = 1.0f;
+    m0.m[2][2] = 1.0f;
+    m0.m[1][1] = 1.0f;
+    m0.m[0][0] = 1.0f;
+    sceSamp0OuterProduct((f32*) &xd, (f32*) &yd, (f32*) &zd);
+    sceSamp0Normalize(m0.m[0], (f32*) &xd);
+    sceSamp0Normalize(m0.m[2], (f32*) &zd);
+    sceSamp0OuterProduct(m0.m[1], m0.m[2], m0.m[0]);
+    PSMTXCopy((MtxPtr) &m0, (MtxPtr) &m0);
+    memcpy(m0.m[3], m0.m[3], 0x10);
+    m0.m[3][0] += p.x;
+    m0.m[3][1] += p.y;
+    m0.m[3][2] += p.z;
+    m0.m[3][3] += p.w;
+    sceSamp0CopyMatrix((f32 (*)[4]) &t, (f32 (*)[4]) &m0);
+    sceSamp0TransposeMatrix((f32 (*)[4]) &m, (f32 (*)[4]) &m0);
     sum = t.m[3][0] * t.m[0][0] + t.m[3][1] * t.m[0][1] + t.m[3][2] * t.m[0][2];
     m.m[3][0] = -sum;
     sum = t.m[3][0] * t.m[1][0] + t.m[3][1] * t.m[1][1] + t.m[3][2] * t.m[1][2];
@@ -246,71 +242,71 @@ void mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(mat44& m, vec4& p, vec4& zd, vec4& 
 }
 
 /* 0x800AE3E8: rigid-body inverse (transpose rotation, negated translation) */
-void mat44InvRigid__FR5mat44R5mat44(mat44& d, mat44& s)
+void sceVu0InversMatrix(mat44& mOut, mat44& mIn)
 {
-    mat44 t;
+    mat44 m;
     u8 pad[0xA0]; /* unused, matches original frame */
     f32 sum;
 
-    sceSamp0CopyMatrix((f32 (*)[4]) &t, (f32 (*)[4]) &s);
-    sceSamp0TransposeMatrix((f32 (*)[4]) &d, (f32 (*)[4]) &s);
-    sum = t.m[3][0] * t.m[0][0] + t.m[3][1] * t.m[0][1] + t.m[3][2] * t.m[0][2];
-    d.m[3][0] = -sum;
-    sum = t.m[3][0] * t.m[1][0] + t.m[3][1] * t.m[1][1] + t.m[3][2] * t.m[1][2];
-    d.m[3][1] = -sum;
-    sum = t.m[3][0] * t.m[2][0] + t.m[3][1] * t.m[2][1] + t.m[3][2] * t.m[2][2];
-    d.m[3][2] = -sum;
-    d.m[2][3] = 0.0f;
-    d.m[1][3] = 0.0f;
-    d.m[0][3] = 0.0f;
-    d.m[3][3] = 1.0f;
+    sceSamp0CopyMatrix((f32 (*)[4]) &m, (f32 (*)[4]) &mIn);
+    sceSamp0TransposeMatrix((f32 (*)[4]) &mOut, (f32 (*)[4]) &mIn);
+    sum = m.m[3][0] * m.m[0][0] + m.m[3][1] * m.m[0][1] + m.m[3][2] * m.m[0][2];
+    mOut.m[3][0] = -sum;
+    sum = m.m[3][0] * m.m[1][0] + m.m[3][1] * m.m[1][1] + m.m[3][2] * m.m[1][2];
+    mOut.m[3][1] = -sum;
+    sum = m.m[3][0] * m.m[2][0] + m.m[3][1] * m.m[2][1] + m.m[3][2] * m.m[2][2];
+    mOut.m[3][2] = -sum;
+    mOut.m[2][3] = 0.0f;
+    mOut.m[1][3] = 0.0f;
+    mOut.m[0][3] = 0.0f;
+    mOut.m[3][3] = 1.0f;
 }
 
-/* 0x800AE4C4: d[i][j] = sum over k of b[i][k] * a[k][j], through a copy of b (not transposed) */
-void mat44Mult__FR5mat44R5mat44R5mat44(mat44& d, mat44& a, mat44& b)
+/* 0x800AE4C4: mOut[i][j] = sum over k of mIn[i][k] * mTransf[k][j], through a copy of mIn */
+void sceVu0MulMatrix(mat44& mOut, mat44& mTransf, mat44& mIn)
 {
-    mat44 t;
+    mat44 m;
     mat44 pad0; /* unused, matches original frame */
     mat44 pad1;
     mat44 pad2;
     int i, j;
 
-    PSMTXCopy((MtxPtr) &b, (MtxPtr) &t);
-    memcpy(t.m[3], b.m[3], 0x10);
+    PSMTXCopy((MtxPtr) &mIn, (MtxPtr) &m);
+    memcpy(m.m[3], mIn.m[3], 0x10);
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 4; j++) {
-            d.m[i][j] = a.m[0][j] * t.m[i][0] + a.m[1][j] * t.m[i][1] + a.m[2][j] * t.m[i][2] +
-                        a.m[3][j] * t.m[i][3];
+            mOut.m[i][j] = mTransf.m[0][j] * m.m[i][0] + mTransf.m[1][j] * m.m[i][1] + mTransf.m[2][j] * m.m[i][2] +
+                        mTransf.m[3][j] * m.m[i][3];
         }
     }
 }
 
 /* 0x800AE580 */
-void vec4ApplyTransBody__FR4vec4R5mat44R4vec3(vec4& d, mat44& m, vec3& v)
+void sceVu0ApplyMatrix(vec4& vOut, mat44& m, vec3& vIn)
 {
     u8 pad0[8]; /* unused, matches original frame */
-    vec3 t;
+    vec3 v;
     u8 pad1[0x50]; /* unused, matches original frame */
 
-    memcpy(&t, &v, 0xC);
-    d.x = m.m[0][0] * t.x + m.m[1][0] * t.y + m.m[2][0] * t.z + m.m[3][0];
-    d.y = m.m[0][1] * t.x + m.m[1][1] * t.y + m.m[2][1] * t.z + m.m[3][1];
-    d.z = m.m[0][2] * t.x + m.m[1][2] * t.y + m.m[2][2] * t.z + m.m[3][2];
-    d.w = m.m[0][3] * t.x + m.m[1][3] * t.y + m.m[2][3] * t.z + m.m[3][3];
+    memcpy(&v, &vIn, 0xC);
+    vOut.x = m.m[0][0] * v.x + m.m[1][0] * v.y + m.m[2][0] * v.z + m.m[3][0];
+    vOut.y = m.m[0][1] * v.x + m.m[1][1] * v.y + m.m[2][1] * v.z + m.m[3][1];
+    vOut.z = m.m[0][2] * v.x + m.m[1][2] * v.y + m.m[2][2] * v.z + m.m[3][2];
+    vOut.w = m.m[0][3] * v.x + m.m[1][3] * v.y + m.m[2][3] * v.z + m.m[3][3];
 }
 
 /* 0x800AE67C */
-void __as__5mat44FRC5mat44(mat44* self, const mat44& o)
+void sceVu0CopyMatrix(mat44* mOut, const mat44& mIn)
 {
-    PSMTXCopy((MtxPtr) &o, (MtxPtr) self);
-    memcpy(self->m[3], o.m[3], 0x10);
+    PSMTXCopy((MtxPtr) &mIn, (MtxPtr) mOut);
+    memcpy(mOut->m[3], mIn.m[3], 0x10);
 }
 
 /* 0x800AE6C4 */
-void identity__5mat44Fv(mat44* self)
+void sceVu0UnitMatrix(mat44* m)
 {
-    memset(self, 0, 0x40);
-    self->m[0][0] = self->m[1][1] = self->m[2][2] = self->m[3][3] = 1.0f;
+    memset(m, 0, 0x40);
+    m->m[0][0] = m->m[1][1] = m->m[2][2] = m->m[3][3] = 1.0f;
 }
 
 /* x*x + y*y + z*z; inlined, its result takes a frame slot */
@@ -320,119 +316,119 @@ static inline f32 lengthSquared3(vec4& v)
 }
 
 /* 0x800AE70C */
-void vec4Normalize__FR4vec4R4vec4(vec4& d, vec4& v)
+void sceVu0Normalize(vec4& vOut, vec4& vIn)
 {
-    if (lengthSquared3(v) >= 0.00000000000001f) {
-        PSVECNormalize((Vec*) &v, (Vec*) &d);
+    if (lengthSquared3(vIn) >= 0.00000000000001f) {
+        PSVECNormalize((Vec*) &vIn, (Vec*) &vOut);
     } else {
-        d.x = d.y = d.z = 0.0f;
+        vOut.x = vOut.y = vOut.z = 0.0f;
     }
-    d.w = v.w;
+    vOut.w = vIn.w;
 }
 
 /* 0x800AE790 */
-void vec4Cross__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b)
+void sceVu0OuterProduct(vec4& vOut, vec4& vIn1, vec4& vIn2)
 {
     vec4 pad; /* unused, matches original frame */
 
-    PSVECCrossProduct((Vec*) &a, (Vec*) &b, (Vec*) &d);
-    d.w = 0.0f; /* 0.0f, .sdata2 0x80348A44 */
+    PSVECCrossProduct((Vec*) &vIn1, (Vec*) &vIn2, (Vec*) &vOut);
+    vOut.w = 0.0f; /* 0.0f, .sdata2 0x80348A44 */
 }
 
 /* 0x800AE7D0 */
-f32 DotProduct__8Math3D_BFR4vec3R4vec3(vec3& a, vec3& b)
+f32 sceVu0InnerProduct(vec3& vIn1, vec3& vIn2)
 {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    return vIn1.x * vIn2.x + vIn1.y * vIn2.y + vIn1.z * vIn2.z;
 }
 
 /* 0x800AE7F8 */
-void vec3Div__FR4vec3R4vec3f(vec3& d, vec3& v, f32 s)
+void sceVu0DivVectorXYZ(vec3& vOut, vec3& vIn, f32 q)
 {
-    d.x = v.x / s;
-    d.y = v.y / s;
-    d.z = v.z / s;
+    vOut.x = vIn.x / q;
+    vOut.y = vIn.y / q;
+    vOut.z = vIn.z / q;
 }
 
 /* 0x800AE820 */
-void vec4Div__FR4vec4R4vec4f(vec4& d, vec4& v, f32 s)
+void sceVu0DivVector(vec4& vOut, vec4& vIn, f32 q)
 {
-    d.x = v.x / s;
-    d.y = v.y / s;
-    d.z = v.z / s;
-    d.w = v.w / s;
+    vOut.x = vIn.x / q;
+    vOut.y = vIn.y / q;
+    vOut.z = vIn.z / q;
+    vOut.w = vIn.w / q;
 }
 
 /* 0x800AE854 */
-void vec3Mul__FR4vec3R4vec3R4vec3(vec3& d, vec3& a, vec3& b)
+void sceVu0MulVectorXYZ(vec3& vOut, vec3& vIn1, vec3& vIn2)
 {
-    d.x = a.x * b.x;
-    d.y = a.y * b.y;
-    d.z = a.z * b.z;
+    vOut.x = vIn1.x * vIn2.x;
+    vOut.y = vIn1.y * vIn2.y;
+    vOut.z = vIn1.z * vIn2.z;
 }
 
 /* 0x800AE888 */
-void vec4Mul__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b)
+void sceVu0MulVector(vec4& vOut, vec4& vIn1, vec4& vIn2)
 {
-    d.x = a.x * b.x;
-    d.y = a.y * b.y;
-    d.z = a.z * b.z;
-    d.w = a.w * b.w;
+    vOut.x = vIn1.x * vIn2.x;
+    vOut.y = vIn1.y * vIn2.y;
+    vOut.z = vIn1.z * vIn2.z;
+    vOut.w = vIn1.w * vIn2.w;
 }
 
 /* 0x800AE8CC */
-void vec4Sub__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b)
+void sceVu0SubVector(vec4& vOut, vec4& vIn1, vec4& vIn2)
 {
-    d.x = a.x - b.x;
-    d.y = a.y - b.y;
-    d.z = a.z - b.z;
-    d.w = a.w - b.w;
+    vOut.x = vIn1.x - vIn2.x;
+    vOut.y = vIn1.y - vIn2.y;
+    vOut.z = vIn1.z - vIn2.z;
+    vOut.w = vIn1.w - vIn2.w;
 }
 
 /* 0x800AE910 */
-void vec4Add__FR4vec4R4vec4R4vec4(vec4& d, vec4& a, vec4& b)
+void sceVu0AddVector(vec4& vOut, vec4& vIn1, vec4& vIn2)
 {
-    d.x = a.x + b.x;
-    d.y = a.y + b.y;
-    d.z = a.z + b.z;
-    d.w = a.w + b.w;
+    vOut.x = vIn1.x + vIn2.x;
+    vOut.y = vIn1.y + vIn2.y;
+    vOut.z = vIn1.z + vIn2.z;
+    vOut.w = vIn1.w + vIn2.w;
 }
 
 /* 0x800AE954 */
-void vec3Scale__FR4vec3R4vec3f(vec3& d, vec3& v, f32 s)
+void sceVu0ScaleVectorXYZ(vec3& vOut, vec3& vIn, f32 s)
 {
-    d.x = v.x * s;
-    d.y = v.y * s;
-    d.z = v.z * s;
+    vOut.x = vIn.x * s;
+    vOut.y = vIn.y * s;
+    vOut.z = vIn.z * s;
 }
 
 /* 0x800AE97C */
-void vec4Scale__FR4vec4R4vec4f(vec4& d, vec4& v, f32 s)
+void sceVu0ScaleVector(vec4& vOut, vec4& vIn, f32 s)
 {
-    d.x = v.x * s;
-    d.y = v.y * s;
-    d.z = v.z * s;
-    d.w = v.w * s;
+    vOut.x = vIn.x * s;
+    vOut.y = vIn.y * s;
+    vOut.z = vIn.z * s;
+    vOut.w = vIn.w * s;
 }
 
 /* 0x800AE9B0 (descriptive name, like the other dst-first helpers; float->int vec4 convert) */
-void vec4FTOI__FPlR4vec4(long* d, vec4& v)
+void sceVu0FTOI0Vector(long* vOut, vec4& vIn)
 {
-    d[0] = (long) v.x;
-    d[1] = (long) v.y;
-    d[2] = (long) v.z;
-    d[3] = (long) v.w;
+    vOut[0] = (long) vIn.x;
+    vOut[1] = (long) vIn.y;
+    vOut[2] = (long) vIn.z;
+    vOut[3] = (long) vIn.w;
 }
 
 /* 0x800AEA0C */
-void __as__4vec3FRC4vec3(vec3* self, const vec3& o)
+void sceVu0CopyVectorXYZ(vec3* vOut, const vec3& vIn)
 {
-    memcpy(self, &o, 0xC);
+    memcpy(vOut, &vIn, 0xC);
 }
 
 /* 0x800AEA30 */
-void __as__4vec4FRC4vec4(vec4* self, const vec4& o)
+void sceVu0CopyVector(vec4* vOut, const vec4& vIn)
 {
-    memcpy(self, &o, 0x10);
+    memcpy(vOut, &vIn, 0x10);
 }
 
 } /* extern "C" */

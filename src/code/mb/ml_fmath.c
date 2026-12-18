@@ -3,7 +3,8 @@
  * build/copy/multiply/invert, yaw/pitch/roll rotations, body/world vector
  * transforms, PYR/YPR/RYP Euler conversions, angle helpers and the RNG
  * (RandInt/Random over pbRand, Randomize = srand). MulMat4 and CopyMat4 call
- * the mat44 C++ functions in bigape/g3dMath3D.cpp. */
+ * sceVu0MulMatrix and sceVu0CopyMatrix (Xbox fakelib.obj names; see
+ * bigape/g3dMath3D.h). */
 #include "types.h"
 #include "code/mb/ml_fmath.h"
 #include "code/mb/ml_ffsincos.h"
@@ -845,7 +846,7 @@ void MulMat4(f32* a, f32* b, f32* c)
 {
     a[15] = 1.0f;
     b[15] = 1.0f;
-    mat44Mult__FR5mat44R5mat44R5mat44(c, a, b);
+    sceVu0MulMatrix(c, a, b);
 }
 
 /* fabsf as a bit mask through memory; inlined in the six *Mat3 rotations. */
@@ -1014,7 +1015,7 @@ void CopyMat3(const f32* a, f32* b)
 /* 0x800BE8F4 */
 void CopyMat4(const f32* a, f32* b)
 {
-    __as__5mat44FRC5mat44(b, a);
+    sceVu0CopyMatrix(b, a);
 }
 
 /* 0x800BE920 */

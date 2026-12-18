@@ -43,9 +43,9 @@ s32 spuIntEnable(s32 core, s32 yes) {
 }
 
 /* 0x800D5284  Xbox INTQ spuSetKOFF: OR the voice bits into ap.koff[core],
- * then call the empty g3dMath3D stub mathStub1 with core | 0x1600 (the PS2
- * libsd SD_S_KOFF switch, as in sceSdSetSwitch(core | SD_S_KOFF, bits)). */
+ * then call the empty stub sceSdSetSwitch(core | 0x1600, voice_mask) (0x1600:
+ * the PS2 libsd SD_S_KOFF switch). */
 void spuSetKOFF(s32 core, u32 voice_mask) {
     ap.koff[core] |= voice_mask;
-    mathStub1__Fv(core | 0x1600);
+    sceSdSetSwitch(core | 0x1600, voice_mask);
 }

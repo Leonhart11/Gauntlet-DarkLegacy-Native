@@ -17,9 +17,6 @@
 #include "bigape/g3dMath3D.h"
 #include "game/libc.h"
 
-#define mat44LookAt mat44LookAt__FR5mat44R4vec4R4vec4R4vec4
-#define mat44InvRigid mat44InvRigid__FR5mat44R5mat44
-#define mat44Mult mat44Mult__FR5mat44R5mat44R5mat44
 /* C library call game/libc.h lacks (float, as sin/cos/atan2 there) */
 float atan(float x);
 
@@ -108,18 +105,18 @@ void pbUpdateMatricies(void)
     /* pbCameraCalc's body, written out: calling pbCameraCalc() here gives a `bl` (tested) */
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
     w = g->cwin_p;
-    mat44LookAt(w->camera, w->cam_pos, w->cam_look, w->cam_up);
+    sceVu0CameraMatrix(w->camera, w->cam_pos, w->cam_look, w->cam_up);
     w = g->cwin_p;
     sceSamp0RotCameraMatrix(gCameraMtx, w->cam_pos, w->cam_look, w->cam_up);
-    mat44InvRigid(g->cwin_p->icamera, g->cwin_p->camera);
+    sceVu0InversMatrix(g->cwin_p->icamera, g->cwin_p->camera);
     g->cwin_p->cam_dirty = 0;
     g = pbg;
     w = g->cwin_p;
-    mat44Mult(w->world_npc, w->projection, w->camera);
+    sceVu0MulMatrix(w->world_npc, w->projection, w->camera);
     w = g->cwin_p;
-    mat44Mult(w->world_screen, w->viewport, w->world_npc);
+    sceVu0MulMatrix(w->world_screen, w->viewport, w->world_npc);
     w = g->cwin_p;
-    mat44Mult(w->world_clip, w->clipport, w->world_npc);
+    sceVu0MulMatrix(w->world_clip, w->clipport, w->world_npc);
 }
 
 /* debugShrink's window scaling without its clip part (name not recovered) */
@@ -356,7 +353,7 @@ void pbProjCalc(void)
   g->cwin_p->hva_cos_x = p.hva_cos_x;
   g->cwin_p->hva_sin_y = p.hva_sin_y;
   g->cwin_p->hva_cos_y = p.hva_cos_y;
-  identity__5mat44Fv(g->cwin_p->projection);
+  sceVu0UnitMatrix(g->cwin_p->projection);
   g->cwin_p->projection[0][0] = p.pr_sx;
   g->cwin_p->projection[1][1] = -p.pr_sy;
   g->cwin_p->projection[2][2] = p.pr_b;
@@ -373,7 +370,7 @@ void pbProjCalc(void)
   {
     calcZoom(&p);
   }
-  identity__5mat44Fv(g->cwin_p->viewport);
+  sceVu0UnitMatrix(g->cwin_p->viewport);
   g->cwin_p->viewport[0][0] = p.vp_sx;
   g->cwin_p->viewport[1][1] = p.vp_sy;
   g->cwin_p->viewport[2][2] = p.vp_sz;
@@ -391,7 +388,7 @@ void pbProjCalc(void)
   p.cp_sx = p.win_width / p.clip_width;
   p.cp_sy = p.win_height / p.clip_height;
   p.cp_sz = 1.0f;
-  identity__5mat44Fv(g->cwin_p->clipport);
+  sceVu0UnitMatrix(g->cwin_p->clipport);
   g->cwin_p->clipport[0][0] = p.cp_sx;
   g->cwin_p->clipport[1][1] = p.cp_sy;
   g->cwin_p->clipport[2][2] = p.cp_sz;
@@ -409,7 +406,7 @@ void pbProjCalc(void)
   p.cs_tx = p.vp_tx;
   p.cs_ty = p.vp_ty;
   p.cs_tz = p.vp_tz;
-  identity__5mat44Fv(g->cwin_p->clip_screen);
+  sceVu0UnitMatrix(g->cwin_p->clip_screen);
   g->cwin_p->clip_screen[0][0] = p.cs_sx;
   g->cwin_p->clip_screen[1][1] = p.cs_sy;
   g->cwin_p->clip_screen[2][2] = p.cs_sz;
@@ -424,7 +421,7 @@ void pbProjCalc(void)
   g->cwin_p->clip2screen[1][1] = p.cs_ty;
   g->cwin_p->clip2screen[1][2] = p.cs_tz;
   g->cwin_p->clip2screen[1][3] = 0.0f;
-  mat44Mult__FR5mat44R5mat44R5mat44(g->cwin_p->view_screen, g->cwin_p->viewport, g->cwin_p->projection);
+  sceVu0MulMatrix(g->cwin_p->view_screen, g->cwin_p->viewport, g->cwin_p->projection);
   gVpScaleY = p.vp_sy / (((448.0f * gScreenData[3]) / gScreenData[3]) / 2.0f);
   ws->projD3D[3][3] = 0.0f;
   ws->projD3D[3][1] = 0.0f;
@@ -560,19 +557,19 @@ void pbWinSetup(void)
 
     g = pbg;
     getLights(g, lights);
-    mat44InvBasis__FR5mat44R4vec4R4vec4R4vec4(pkt + 0xB0 / 4, lights[0] + 4, lights[1] + 4, lights[2] + 4);
-    mat44SetRows__FR5mat44R4vec4R4vec4R4vec4R4vec4(pkt + 0xF0 / 4, lights[0], lights[1], lights[2], g->attribute_p->amb.color);
+    sceVu0NormalLightMatrix(pkt + 0xB0 / 4, lights[0] + 4, lights[1] + 4, lights[2] + 4);
+    sceVu0LightColorMatrix(pkt + 0xF0 / 4, lights[0], lights[1], lights[2], g->attribute_p->amb.color);
     sceSamp0CopyMatrix34((f32 (*)[4]) (base + 0x740), (f32 (*)[4]) (pkt + 0xB0 / 4));
-    __as__5mat44FRC5mat44(base + 0x700, pkt + 0xF0 / 4);
+    sceVu0CopyMatrix(base + 0x700, pkt + 0xF0 / 4);
     pbCameraUpdate(pkt);
 
     {
         PBGLOBAL* p = pbg;
 
         sceSamp0Normalize(p->cwin_p->cam_look, p->cwin_p->cam_look);
-        mat44LookAt__FR5mat44R4vec4R4vec4R4vec4(p->cwin_p->camera, p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
+        sceVu0CameraMatrix(p->cwin_p->camera, p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
         sceSamp0RotCameraMatrix((f32 (*)[4]) (base + 0x790), p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
-        mat44InvRigid__FR5mat44R5mat44(p->cwin_p->icamera, p->cwin_p->camera);
+        sceVu0InversMatrix(p->cwin_p->icamera, p->cwin_p->camera);
         p->cwin_p->cam_dirty = 0;
     }
 
@@ -606,29 +603,29 @@ static void setupMatrices(MTXPACKET2* vinit, MTXPACKET* g_clip, MTXPACKET* s_cli
     PBWINDOW* w;
 
     w = g->cwin_p;
-    mat44Mult(w->world_npc, w->projection, w->camera);
+    sceVu0MulMatrix(w->world_npc, w->projection, w->camera);
     w = g->cwin_p;
-    mat44Mult(w->world_screen, w->viewport, w->world_npc);
+    sceVu0MulMatrix(w->world_screen, w->viewport, w->world_npc);
     w = g->cwin_p;
-    mat44Mult(w->world_clip, w->clipport, w->world_npc);
-    __as__4vec4FRC4vec4(vinit->clip2npc, g->cwin_p->clip2npc);
-    __as__4vec4FRC4vec4(g_clip->clip2npc, g->cwin_p->clip2npc);
-    __as__4vec4FRC4vec4(s_clip->clip2npc, unit_vec4);
-    __as__4vec4FRC4vec4(vinit->npc2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(g_clip->npc2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(s_clip->npc2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(vinit->npc2screen[1], g->cwin_p->npc2screen[1]);
-    __as__4vec4FRC4vec4(g_clip->npc2screen[1], g->cwin_p->npc2screen[1]);
-    __as__4vec4FRC4vec4(s_clip->npc2screen[1], g->cwin_p->npc2screen[1]);
-    __as__4vec4FRC4vec4(vinit->clip2screen[0], g->cwin_p->clip2screen[0]);
-    __as__4vec4FRC4vec4(g_clip->clip2screen[0], g->cwin_p->clip2screen[0]);
-    __as__4vec4FRC4vec4(s_clip->clip2screen[0], g->cwin_p->npc2screen[0]);
-    __as__4vec4FRC4vec4(vinit->clip2screen[1], g->cwin_p->clip2screen[1]);
-    __as__4vec4FRC4vec4(g_clip->clip2screen[1], g->cwin_p->clip2screen[1]);
-    __as__4vec4FRC4vec4(s_clip->clip2screen[1], g->cwin_p->npc2screen[1]);
-    __as__5mat44FRC5mat44(vinit->mtx, g->cwin_p->world_clip);
-    __as__5mat44FRC5mat44(g_clip->mtx, g->cwin_p->world_clip);
-    __as__5mat44FRC5mat44(s_clip->mtx, g->cwin_p->world_npc);
+    sceVu0MulMatrix(w->world_clip, w->clipport, w->world_npc);
+    sceVu0CopyVector(vinit->clip2npc, g->cwin_p->clip2npc);
+    sceVu0CopyVector(g_clip->clip2npc, g->cwin_p->clip2npc);
+    sceVu0CopyVector(s_clip->clip2npc, unit_vec4);
+    sceVu0CopyVector(vinit->npc2screen[0], g->cwin_p->npc2screen[0]);
+    sceVu0CopyVector(g_clip->npc2screen[0], g->cwin_p->npc2screen[0]);
+    sceVu0CopyVector(s_clip->npc2screen[0], g->cwin_p->npc2screen[0]);
+    sceVu0CopyVector(vinit->npc2screen[1], g->cwin_p->npc2screen[1]);
+    sceVu0CopyVector(g_clip->npc2screen[1], g->cwin_p->npc2screen[1]);
+    sceVu0CopyVector(s_clip->npc2screen[1], g->cwin_p->npc2screen[1]);
+    sceVu0CopyVector(vinit->clip2screen[0], g->cwin_p->clip2screen[0]);
+    sceVu0CopyVector(g_clip->clip2screen[0], g->cwin_p->clip2screen[0]);
+    sceVu0CopyVector(s_clip->clip2screen[0], g->cwin_p->npc2screen[0]);
+    sceVu0CopyVector(vinit->clip2screen[1], g->cwin_p->clip2screen[1]);
+    sceVu0CopyVector(g_clip->clip2screen[1], g->cwin_p->clip2screen[1]);
+    sceVu0CopyVector(s_clip->clip2screen[1], g->cwin_p->npc2screen[1]);
+    sceVu0CopyMatrix(vinit->mtx, g->cwin_p->world_clip);
+    sceVu0CopyMatrix(g_clip->mtx, g->cwin_p->world_clip);
+    sceVu0CopyMatrix(s_clip->mtx, g->cwin_p->world_npc);
 }
 
 
@@ -679,8 +676,8 @@ void pbCameraUpdate(u32 *pkt)
     one = 1.0f;
     for (l = g->attribute_p->plight_list; l != 0; l = l->next) {
         pk = (PBPOSLIGHTVU*) ((u8*) g->attribute_p + pi + 0xDC); /* plights_vu; the field form orders the adds differently */
-        __as__4vec3FRC4vec3(pk->pos, l->pos);
-        vec3Scale__FR4vec3R4vec3f(pk->color, l->color, 128.0f);
+        sceVu0CopyVectorXYZ(pk->pos, l->pos);
+        sceVu0ScaleVectorXYZ(pk->color, l->color, 128.0f);
         pk->k = one / (l->radius * l->radius);
         pk->intensity = l->atten * g->attribute_p->scale_plights;
         *(f32*) ((u8*) g->attribute_p + ri + 0x25C) = l->radius; /* plights_radius; as above */
@@ -720,10 +717,10 @@ void pbCameraCalc(void)
 
     sceSamp0Normalize(g->cwin_p->cam_look, g->cwin_p->cam_look);
     w = g->cwin_p;
-    mat44LookAt(w->camera, w->cam_pos, w->cam_look, w->cam_up);
+    sceVu0CameraMatrix(w->camera, w->cam_pos, w->cam_look, w->cam_up);
     w = g->cwin_p;
     sceSamp0RotCameraMatrix(gCameraMtx, w->cam_pos, w->cam_look, w->cam_up);
-    mat44InvRigid(g->cwin_p->icamera, g->cwin_p->camera);
+    sceVu0InversMatrix(g->cwin_p->icamera, g->cwin_p->camera);
     g->cwin_p->cam_dirty = 0;
 }
 

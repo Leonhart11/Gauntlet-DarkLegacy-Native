@@ -181,7 +181,7 @@ void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
     if ((node->flags & 0x00100400) != 0) {
         f32 transformed[4];
 
-        vec4ApplyTrans__FR4vec4R4vec4R5mat44(
+        pbApplyMatrix(
             transformed, &mat->mtx[12],
             (f32*)pbg->cwin_p->world_screen);
         if ((node->flags & 0x00100000) != 0) {
@@ -205,7 +205,7 @@ void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
          (node->data.romobj->Flags & 1) != 0)) {
         f32 sortTransformed[4];
 
-        vec4ApplyTrans__FR4vec4R4vec4R5mat44(
+        pbApplyMatrix(
             sortTransformed, &mat->mtx[12],
             (f32*)pbg->cwin_p->world_screen);
         if (0.0 == dist) {

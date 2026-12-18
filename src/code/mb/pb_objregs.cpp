@@ -555,7 +555,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
         uvw->textureAdd[1] = oi->tx_shift_addt;
         sPrim = oi->prim;
         sAlpha = oi->alpha.d;
-        __as__4vec4FRC4vec4(w->nodeColor, oi->node_color);
+        sceVu0CopyVector(w->nodeColor, oi->node_color);
         uvw->textureMult[0] = oi->tx_shift_muls;
         uvw->textureMult[1] = oi->tx_shift_mult;
         w->state = w->defState;
@@ -570,30 +570,30 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
         sceSamp0InversMatrix(m, (f32 (*)[4]) mtx);
         sceSamp0MulMatrix(w->cameraMtx, gCameraMtx, m);
         sceSamp0MulMatrix(w->lightDirMtx, gLightDirMtx, m);
-        __as__4vec4FRC4vec4(w->lightColor, gLightColorMtx[0]);
+        sceVu0CopyVector(w->lightColor, gLightColorMtx[0]);
         diffuse = w->diffuse;
-        __as__4vec4FRC4vec4(diffuse, w->nodeColor);
+        sceVu0CopyVector(diffuse, w->nodeColor);
         sPointLights = oi->light_ptr;
         sNumPointLights = oi->nlights;
         sDoChrome = (oi->ctrl & 0x20) != 0;
         sZMod1 = sZMod;
         sCtrl = oi->ctrl;
-        __as__4vec4FRC4vec4(amb, gLightColorMtx[3]);
-        vec4Mul__FR4vec4R4vec4R4vec4(w->lightColor, w->lightColor, diffuse);
+        sceVu0CopyVector(amb, gLightColorMtx[3]);
+        sceVu0MulVector(w->lightColor, w->lightColor, diffuse);
         sLightMapOn = (oi->ctrl & 2) != 0;
         if (!sLightMapOn) {
             for (i = 0; i < 3; i++) {
                 amb[i] += sAmbientAdd;
             }
             if (!(oi->ctrl & 1)) {
-                vec3Mul__FR4vec3R4vec3R4vec3(diffuse, diffuse, amb);
+                sceVu0MulVectorXYZ(diffuse, diffuse, amb);
             } else {
-                vec3Scale__FR4vec3R4vec3f(diffuse, diffuse, sAmbientAdd);
-                vec4Sub__FR4vec4R4vec4R4vec4(w->lightColor, w->lightColor, w->lightColor);
+                sceVu0ScaleVectorXYZ(diffuse, diffuse, sAmbientAdd);
+                sceVu0SubVector(w->lightColor, w->lightColor, w->lightColor);
             }
         } else {
-            vec3Scale__FR4vec3R4vec3f(diffuse, diffuse, sAmbientAdd);
-            vec3Div__FR4vec3R4vec3f(diffuse, diffuse, 248.0f);
+            sceVu0ScaleVectorXYZ(diffuse, diffuse, sAmbientAdd);
+            sceVu0DivVectorXYZ(diffuse, diffuse, 248.0f);
         }
     }
     sDrawObjId = sRegsObjId;
@@ -701,7 +701,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 uv[0] = _2ByteLittle2NativeEndian(((u16 *)uvData)[0]);
                 uv[1] = _2ByteLittle2NativeEndian(((u16 *)uvData)[1]);
             }
-            vec4Div__FR4vec4R4vec4f(uv, uv, 32768.0f);
+            sceVu0DivVector(uv, uv, 32768.0f);
             c = _2ByteLittle2NativeEndian(*(u16 *)nrmData);
             nrm[0] = ((s16)(c & 0x1F) - 15) / 15.0f;
             restart = ((c >> 15) & 1) != 0;
@@ -717,8 +717,8 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 vcol[2] = col;
             }
             if (sDoChrome) {
-                vec4Mul__FR4vec4R4vec4R4vec4(a, w->chromeS, nrm);
-                vec4Mul__FR4vec4R4vec4R4vec4(b, w->chromeT, nrm);
+                sceVu0MulVector(a, w->chromeS, nrm);
+                sceVu0MulVector(b, w->chromeT, nrm);
                 uv[0] = a[2] + (a[0] + a[1]);
                 uv[1] = b[2] + (b[0] + b[1]);
                 if (sCtrl & 0x40) {
@@ -741,15 +741,15 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 in[1] = (s32)_4ByteLittle2NativeEndian(((u32 *)posData)[1]);
                 in[2] = (s32)_4ByteLittle2NativeEndian(((u32 *)posData)[2]);
             }
-            vec3Div__FR4vec3R4vec3f(in, in, 128.0f);
+            sceVu0DivVectorXYZ(in, in, 128.0f);
             sceSamp0MultVec(pos, w->cameraMtx, in);
             pos[2] += sZMod1 / -8388735.0f;
             if (sLightMapOn) {
                 diffuse = w->diffuse;
-                __as__4vec4FRC4vec4(RGBA, diffuse);
-                vec3Mul__FR4vec3R4vec3R4vec3(RGBA, RGBA, vcol);
+                sceVu0CopyVector(RGBA, diffuse);
+                sceVu0MulVectorXYZ(RGBA, RGBA, vcol);
             } else {
-                d = DotProduct__8Math3D_BFR4vec3R4vec3(w->lightDirMtx, nrm);
+                d = sceVu0InnerProduct(w->lightDirMtx, nrm);
 
                 if (d < 0.0f) {
                     d = 0.0f;
@@ -757,11 +757,11 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 if (d > 1.0f) {
                     d = 1.0f;
                 }
-                vec4Scale__FR4vec4R4vec4f(RGBA, w->lightColor, d);
+                sceVu0ScaleVector(RGBA, w->lightColor, d);
                 diffuse = w->diffuse;
-                vec4Add__FR4vec4R4vec4R4vec4(RGBA, RGBA, diffuse);
+                sceVu0AddVector(RGBA, RGBA, diffuse);
             }
-            vec3Clamp__FR4vec4R4vec4ff(RGBA, RGBA, 0.0f, 255.0f);
+            sceVu0ClampVector(RGBA, RGBA, 0.0f, 255.0f);
             if (hide) {
                 RGBA[0] = RGBA[1] = RGBA[2] = 0.0f;
                 RGBA[3] = 255.0f;
@@ -773,9 +773,9 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                     f32 len;
                     f32 att;
 
-                    vec4Sub__FR4vec4R4vec4R4vec4(diff, l, in);
-                    dp = DotProduct__8Math3D_BFR4vec3R4vec3(diff, nrm);
-                    len = DotProduct__8Math3D_BFR4vec3R4vec3(diff, diff);
+                    sceVu0SubVector(diff, l, in);
+                    dp = sceVu0InnerProduct(diff, nrm);
+                    len = sceVu0InnerProduct(diff, diff);
                     att = -(l->k * len - 1.0f);
                     if (dp > 0.0f && att > 0.0f) {
                         d = dp * (l->intensity * att) / len;
@@ -783,14 +783,14 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                         if (d > 1.0f) {
                             d = 1.0f;
                         }
-                        vec4Scale__FR4vec4R4vec4f(lit, l->color, d);
+                        sceVu0ScaleVector(lit, l->color, d);
                         lit[3] = 0.0f;
-                        vec4Add__FR4vec4R4vec4R4vec4(RGBA, RGBA, lit);
+                        sceVu0AddVector(RGBA, RGBA, lit);
                     }
                 }
-                vec3Clamp__FR4vec4R4vec4ff(RGBA, RGBA, 0.0f, 255.0f);
+                sceVu0ClampVector(RGBA, RGBA, 0.0f, 255.0f);
             }
-            vec4FTOI__FPlR4vec4(icol, RGBA);
+            sceVu0FTOI0Vector(icol, RGBA);
             flip = !flip;
             w->verts[j].color[0] = icol[0];
             w->verts[j].color[1] = icol[1];
@@ -1026,15 +1026,15 @@ s32 pbSetupPosLights(s32 ptr, s32 node, f32 (*mtx)[4], f32 bnd_rad) {
     s32 cnt;
     f32 imtx[4][4];
 
-    mat44InvRigid__FR5mat44R5mat44(imtx, mtx);
+    sceVu0InversMatrix(imtx, mtx);
     lights = sPosLightList;
     cnt = 0;
     for (i = 0; i < p->attribute_p->nplights; i++) {
         src = &p->attribute_p->plights_vu[i];
         dst = &lights[cnt];
-        vec4ApplyTrans__FR4vec4R4vec4R5mat44(dst, src, imtx);
-        if (vec3LengthSquared__FR4vec3(dst) < (bnd_rad + p->attribute_p->plights_radius[i]) * (bnd_rad + p->attribute_p->plights_radius[i])) {
-            __as__4vec4FRC4vec4(dst->color, src->color);
+        pbApplyMatrix(dst, src, imtx);
+        if (pbVec3LenSq(dst) < (bnd_rad + p->attribute_p->plights_radius[i]) * (bnd_rad + p->attribute_p->plights_radius[i])) {
+            sceVu0CopyVector(dst->color, src->color);
             cnt++;
             dst->k = src->k;
         }
@@ -1114,7 +1114,7 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
     PBGLOBAL *g = pbg;
     s32 flags = 0;
 
-    mat44InvRigid__FR5mat44R5mat44(imtx, mtx);
+    sceVu0InversMatrix(imtx, mtx);
     if (texsh->m3C != 0) {
         texsh->m44++;
         if (texsh->m44 > 20) {
@@ -1132,9 +1132,9 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
         texsh->m44 = 1;
     }
     if (texsh->m1C != 0) {
-        vec4Sub__FR4vec4R4vec4R4vec4(look, g->cwin_p->cam_pos, mtx[3]);
-        vec4Cross__FR4vec4R4vec4R4vec4(right, look, g->cwin_p->cam_up);
-        vec4Cross__FR4vec4R4vec4R4vec4(up, right, look);
+        sceVu0SubVector(look, g->cwin_p->cam_pos, mtx[3]);
+        sceVu0OuterProduct(right, look, g->cwin_p->cam_up);
+        sceVu0OuterProduct(up, right, look);
         if (flags != 0) {
             if (flags & 1) {
                 LogfilePrintf("w look=<%6.3Lf %6.3Lf %6.3Lf>  ", look[0], look[1], look[2]);
@@ -1154,11 +1154,11 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
         up[1] = 1.0f;
         up[2] = 0.0f;
         if (texsh->m20 != 0) {
-            vec4Apply__FR4vec4R4vec4R5mat44(right, right, g->cwin_p->icamera);
-            vec4Apply__FR4vec4R4vec4R5mat44(up, up, g->cwin_p->icamera);
+            pbApplySRMatrix(right, right, g->cwin_p->icamera);
+            pbApplySRMatrix(up, up, g->cwin_p->icamera);
         } else {
-            vec4Apply__FR4vec4R4vec4R5mat44(right, right, g->cwin_p->camera);
-            vec4Apply__FR4vec4R4vec4R5mat44(up, up, g->cwin_p->camera);
+            pbApplySRMatrix(right, right, g->cwin_p->camera);
+            pbApplySRMatrix(up, up, g->cwin_p->camera);
         }
         if (flags != 0) {
             if (flags & 0x80) {
@@ -1170,21 +1170,21 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
         }
     }
     if (texsh->m24 != 0) {
-        vec4Normalize__FR4vec4R4vec4(right, right);
-        vec4Normalize__FR4vec4R4vec4(up, up);
-        vec4Normalize__FR4vec4R4vec4(look, look);
+        sceVu0Normalize(right, right);
+        sceVu0Normalize(up, up);
+        sceVu0Normalize(look, look);
     }
     if (texsh->m18 != 0) {
-        __as__4vec4FRC4vec4(world_right, right);
-        __as__4vec4FRC4vec4(world_up, up);
-        __as__4vec4FRC4vec4(world_look, look);
+        sceVu0CopyVector(world_right, right);
+        sceVu0CopyVector(world_up, up);
+        sceVu0CopyVector(world_look, look);
     }
     if (texsh->m20 != 0) {
-        vec4Apply__FR4vec4R4vec4R5mat44(right, right, imtx);
-        vec4Apply__FR4vec4R4vec4R5mat44(up, up, imtx);
+        pbApplySRMatrix(right, right, imtx);
+        pbApplySRMatrix(up, up, imtx);
     } else {
-        vec4Apply__FR4vec4R4vec4R5mat44(right, right, mtx);
-        vec4Apply__FR4vec4R4vec4R5mat44(up, up, mtx);
+        pbApplySRMatrix(right, right, mtx);
+        pbApplySRMatrix(up, up, mtx);
     }
     if (flags != 0) {
         if (flags & 0x100) {
@@ -1194,8 +1194,8 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
             LogfilePrintf("m right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
         }
     }
-    vec4Normalize__FR4vec4R4vec4(right, right);
-    vec4Normalize__FR4vec4R4vec4(up, up);
+    sceVu0Normalize(right, right);
+    sceVu0Normalize(up, up);
     if (flags != 0) {
         if (flags & 0x200) {
             LogfilePrintf("nm up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
@@ -1212,8 +1212,8 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
             LogfilePrintf("s right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
         }
     }
-    __as__4vec4FRC4vec4(sChromeS, right);
-    __as__4vec4FRC4vec4(sChromeT, up);
+    sceVu0CopyVector(sChromeS, right);
+    sceVu0CopyVector(sChromeT, up);
     if (oi->o_clamp != 0) {
         Cmd *pair = oi->o_clamp_ptr;
 

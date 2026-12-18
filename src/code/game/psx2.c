@@ -33,8 +33,8 @@ void init_psx2(s32 bootArg) {
     s32 result;
 
     sceSifInitRpc(0);
-    mathStub3__Fv(0);
-    mathStub2__Fv(1);
+    sceCdInit(0);
+    sceCdMmode(1);
     sprintf(tbuf, "REBOOT IOP (%s%s)", "cdrom0:\\\\", "IOPRP21.IMG");
 
     do {
@@ -48,8 +48,8 @@ void init_psx2(s32 bootArg) {
     }
 
     sceSifInitRpc(0);
-    mathStub3__Fv(0);
-    mathStub2__Fv(1);
+    sceCdInit(0);
+    sceCdMmode(1);
     sceFsReset();
     sceSifLoadFileReset();
 
@@ -60,8 +60,8 @@ void init_psx2(s32 bootArg) {
         while (sceSifSyncIop() == 0) {
         }
         sceSifInitRpc(0);
-        mathStub3__Fv(0);
-        mathStub2__Fv(1);
+        sceCdInit(0);
+        sceCdMmode(1);
         sceFsReset();
     }
 

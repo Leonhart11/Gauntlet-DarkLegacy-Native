@@ -5,7 +5,7 @@
  * camera.c, newcam.c, bosscam.c and mb_window.c), world<->screen point
  * conversion (camera.c, newcam.c, player.c, options.c) and bounding-sphere
  * frustum tests. Built on pbProjCalc/pbCameraCalc/pbInitCamera and
- * vec4ApplyTrans.
+ * pbApplyMatrix.
  *
  * .text 0x800B53B4..0x800B5AA8 (6 functions; Xbox mb_camera.obj has 8, also
  * MBWorldToScreen3D and MBScreenToWorld3D), between mb_blit (ends 0x800B53B4)
@@ -44,7 +44,7 @@ int MBWorldSphereClip(f32* center_w, f32 radius);
  * Xbox mb_camera.obj has MBWorldToScreen, MBScreenToWorld (0xF3 bytes),
  * MBWorldToScreen3D, MBScreenToWorld3D, and GC's order is the reverse, so this
  * function, linked next to MBWorldToScreen, is MBScreenToWorld; the two 3D
- * variants are not linked on GC. view[3] stays unset: vec4ApplyTrans
+ * variants are not linked on GC. view[3] stays unset: pbApplyMatrix
  * reads only X/Y/Z. Codegen (each tested): xNumerator as one expression keeps the frame
  * at 136 (split into two statements: 128); centeredX must be summed in this
  * order and stay double until the (f32) cast. */
@@ -97,7 +97,7 @@ void MBScreenToWorld(f32* world, f32* screen)
     view[1] = (yNumerator - view[2] * yDepthScale) /
         (yDenomA * yDenomB);
 
-    vec4ApplyTrans__FR4vec4R4vec4R5mat44(
+    pbApplyMatrix(
         world, view, (f32*)globals->cwin_p->icamera);
 }
 
@@ -116,7 +116,7 @@ void MBWorldToScreen(f32* screen, f32* world)
     if (globals->cwin_p->cam_dirty != 0) {
         pbCameraCalc();
     }
-    vec4ApplyTrans__FR4vec4R4vec4R5mat44(
+    pbApplyMatrix(
         screen, world, (f32*)globals->cwin_p->world_screen);
 
     invW = mbFloatOne / screen[3];
@@ -133,7 +133,7 @@ void MBWorldToScreen(f32* screen, f32* world)
 }
 
 /* 0x800B56B4 - MBWorldSphereVisible3 : sphere visibility (calls clip on a
- * copy). Only X/Y/Z are copied; vec4ApplyTrans reads only those. Xbox
+ * copy). Only X/Y/Z are copied; pbApplyMatrix reads only those. Xbox
  * MBWorldSphereVisible3 (0x33 bytes, local float center_w[4]; PS2 0x34) is the
  * copying one; GC emits MB_CAMERA in reverse Xbox order. */
 int MBWorldSphereVisible3(f32* center_w3, f32 radius)
@@ -161,7 +161,7 @@ int MBWorldSphereVisible(f32* center_w, f32 radius)
 
 /* 0x800B5738 - MBWorldSphereClip : transform a sphere centre into camera space
  * and test it against the view frustum: 0 inside, else 1-4 for the side planes,
- * 5 beyond far, 6 before near. vec4ApplyTrans writes all four components;
+ * 5 beyond far, 6 before near. pbApplyMatrix writes all four components;
  * only X/Y/Z are read. */
 int MBWorldSphereClip(f32* center_w, f32 radius)
 {
@@ -171,7 +171,7 @@ int MBWorldSphereClip(f32* center_w, f32 radius)
     PBGLOBAL* globals = pbg;
     PBWINDOW* camera;
 
-    vec4ApplyTrans__FR4vec4R4vec4R5mat44(
+    pbApplyMatrix(
         center_v, center_w, (f32*)globals->cwin_p->camera);
     camera = globals->cwin_p;
     if (center_v[2] < camera->near_z - radius) {

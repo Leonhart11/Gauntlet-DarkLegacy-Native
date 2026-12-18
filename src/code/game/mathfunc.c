@@ -82,7 +82,7 @@ void sceSamp0ApplyMatrix(SAMPVECTOR v0, SAMPMATRIX m0, SAMPVECTOR v1)
 {
     SAMPVECTOR v;
 
-    __as__4vec3FRC4vec3(v, v1);
+    sceVu0CopyVectorXYZ(v, v1);
     v0[0] = m0[0][0] * v[0] + m0[1][0] * v[1] + m0[2][0] * v[2];
     v0[1] = m0[0][1] * v[0] + m0[1][1] * v[1] + m0[2][1] * v[2];
     v0[2] = m0[0][2] * v[0] + m0[1][2] * v[1] + m0[2][2] * v[2];
@@ -118,7 +118,7 @@ void sceSamp0CopyMatrix(SAMPMATRIX m0, SAMPMATRIX m1)
     SAMPMATRIX t1;
 
     PSMTXCopy(MTX(m1), MTX(m0));
-    __as__4vec3FRC4vec3(m0[3], m1[3]);
+    sceVu0CopyVectorXYZ(m0[3], m1[3]);
 }
 
 void sceSamp0CopyMatrix34(SAMPMATRIX m0, SAMPMATRIX m1)

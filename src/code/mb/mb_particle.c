@@ -874,7 +874,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width)
         width *= 0.5;
         VecScaleAdd(p, cam, -width, pos);
         VecScaleAdd(p, cam + 4, -width, p);
-        __as__4vec3FRC4vec3(q, p);
+        sceVu0CopyVectorXYZ(q, p);
         sceSamp0MultVec(xpos_cam1, gCameraMtx, q);
         if (xpos_cam1[2] <= mgr->cwin_p->near_z || xpos_cam1[2] >= mgr->cwin_p->far_z) {
             return;
@@ -889,7 +889,7 @@ void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width)
         }
         VecScaleAdd(p, cam, width, pos);
         VecScaleAdd(p, cam + 4, width, p);
-        __as__4vec3FRC4vec3(q, p);
+        sceVu0CopyVectorXYZ(q, p);
         sceSamp0MultVec(xpos_cam2, gCameraMtx, q);
         ProjX2 = xpos_cam2[0] * mgr->cwin_p->projection[0][0] / xpos_cam2[2];
         ProjY2 = xpos_cam2[1] * mgr->cwin_p->projection[1][1] / xpos_cam2[2];
