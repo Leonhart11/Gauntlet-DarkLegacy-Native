@@ -426,8 +426,6 @@ s32 StdCamUpdate(void) {
 }
 
 
-#pragma push
-
 /* Xbox CalcDestination (an outlined local there; inlined here, and copied as
  * CalcDestinationCopy for StdCamInit): run UpdateCam until CAM_HIST_SIZE
  * updates in a row report no movement, at most 100 times. */
@@ -464,15 +462,11 @@ static inline void CalcDestination(struct newcam* cam)
  * cam_wait.
  * [caller: StdCamUpdate]
  */
-/* needs #pragma opt_propagation off: without it StdCamStartUpdate places tmp at sp+64 instead of sp+60, copies StdCam via r4 before r29, and stores 0 to start_of_stage/cam_wait from r4 after the ZOOM_FRAMES store ; no pragma-free source found */
-#pragma opt_propagation off
 void StdCamStartUpdate(void) {
     struct newcam dCam;
     u8 unused[52];
     f64 d;
-    s32 result;
     s32 i;
-    struct newcam* cam;
 
     if (ZOOM_FRAMES == MAX_ZOOM_FRAMES) {
         CamReset(&dCam);
@@ -487,8 +481,7 @@ void StdCamStartUpdate(void) {
         }
         StdCam->yaw_vel = d / MAX_ZOOM_FRAMES;
 
-        d = dCam.pitch - StdCam->pitch;
-        if (d > 3.141592654) {
+        if ((d = dCam.pitch - StdCam->pitch) > 3.141592654) {
             d -= 6.283185308;
         } else if (d <= -3.141592654) {
             d = 6.283185308 + d;
@@ -512,16 +505,14 @@ void StdCamStartUpdate(void) {
             StdCam->attn_vel_dir.z * (1.0 / MAX_ZOOM_FRAMES);
     }
 
-    d = StdCam->yaw + StdCam->yaw_vel;
-    if (d > 3.141592654) {
+    if ((d = StdCam->yaw + StdCam->yaw_vel) > 3.141592654) {
         d -= 6.283185308;
     } else if (d <= -3.141592654) {
         d = 6.283185308 + d;
     }
     StdCam->yaw = d;
 
-    d = StdCam->pitch + StdCam->pitch_vel;
-    if (d > 3.141592654) {
+    if ((d = StdCam->pitch + StdCam->pitch_vel) > 3.141592654) {
         d -= 6.283185308;
     } else if (d <= -3.141592654) {
         d = 6.283185308 + d;
@@ -547,18 +538,15 @@ void StdCamStartUpdate(void) {
     StdCam->histDist[StdCam->histIndex] =
         StdCam->dist;
 
-    cam = StdCam;
-    CamUpdate(cam);
+    CamUpdate(StdCam);
 
     if (ZOOM_FRAMES <= 0) {
         for (i = 0; i < 9; i++) {
             UpdateCam(StdCam);
             pbUpdateMatricies();
         }
-        result = ZOOM_FRAMES;
+        ZOOM_FRAMES--;
         start_of_stage = 0;
-        result--;
-        ZOOM_FRAMES = result;
         cam_wait = 0;
     }
     ZOOM_FRAMES--;
@@ -570,9 +558,6 @@ void StdCamStartUpdate(void) {
 
 
 #undef NC_DOT
-
-
-#pragma pop
 
 
 void StdCamAddAvgArrow(s32 cam_arrows_on) {

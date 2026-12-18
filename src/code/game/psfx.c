@@ -768,21 +768,24 @@ void PlayerSfxInit(Player *pp, plyr_sfx *sfx, void *list) {
     }
 }
 
-#pragma push
+/* Inlined copy of ClearPlyrData (defined below), which the PS2 ClearAllPlyrData
+ * calls; the PlayerSfxClearData call inside the copy is not inlined again. */
+static inline void ClearPlyrDataCopy(s32 index) {
+    plyr_data **pp = &PlayerData[index];
 
-/* needs #pragma inline_depth(0): without it ClearAllPlyrData inlines PlayerSfxClearData instead of calling it (27 -> 43 instructions) ; no pragma-free source found */
-#pragma inline_depth(0)
+    PlayerSfxClearData((*pp)->sfx, (*pp)->numsfx);
+    (*pp)->initflag = 0;
+}
+
 void ClearAllPlyrData(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
         if (PlayerData[i] != NULL) {
-            PlayerSfxClearData(PlayerData[i]->sfx, PlayerData[i]->numsfx);
-            PlayerData[i]->initflag = 0;
+            ClearPlyrDataCopy(i);
         }
     }
 }
-#pragma pop
 
 
 static inline void PlayerSfxClearDataCopy(plyr_sfx *p, s32 n) {

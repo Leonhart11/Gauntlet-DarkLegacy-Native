@@ -683,10 +683,25 @@ void ChangeWindow(void);
 
 
 
-#pragma push
+/* Xbox/PS2 NextPlayer: the next live player from Cam[no].pn on (move_camera
+ * case 4, FirstPersonCamera). */
+static inline u8 *NextPlayer(s32 no) {
+    s32 i;
+    s32 idx = Cam[no].pn;
+    for (i = 0; i < 4; i++) {
+        Player *o = &players[idx];
+        if (o->state == 1 || o->state == 4) {
+            Cam[no].pn = idx;
+            return (u8 *)o->mat;
+        }
+        idx++;
+        if (idx >= 4) {
+            idx = 0;
+        }
+    }
+    return NULL;
+}
 
-/* needs #pragma opt_propagation off: without it move_camera swaps r5/r7 in the case-4 player search, keeping the Cam[0].pn cursor in r5 and the player index in r7 ; no pragma-free source found */
-#pragma opt_propagation off
 static f32 yaw_from_offset(f32 base, f32 d, f32 scale) {
     return FixAngle(base + d / (10.0 * scale));
 }
@@ -694,12 +709,7 @@ static f32 yaw_from_offset(f32 base, f32 d, f32 scale) {
 void move_camera(s32 num) {
     Camera *cam = &Cam[num];
     s32 attentionMode = cam->a_mode;
-    s32 playerIndex;
-    s32 tries;
     u8 *playerObject;
-    Player *plist;
-    Player *player;
-    s32 *playerCursor;
     f32 distance;
     f32 scale;
     f32 rate;
@@ -945,23 +955,7 @@ void move_camera(s32 num) {
             if (cam->trans_mode == 0) {
                 cam->trans_mode = -1;
             }
-            plist = players;
-            playerCursor = &Cam[0].pn;
-            playerIndex = *playerCursor;
-            for (tries = 0; tries < 4; tries++) {
-                player = &plist[playerIndex];
-                if (player->state == 1 || player->state == 4) {
-                    playerObject = (u8 *)player->mat;
-                    *playerCursor = playerIndex;
-                    goto found_player_object;
-                }
-                playerIndex++;
-                if (playerIndex >= 4) {
-                    playerIndex = 0;
-                }
-            }
-            playerObject = 0;
-    found_player_object:
+            playerObject = NextPlayer(0);
             cam->camobj = (struct OBJGRP *)playerObject;
             if (cam->camobj != 0 && (u32)cam->camobj->node != 0) {
                 cam->wpos[0] = cam->camobj->attn_pos[0];
@@ -1103,7 +1097,6 @@ void move_camera(s32 num) {
         break;
     }
 }
-#pragma pop
 
 
 
@@ -1583,23 +1576,6 @@ void ChangeWindow(void);
 
 
 
-
-static inline u8 *NextPlayer(s32 no) {
-    s32 i;
-    s32 idx = Cam[no].pn;
-    for (i = 0; i < 4; i++) {
-        Player *o = &players[idx];
-        if (o->state == 1 || o->state == 4) {
-            Cam[no].pn = idx;
-            return (u8 *)o->mat;
-        }
-        idx++;
-        if (idx >= 4) {
-            idx = 0;
-        }
-    }
-    return NULL;
-}
 
 static inline f32 TargetAngle(OBJGRP *obj) {
     f32 z = obj->worldmat[2][2];
@@ -3068,7 +3044,7 @@ static inline void MoveCamBy(Camera *e, f32 x, f32 y, f32 z) {
     e->attn[2] += z;
 }
 
-/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and MoveCam_worldsel grows its frame from 72 to 80 bytes; reusing diff fixes pitch_step but shrinks get_rotation_for_multiplayer's frame, which inlines it ; no pragma-free source found */
+/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and MoveCam_worldsel grows its frame from 72 to 80 bytes. Closest pragma-free form: pitch_step as `diff = 0.02 * diff` (needs a 4-byte pad on each side of get_rotation_for_multiplayer's diff) and MoveCamBy without v[2]; then only MoveCam_worldsel's sqrt temporary is 4 bytes low (sp+16, not sp+20) ; no pragma-free source found */
 #pragma opt_propagation off
 static f32 pitch_step(f32 diff, f32 rate) {
     f32 step = 0.02 * diff;
@@ -4942,59 +4918,38 @@ void recalc_lookat(s32 num, s32 directly) {
     }
 }
 
-#pragma push
+static inline f32 atan2f(f32 y, f32 x) {
+    return atan2(y, x);
+}
 
-
-
-
-static inline f32 dummy_unused_placeholder(void);
-/* needs #pragma opt_propagation off: without it get_yaw grows its frame from 80 to 88 bytes and swaps f30/f31 between dz and dx ; no pragma-free source found */
-#pragma opt_propagation off
 f32 get_yaw(f32 *to, f32 *from) {
-    f32 dx = to[0] - from[0];
-    f32 dz = to[2] - from[2];
-    f32 adz;
-    f32 adx;
-    f32 atanX;
+    f32 d[3];
+    f32 z;
     f32 yaw;
-    u8 tail[16];
-    union {
-        f32 f;
-        u32 i;
-    } uz, ux;
-    u8 unused[24];
 
-    uz.f = dz;
-    uz.i &= 0x7FFFFFFF;
-    adz = uz.f;
-    atanX = adz;
-    if (adz <= 0.001) {
-        atanX = 0.001f;
+    d[0] = to[0] - from[0];
+    d[1] = to[1] - from[1];
+    d[2] = to[2] - from[2];
+    z = fabsf_inline(d[2]);
+    if (z <= 0.001) {
+        z = 0.001f;
     }
-    ux.f = dx;
-    ux.i &= 0x7FFFFFFF;
-    adx = ux.f;
-    yaw = atan2(adx, atanX);
-    if (dz >= 0.0) {
-        if (dx >= 0.0) {
+    yaw = atan2f(fabsf_inline(d[0]), z);
+    if (d[2] >= 0.0) {
+        if (d[0] >= 0.0) {
             yaw = yaw; /* needed: without it the branch layout changes */
         } else {
             yaw = -yaw;
         }
-    } else if (dx >= 0.0) {
+    } else if (d[0] >= 0.0) {
         yaw = 3.141592654 - yaw;
     } else {
         yaw = 3.141592654 + yaw;
     }
     return FixAngle(yaw);
 }
-#pragma pop
 
 
-
-static inline f32 atan2f(f32 y, f32 x) {
-    return atan2(y, x);
-}
 f32 get_pitch(f32 *to, f32 *from) {
     f32 d[3];
     volatile f32 y;

@@ -26,7 +26,6 @@ void StatCloseAll(void) {
     }
 }
 
-#pragma optimize_for_size on
 void StatInitFlags(void) {
     s32 i;
 
@@ -35,4 +34,3 @@ void StatInitFlags(void) {
         StartGameFlag[i] = 0;
     }
 }
-#pragma optimize_for_size reset
