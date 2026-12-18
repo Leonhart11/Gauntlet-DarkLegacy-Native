@@ -9,6 +9,7 @@
 #include "game/mb/mb_font.h"
 #include "game/pb/pbutils.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
 
 #define TRUE 1
 
@@ -62,9 +63,8 @@ s32 shadow_color;
 
 /* ---- external primitives ---- */
 
-char *strcpy(char *, const char *);
+/* MSL string.c; game/libc.h does not declare it. */
 char *strcat(char *, const char *);
-int strcmp(const char *, const char *);
 
 /* ---- forward declarations (one real signature per function) ---- */
 

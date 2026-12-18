@@ -35,6 +35,10 @@
 #include "game/ui/tutorial.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
+
+/* MSL string.c; game/libc.h does not declare it. */
+char *strcat(char *, const char *);
 
 /* The type tables at .data 0x8011AF48..0x8011BFF8, separate globals in this
  * order. The Xbox PDB has enemy_table and offset_step5 (ENEMY.OBJ data) and an
@@ -378,15 +382,8 @@ void move_logic22(int i); void move_logic23(s32 i); void move_logic24(s32 i);
 void move_logic28(int i); void move_logic29(int i); void move_logic30(s32 i);
 void move_logic31(int i);
 
-/* MWCC has __abs as an intrinsic; other compilers get abs. */
-#ifdef __MWERKS__
-extern int __abs(int value);
-#else
-#ifdef __cplusplus
-extern "C" int abs(int value);
-#else
-extern int abs(int value);
-#endif
+/* MWCC has __abs as an intrinsic; other compilers get abs (game/libc.h). */
+#ifndef __MWERKS__
 #define __abs abs
 #endif
 
@@ -452,11 +449,6 @@ static void enemy_bss_order(void)
     enedirdest[0] = 0;
 }
 
-extern f32 sin(f32 x);
-extern f32 cos(f32 x);
-extern f64 __frsqrte(f64 x);
-extern int toupper(int c);
-extern f32 atan2(f32 y, f32 x);
 
 /* Forward declarations for the whole TU.  The definition order below is
  * the target's .text order, so a callee is routinely defined after its

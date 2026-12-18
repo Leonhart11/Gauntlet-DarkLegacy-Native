@@ -33,7 +33,7 @@ extern s32 map_glow_timer;
 extern s32 map2_alpha;
 extern s32 caption_msgidx;
 extern s32 caption_startframe;
-extern volatile s32 caption_delay;
+extern s32 caption_delay;
 extern s32 movieactive;
 extern s32 movietype;
 extern s32 kill_gamemovie;

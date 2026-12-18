@@ -25,6 +25,7 @@
 #include "game/crt/vsprintf.h"
 #include "game/game/gamedefs.h"
 #include "game/game/controls.h"
+#include "game/libc.h"
 #include "__va_arg.h"
 
 
@@ -68,13 +69,9 @@ typedef struct BlitPlacement {
 } BlitPlacement;
 
 
-/* MSL string functions */
+/* MSL string.c; game/libc.h does not declare it. */
 extern int  strncmp(const char* a, const char* b, unsigned long n);
-extern void* memcpy(void* dst, const void* src, unsigned long size);
 
-#include "common.h"
-
-extern char* strcpy(char* dst, const char* src);
 void setup_sel_menu(s32 pidx, s32 mode);
 void player_selected(s32 player, s32 character);
 s32 setup_file_entries(Player* pp, s32 emptyok);
@@ -766,8 +763,6 @@ s32 check_active_players(void) {
 }
 #pragma auto_inline reset
 
-#include "common.h"
-
 s32 other_players_next_level(s32 me) {
     Player *p = players;
     s32 i;
@@ -845,8 +840,6 @@ s32 sel_activate_loadsave(s32 player, s32 mode) {
     }
     return res;
 }
-
-#include "common.h"
 
 void reset_sel_menu(s32 pidx) {
     sel_menus[pidx].active = 0;
@@ -941,8 +934,6 @@ void setup_vmu_entries(void) {
     }
     sel_vmu_entries[n].desc = 0;
 }
-
-#include "common.h"
 
 s32 verify_vmu_file_ok(Player *pp, s32 f) {
     s32 i;
@@ -1395,8 +1386,6 @@ void player_selected(s32 player, s32 character) {
         AudioWelcome(player, flag);
     }
 }
-
-#include "common.h"
 
 s32 LimitSeltype(Player *pp, s32 seltype, s32 dsel) {
     s32 done;

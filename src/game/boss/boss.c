@@ -22,6 +22,7 @@
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
 
 
 /* Xbox struct ITEMSPEW {item; vel[3]} */
@@ -84,8 +85,6 @@ s32 BossActive;
 s32 HealthMeterY = 8;
 f32 genang[2] = {0.7853982f, -0.7853982f};
 
-extern f32 atan2(f32, f32);
-s32 StartSpewItem(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *pos, f32 *vel, f32 time);
 
 
 void BossInit(void) {

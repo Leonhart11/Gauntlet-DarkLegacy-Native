@@ -67,6 +67,7 @@ typedef struct CTLLABEL {
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
 
+/* Dolphin OS; include/dolphin has no OS header to take it from. */
 void OSSetSoundMode(u32);
 
 

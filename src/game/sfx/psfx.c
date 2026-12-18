@@ -28,6 +28,7 @@
 #include "game/world/camera.h"
 #include "game/world/gauntworld.h"
 #include "game/world/items.h"
+#include "game/libc.h"
 
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
@@ -154,6 +155,7 @@ void PlayerDoWeapTrail(Player *pp) {
 
 s32 PlyrSfxDoDamageSub(Player *, plyr_damage *, s32, f32 *);
 
+/* Runtime.PPCEABI.H conversion helpers, called by name; no header declares them. */
 long long __cvt_dbl_usll(double);
 f32 __cvt_sll_flt(long long);
 
@@ -832,8 +834,6 @@ typedef struct ChunkTable {
     void *base; s32 count; void *entries;
 } ChunkTable;
 
-
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 static inline void initEmitters(s32 player) {
     plyr_data *hdr = PlayerData[player];

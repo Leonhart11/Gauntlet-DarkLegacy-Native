@@ -24,6 +24,7 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/world/world.h"
+#include "game/libc.h"
 /*
  * The effects engine: the Effects[64] live-fx pool (stride 0xF0, see
  * include/game/sfx/sfx.h), the EffectHeaders[218] def table, the Start* spawn
@@ -105,15 +106,14 @@ Effect Effects[64];                     /* 0x80285BB8 */
 s32 GenHitEffects[45];                   /* per-wad "GENHIT" custom fx type (InitEffects) */
 s32 GenDieEffects[45];                   /* per-wad "GENDIE" custom fx type (InitEffects) */
 EffectHeader EffectHeaders[218];        /* 0x80285018 */
-/* ps2/ml_fmath.c, here and below: not via game/ps2/ml_fmath.h, because this file needs
- * its own Round, WYawMat3 and WPitchMat3 (see the notes there). */
+
+/* ps2/ml_fmath.c: not via game/ps2/ml_fmath.h, because this file needs its own
+ * Round (below) and WYawMat3/WPitchMat3 with the angle first (in header order
+ * DmgFxNodeUpdate evaluates the arguments the other way round); most call sites
+ * also pass mbnode pointers where the header has f32 *. */
 extern f32 unitvector[4];                     /* 0x80127D10 */
 extern f32 unitmat[16];
-
-/* ps2/ml_fmath.c; see the note at unitvector. */
 extern f32 NormalVector(f32* v); /* normalizes v in place, returns its length */
-
-/* ps2/ml_fmath.c; see the note at unitvector. */
 void CopyMat3(void *src, void *dst);
 void CopyMat4(void *src, void *dst);
 void WYawMat3(f32 ang, void *mat); /* arg order as the original's call sites evaluate it */
@@ -122,6 +122,22 @@ void YawMat3(void *mat, f32 ang);
 extern f32 uvector[3];
 extern f32 fvector[3];
 extern f32 bvector[3];
+void PitchVec3(void *v, void *out, f32 ang);
+void YawVec3(void *v, void *out, f32 ang);
+f32 Random(f32 range);
+/* DmgFxAdd needs this three-argument view of Round(f32) to reproduce the
+ * original's f2/f3 constant allocation. */
+s32 Round(f32 x, f64 unused1, f64 unused2);
+void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
+void PitchMat3(f32* matrix, f32 angle);
+void RollMat3(f32* matrix, f32 angle);
+f32 NormalVector2D(f32* vector);
+void ReflectVector(f32* vector, f32* normal, f32* out);
+s32 RandInt(s32 limit);
+
+/* MSL atanf.c; game/libc.h does not declare it. */
+f32 acosf(f32 x);
+
 /* .data from 0x80122088, in Xbox SFX.OBJ's .data order: fw_color, light_color,
  * pclr_idx, mclr_idx, EffectInfo (see sfx.h). */
 s32 fw_color[6] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF };
@@ -232,16 +248,6 @@ s32 LevelUpEffects[4] = { 57, 58, 59, 60 }; /* FX_LEVELUP_* by Player.class_id *
 s32 ComboEffects[5] = { 62, 63, 64, 65, 61 }; /* fw_color+0xDE8: StartComboFX */
 s32 fam_dmg_type[5] = { 0, 0, 0, 0, 17 }; /* fw_color+0xDFC: StartFamiliarFireBall damage type */
 f32 pyrvel[3] = { 31.415926f, 0.0f, 0.0f }; /* Xbox SFX.OBJ pyrvel; fw_color+0xE10: StartThrowMagicFX */
-/* ps2/ml_fmath.c; see the note at unitvector. */
-void PitchVec3(void *v, void *out, f32 ang);
-void YawVec3(void *v, void *out, f32 ang);
-f32 Random(f32 range);
-/* Not via game/ps2/ml_fmath.h: DmgFxAdd needs this three-argument view of
- * Round(f32) to reproduce the original's f2/f3 constant allocation. */
-s32 Round(f32 x, f64 unused1, f64 unused2);
-f32 acosf(f32 x);
-f32 atan2(f32 y, f32 x);
-int strcmp(const char *, const char *);
 s32 StartFXSub(s32 type, f32 *pos, s32 flags, s32 mbflags, f32 maxlen);
 s32 StartFXTree(void *atreehdr, f32 *pos, s32 flags, s32 mbflags, f32 maxlen);
 void DmgFxNodeUpdate(u8 *obj, s32 vis, f32 rad, f32 range, f32 pitch, f32 yaw);
@@ -254,8 +260,6 @@ void SfxSetPhysics(s32 idx, f32 *vel, f32 *pyrvel, f32 weight, f32 colrad);
 s32 InitCustomEffectSub(void *anim_list, char *fxdesc, s32 zmod, s32 alpha, s32 err);
 s32 FindEffectIdx(void);
 void ZeroEffect(s32 idx);
-
-#include "common.h"
 
 void SetSkinFX(skinfx *skinfx, s32 texidx, s32 nframes, s32 repeat, f32 rate) {
     /* discarded references: they fix the .bss order (see the definitions);
@@ -532,7 +536,6 @@ void DmgFxAdd(s32 idx) {
 #undef Effects
 #pragma pop
 
-#include "common.h"
 void SfxSetLight(s32 fxidx, f32 *color, f32 rad) {
     EffectPage *data = (EffectPage *)EffectHeaders;
 
@@ -1665,21 +1668,6 @@ s32 SuicideExplosion(f32* pos, f32 amt)
     return ret;
 }
 
-#define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
-
-
-/* ps2/ml_fmath.c; see the note at unitvector. */
-extern void CreateDirMatrix(f32* matrix, f32* direction, f32* up);
-extern void PitchMat3(f32* matrix, f32 angle);
-extern void RollMat3(f32* matrix, f32 angle);
-extern f32 NormalVector2D(f32* vector);
-struct Critter;
-extern void ReflectVector(f32* vector, f32* normal, f32* out);
-extern s32 RandInt(s32 limit);
-
-extern s32 sGoodWizObjHack;
-#undef FamiliarSpit
-
 #pragma push
 
 static inline s32 StartFXMissile_i(s32 sound, f32 *pos, s32 flags, f32 vol, f32 *vel, s32 be, s32 cc, s32 d0) {
@@ -2030,8 +2018,6 @@ s32 StartFXMissile(s32 fx, s32 pos, f32 *vel, s32 flags, s32 fxhit, s32 killsoun
     return idx;
 }
 
-#include "common.h"
-
 
 void SfxSetHitTarget(s32 idx, struct mbnode *tgt, f32 speed) {
     Effect *entry;
@@ -2129,8 +2115,6 @@ void SfxSetPhysics(s32 idx, f32 *vel, f32 *pyrvel, f32 weight, f32 colrad) {
     }
 }
 #pragma pop
-
-#include "common.h"
 
 
 void SfxSetDamage(s32 idx, s32 type, s32 owner, f32 damage, f32 radius, f32 delay) {
@@ -2571,7 +2555,6 @@ static inline s32 StartFXSub_ProcessEffects(s32 type, f32* pos, u32 fla, u32 flb
 
 
 
-#define FamiliarSpit ((struct atreeheader* *)FamiliarSpit)
 
 
 struct Critter;
@@ -3708,13 +3691,8 @@ void ProcessEffects(void)
     }
 }
 
-
-extern s32 sGoodWizObjHack;
-#undef FamiliarSpit
 #undef players
 #pragma pop
-
-#include "common.h"
 
 s32 SfxSkipItem(Item *ip, u32 flags, u32 dmgtype) {
     u32 *info = (u32 *)ip->info;
@@ -3883,7 +3861,6 @@ s32 FindEffectIdx(void) {
 }
 #pragma pop
 
-#include "common.h"
 void *SfxGetNode(s32 sfxidx) {
     return (void *)Effects[sfxidx].node;
 }
@@ -4274,7 +4251,6 @@ void InitEffects(void) {
 #undef unitmat
 #pragma pop
 
-#include "common.h"
 void ClearCustomEffect(s32 idx) {
     if (idx < 0) {
         return;

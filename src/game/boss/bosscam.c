@@ -21,6 +21,7 @@
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
 
 typedef struct {
     f32 m[4][4];
@@ -63,16 +64,6 @@ s32 BOSS_CAM_TEST;
 s32 GameCameraInited;
 s32 BossCameraMode;
 
-
-
-f32 atan2(f32, f32);
-f32 cos(f32);
-f32 sin(f32);
-unsigned long strlen(const char *);
-void *memset(void *, int, unsigned long);
-
-void CamLimitPlayerDpos(u8 *cam, u8 *pp, f32 *dpos, s32 slideok);
-f32 PointViewDist(f32 *pt, f32 rad);
 f32 GetPlayerViewDist(f32 *cammat);
 void GetBossAvgPos(f32* avgpos, f32* minp, f32* maxp, s32 mode, f32 n);
 f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag);

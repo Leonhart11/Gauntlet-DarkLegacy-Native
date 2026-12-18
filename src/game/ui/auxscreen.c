@@ -27,6 +27,7 @@
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
 
 /* attract.c; not in attract.h because gamemain.c has its own static screenblitxy */
 extern ScreenQuadPos screenblitxy[4];
@@ -98,7 +99,7 @@ s32 all_rune_stones;
 s32 kill_gamemovie;
 s32 movietype;
 s32 movieactive;
-volatile s32 caption_delay;
+s32 caption_delay;
 s32 caption_startframe;
 s32 caption_msgidx;
 s32 map2_alpha;
@@ -110,14 +111,12 @@ s32 maptimeleft;
 s32 mapmodel;
 void *map_glow_blit;
 
-
-
-f32 atan2(f32, f32);
-void delete_map_blits(void);
-s32 CaptionTextSub(char *, s32, s32, s32, f32);
-char *strcpy(char *, const char *);
+/* MSL string.c; game/libc.h does not declare them. */
 char *strcat(char *, const char *);
 char *strchr(const char *, int);
+
+void delete_map_blits(void);
+s32 CaptionTextSub(char *, s32, s32, s32, f32);
 void calc_wizard_pos(f32 *);
 s32 hide_rune_stones(void *);
 s32 CaptionText(s32, s32, s32, s32, s32);

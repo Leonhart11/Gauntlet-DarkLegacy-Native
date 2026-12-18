@@ -44,6 +44,10 @@
 #include "game/sfx/sfx.h"
 #include "game/enemy/enemy.h"
 #include "game/mbobject.h"
+#include "game/libc.h"
+
+/* MSL atanf.c; game/libc.h does not declare it. */
+extern f32 acosf(f32 x);
 /* MLFILE, a copy of include/game/sys/ml_mem.h's: this file cannot include
  * that header (see the note at AllocFile). */
 #ifndef GAME_ML_MEM_H
@@ -200,8 +204,6 @@ static u16 CritterNewID = 1;
  * compiled against other prototypes for MBSetupWad, SlowNormalVector and
  * YawMat3 (see the notes there), which would conflict with those headers. */
 extern void *AllocFile(const char *wad, const char *name);
-extern void *memset(void *dst, int c, u32 n);
-extern void *memcpy(void *dst, const void *src, u32 n);
 extern void  GetYawPitch(const f32 *vector, f32 *yaw, f32 *pitch);
 extern void  ExtractPYR(void *matrix, f32 *angles);
 extern void  CreatePYRMatrix(void *matrix, const f32 *angles);
@@ -213,7 +215,8 @@ extern void  MulBodyVecMat4(const f32 *vector, f32 *out, const f32 *matrix);
 extern f32   NormalVector(f32 *vector);
 extern f32   NormalVector2D(f32 *vector);
 /* ml_fmath.c defines it returning f64; CritterCalcTarget was compiled against
- * an f32 return (declaring f64 fails the build). */
+ * an f32 return (declaring f64 adds an frsp there).  ml_fmath.o itself
+ * compiles the same with an f32 return. */
 extern f32   SlowNormalVector(f32 *vector);
 extern f32   fqdist(f32 x, f32 z);
 extern void  CopyMat3(const f32 *src, f32 *dst);
@@ -288,7 +291,6 @@ typedef struct CritterAddAnim {
     f32 dummy2;         /* 0x2C Xbox crit_addanim.dummy2; no GC access */
 } CritterAddAnim;   /* size 0x30 */
 
-extern f32   atan2(f32 y, f32 x);
 /* ps2/ml_fmath.c; see the note at AllocFile.  ml_fmath.c defines
  * YawMat3(matrix, angle); this file's calls evaluate the angle first, and
  * declaring (matrix, angle) fails the build (P15). */
@@ -297,14 +299,11 @@ extern void  WPitchMat3(f32 *matrix, f32 angle);
 extern void  YawVec3(f32 *source, f32 *out, f32 angle);
 extern void  PitchVec3(f32 *source, f32 *out, f32 angle);
 extern f32   Random(f32 range);
-extern s32   toupper(s32 c);
 /* ml_mem.c defines it returning u8; CritterInitHeader was compiled against an
  * int return and truncates later (declaring u8 fails the build). */
 extern s32   MBSetupWad(s32 *wad, s32 base);
 extern s32   MBGetFromWad(s32 *wad, s32 key, s32 *sizeOut);
 struct mbnode;
-/* MWCC intrinsic: compiles to an inline fabs (no call). */
-extern f64   __fabs(f64 x);
 /* ps2/ml_fmath.c; see the note at AllocFile. */
 extern f32   unitmat[12];
 /* Xbox CRITTER.OBJ data (shadowdesc, crit_player_roar_damage_mul,
@@ -325,8 +324,6 @@ s32 SafeRockNum; /* SafeRockSetup count; -1 when there are none */
 s32 SafeRockIdx; /* chosen entry of SafeRockItemIdx */
 s32 SafeRockHide; /* SafeRockSetup argument 3; set by a type-6 damage */
 f32 BossActivateTime; /* Time + 2 at first CritterBossAI; boss wakes after it */
-extern char *strcpy(char *dst, const char *src);
-extern f32   acosf(f32 value);
 
 typedef struct Vec3_Process {
     f32 x, y, z;
@@ -451,9 +448,6 @@ void CritterInitMoves(CritterPackedType *);
 void CritterInitSfx(CritterFileHeader *, int, int);
 void CritterInitHeader(void *header, void *mem);
 
-
-/* -- externs used by CritterDoDamage -- */
-extern f32   acosf(f32 x);
 /* ps2/ml_fmath.c; see the note at AllocFile. */
 extern f32   zerovector[];
 
