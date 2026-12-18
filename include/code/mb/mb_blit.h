@@ -13,9 +13,29 @@ extern "C" {
 
 void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k);
 
-extern s32 BlitInstanceList[0x1500];
-extern u8 TempBlitList[0x700];
-extern u8 TempQuadList[0x2400];
+/* One flat-colour quad of TempQuadList, Xbox struct blitinst_letter: MBBlit's
+ * fields up to argb[0], then the letter size. Xbox x and y are unsigned; GC
+ * DrawBlitFlatQuad reads them signed, as MBBlit's. */
+typedef struct MBBlitLetter {
+    /* 0x00 */ u32 flags;
+    /* 0x04 */ s32 tex_idx;
+    /* 0x08 */ s16 x;
+    /* 0x0A */ s16 y;
+    /* 0x0C */ u32 z;
+    /* 0x10 */ u16 width;
+    /* 0x12 */ u16 height;
+    /* 0x14 */ u16 s_left;
+    /* 0x16 */ u16 s_right;
+    /* 0x18 */ u16 t_top;
+    /* 0x1A */ u16 t_bot;
+    /* 0x1C */ u32 argb[1];
+    /* 0x20 */ u16 blitw;
+    /* 0x22 */ u16 blith;
+} MBBlitLetter;                      /* 0x24 */
+
+extern MBBlit BlitInstanceList[0x180];
+extern MBBlit TempBlitList[0x20];
+extern MBBlitLetter TempQuadList[0x100];
 extern s32 NumTempBlits;
 extern s32 DidTempBlits;
 extern s32 NumTempQuads;

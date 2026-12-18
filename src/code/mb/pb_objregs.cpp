@@ -262,15 +262,7 @@ s8 CurPercentageInit;
 f32 atan(f32);
 
 
-void sFlushSubVertBuffer(s32, DrawVtx *);
-void sSetGFXEnv(GfxEnv *);
-void SetViewportHeight(f32);
-void SetPerspectiveMode(s32);
-void SetCullMode(s32);
-void SetVertexFormat(s32);
-void SetMultiPassTextureParams(s32);
-void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx);
-void pbResetDORegs(void);
+/* defined after pbSetDORegs, their caller */
 void setupKeepA(DoRegs *oi, s32 altidx);
 s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]);
 void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node);
@@ -327,23 +319,16 @@ void sSetGFXEnv(GfxEnv *Env) {
 
 /* SetViewportHeight (0x800C41A8) */
 void SetViewportHeight(f32 PercentageOfFull) {
-    f32 *p0;
-    f32 *p1;
-    f32 *p2;
-    f32 *p3;
-
     if (CurPercentageInit == 0) {
         CurPercentageInit = 1;
         CurPercentage = 1.0f;
     }
     if (PercentageOfFull != CurPercentage) {
         CurPercentage = PercentageOfFull;
-        p0 = &gScreenData[0];
-        p1 = &gScreenData[1];
-        p2 = &gScreenData[2];
-        p3 = &gScreenData[3];
-        GXSetViewport(*p0, *p1, *p2, PercentageOfFull * *p3, gScreenData[4], gScreenData[5]);
-        GXSetScissor(__cvt_fp2unsigned(*p0), __cvt_fp2unsigned(*p1), __cvt_fp2unsigned(*p2), __cvt_fp2unsigned(PercentageOfFull * *p3));
+        GXSetViewport(gScreenData[0], gScreenData[1], gScreenData[2], PercentageOfFull * gScreenData[3],
+                      gScreenData[4], gScreenData[5]);
+        GXSetScissor(__cvt_fp2unsigned(gScreenData[0]), __cvt_fp2unsigned(gScreenData[1]),
+                     __cvt_fp2unsigned(gScreenData[2]), __cvt_fp2unsigned(PercentageOfFull * gScreenData[3]));
     }
 }
 
@@ -373,37 +358,37 @@ void SetCullMode(s32 Style) {
 
 /* SetVertexFormat (0x800C4330) */
 void SetVertexFormat(s32 Style) {
-    GXColorSrc a;
-    GXAttrType b;
-    GXAttrType c;
-    GXAttrType d;
+    GXColorSrc matSrc;
+    GXAttrType tex0Type;
+    GXAttrType tex1Type;
+    GXAttrType clr0Type;
 
     if (Style != sVtxFormat) {
         sVtxFormat = Style;
-        a = GX_SRC_VTX;
-        b = GX_DIRECT;
-        c = GX_NONE;
-        d = GX_DIRECT;
+        matSrc = GX_SRC_VTX;
+        tex0Type = GX_DIRECT;
+        tex1Type = GX_NONE;
+        clr0Type = GX_DIRECT;
         switch (Style) {
         case 0:
             break;
         case 1:
-            c = GX_DIRECT;
+            tex1Type = GX_DIRECT;
             break;
         case 2:
-            a = GX_SRC_REG;
-            d = GX_NONE;
+            matSrc = GX_SRC_REG;
+            clr0Type = GX_NONE;
             break;
         case 3:
-            a = GX_SRC_REG;
-            d = GX_NONE;
-            b = GX_NONE;
+            matSrc = GX_SRC_REG;
+            clr0Type = GX_NONE;
+            tex0Type = GX_NONE;
             break;
         }
-        GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, a, 0, GX_DF_NONE, GX_AF_NONE);
-        GXSetVtxDesc(GX_VA_TEX0, b);
-        GXSetVtxDesc(GX_VA_TEX1, c);
-        GXSetVtxDesc(GX_VA_CLR0, d);
+        GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, matSrc, 0, GX_DF_NONE, GX_AF_NONE);
+        GXSetVtxDesc(GX_VA_TEX0, tex0Type);
+        GXSetVtxDesc(GX_VA_TEX1, tex1Type);
+        GXSetVtxDesc(GX_VA_CLR0, clr0Type);
     }
 }
 
@@ -456,22 +441,28 @@ void SetMultiPassTextureParams(s32 Style) {
 
 /* sDrawGeom (0x800C45C4) */
 
-static inline void sFlushVertBuffer(ObjRegsWork *w, s32 count) {
+/* Xbox static sFlushVertBuffer(int NumVerts, struct sVertInfo *Buffer) (no GC
+ * symbol: inlined in sDrawGeom). */
+static inline void sFlushVertBuffer(s32 NumVerts, DrawVtx *Buffer) {
     s32 start = 0;
     s32 k;
 
-    for (k = start; k < count; k++) {
-        if (((DrawVtx *)((u8 *)w->verts + k * 0x24))->restart && k - start > 1) {
-            sFlushSubVertBuffer(k - start, (DrawVtx *)((u8 *)w->verts + start * 0x24));
+    for (k = start; k < NumVerts; k++) {
+        /* Buffer[k].restart loads with addi + lbzx instead of add + lbz */
+        if (((DrawVtx *)((u8 *)Buffer + k * sizeof(DrawVtx)))->restart && k - start > 1) {
+            sFlushSubVertBuffer(k - start, &Buffer[start]);
             start = k - 1;
         }
     }
-    sFlushSubVertBuffer(count - start, (DrawVtx *)((u8 *)w->verts + start * 0x24));
+    sFlushSubVertBuffer(NumVerts - start, &Buffer[start]);
 }
 
-static inline u32 Swap32(u32 v) {
+/* Xbox _4ByteLittle2NativeEndian, _2ByteLittle2NativeEndian and
+ * f32Little2NativeEndian (no-ops there; no GC symbols: inlined). The geometry is
+ * little-endian, so here they swap bytes. */
+static inline u32 _4ByteLittle2NativeEndian(u32 Data) {
     u32 r;
-    u8 *s = (u8 *)&v;
+    u8 *s = (u8 *)&Data;
     u8 *d = (u8 *)&r;
 
     d[0] = s[3];
@@ -481,14 +472,14 @@ static inline u32 Swap32(u32 v) {
     return r;
 }
 
-static inline u16 Swap16(u16 v) {
-    u8 *s = (u8 *)&v;
+static inline u16 _2ByteLittle2NativeEndian(u16 Data) {
+    u8 *s = (u8 *)&Data;
 
     return s[0] | (s[1] << 8);
 }
 
-static inline f32 SwapF32(f32 f) {
-    u32 r = Swap32(*(u32 *)&f);
+static inline f32 f32Little2NativeEndian(f32 Data) {
+    u32 r = _4ByteLittle2NativeEndian(*(u32 *)&Data);
 
     return *(f32 *)&r;
 }
@@ -628,7 +619,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
     sSetGFXEnv(&w->state);
     i = 2;
     strip = 0;
-    count = Swap32(geom[0]);
+    count = _4ByteLittle2NativeEndian(geom[0]);
     inRange = 0;
     if (sDrawMatId >= LowId && sDrawMatId < HighId) {
         inRange = 1;
@@ -639,17 +630,17 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
         if (strip < LowChunk || strip >= HighChunk) {
             hideStrip = 0;
         }
-        tag = Swap32(geom[i]);
+        tag = _4ByteLittle2NativeEndian(geom[i]);
         if (tag == 0) {
             break;
         }
         hdr = &geom[i + 1];
-        n = Swap32(hdr[0]);
-        scale = SwapF32(*(f32 *)&hdr[2]);
+        n = _4ByteLittle2NativeEndian(hdr[0]);
+        scale = f32Little2NativeEndian(*(f32 *)&hdr[2]);
         posPtr = (u8 *)&geom[i + 6];
         i += 5;
         flip = 1.0f == scale;
-        posFmt = Swap32(geom[i]);
+        posFmt = _4ByteLittle2NativeEndian(geom[i]);
         posType = posFmt >> 24;
         if (posType == 0x69) {
             posStride = 6;
@@ -661,16 +652,16 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
             posStride = 0xC;
             i += (n + 1) * 3 + 1;
         }
-        nrmFmt = Swap32(geom[i]);
+        nrmFmt = _4ByteLittle2NativeEndian(geom[i]);
         nrmPtr = (u8 *)&geom[i + 1];
         i += ((n * 16 + 0x1F) >> 5) + 1;
         colPtr = 0;
-        colFmt = Swap32(geom[i]);
+        colFmt = _4ByteLittle2NativeEndian(geom[i]);
         if ((colFmt & 0xFFF) == 3) {
             colPtr = (u16 *)&geom[i + 1];
             i += ((n * 16 + 0x1F) >> 5) + 1;
         }
-        uvFmt = Swap32(geom[i]);
+        uvFmt = _4ByteLittle2NativeEndian(geom[i]);
         uvType = uvFmt >> 24;
         uvPtr = (u8 *)&geom[i + 1];
         if (uvType == 0x6D) {
@@ -687,7 +678,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
         uvData = uvPtr;
         colData = colPtr;
         nrmData = nrmPtr;
-        endTag = Swap32(geom[i]);
+        endTag = _4ByteLittle2NativeEndian(geom[i]);
         i++;
         strip++;
         for (j = 0; j < n; j++) {
@@ -699,26 +690,26 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 hide = 0;
             }
             if (uvType == 0x6D) {
-                uv[0] = Swap16(((u16 *)uvData)[0]);
-                uv[1] = Swap16(((u16 *)uvData)[1]);
-                uv[2] = Swap16(((u16 *)uvData)[2]);
-                uv[3] = Swap16(((u16 *)uvData)[3]);
+                uv[0] = _2ByteLittle2NativeEndian(((u16 *)uvData)[0]);
+                uv[1] = _2ByteLittle2NativeEndian(((u16 *)uvData)[1]);
+                uv[2] = _2ByteLittle2NativeEndian(((u16 *)uvData)[2]);
+                uv[3] = _2ByteLittle2NativeEndian(((u16 *)uvData)[3]);
             } else if (uvType == 0x66) {
                 uv[0] = uvData[0];
                 uv[1] = uvData[1];
             } else {
-                uv[0] = Swap16(((u16 *)uvData)[0]);
-                uv[1] = Swap16(((u16 *)uvData)[1]);
+                uv[0] = _2ByteLittle2NativeEndian(((u16 *)uvData)[0]);
+                uv[1] = _2ByteLittle2NativeEndian(((u16 *)uvData)[1]);
             }
             vec4Div__FR4vec4R4vec4f(uv, uv, 32768.0f);
-            c = Swap16(*(u16 *)nrmData);
+            c = _2ByteLittle2NativeEndian(*(u16 *)nrmData);
             nrm[0] = ((s16)(c & 0x1F) - 15) / 15.0f;
             restart = ((c >> 15) & 1) != 0;
             nrm[1] = ((s16)((c >> 5) & 0x1F) - 15) / 15.0f;
             nrm[2] = ((s16)((c >> 10) & 0x1F) - 15) / 15.0f;
             nrm[3] = 0.0f;
             if (colData != NULL) {
-                u32 col = Swap16(*colData++);
+                u32 col = _2ByteLittle2NativeEndian(*colData++);
 
                 vcol[0] = (col << 3) & 0xF8;
                 vcol[1] = (col >> 2) & 0xF8;
@@ -738,17 +729,17 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
             uv[0] = uv[0] * uvw->textureMult[0] + uvw->textureAdd[0];
             uv[1] = uv[1] * uvw->textureMult[1] + uvw->textureAdd[1];
             if (posType == 0x69) {
-                in[0] = (s16)Swap16(((u16 *)posData)[0]);
-                in[1] = (s16)Swap16(((u16 *)posData)[1]);
-                in[2] = (s16)Swap16(((u16 *)posData)[2]);
+                in[0] = (s16)_2ByteLittle2NativeEndian(((u16 *)posData)[0]);
+                in[1] = (s16)_2ByteLittle2NativeEndian(((u16 *)posData)[1]);
+                in[2] = (s16)_2ByteLittle2NativeEndian(((u16 *)posData)[2]);
             } else if (posType == 0x6A) {
                 in[0] = (s8)posData[0];
                 in[1] = (s8)posData[1];
                 in[2] = (s8)posData[2];
             } else {
-                in[0] = (s32)Swap32(((u32 *)posData)[0]);
-                in[1] = (s32)Swap32(((u32 *)posData)[1]);
-                in[2] = (s32)Swap32(((u32 *)posData)[2]);
+                in[0] = (s32)_4ByteLittle2NativeEndian(((u32 *)posData)[0]);
+                in[1] = (s32)_4ByteLittle2NativeEndian(((u32 *)posData)[1]);
+                in[2] = (s32)_4ByteLittle2NativeEndian(((u32 *)posData)[2]);
             }
             vec3Div__FR4vec3R4vec3f(in, in, 128.0f);
             sceSamp0MultVec(pos, w->cameraMtx, in);
@@ -818,7 +809,7 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
             w->verts[j].tex = flip;
             nrmData += 2;
         }
-        sFlushVertBuffer(w, n);
+        sFlushVertBuffer(n, w->verts);
     }
     if (blend || sLightMapOn) {
         w->state = savedState;
@@ -1001,7 +992,7 @@ void pbResetDORegs(void) {
     p->alpha.w[1] = -1;
     p->alpha.w[0] = -1;
     p->test = -1;
-    p->prim = -1;
+    p->prim = -1; /* overwritten below; the store is in the original */
     p->zmod = 0.0f;
     p->prim_pad = 0;
     p->ambient_add = 0.0f;
@@ -1034,7 +1025,6 @@ s32 pbSetupPosLights(s32 ptr, s32 node, f32 (*mtx)[4], f32 bnd_rad) {
     s32 i;
     s32 cnt;
     f32 imtx[4][4];
-    f32 r;
 
     mat44InvRigid__FR5mat44R5mat44(imtx, mtx);
     lights = sPosLightList;
@@ -1043,7 +1033,7 @@ s32 pbSetupPosLights(s32 ptr, s32 node, f32 (*mtx)[4], f32 bnd_rad) {
         src = &p->attribute_p->plights_vu[i];
         dst = &lights[cnt];
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(dst, src, imtx);
-        if (vec3LengthSquared__FR4vec3(dst) < (r = bnd_rad + p->attribute_p->plights_radius[i]) * r) {
+        if (vec3LengthSquared__FR4vec3(dst) < (bnd_rad + p->attribute_p->plights_radius[i]) * (bnd_rad + p->attribute_p->plights_radius[i])) {
             __as__4vec4FRC4vec4(dst->color, src->color);
             cnt++;
             dst->k = src->k;
@@ -1066,13 +1056,11 @@ s32 pbSetupPosLights(s32 ptr, s32 node, f32 (*mtx)[4], f32 bnd_rad) {
 
 void setupKeepA(DoRegs *oi, s32 altidx) {
     ObjRegsWork *p = (ObjRegsWork *)rdb;
-    s32 val;
 
     oi->lm_test_alpha.w[0] = 0x5C000;
     oi->lm_test_alpha.w[1] = 0x44;
-    val = (altidx >> 16) << 16;
-    oi->lm_test_alpha.w[1] = 0x44;
-    p->defState2.m00 = __rlwimi(val, altidx, 0, 16, 31);
+    oi->lm_test_alpha.w[1] = 0x44; /* stored twice in the original */
+    p->defState2.m00 = (u16)altidx | ((altidx >> 16) << 16);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
     p->defState2.srcFactor = GX_BL_SRCALPHA;
@@ -1084,7 +1072,9 @@ void setupKeepA(DoRegs *oi, s32 altidx) {
 
 /* setChrome (0x800C5DA8) */
 
-static inline f32 chromeSqrtf(f32 x) {
+/* sqrtf, atan2f and atanf: MSL math.h's inline wrappers (sqrtf as Newton
+ * steps from frsqrte). */
+static inline f32 sqrtf(f32 x) {
     static const f64 _half = 0.5;
     static const f64 _three = 3.0;
     volatile f32 y;
@@ -1105,11 +1095,11 @@ static inline void clearReg(DoRegs *obj, s32 i) {
     obj->regs[i].w.hi = 0;
 }
 
-static inline f32 chromeAtan2(f32 y, f32 x) {
+static inline f32 atan2f(f32 y, f32 x) {
     return atan2(y, x);
 }
 
-static inline f32 chromeAtan(f32 x) {
+static inline f32 atanf(f32 x) {
     return atan(x);
 }
 
@@ -1131,6 +1121,7 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
             s32 request;
 
             texsh->m44 = 0;
+            /* testing flags instead of request changes the code */
             request = texsh->m40;
             flags = request;
             if (request != 0) {
@@ -1227,7 +1218,7 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
         Cmd *pair = oi->o_clamp_ptr;
 
         if (pair != NULL) {
-            pair->w.hi = pair->w.lo = 0;
+            pair->q = 0;
         } else {
             oi->o_clamp_ptr = &oi->regs[oi->nregs];
             clearReg(oi, oi->nregs);
@@ -1238,9 +1229,9 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
     }
     oi->send_prim = 4;
     if (texsh->m18 != 0) {
-        g->cwin_p->cam_pitch = chromeAtan(
-            world_look[1] / chromeSqrtf(world_look[0] * world_look[0] + world_look[2] * world_look[2]));
-        g->cwin_p->cam_yaw = chromeAtan2(world_look[0], world_look[2]);
+        g->cwin_p->cam_pitch = atanf(
+            world_look[1] / sqrtf(world_look[0] * world_look[0] + world_look[2] * world_look[2]));
+        g->cwin_p->cam_yaw = atan2f(world_look[0], world_look[2]);
         if (flags & 0x2000) {
             bulletproof_printf("yaw,pitch= %4d %4d", (s32)(180.0 * g->cwin_p->cam_yaw / 3.141592654),
                         (s32)(180.0 * g->cwin_p->cam_pitch / 3.141592654));
@@ -1275,7 +1266,7 @@ void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node) {
 
     if (mask & 0x80) {
         s32 on = 0;
-        void *val = (void *)((PBFRAMEBUF *)g->cfrm_p)->c1_zbuf[0].w[0]; /* ZBUF_1 (0x4E) */
+        s32 val = ((PBFRAMEBUF *)g->cfrm_p)->c1_zbuf[0].w[0]; /* ZBUF_1 (0x4E) */
         s32 i;
         if (zatr_flags & 0x80) {
             on = 1;
@@ -1285,7 +1276,7 @@ void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node) {
             sZWriteEnable = 0;
         }
         i = oi->nregs;
-        oi->regs[i].w.lo = (s32)val;
+        oi->regs[i].w.lo = val;
         oi->regs[i].w.hi = on;
         oi->reg_nums[oi->nregs] = 0x4E;
         oi->nregs++;
@@ -1448,7 +1439,7 @@ void setLmapInfo(DoRegs *oi, s32 model, s32 lmidx) {
     oi->lm_test_alpha.w[0] = 0x5C000;
     oi->lm_test_alpha.w[1] = 0x89;
     oi->alpha.w[0] = pb_lm_tex_alpha_reg;
-    p->defState2.m00 = __rlwimi(model << 16, lmidx, 0, 16, 31);
+    p->defState2.m00 = (u16)lmidx | (model << 16);
     p->defState2.alphaOn = 0;
     p->defState2.alphaRef = 0;
     p->defState2.srcFactor = GX_BL_ZERO;

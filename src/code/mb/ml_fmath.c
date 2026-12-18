@@ -332,50 +332,32 @@ void CreatePYRMatrix(f32* mat, const f32* pyr)
 /* 0x800BD360 */
 f32 AddAngle(f32 a, f32 b)
 {
-    f64 twoPi;
-
     a += b;
-    twoPi = 6.283185308;
-    while (a > 3.141592654) {
-        a -= twoPi;
-    }
-    twoPi = 6.283185308;
-    while (a <= -3.141592654) {
-        a += twoPi;
-    }
+    while (a > 3.141592654)
+        a -= 6.283185308;
+    while (a <= -3.141592654)
+        a += 6.283185308;
     return a;
 }
 
 /* 0x800BD3A4 */
 f32 SubAngle(f32 a, f32 b)
 {
-    f64 twoPi;
-
     a -= b;
-    twoPi = 6.283185308;
-    while (a > 3.141592654) {
-        a -= twoPi;
-    }
-    twoPi = 6.283185308;
-    while (a <= -3.141592654) {
-        a += twoPi;
-    }
+    while (a > 3.141592654)
+        a -= 6.283185308;
+    while (a <= -3.141592654)
+        a += 6.283185308;
     return a;
 }
 
 /* 0x800BD3E8 */
 f32 FixAngle(f32 a)
 {
-    f64 twoPi;
-
-    twoPi = 6.283185308;
-    while (a > 3.141592654) {
-        a -= twoPi;
-    }
-    twoPi = 6.283185308;
-    while (a <= -3.141592654) {
-        a += twoPi;
-    }
+    while (a > 3.141592654)
+        a -= 6.283185308;
+    while (a <= -3.141592654)
+        a += 6.283185308;
     return a;
 }
 
@@ -392,6 +374,8 @@ void GetYawPitch(const f32* dvec, f32* yawp, f32* pitp)
     *pitp = atan2(dvec[1], distance);
 }
 
+/* root is the caller's volatile result local (the MSL sqrtf idiom); a plain
+ * f32 changes CreateDirMatrix's code. */
 static inline void createDirNormalize(f32* vector, volatile f32* root)
 {
     f32 length = vector[0] * vector[0] + vector[1] * vector[1] +
@@ -409,7 +393,7 @@ static inline void createDirNormalize(f32* vector, volatile f32* root)
                       (half * guess * (three - guess * guess * length)));
         length = *root;
     }
-    if ((f64)length <= 0.0) {
+    if (length <= 0.0) {
         scale = 1.0f;
     } else {
         scale = (f32)(1.0 / length);
@@ -435,12 +419,12 @@ void CreateDirMatrix(f32* mat, f32* dir, f32* camz)
     length2 = dir[0] * dir[0] +
               dir[1] * dir[1] +
               dir[2] * dir[2];
-    if ((f64)length2 < 0.001) {
+    if (length2 < 0.001) {
         sceSamp0CopyMatrix34((f32 (*)[4]) mat, (f32 (*)[4]) unitmat);
         mat[15] = 1.0f;
         return;
     }
-    if (camz == 0) {
+    if (camz == NULL) {
         distance = fqdist(dir[0], dir[2]);
         pyr[0] = (f32)(0.5 * atan2(dir[1], distance));
         distance = dir[2];
@@ -529,9 +513,9 @@ f64 SlowNormalVector2D(f32* v)
 f32 NormalVector2D(f32* v)
 {
     f32 length = fqdist(v[0], v[2]);
-    f32 scale = 1.0f;
+    f32 scale;
 
-    if ((f64)length <= 0.0)
+    if (length <= 0.0)
         scale = 1.0f;
     else
         scale = (f32)(1.0 / length);
@@ -564,9 +548,9 @@ f64 SlowNormalVector(f32* v)
 f32 NormalVector(f32* v)
 {
     f32 length = fqdist(fqdist(v[0], v[2]), v[1]);
-    f32 scale = 1.0f;
+    f32 scale;
 
-    if ((f64)length <= 0.0)
+    if (length <= 0.0)
         scale = 1.0f;
     else
         scale = (f32)(1.0 / length);
@@ -770,7 +754,7 @@ static inline f32 mlSqrtAccurate(f32 value)
     volatile f32 result;
 
     if (value > 0.0f) {
-        f64 guess = __frsqrte((f64)value);
+        f64 guess = __frsqrte(value);
         guess = 0.5 * guess * (3.0 - guess * guess * value);
         guess = 0.5 * guess * (3.0 - guess * guess * value);
         guess = 0.5 * guess * (3.0 - guess * guess * value);
@@ -806,9 +790,9 @@ void MulMat4Scale(f32* a, f32* b, f32* c, f32* sc)
     f32 a8;
     f32 a9;
     f32 a10;
-    f32 b0;
-    f32 b1;
-    f32 b2;
+    f32 bx;
+    f32 by;
+    f32 bz;
     f32 s;
 
     a[15] = 1.0f;
@@ -816,11 +800,11 @@ void MulMat4Scale(f32* a, f32* b, f32* c, f32* sc)
     sc[3] = 1.0f;
 
     s = sc[0];
-    b1 = b[0] * s;
-    b0 = b[1] * s;
+    bx = b[0] * s;
+    by = b[1] * s;
     a4 = a[4];
     a5 = a[5];
-    b2 = b[2] * s;
+    bz = b[2] * s;
     a0 = a[0];
     a6 = a[6];
     a1 = a[1];
@@ -828,32 +812,32 @@ void MulMat4Scale(f32* a, f32* b, f32* c, f32* sc)
     a2 = a[2];
     a9 = a[9];
     a10 = a[10];
-    c[0] = b1 * a0 + b0 * a4 + b2 * a8;
-    c[1] = b1 * a1 + b0 * a5 + b2 * a9;
-    c[2] = b1 * a2 + b0 * a6 + b2 * a10;
+    c[0] = bx * a0 + by * a4 + bz * a8;
+    c[1] = bx * a1 + by * a5 + bz * a9;
+    c[2] = bx * a2 + by * a6 + bz * a10;
 
     s = sc[1];
-    b1 = b[4] * s;
-    b0 = b[5] * s;
-    b2 = b[6] * s;
-    c[4] = b1 * a0 + b0 * a4 + b2 * a8;
-    c[5] = b1 * a1 + b0 * a5 + b2 * a9;
-    c[6] = b1 * a2 + b0 * a6 + b2 * a10;
+    bx = b[4] * s;
+    by = b[5] * s;
+    bz = b[6] * s;
+    c[4] = bx * a0 + by * a4 + bz * a8;
+    c[5] = bx * a1 + by * a5 + bz * a9;
+    c[6] = bx * a2 + by * a6 + bz * a10;
 
     s = sc[2];
-    b1 = b[8] * s;
-    b0 = b[9] * s;
-    b2 = b[10] * s;
-    c[8] = b1 * a0 + b0 * a4 + b2 * a8;
-    c[9] = b1 * a1 + b0 * a5 + b2 * a9;
-    c[10] = b1 * a2 + b0 * a6 + b2 * a10;
+    bx = b[8] * s;
+    by = b[9] * s;
+    bz = b[10] * s;
+    c[8] = bx * a0 + by * a4 + bz * a8;
+    c[9] = bx * a1 + by * a5 + bz * a9;
+    c[10] = bx * a2 + by * a6 + bz * a10;
 
-    b1 = b[12];
-    b0 = b[13];
-    b2 = b[14];
-    c[12] = b1 * a0 + b0 * a4 + b2 * a8 + a[12];
-    c[13] = b1 * a1 + b0 * a5 + b2 * a9 + a[13];
-    c[14] = b1 * a2 + b0 * a6 + b2 * a10 + a[14];
+    bx = b[12];
+    by = b[13];
+    bz = b[14];
+    c[12] = bx * a0 + by * a4 + bz * a8 + a[12];
+    c[13] = bx * a1 + by * a5 + bz * a9 + a[13];
+    c[14] = bx * a2 + by * a6 + bz * a10 + a[14];
 }
 
 /* 0x800BE360 */
