@@ -1969,7 +1969,7 @@ void CritterInitGeo(Critter *critter, f32 (*initmat)[4], s32 subtype) {
     if (def->flags & 1) {
         id = critter->hdr->desc->model;
         critter->shadow = (struct mbnode *)MBNewObject(
-            MBOX_ReallyFindObject(shadowdesc[subtype > 2 ? 1 : subtype], id, id, 1), unitmat, 0, 0x880);
+            MBOX_FindObject_Sub(shadowdesc[subtype > 2 ? 1 : subtype], id, id, 1), unitmat, 0, 0x880);
         critter->shadow->mat[3][0] = critter->worldpos[0];
         critter->shadow->mat[3][1] = critter->worldpos[1];
         critter->shadow->mat[3][2] = critter->worldpos[2];
@@ -4802,7 +4802,7 @@ static inline s32 FindDamagedPartObject(Critter *obj, CritterHitNode *e) {
     s32 s = obj->hdr->desc->model;
 
     sprintf(buf, "%sD%s", obj->hdr->desc->prefix, e->colnode->node);
-    return MBOX_ReallyFindObject(buf, s, s, 1);
+    return MBOX_FindObject_Sub(buf, s, s, 1);
 }
 
 static inline void CritterKillCopy(Critter *critter) {

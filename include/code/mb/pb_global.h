@@ -33,7 +33,7 @@ extern void* pbg_err;
 extern s32 pb_global_ok;
 
 void pbSetupPBGPtrs(void);
-void pbCloseGlobal(void);
+void pbResetGlobal(void);
 void pbInitGlobal(void);
 
 #ifdef __cplusplus

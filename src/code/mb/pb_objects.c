@@ -151,29 +151,29 @@ s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
  * has static locals cnt and oldx, left out here). The DOL holds no code for
  * them: the bodies are stand-ins that emit the strings in pool order. */
 void pbObjectBsearch(void) {
-    bulletproof_printf("BINARY SEARCH: Is object visible? (yy/nn)\n");
+    LogfilePrintf("BINARY SEARCH: Is object visible? (yy/nn)\n");
     if (odb.sel_modeln >= 0) {
-        bulletproof_printf("Binary search selected model %d\n", odb.sel_modeln);
+        LogfilePrintf("Binary search selected model %d\n", odb.sel_modeln);
     } else {
-        bulletproof_printf("Could not locate model with binary search\n");
+        LogfilePrintf("Could not locate model with binary search\n");
     }
     if (odb.sel_objn >= 0) {
-        bulletproof_printf("Binary search selected obj %d\n", odb.sel_objn);
+        LogfilePrintf("Binary search selected obj %d\n", odb.sel_objn);
     } else {
-        bulletproof_printf("Could not locate object with binary search\n");
+        LogfilePrintf("Could not locate object with binary search\n");
     }
 }
 
 void printSelObj(void) {
-    bulletproof_printf("SELECTED:  Model");
-    bulletproof_printf("s %d - %d;", odb.sel_modeln, odb.sel_modelx);
-    bulletproof_printf("   Object");
-    bulletproof_printf("s %d - %d", odb.sel_objn, odb.sel_objx);
-    bulletproof_printf("  (all objs);");
-    bulletproof_printf("   Subobj %d", odb.sel_subobj);
-    bulletproof_printf("   (all %d subobjs);", odb.sel_nsubobj);
-    bulletproof_printf("   Triangle %d", odb.sel_tri);
-    bulletproof_printf("   (%d tris in obj);", odb.sel_ntri);
+    LogfilePrintf("SELECTED:  Model");
+    LogfilePrintf("s %d - %d;", odb.sel_modeln, odb.sel_modelx);
+    LogfilePrintf("   Object");
+    LogfilePrintf("s %d - %d", odb.sel_objn, odb.sel_objx);
+    LogfilePrintf("  (all objs);");
+    LogfilePrintf("   Subobj %d", odb.sel_subobj);
+    LogfilePrintf("   (all %d subobjs);", odb.sel_nsubobj);
+    LogfilePrintf("   Triangle %d", odb.sel_tri);
+    LogfilePrintf("   (%d tris in obj);", odb.sel_ntri);
 }
 
 s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags) {
@@ -334,20 +334,20 @@ void pbDebugObjSStep(PBObject *node, s32 state) {
         if (flags == 0) break;
         if (pbGetCPUTime() - time > 0x23C34600U) {
             time = pbGetCPUTime();
-            bulletproof_printf("OBJECT SINGLE STEP TIMEOUT\n");
-            bulletproof_printf("STATE:    %s\n", state <= 6 ? pbobjstatStr[state] : "???");
-            bulletproof_printf("  node=   0x%08x\n", node);
-            bulletproof_printf("  objidx= 0x%08x\n", node->index);
+            LogfilePrintf("OBJECT SINGLE STEP TIMEOUT\n");
+            LogfilePrintf("STATE:    %s\n", state <= 6 ? pbobjstatStr[state] : "???");
+            LogfilePrintf("  node=   0x%08x\n", node);
+            LogfilePrintf("  objidx= 0x%08x\n", node->index);
             if (node->data->ObjDef != NULL) {
-                bulletproof_printf("OBJECT = '%s'\n", node->data->ObjDef->name);
+                LogfilePrintf("OBJECT = '%s'\n", node->data->ObjDef->name);
             }
-            bulletproof_printf("Status from SyncPath:\n");
-            bulletproof_printf("    GIF:  %s\n", (flags & 0x10) ? "busy" : "idle");
-            bulletproof_printf("    VU1:  %s\n", (flags & 0x8) ? "busy" : "idle");
-            bulletproof_printf("    VIF1: %s\n", (flags & 0x4) ? "busy" : "idle");
-            bulletproof_printf("    DMA2: %s\n", (flags & 0x2) ? "busy" : "idle");
-            bulletproof_printf("    DMA1: %s\n", (flags & 0x1) ? "busy" : "idle");
-            bulletproof_printf("===========================\n");
+            LogfilePrintf("Status from SyncPath:\n");
+            LogfilePrintf("    GIF:  %s\n", (flags & 0x10) ? "busy" : "idle");
+            LogfilePrintf("    VU1:  %s\n", (flags & 0x8) ? "busy" : "idle");
+            LogfilePrintf("    VIF1: %s\n", (flags & 0x4) ? "busy" : "idle");
+            LogfilePrintf("    DMA2: %s\n", (flags & 0x2) ? "busy" : "idle");
+            LogfilePrintf("    DMA1: %s\n", (flags & 0x1) ? "busy" : "idle");
+            LogfilePrintf("===========================\n");
         }
     }
 }

@@ -192,7 +192,7 @@ public:
         if (p != NULL) {
             gMovieAllocCount--;
             if (gMovieAllocCount == 0) {
-                ResetAllocTot();
+                FreeHiMem();
             }
         }
     }

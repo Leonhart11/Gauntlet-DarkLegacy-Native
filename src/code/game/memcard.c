@@ -183,7 +183,7 @@ static inline void endSaveCacheTransaction(void) {
     OSDestroyHeap(gMemCardHeap);
     restoreSaveCache(0x310000);
     sysClearFlags(0x40);
-    bulletproof_printf(sFinishSaveCache);
+    LogfilePrintf(sFinishSaveCache);
     gSaveImageSrc = 0;
 }
 
@@ -369,7 +369,7 @@ s32 saveLoad(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 *ps
     }
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;
-    bulletproof_printf(sBeginSaveCache);
+    LogfilePrintf(sBeginSaveCache);
     while (FileSystemReading() != 0) {
         serve_busy(-1);
     }
@@ -390,7 +390,7 @@ s32 saveLoad(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 *ps
     top -= 0x310000;
     dcsAramReadTop(top, size);
     sysClearFlags(0x40);
-    bulletproof_printf(sFinishSaveCache);
+    LogfilePrintf(sFinishSaveCache);
     gSaveImageSrc = 0;
     return (u8)result;
 }
@@ -413,7 +413,7 @@ s32 saveSave(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 siz
     }
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;
-    bulletproof_printf(sBeginSaveCache);
+    LogfilePrintf(sBeginSaveCache);
     while (FileSystemReading() != 0) {
         serve_busy(-1);
     }
@@ -434,7 +434,7 @@ s32 saveSave(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 siz
     top -= 0x310000;
     dcsAramReadTop(top, size);
     sysClearFlags(0x40);
-    bulletproof_printf(sFinishSaveCache);
+    LogfilePrintf(sFinishSaveCache);
     gSaveImageSrc = 0;
     return 1;
 }
@@ -502,7 +502,7 @@ void check_prefs_loaded(void) {
         OSDestroyHeap(gMemCardHeap);
         restoreSaveCache(0x310000);
         sysClearFlags(0x40);
-        bulletproof_printf(msg + i);
+        LogfilePrintf(msg + i);
         gSaveImageSrc = 0;
         p->mono_stereo = soundModeIsStereo();
     }
@@ -530,7 +530,11 @@ static inline void ClearSlot(s32 a, s32 b) {
 }
 
 
-void init_all_dir_info(void) {
+/* PS2 InitMemCard: PS2 InitControls calls it (as controls.c here); its body
+ * resets the directory entries (PS2 init_all_dir_info -> init_files, inlined
+ * here), initialises the card layer (sceMcInit there, cardInit here) and the
+ * back-poll state. */
+void InitMemCard(void) {
     char buf[0x20];
     s32 a;
     s32 b;
@@ -597,7 +601,7 @@ s32 MemCardCreateGaunt(s32 portnum, s32 slotnum) {
     }
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;
-    bulletproof_printf(sBeginSaveCache);
+    LogfilePrintf(sBeginSaveCache);
     while (FileSystemReading() != 0) {
         serve_busy(-1);
     }
@@ -612,7 +616,7 @@ s32 MemCardCreateGaunt(s32 portnum, s32 slotnum) {
     cardExit();
     cardWaitResult();
     freeCardHeapAndCache();
-    bulletproof_printf(sFinishSaveCache);
+    LogfilePrintf(sFinishSaveCache);
     gSaveImageSrc = 0;
     return 1;
 }
@@ -632,7 +636,7 @@ s32 saveMount(s32 portnum, s32 slotnum, s32 formatok) {
     s32 chan;
 
     slot = chan = portnum * 4 + slotnum;
-    bulletproof_printf(sEnteredSaveMount, portnum, slotnum);
+    LogfilePrintf(sEnteredSaveMount, portnum, slotnum);
     if (chan > 1) {
         return 0;
     }
@@ -737,10 +741,10 @@ s32 saveMount(s32 portnum, s32 slotnum, s32 formatok) {
     sysClearFlags(0x40);
     gSaveCacheDirty[0] |= 0xFFFFFFFF;
     if (*state == 3 && *status == 1) {
-        bulletproof_printf(sSaveMountRet1);
+        LogfilePrintf(sSaveMountRet1);
         return 1;
     }
-    bulletproof_printf(sSaveMountRetM1);
+    LogfilePrintf(sSaveMountRetM1);
     gCardSerialNo[portnum][slotnum] = 0;
     return -1;
 }
@@ -772,7 +776,7 @@ s32 InitPreferences(s32 chan, s32 slot) {
         prefs_loaded = 1;
         gSaveImageSrc = 0;
         gSaveWriteBuf = 0;
-        bulletproof_printf(sBeginSaveCache);
+        LogfilePrintf(sBeginSaveCache);
         while (FileSystemReading() != 0) {
             serve_busy(-1);
         }
@@ -787,7 +791,7 @@ s32 InitPreferences(s32 chan, s32 slot) {
         cardExit();
         cardWaitResult();
         restoreCardHeapAndCache();
-        bulletproof_printf(sFinishSaveCache);
+        LogfilePrintf(sFinishSaveCache);
         GamePrefs.mono_stereo = resetImageSrcIsStereo();
     }
     return ret;
@@ -815,7 +819,7 @@ u8 beginSaveCacheTransaction(void) {
 
     gSaveImageSrc = 0;
     gSaveWriteBuf = 0;
-    bulletproof_printf(sBeginSaveCache);
+    LogfilePrintf(sBeginSaveCache);
     while (FileSystemReading() != 0) {
         serve_busy(-1);
     }

@@ -8,14 +8,16 @@
 #include "code/mb/vsprintf.h"
 #include "game/pbwindow.h"
 #include "game/libc.h"
-void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h */
+void bulletproof_printf(); /* called with two arguments and with one; see pb_error.h */
 /*
  * code/mb/ml_error.c: Xbox ML_ERROR.OBJ, .text 0x800BC2EC-0x800BC8D8 (8
- * functions). Midway error/log subsystem: bulletproof_printf (vsprintf,
+ * functions). Midway error/log subsystem: LogfilePrintf (vsprintf,
  * printf, and append to the log file strLogfile through the sce* file
- * API), Errorf (adds a line to the error ring and prints it after
+ * API; PS2 ml_error.c and Xbox ML_ERROR LogfilePrintf: the PS2 FatalErrorf,
+ * setChrome, saveMount etc. call it where the GC code calls this one), Errorf (adds a line to the error ring and prints it after
  * "--> ERROR: "), FatalErrorf (adds the line, prints all errors, appends
- * " VERSION %s", calls pbFatalErrorf, prints a FATAL ERROR banner and stops
+ * " VERSION %s", calls bulletproof_printf (the PS2 pb_error.c screen printer,
+ * as PS2 FatalErrorf and FatalErrorC do), prints a FATAL ERROR banner and stops
  * in pbErrorDie; both in pb_error.c), and
  * the on-screen error list (PrintErrors: MBSetFontColor/MBDrawText).
  * InitErrors, ClearErrors, ClearErrorsSub, PrintErrors, FatalErrorf,
@@ -23,7 +25,7 @@ void pbFatalErrorf(); /* called with two arguments and with one; see pb_error.h 
  * the PS2 list's order (reversed here; LogErrorf, after Errorf, is not on GC).
  * Data: PS2 ml_error.c globals strLogfile, fdLog, logSema, max_scrolling_errors
  * (InitErrors' max_scroll_err), ErrorLine (its errline), DoPrintErrors (set when
- * an error is added); bulletproof_printf is not a PS2/Xbox ML_ERROR function.
+ * an error is added).
  */
 
 #include "__va_arg.h"
@@ -52,7 +54,7 @@ u8 first_error;
 
 
 /* 0x800BC2EC */
-void bulletproof_printf(const char* format, ...)
+void LogfilePrintf(const char* format, ...)
 {
     char* base;
     va_list args;
@@ -97,7 +99,7 @@ void InitErrors(s32 errline, s32 max_scroll_err)
         DoPrintErrors = 0;
         ClearErrorsSub();
         max_scrolling_errors = 8;
-        InitFileSystem();
+        ResetAllocTot();
     }
 
     if (errline >= 0) {
@@ -142,7 +144,7 @@ void ClearErrorsSub(void)
 void FatalErrorC(const char* str, s32 color)
 {
     bp_error_rgb = color;
-    pbFatalErrorf(str, color);
+    bulletproof_printf(str, color);
     pbErrorDie();
 }
 
@@ -187,10 +189,10 @@ void FatalErrorf(const char* fmt, ...)
     PrintErrors(1);
     sprintf(version, " VERSION %s", Version);
     strcat(error, version);
-    pbFatalErrorf(error);
-    bulletproof_printf("\n========== FATAL ERROR ===========\n");
     bulletproof_printf(error);
-    bulletproof_printf("\n==================================\n");
+    LogfilePrintf("\n========== FATAL ERROR ===========\n");
+    LogfilePrintf(error);
+    LogfilePrintf("\n==================================\n");
     pbErrorDie();
 }
 
@@ -220,9 +222,9 @@ void Errorf(const char* fmt, ...)
     va_start(args, fmt);
     vsprintf(error, fmt, args);
     error[63] = 0;
-    bulletproof_printf("\n--> ERROR: ");
-    bulletproof_printf(error);
-    bulletproof_printf("\n");
+    LogfilePrintf("\n--> ERROR: ");
+    LogfilePrintf(error);
+    LogfilePrintf("\n");
     DoPrintErrors = 1;
 }
 
@@ -238,13 +240,13 @@ void PrintErrors(s32 fatal)
     XYPrintPriority = 1;
     MBSetFontColor(0x00FF0000);
     if (fatal != 0) {
-        bulletproof_printf("\n========== ERRORS ========== \n");
+        LogfilePrintf("\n========== ERRORS ========== \n");
     }
 
     index = first_error;
     for (i = 0; i < num_errors; i++) {
         if (fatal != 0) {
-            bulletproof_printf("%s\n", errorlist + index * 64);
+            LogfilePrintf("%s\n", errorlist + index * 64);
         }
         MBDrawText(2, row << 3, errorlist + index * 64);
         index++;
@@ -263,5 +265,5 @@ void PrintErrors(s32 fatal)
  * code for it, so the body is a stand-in that emits that literal. */
 static void breakpoint(void)
 {
-    bulletproof_printf("\n>>> BREAKPOINT! <<<\n\n");
+    LogfilePrintf("\n>>> BREAKPOINT! <<<\n\n");
 }

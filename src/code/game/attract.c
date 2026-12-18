@@ -430,12 +430,12 @@ void init_titlescreen(void) {
     char tbuf[32];
     s32 i;
 
-    FreeHiMem(2);
+    wait_vb(2);
     if (titlescreen_model < 0) {
         EndTower();
         new_attract_mode(0x8009, -1);
         MBOX_NewObject("AAANULLOBJ", unitmat, 0, 0);
-        bulletproof_printf("Load titlescreen.\n");
+        LogfilePrintf("Load titlescreen.\n");
         titlescreen_model = LoadModel("title", 0, 1, -1);
     } else {
         new_attract_mode(0x8009, -3);
@@ -447,9 +447,9 @@ void init_titlescreen(void) {
     TowerCounter = 0;
     WelcomeFlag = 0;
     InitCamera(1);
-    bulletproof_printf("Audio Stop.\n");
+    LogfilePrintf("Audio Stop.\n");
     AudioStopAll();
-    bulletproof_printf("Audio Select.\n");
+    LogfilePrintf("Audio Select.\n");
     AudioSelect(1);
     did_titlesound = 0;
     exit_attract = 0;
@@ -461,15 +461,15 @@ void init_titlescreen(void) {
     }
     titleglow_texidx = MBOX_FindTexture("GLOWCROP_00", 0);
     titleglow = MBNewBlit(0, titleglow_texidx, 0xC0, 0, 0x80, 0x80);
-    bulletproof_printf("Load select.\n");
+    LogfilePrintf("Load select.\n");
     SelectLoadStart();
-    bulletproof_printf("Alloc mem.\n");
+    LogfilePrintf("Alloc mem.\n");
     AllocMBMem();
     MBWindowZoom(1.0471976f);
     titleglow_frame = 0;
     titleglow_fade = 0x1E;
     MBBlitSetAlpha(titleglow, 0xFF);
-    bulletproof_printf("Init titlescreen done.\n");
+    LogfilePrintf("Init titlescreen done.\n");
 }
 
 static inline s32 creditsTextFlags(void) {
@@ -753,11 +753,11 @@ void do_flyby(void) {
     v = MBGetTexMipK();
     if (JoyEdges[1] & 0x400000) {
         v += 4;
-        bulletproof_printf("tex_mip_k = %d\n", v);
+        LogfilePrintf("tex_mip_k = %d\n", v);
         MBSetTexMipK(v);
     }
     if (JoyEdges[1] & 0x800000) {
-        bulletproof_printf("tex_mip_k = %d\n", v - 4);
+        LogfilePrintf("tex_mip_k = %d\n", v - 4);
         MBSetTexMipK(v - 4);
     }
     if (exit_attract == 0) {
@@ -1084,6 +1084,6 @@ void new_attract_mode(s32 new_mode, s32 wave) {
     loading_wave = -1;
     preload_wave = -1;
     preload_model = -1;
-    bulletproof_printf("Init moving objects.\n");
+    LogfilePrintf("Init moving objects.\n");
     init_moving_objects(1);
 }

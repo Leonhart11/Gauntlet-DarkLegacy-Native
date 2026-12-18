@@ -95,7 +95,7 @@ s32 saveSave(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 siz
 s32 saveFileSize(void);
 s32 saveGetFreeBytes(s32 portnum, s32 slotnum);
 void check_prefs_loaded(void);
-void init_all_dir_info(void);
+void InitMemCard(void);
 s32 MemCardCreateGaunt(s32 portnum, s32 slotnum);
 s32 saveMount(s32 portnum, s32 slotnum, s32 formatok);
 s32 InitPreferences(s32 chan, s32 slot);

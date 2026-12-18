@@ -648,7 +648,7 @@ s32 readVags(FileBuf* file, BankHeader* vbk) {
                 } else {
                     err = 1;
                 }
-                ResetAllocTot();
+                FreeHiMem();
             } else {
                 err = 1;
             }
@@ -968,7 +968,7 @@ s32 sampleSpuToSpu(void* blkSPU, s32 addr) {
     ret = sampleEEToSpuCopy(p, addr);
     p->address = 0;
     p->size = 0;
-    ResetAllocTot();
+    FreeHiMem();
     return ret;
 }
 

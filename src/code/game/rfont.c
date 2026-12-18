@@ -1,5 +1,5 @@
 /* ramfont: 5 x 7 glyphs for ASCII '!' through 'Z', 35 bytes each, nonzero
- * = set. pbFatalErrorf's glyph drawer (pb_error.c) draws each set cell as two
+ * = set. bulletproof_printf's glyph drawer (pb_error.c) draws each set cell as two
  * white pixels. The unit is .data only (0x80120E98..0x80121688); the 2 bytes
  * after the 2030-byte array are alignment padding.
  * Xbox RFONT.OBJ: the PDB lists it as a data-only module (no functions)

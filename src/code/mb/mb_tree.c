@@ -477,11 +477,14 @@ void MBNodeOrder(mbnode* first, mbnode* second)
     first->next = second;
 }
 
-/* 0x800BAD90 - empty on GC (also on Xbox: 1 byte); gauntworld.c and
- * gamemain.c still pass fog colour/type/range parameters. */
-void MBCompVertScaleAddUV(s32 color, s32 type, f32 min, f32 max, f32 nearw, f32 farw, f32 density) {}
+/* 0x800BAD90 - PS2/Xbox MBFogInit (PDB parameters; PS2 callers ResetModels,
+ * InitFog, FogFadeIn, FogOff as here, after MBNodeSetParent in the PS2 list).
+ * Empty on GC, PS2 and Xbox (1 byte). */
+void MBFogInit(s32 color, s32 mode, f32 minfog, f32 maxfog, f32 nearw, f32 farw, f32 density) {}
 
-static inline mbnode* MBNodePrevSibling(mbnode* node)
+/* copy of MBNodePrevNode (defined below); PS2 MBNodeSetParent and MBRemoveNode
+ * call no function for it either */
+static inline mbnode* MBNodePrevNodeCopy(mbnode* node)
 {
     mbnode* current;
     mbnode* previous;
@@ -516,7 +519,7 @@ void MBNodeSetParent(mbnode* node, mbnode* newparent)
         if (old_parent != 0 && old_parent->child == node) {
             old_parent->child = node->next;
         } else {
-            previous = MBNodePrevSibling(node);
+            previous = MBNodePrevNodeCopy(node);
             if (previous != 0)
                 previous->next = node->next;
         }
@@ -610,7 +613,7 @@ mbnode* MBRemoveNode(mbnode* node, s32 delchildren)
             child->next = node->next;
         }
     } else {
-        previous = MBNodePrevSibling(node);
+        previous = MBNodePrevNodeCopy(node);
         if (previous != 0) {
             if (node->child == 0) {
                 previous->next = node->next;

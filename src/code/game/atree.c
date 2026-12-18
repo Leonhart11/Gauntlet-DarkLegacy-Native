@@ -138,7 +138,7 @@ void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 
             MBTreeSetFlags(anode->node, 1, 0);
         }
     } else {
-        res = MBOX_ReallyFindObject(mbdesc, model, model, 1);
+        res = MBOX_FindObject_Sub(mbdesc, model, model, 1);
         anode->node = MBNewObject(res, 0, parent != NULL ? parent->node : 0, 0);
     }
     if (anode->node == NULL) {
@@ -358,7 +358,7 @@ struct anode *AtreeInitSub(struct atreeheader *atreeheader, struct atree *atree,
             if (prefix != NULL) {
                 strncpy(namebuf, prefix, 15);
                 strncat(namebuf, nodeDefinition->name, 15 - strlen(prefix));
-                object = MBOX_ReallyFindObject(namebuf, model, model, -1);
+                object = MBOX_FindObject_Sub(namebuf, model, model, -1);
             }
             if (object < 0) {
                 strncpy(namebuf, atreeheader->prefix, 15);

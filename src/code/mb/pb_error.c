@@ -25,7 +25,7 @@ typedef struct {
 } PbErrorDispEnv;
 
 void fb_all_clear(void);
-void pbFatalErrorf(const char *str, s32 errorCode);
+void bulletproof_printf(const char *str, s32 errorCode);
 const char sPbErrorLineTag[] = "PB_ERROR.C:__LINE__";
 PbErrorDispEnv dispenv;
 s32 LFtest1 = 1;
@@ -49,7 +49,10 @@ static inline void DrawChar(u32 *data, s32 off, char c) {
         }
     }
 }
-void pbFatalErrorf(const char *str, s32 errorCode) {
+/* PS2 pb_error.c bulletproof_printf (Xbox PB_ERROR): resets the GS and draws
+ * the message on screen; PS2 FatalErrorC/FatalErrorf call it where ml_error.c
+ * calls it here. */
+void bulletproof_printf(const char *str, s32 errorCode) {
     PbErrorDispEnv *p = &dispenv;
     u8 buf[0x50];
     u32 data[0x802];

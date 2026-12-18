@@ -19,7 +19,7 @@ struct MoviePlayer;
 struct VQCodec;
 
 extern u8 gMovieFrameTimeReset;
-extern s32 gMovieAllocCount;          /* blocks the movie code took with AllocHiMem; at 0, ResetAllocTot */
+extern s32 gMovieAllocCount;          /* blocks the movie code took with AllocHiMem; at 0, FreeHiMem */
 extern struct MoviePlayer *gMovieStreamState;
 extern GXTexObj gMovieTexObj;
 extern char gMovieAudioCallback[0x18];

@@ -944,13 +944,13 @@ static inline void InitSnd(Item *obj, s32 mode) {
 static inline int FindSound(char *name) {
     s32 handle;
 
-    if ((handle = MBOX_ReallyFindObject(name, -1, -1, -1)) < 0) {
+    if ((handle = MBOX_FindObject_Sub(name, -1, -1, -1)) < 0) {
         strcat(name, "L1");
-        handle = MBOX_ReallyFindObject(name, -1, -1, -1);
+        handle = MBOX_FindObject_Sub(name, -1, -1, -1);
     }
     if (handle < 0) {
         strcat(name, "ROOT");
-        handle = MBOX_ReallyFindObject(name, -1, -1, -1);
+        handle = MBOX_FindObject_Sub(name, -1, -1, -1);
     }
     return handle;
 }
@@ -1625,7 +1625,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         if (item->atree.root != NULL) {
             s32 mbidx;
             sprintf(child_name, "%sNULL1", name);
-            if ((mbidx = MBOX_ReallyFindObject(child_name, item_model,
+            if ((mbidx = MBOX_FindObject_Sub(child_name, item_model,
                                                item_model, -1)) >= 0) {
                 void* node = AtreeFindMbidxNode(item->atree.root, mbidx);
                 if (node != NULL) {
@@ -1920,14 +1920,14 @@ static inline s32 ItemDamageLevel(Item *item) {
 static inline s32 ItemFindMBObjectL1Copy(char *buf) {
     s32 id;
 
-    id = MBOX_ReallyFindObject(buf, -1, -1, -1);
+    id = MBOX_FindObject_Sub(buf, -1, -1, -1);
     if (id < 0) {
         strcat(buf, "L1");
-        id = MBOX_ReallyFindObject(buf, -1, -1, -1);
+        id = MBOX_FindObject_Sub(buf, -1, -1, -1);
     }
     if (id < 0) {
         strcat(buf, "ROOT");
-        id = MBOX_ReallyFindObject(buf, -1, -1, -1);
+        id = MBOX_FindObject_Sub(buf, -1, -1, -1);
     }
     return id;
 }
@@ -5514,15 +5514,15 @@ static inline s32 Damage8005C1DC(Item *o, f32 d) {
 }
 
 static inline s32 LookupModel8005C1DC(char *buf, s32 *out) {
-    s32 n = MBOX_ReallyFindObject(buf, -1, -1, -1);
+    s32 n = MBOX_FindObject_Sub(buf, -1, -1, -1);
 
     if (n < 0) {
         strcat(buf, "L1");
-        n = MBOX_ReallyFindObject(buf, -1, -1, -1);
+        n = MBOX_FindObject_Sub(buf, -1, -1, -1);
     }
     if (n < 0) {
         strcat(buf, "ROOT");
-        n = MBOX_ReallyFindObject(buf, -1, -1, -1);
+        n = MBOX_FindObject_Sub(buf, -1, -1, -1);
     }
     *out = n;
     return n < 0;

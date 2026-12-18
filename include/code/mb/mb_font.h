@@ -14,10 +14,10 @@ typedef struct MBTextMsg {
     s32 y;        /* 0x08 */
     f32 z;        /* 0x0C */
     char* text;   /* 0x10: copied text in the message character buffer */
-    f32 xspace;   /* 0x14 */
-    f32 xscale;   /* 0x18 */
-    f32 yspace;   /* 0x1C */
-    f32 yscale;   /* 0x20 */
+    f32 xscale;   /* 0x14 */
+    f32 xspace;   /* 0x18 */
+    f32 yscale;   /* 0x1C */
+    f32 yspace;   /* 0x20 */
     s16 font;     /* 0x24 */
     s16 seq;      /* 0x26: alternate texture index; -1 uses the font */
     u32 color;    /* 0x28 */
@@ -64,10 +64,10 @@ typedef struct MBFontDef {
 
 extern s32 message_lock_level;
 extern f32 font_screen_scale;
-extern f32 scaleX_sp;
-extern f32 scaleY_sp;
 extern f32 scaleX;
 extern f32 scaleY;
+extern f32 scaleX_sp;
+extern f32 scaleY_sp;
 extern u32 fontColor;
 extern s32 fontFlags;
 extern f32 fontZ;
@@ -100,8 +100,8 @@ s32 MBSetFontColor(u32 color);
 f32 MBSetFontZ(f32 z);
 s32 MBSetFontFlags(s32 flags);
 s32 MBSetFontAlpha(u32 alpha);
-void MBSetFontScale(f32 scale_x, f32 scale_y);
 void MBSetFontScaleSpace(f32 scale_x, f32 scale_y);
+void MBSetFontScale(f32 scale_x, f32 scale_y);
 MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str);
 MBTextMsg* MBDrawText(s32 x, s32 y, const char* str);
 s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max);

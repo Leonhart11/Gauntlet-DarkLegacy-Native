@@ -193,7 +193,7 @@ void MBEndFrame(void) {
     GXSetZMode(GX_TRUE, GX_GEQUAL, GX_TRUE);
 }
 
-/* First call: pbInitGlobal and friends; later calls: pbCloseGlobal. Either
+/* First call: pbInitGlobal and friends; later calls: pbResetGlobal. Either
  * way it then resets the MB subsystems. */
 void MBInit(void) {
     if (!firsttime_init) {
@@ -208,7 +208,7 @@ void MBInit(void) {
         MBSetBGColor(0, 0, 0);
         firsttime = 0;
     } else {
-        pbCloseGlobal();
+        pbResetGlobal();
     }
 
     MboxGlobal[0] = 0;

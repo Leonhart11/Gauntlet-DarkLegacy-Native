@@ -6501,7 +6501,7 @@ void SetEnemyObj(Enemy* e_ptr, s32 type, s32 level)
             shadowLevel = level;
         }
         level = shadowLevel - 1;
-        object = (void *)MBOX_ReallyFindObject(shadowdesc[level],
+        object = (void *)MBOX_FindObject_Sub(shadowdesc[level],
                                        shadowObject, shadowObject, 1);
         e_ptr->shadow = MBNewObject((s32)object, (f32*)unitmat, 0, 2176);
         e_ptr->shadow->zsort_add = 3.0f;

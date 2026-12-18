@@ -33,7 +33,7 @@ inline void operator delete(void* p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
 }
@@ -432,7 +432,7 @@ static inline void MovieFree(void* p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
 }

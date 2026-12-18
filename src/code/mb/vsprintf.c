@@ -41,7 +41,8 @@ char *exponent(char *p, s32 exp, s32 fmtch) {
 }
 
 
-char *sRound(s32 *exp, char *start, char *end, s8 ch, char *signp, f64 fract) {
+/* PS2 vsprintf.c static round (BSD vfprintf helper), called from cvt. */
+char *round(s32 *exp, char *start, char *end, s8 ch, char *signp, f64 fract) {
     f64 tmp;
     s8 t;
     if (fract) {
@@ -130,7 +131,7 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
                 } while (--prec && fract);
             }
             if (fract) {
-                startp = sRound(NULL, startp, t - 1, 0, signp, fract);
+                startp = round(NULL, startp, t - 1, 0, signp, fract);
             }
         }
         for (; prec--; *t++ = '0')
@@ -149,7 +150,7 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
             }
             if (!prec && ++p < endp) {
                 fract = 0.0;
-                startp = sRound(&expcnt, startp, t - 1, *p, signp, fract);
+                startp = round(&expcnt, startp, t - 1, *p, signp, fract);
             }
             --expcnt;
         } else if (fract) {
@@ -177,7 +178,7 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
                 } while (--prec && fract);
             }
             if (fract) {
-                startp = sRound(&expcnt, startp, t - 1, 0, signp, fract);
+                startp = round(&expcnt, startp, t - 1, 0, signp, fract);
             }
         }
         for (; prec--; *t++ = '0')
@@ -227,7 +228,7 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
                 }
             }
             if (fract) {
-                startp = sRound(NULL, startp, t - 1, 0, signp, fract);
+                startp = round(NULL, startp, t - 1, 0, signp, fract);
             }
         }
         if (flags & 8) {

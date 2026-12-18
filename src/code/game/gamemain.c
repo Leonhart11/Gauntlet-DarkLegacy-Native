@@ -855,10 +855,10 @@ void game_main(void)
         while (FileSystemBusy()) {
             serve_busy(-1);
         }
-        bulletproof_printf("Audio Stop\n");
+        LogfilePrintf("Audio Stop\n");
         BGMusicStop();
         AudioStopAll();
-        bulletproof_printf("Reinit stuff\n");
+        LogfilePrintf("Reinit stuff\n");
         PlayerWindowsHidden = 0;
         load_options();
         StatCloseAll();
@@ -872,9 +872,9 @@ void game_main(void)
         for (reset_player = 0; reset_player < 4; reset_player++) {
             inactivate_player(reset_player);
         }
-        bulletproof_printf("Reset Models\n");
+        LogfilePrintf("Reset Models\n");
         ResetModels(-1, 0, -1);
-        bulletproof_printf("Init attract\n");
+        LogfilePrintf("Init attract\n");
         tower_model = -1;
         select_model = -1;
         titlescreen_model = -1;
@@ -1290,7 +1290,7 @@ s32 ResetModels(s32 wave, s32 loadplayers, s32 preload_model)
         ResetTexmods();
         result = reset_game_data(wave, loadplayers, preload_model);
     } else if (preload_model < 0) {
-        bulletproof_printf("Starting wave %d... MEM=%d\n", wave, BytesFree());
+        LogfilePrintf("Starting wave %d... MEM=%d\n", wave, BytesFree());
         if (wave >= 0 && wave != TowerWave) {
             result = -1;
             tower_model = result;
@@ -1311,24 +1311,24 @@ s32 ResetModels(s32 wave, s32 loadplayers, s32 preload_model)
         }
 
         zero = 0.0f;
-        MBCompVertScaleAddUV(0, 0, zero, zero, zero, zero, zero);
+        MBFogInit(0, 0, zero, zero, zero, zero, zero);
         ResetTexmods();
-        bulletproof_printf("  Worlds... MEM=%d\n", BytesFree());
+        LogfilePrintf("  Worlds... MEM=%d\n", BytesFree());
         InitWorlds();
-        bulletproof_printf("  Enemies... MEM=%d\n", BytesFree());
+        LogfilePrintf("  Enemies... MEM=%d\n", BytesFree());
         InitEnemies();
-        bulletproof_printf("  Items... MEM=%d\n", BytesFree());
+        LogfilePrintf("  Items... MEM=%d\n", BytesFree());
         InitItems();
-        bulletproof_printf("  Critters... MEM=%d\n", BytesFree());
+        LogfilePrintf("  Critters... MEM=%d\n", BytesFree());
         CritterInit();
-        bulletproof_printf("  Game... MEM=%d\n", BytesFree());
+        LogfilePrintf("  Game... MEM=%d\n", BytesFree());
         result = reset_game_data(wave, loadplayers, -1);
-        bulletproof_printf("  Done. MEM=%d\n", BytesFree());
+        LogfilePrintf("  Done. MEM=%d\n", BytesFree());
     } else {
         MBOX_ResetUnlockedModels(2);
         AtreeInitLists(2);
         zero = 0.0f;
-        MBCompVertScaleAddUV(0, 0, zero, zero, zero, zero, zero);
+        MBFogInit(0, 0, zero, zero, zero, zero, zero);
         ResetTexmods();
         result = reset_game_data(wave, loadplayers, preload_model);
     }
@@ -1654,13 +1654,13 @@ void game_init_once(void)
     PlayerWindowsHidden = 0;
     reset_attract_mode();
     ReadControls();
-    bulletproof_printf("Initializing Audio...\n");
+    LogfilePrintf("Initializing Audio...\n");
     setup_audio();
-    bulletproof_printf("Loading Audio...\n");
+    LogfilePrintf("Loading Audio...\n");
     while (AudioStillLoading(1) != 0) {
         serve_busy(-1);
     }
-    bulletproof_printf("Loading Game.\n");
+    LogfilePrintf("Loading Game.\n");
     ReadControls();
     ResetCount = 0;
 }

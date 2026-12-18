@@ -1094,7 +1094,7 @@ static inline void print_edges(void) {
         if (e->edges != 0) {
             for (j = 8; j <= 17; j++) {
                 if ((1 << j) & e->edges) {
-                    bulletproof_printf("Control %d has %s pressed.\n", k, joy_tables.names[j - 8]);
+                    LogfilePrintf("Control %d has %s pressed.\n", k, joy_tables.names[j - 8]);
                 }
             }
         }
@@ -1712,7 +1712,7 @@ static inline void ClearArrays(s32 val) {
 void InitControls(void) {
     init_controls();
     ClearArrays(0);
-    init_all_dir_info();
+    InitMemCard();
     ctrls_initialized = 1;
 }
 
@@ -1737,7 +1737,7 @@ void serve_mtap(void) {
         if (mtap_open(i) != 0 && mtap_status[i] != 2) {
             mtap_status[i] = 2;
             controller_lost &= ~0xF00;
-            bulletproof_printf("MTAP %d CONNECTED\n", i);
+            LogfilePrintf("MTAP %d CONNECTED\n", i);
             if (MtapConnection(i + 2) != 0 && mtap_open(i + 2) != 0) {
                 mtap_card_status[i] = 2;
             }
@@ -1820,7 +1820,7 @@ void init_controls(void) {
             ok = 1;
         }
         if (ok == 0) {
-            bulletproof_printf("Unable to open pad port %d %d\n", chan, port);
+            LogfilePrintf("Unable to open pad port %d %d\n", chan, port);
         }
     }
     memset(aiPadPhase, 0, 0x10);
@@ -1867,7 +1867,7 @@ void MtapOpenPort(s32 i) {
                 if (r != 0) {
                     mtap_status[i] = 2;
                     controller_lost &= ~0xF00;
-                    bulletproof_printf("MTAP %d OPEN\n", i);
+                    LogfilePrintf("MTAP %d OPEN\n", i);
                     joy_port_state = 1013;
                     sceMtapGetConnection(i + 2);
                     if (sceMtapPortOpen(i + 2) != 0) {

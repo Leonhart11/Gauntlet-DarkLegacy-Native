@@ -519,7 +519,7 @@ void world_update(void) {
             if (t < 0.1) {
                 f32 a = 0.5 * t;
                 f32 v = 255.0 * (1.0 - a);
-                MBCompVertScaleAddUV(fog_fadein_color, 0, v, v, 32.0f, 0.0f, 0.0f);
+                MBFogInit(fog_fadein_color, 0, v, v, 32.0f, 0.0f, 0.0f);
             } else {
                 if (did_fog_init == 0) {
                     struct fog_data *f = &level_data->fog;
@@ -528,7 +528,7 @@ void world_update(void) {
                     if (f->max > 0.0f) {
                         color = (f->color[0] << 16) | (f->color[1] << 8) | f->color[2];
                     }
-                    MBCompVertScaleAddUV(color, f->type, f->min, f->max, 0.1 * f->nearw, 0.1 * f->farw, 0.01 * f->density);
+                    MBFogInit(color, f->type, f->min, f->max, 0.1 * f->nearw, 0.1 * f->farw, 0.01 * f->density);
                     did_fog_init = 1;
                 }
                 if (start_of_stage == 1) {
@@ -553,7 +553,7 @@ void world_update(void) {
                 if (f->max > 0.0f) {
                     color = (f->color[0] << 16) | (f->color[1] << 8) | f->color[2];
                 }
-                MBCompVertScaleAddUV(color, f->type, f->min, f->max, 0.1 * f->nearw, 0.1 * f->farw, 0.01 * f->density);
+                MBFogInit(color, f->type, f->min, f->max, 0.1 * f->nearw, 0.1 * f->farw, 0.01 * f->density);
                 did_fog_init = 1;
             }
         }
@@ -601,7 +601,7 @@ void world_update(void) {
             if (TransitionBlit != NULL) {
                 MBBlitSetAlpha(TransitionBlit, 0xFF);
             }
-            MBCompVertScaleAddUV(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+            MBFogInit(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         } else {
             t = Time - WorldEndTime;
             if (t < 2.0) {
@@ -856,9 +856,9 @@ void GauntWorldInit(void) {
         SumnerInit();
     }
     if (game_mode == 0x4010 || game_mode == 0x400C) {
-        MBCompVertScaleAddUV(fog_fadein_color, 0, 255.0f, 255.0f, 32.0f, 0.0f, 0.0f);
+        MBFogInit(fog_fadein_color, 0, 255.0f, 255.0f, 32.0f, 0.0f, 0.0f);
     } else {
-        MBCompVertScaleAddUV(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        MBFogInit(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         GlobalInten = 1.0f;
     }
     if (!(game_mode & 0x8000)) {
@@ -896,25 +896,25 @@ void PrintWorldMemSizes(void) {
         if (DoDebug == 0) {
             print_world_mem_sizes = 0;
         }
-        bulletproof_printf("OTHER:         %8d\n", other_mem_size);
-        bulletproof_printf("WORLD (COL):   %8d\n", world_mem_size);
-        bulletproof_printf("WORLDNODES:    %8d\n", node_mem_size);
-        bulletproof_printf("WORLDOBJECTS:  %8d\n", worldobj_mem_size);
-        bulletproof_printf("WORLDANIM:     %8d\n", worldanim_mem_size);
-        bulletproof_printf("ITEMS:         %8d\n", item_mem_size);
-        bulletproof_printf("WEAPONS:       %8d\n", weap_mem_size);
+        LogfilePrintf("OTHER:         %8d\n", other_mem_size);
+        LogfilePrintf("WORLD (COL):   %8d\n", world_mem_size);
+        LogfilePrintf("WORLDNODES:    %8d\n", node_mem_size);
+        LogfilePrintf("WORLDOBJECTS:  %8d\n", worldobj_mem_size);
+        LogfilePrintf("WORLDANIM:     %8d\n", worldanim_mem_size);
+        LogfilePrintf("ITEMS:         %8d\n", item_mem_size);
+        LogfilePrintf("WEAPONS:       %8d\n", weap_mem_size);
         for (i = 0; i < 8; i++) {
             s32 *counts = p->memUsed;
             total += ((s32 *)counts)[i];
         }
-        bulletproof_printf("ENEMIES:       %8d\n", total);
+        LogfilePrintf("ENEMIES:       %8d\n", total);
         for (i = 0; i < 8; i++) {
             if (p->id[i] >= 0 && p->memUsed[i] >= 0) {
-                bulletproof_printf("  %-8s %8d\n", enemy_names[p->id[i]], p->memUsed[i]);
+                LogfilePrintf("  %-8s %8d\n", enemy_names[p->id[i]], p->memUsed[i]);
             }
         }
-        bulletproof_printf("               --------\n");
-        bulletproof_printf("TOTAL:         %8d\n", mem_count);
+        LogfilePrintf("               --------\n");
+        LogfilePrintf("TOTAL:         %8d\n", mem_count);
         print_world_mem_sizes = 0;
     }
 }

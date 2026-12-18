@@ -12,7 +12,7 @@ extern "C++" void operator delete[](void* this_) NOTHROW {
     if (this_ != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
 }

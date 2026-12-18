@@ -357,15 +357,15 @@ static void DispChannelInfo(void) {
     s32 i;
     char buf[0x40];
 
-    bulletproof_printf("C NAME               PRI VOL PAN FRAME  END   ");
-    bulletproof_printf("- ------------------ --- --- --- ------ ------");
+    LogfilePrintf("C NAME               PRI VOL PAN FRAME  END   ");
+    LogfilePrintf("- ------------------ --- --- --- ------ ------");
     for (i = 0; i < 12; i++) {
         if (audioTrackData[i].pri != 0) {
             sprintf(buf, "%d %-18s  %02X %3d %3d %6d %6d", i, ch_info[i].num, ch_info[i].pan, ch_info[i].vol, ch_info[i].pri, ch_info[i].frame, ch_info[i].endframe);
         } else {
             sprintf(buf, "%d                                             ", i);
         }
-        bulletproof_printf(buf);
+        LogfilePrintf(buf);
     }
 }
 
@@ -560,7 +560,7 @@ void AudioUnloadPart(const char *pname) {
                     if (j != i) {
                         p = &CurMode->parts[j];
                         if (bidx == p->ids[p->cur]) {
-                            bulletproof_printf("AudioUnloadPart skipped bank, still in use\n");
+                            LogfilePrintf("AudioUnloadPart skipped bank, still in use\n");
                             break;
                         }
                     }
@@ -805,7 +805,7 @@ s32 AudioLoadBank(s32 pidx, s32 bidx, s32 play, s32 attempt) {
         if (2 > play) {
             while (serial == AudioStillLoadingCopy()) {
                 WDOG = 0;
-                FreeHiMem(1);
+                wait_vb(1);
             }
             if (entry->bankidx < 0) {
                 ret = 0;
@@ -857,7 +857,7 @@ s32 AudioReplaceBank(char *pname, char *bname, s32 play) {
     }
     while (AudioStillLoadingCopy()) {
         WDOG = 0;
-        FreeHiMem(1);
+        wait_vb(1);
     }
     if (entry->cur == j) {
         return 2;

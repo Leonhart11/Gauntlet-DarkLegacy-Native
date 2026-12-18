@@ -438,7 +438,7 @@ void InitOAnimList(OANIMHDR* header, int model)
     }
     for (i = 0; i < header->numoanims; i++, p++) {
         if (p->name[0] != '\0') {
-            p->tex = MBOX_ReallyFindObject(p->name, model, model, -1);
+            p->tex = MBOX_FindObject_Sub(p->name, model, model, -1);
             if (p->tex == -1) {
                 Errorf("InitOAnimList: Unable to find %s (%d)", p->name, i);
             }

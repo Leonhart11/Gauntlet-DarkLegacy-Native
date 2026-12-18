@@ -21,7 +21,7 @@ extern u8 num_errors;
 extern u8 next_error;
 extern u8 first_error;
 
-void bulletproof_printf(const char* format, ...);
+void LogfilePrintf(const char* format, ...);
 void InitErrors(s32 startLine, s32 count);
 void ClearErrors(void);
 void ClearErrorsSub(void);

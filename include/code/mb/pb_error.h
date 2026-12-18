@@ -16,7 +16,7 @@ extern u32 pb_global_error;
 extern volatile s32 pb_error_die_mode;
 
 void fb_all_clear(void);
-/* pbFatalErrorf(const char *str, s32 errorCode) is not declared here:
+/* bulletproof_printf(const char *str, s32 errorCode) is not declared here:
  * ml_error.c calls it with two arguments and with one, unprototyped. */
 void pbErrorDie(void);
 void pbResetError(void);

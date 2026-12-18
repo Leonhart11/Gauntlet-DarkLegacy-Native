@@ -1530,8 +1530,8 @@ void show_optmenu(OPTMENU *menu) {
         }
         MBSetFontAlpha(ta);
         MBSetFontColor(tflags);
-        MBSetFontScaleSpace(scale, scale);
-        MBSetFontScale(menu->scale, menu->scale);
+        MBSetFontScale(scale, scale);
+        MBSetFontScaleSpace(menu->scale, menu->scale);
         if (sel != 0 || (hilite && entry->sel > 0)) {
             x = menu->x + FontStringWidth(entry->desc, OPTMENU_FONT, menu->scale);
             x += FontStringWidth(" ~ ", OPTMENU_FONT, menu->scale);
@@ -1571,7 +1571,7 @@ void show_optmenu(OPTMENU *menu) {
             idx++;
         }
     }
-    MBSetFontScaleSpace(1.0f, 1.0f);
+    MBSetFontScale(1.0f, 1.0f);
     MBSetFontFlags(oldflags);
     if (menu->flags & 0x10) {
         s32 player = menu->pidx;
@@ -1897,14 +1897,14 @@ void start_optmenu_nostack(OPTMENU *menu, s32 pidx) {
     if (menu->width <= 0) {
         max = 0;
         MBSetFont(OPTMENU_FONT);
-        MBSetFontScale(menu->scale, menu->scale);
+        MBSetFontScaleSpace(menu->scale, menu->scale);
         for (i = 0; i < menu->nentries; i++) {
             w = MBFontStringWidth(menu->entries[i].desc);
             if (w > max) {
                 max = w;
             }
         }
-        MBSetFontScale(1.0f, 1.0f);
+        MBSetFontScaleSpace(1.0f, 1.0f);
         menu->width = max;
     }
     if (menu->y == -1) {

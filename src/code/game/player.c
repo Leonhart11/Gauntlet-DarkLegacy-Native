@@ -46,16 +46,17 @@
  * Xbox PLAYER.OBJ functions without a GC symbol: some are inline helpers
  * here (advance_ok, WriteName, hide_power_meter, def_char_type, UserYes,
  * player_dies, anybody_playing, SetDebugNode, clearDebugNode, end_see_thru,
- * PlayerProcessScale; SetPlayerLevel
+ * PlayerProcessScale, replace_player_geo, load_player_atts; ExpToLevel,
+ * LevelToExp and player_max_health also have inline Copy versions; SetPlayerLevel
  * is static and inlined into load_player_geo); the
  * rest (CopyPlayer, DropMikey, GetArmor/Fight/Magic/MissileDmg/MissileSpd/
  * Speed, IncAtt, IncLevel, LevelDeltaExp,
  * ReplaceTree,
  * del_item_blits, drop_keys, init_player_powerups,
- * load_player_atts, save_player_atts, mini_inventory_hide/setup/
+ * save_player_atts, mini_inventory_hide/setup/
  * set_all_blithides/set_alpha/set_blithide/set_selection_info/setup_display,
  * player_find_powerup_from_typemask, player_max_att, player_set_continue,
- * player_set_intower, power_bar_state, replace_player_geo,
+ * player_set_intower, power_bar_state,
  * reset_player_powerups, write_health) are not
  * reconstructed as separate functions.
  */
@@ -945,12 +946,13 @@ void ShowRuneStones(void) {
 }
 
 
-static inline void hudShowIcons(void *(*icons)[7], s32 player) {
-    void **row = icons[player];
+/* PS2 hide_power_meter (write_health_and_items calls it); a copy of the
+ * inline defined below. */
+static inline void hide_power_meterCopy(s32 idx) {
     s32 i;
 
     for (i = 0; i < 7; i++) {
-        MBBlitSetHide(row[i], 1);
+        MBBlitSetHide(turbo_blits[idx][i], 1);
     }
 }
 
@@ -1064,7 +1066,7 @@ void write_health_and_items(s32 num) {
             draw_power_meter(num);
         }
     } else {
-        hudShowIcons(turbo_blits, num);
+        hide_power_meterCopy(num);
     }
     MBSetFontZ(oldz);
 }
@@ -1483,7 +1485,7 @@ s32 AddExp(s32 player, s32 xp, s32 close) {
 }
 
 
-static inline s32 expForLevel(s32 level) {
+static inline s32 LevelToExpCopy(s32 level) {
     s32 exp;
 
     if (level <= 60) {
@@ -1512,14 +1514,14 @@ s32 ModifyExp(u8 *pp, s32 xp) {
         *(s32 *)(pp + 0x1EC0) = 0;
     }
     if (xp > 0) {
-        for (next = expForLevel(getLevel(pp) + 1); *(s32 *)(pp + 0x1EC0) >= next && ((Player *)pp)->level < 99; next = expForLevel(getLevel(pp) + 1)) {
+        for (next = LevelToExpCopy(getLevel(pp) + 1); *(s32 *)(pp + 0x1EC0) >= next && ((Player *)pp)->level < 99; next = LevelToExpCopy(getLevel(pp) + 1)) {
             result = 1;
             *(s32 *)(pp + 0x3324) += 1;
             PlayerUpdateAtts((void *)pp, ((Player *)pp)->character, 0);
         }
     } else if (xp < 0) {
         while ((level = ((Player *)pp)->level) > 1) {
-            if (*(s32 *)(pp + 0x1EC0) >= expForLevel(level)) {
+            if (*(s32 *)(pp + 0x1EC0) >= LevelToExpCopy(level)) {
                 break;
             }
             result = -1;
@@ -1535,7 +1537,7 @@ s32 ExpToLevel(s32 xp) {
     s32 level;
 
     for (level = 99; level > 0; level--) {
-        if (xp >= expForLevel(level)) {
+        if (xp >= LevelToExpCopy(level)) {
             return level;
         }
     }
@@ -2454,7 +2456,7 @@ BOOL OtherPlayerOnOtherMovingObject(s32 idx, worldobj *wobj0) {
 }
 
 
-static inline f32 maxHealthForPlayer(Player *p) {
+static inline f32 player_max_healthCopy(Player *p) {
     f32 max = 100.0 * (p->level - 1) + 500.0;
 
     if (max > 9999.0f) {
@@ -2464,7 +2466,7 @@ static inline f32 maxHealthForPlayer(Player *p) {
 }
 
 static inline s32 addHealthCapped(Player *p, f32 amount) {
-    f32 max = maxHealthForPlayer(p);
+    f32 max = player_max_healthCopy(p);
 
     if (amount > 0.0f && p->health >= max) {
         return 0;
@@ -3177,12 +3179,14 @@ static inline void setPlayerCharacter(Player *p, s32 type) {
     }
 }
 
-static inline void reloadPlayerGeo(s32 idx) {
-    Player *p = (players + idx);
+/* PS2/Xbox replace_player_geo(num) (PDB parameter num); PS2 change_player
+ * calls it in the play and player-select modes. */
+static inline void replace_player_geo(s32 num) {
+    Player *p = (players + num);
 
-    if ((game_mode == 0x4010 || game_mode == 0x400B) && p->node != NULL) {
-        remove_player_geo(idx);
-        load_player_geo(idx);
+    if (p->node != NULL) {
+        remove_player_geo(num);
+        load_player_geo(num);
     }
 }
 
@@ -3199,7 +3203,9 @@ void change_player(s32 num, s32 alttype) {
     setPlayerCharacter(p, alttype);
     LoadPlyrData(num, alttype, 0);
     player_get_from_save(p, alttype);
-    reloadPlayerGeo(num);
+    if (game_mode == 0x4010 || game_mode == 0x400B) {
+        replace_player_geo(num);
+    }
 }
 
 
@@ -3557,7 +3563,7 @@ void PlayersRestoreHealth(void) {
         }
         type = p->character;
         if (type == 2 && (u32)p->hidden_code == (*(u32 *)&player_sumner_desc)) {
-            p->health = maxHealthForPlayer(p);
+            p->health = player_max_healthCopy(p);
         } else {
             p->health = p->save.atts[type].health;
         }
@@ -3596,7 +3602,7 @@ void PlayerSaveState(s32 pidx, s32 savebackup) {
     p->save.saved = 0;
 }
 
-static inline s32 levelFromExp(s32 xp) {
+static inline s32 ExpToLevelCopy(s32 xp) {
     s32 lvl;
 
     for (lvl = 99; lvl > 0; lvl--) {
@@ -3607,8 +3613,8 @@ static inline s32 levelFromExp(s32 xp) {
     return 1;
 }
 
-static inline f32 maxHealthForLevel(s32 lvl) {
-    s32 n = lvl - 1;
+static inline f32 player_max_healthCopy2(Player *pp) {
+    s32 n = pp->level - 1;
     f32 f;
 
     f = 100.0 * n + 500.0;
@@ -3618,11 +3624,14 @@ static inline f32 maxHealthForLevel(s32 lvl) {
     return f;
 }
 
-static inline void loadClassProgress(Player *p, s32 cls) {
-    check_player_atts(p);
-    p->exp = p->save.atts[cls].exp;
-    p->level = levelFromExp(p->exp);
-    p->health = p->save.atts[cls].health;
+/* PS2/Xbox load_player_atts(pp) (no GC symbol). */
+static inline void load_player_atts(Player *pp) {
+    s32 cls = pp->character;
+
+    check_player_atts(pp);
+    pp->exp = pp->save.atts[cls].exp;
+    pp->level = ExpToLevelCopy(pp->exp);
+    pp->health = pp->save.atts[cls].health;
 }
 
 static inline void setupSumnerMaxStats(Player *p) {
@@ -3639,7 +3648,7 @@ static inline void setupSumnerMaxStats(Player *p) {
     check_player_atts(p);
     p->level = 99;
     p->exp = 0x54218;
-    p->health = maxHealthForLevel(p->level);
+    p->health = player_max_healthCopy2(p);
     p->gold = 5000;
     p->numpotions = 9;
     p->keys = 9;
@@ -3665,7 +3674,7 @@ void player_get_from_save(Player *pp, s32 alttype) {
     }
     pp->character = alttype;
     pp->class_id = pp->save.last_color;
-    loadClassProgress(pp, pp->character);
+    load_player_atts(pp);
     pp->gold = pp->save.stuff[alttype].gold;
     pp->numpotions = pp->save.stuff[alttype].potions;
     pp->keys = pp->save.stuff[alttype].keys;
@@ -3692,7 +3701,7 @@ void player_get_from_save(Player *pp, s32 alttype) {
 }
 
 
-static inline s32 expNeededForLevel(s32 level) {
+static inline s32 LevelToExpCopy2(s32 level) {
     s32 exp;
 
     if (level <= 60) {
@@ -3704,11 +3713,11 @@ static inline s32 expNeededForLevel(s32 level) {
     return exp;
 }
 
-static inline s32 savedLevelFromExp(s32 exp) {
+static inline s32 ExpToLevelCopy2(s32 exp) {
     s32 level;
 
     for (level = 99; level > 0; level--) {
-        if (exp >= expNeededForLevel(level)) {
+        if (exp >= LevelToExpCopy2(level)) {
             return level;
         }
     }
@@ -3741,7 +3750,7 @@ void player_store_in_save(Player *pp) {
     pp->save.last_color = pp->class_id;
 
     for (i = 0; i < 16; i++) {
-        leveltot += savedLevelFromExp(pp->save.atts[i].exp);
+        leveltot += ExpToLevelCopy2(pp->save.atts[i].exp);
     }
     pp->save.leveltot = leveltot;
 
@@ -3903,7 +3912,7 @@ void load_player(s32 num, Player *pp)
   }
   player->dmgdbgnode = 0;
   sprintf(tbuf, "%s%s", player->prefix, player_rhand[b]);
-  idx = MBOX_ReallyFindObject(tbuf, pp->geo_handle, player->geo_handle, 1);
+  idx = MBOX_FindObject_Sub(tbuf, pp->geo_handle, player->geo_handle, 1);
   p = (s32 *)AtreeFindMbidxNode(player->atree.root, idx);
   if (p != 0)
   {
@@ -3914,7 +3923,7 @@ void load_player(s32 num, Player *pp)
     pp->hand_node = NULL;
   }
   sprintf(tbuf, "%s%s", pp->prefix, player_lhand[b]);
-  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_ReallyFindObject(tbuf, player->geo_handle, pp->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, player->geo_handle, pp->geo_handle, 1));
   if (p != 0)
   {
     pp->lhand = (void *)*p;
@@ -3924,7 +3933,7 @@ void load_player(s32 num, Player *pp)
     player->lhand = NULL;
   }
   sprintf(tbuf, "%sCFGLOW", pp->prefix);
-  idx = MBOX_ReallyFindObject(tbuf, pp->geo_handle, player->geo_handle, -1);
+  idx = MBOX_FindObject_Sub(tbuf, pp->geo_handle, player->geo_handle, -1);
   p = (idx < 0) ? (0) : ((s32 *)AtreeFindMbidxNode(player->atree.root, idx));
   if (p)
   {
@@ -3936,7 +3945,7 @@ void load_player(s32 num, Player *pp)
     pp->glow = 0;
   }
   sprintf(tbuf, "%sHEAD", pp->prefix);
-  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_ReallyFindObject(tbuf, player->geo_handle, player->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, player->geo_handle, player->geo_handle, 1));
   if (p != 0)
   {
     player->weapon_node = (void *)*p;
@@ -3946,7 +3955,7 @@ void load_player(s32 num, Player *pp)
     pp->weapon_node = NULL;
   }
   sprintf(tbuf, "%sDUMMY", player->prefix);
-  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_ReallyFindObject(tbuf, pp->geo_handle, pp->geo_handle, 1));
+  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, pp->geo_handle, pp->geo_handle, 1));
   if (p != 0)
   {
     player->grab_node = (void *)*p;
@@ -3982,7 +3991,7 @@ void load_player(s32 num, Player *pp)
     {
       sprintf(tbuf, "WEAP_%s_HD%d", player_color_uc[color], k + 1);
     }
-    player->weaphold_node = MBNewObject(MBOX_ReallyFindObject(tbuf, pp->geo_handle, player->geo_handle, 1), 0, player->hand_node, 0x810);
+    player->weaphold_node = MBNewObject(MBOX_FindObject_Sub(tbuf, pp->geo_handle, player->geo_handle, 1), 0, player->hand_node, 0x810);
     player->texmod_id = -1;
     if (pp->char_type == 7)
     {
@@ -4005,7 +4014,7 @@ void load_player(s32 num, Player *pp)
   pp->hand_of_death_flag = 0;
   pp->mikey_obj_atree.root = NULL;
   player->mikey_objgrp.node = NULL;
-  pp->shadow = MBNewObject(MBOX_ReallyFindObject("SHADOWL1", player->geo_handle, pp->geo_handle, 1), unitmat, 0, 0x880);
+  pp->shadow = MBNewObject(MBOX_FindObject_Sub("SHADOWL1", player->geo_handle, pp->geo_handle, 1), unitmat, 0, 0x880);
   player->shadow->zmod = -0x24;
   player->ambientadd = 0.0f;
   SetDebugNode(pp);
@@ -4481,7 +4490,7 @@ void setup_player_models(void) {
 
     GetMaxPlayerModelSize();
     for (i = 0; i < 4; i++) {
-        bulletproof_printf("    Player %d... MEM=%d\n", i, BytesFree());
+        LogfilePrintf("    Player %d... MEM=%d\n", i, BytesFree());
         sprintf(tbuf, "PLAYER %d", i);
         initEntry(i);
     }

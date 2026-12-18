@@ -750,7 +750,7 @@ void PlayerSfxInit(Player *pp, plyr_sfx *sfx, void *list) {
         if (sfx->flags & 0x0F000000) {
             if (sfx->snddesc[0] != 0) {
                 sprintf(tbuf, "%s%s", pp->prefix, sfx->snddesc);
-                id = MBOX_ReallyFindObject(tbuf, pp->geo_handle, pp->geo_handle, 1);
+                id = MBOX_FindObject_Sub(tbuf, pp->geo_handle, pp->geo_handle, 1);
                 node = (s32 *)AtreeFindMbidxNode(pp->atree.root, id);
                 if (node != NULL) {
                     sfx->sndidx = *node;

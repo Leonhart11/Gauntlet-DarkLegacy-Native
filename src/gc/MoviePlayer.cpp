@@ -79,12 +79,12 @@ struct RingBufHeap;
 struct RingBufDataOwner;
 
 /* A movie-heap block (AllocHiMem): deleting one only drops gMovieAllocCount and, at 0, calls
- * ResetAllocTot (the cleanup the original's delete sites inline). */
+ * FreeHiMem (the cleanup the original's delete sites inline). */
 struct MovieHeapObj {
     ~MovieHeapObj() throw() {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
     static void operator delete(void*) {}
@@ -847,7 +847,7 @@ static inline void MovieFree(void* p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
 }
@@ -973,7 +973,7 @@ static inline void MovieFreeCopy(void *p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
 }
@@ -1094,7 +1094,7 @@ static inline void MovieFreeCopy2(void* p) NOTHROW {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
 }
@@ -1405,7 +1405,7 @@ extern "C" void PlayVQMovie(char *name)
   {
     gMovieStreamState->Close();
     delete[] gMovieStreamState;
-    ResetAllocTot();
+    FreeHiMem();
     return;
   }
   {
@@ -1485,7 +1485,7 @@ extern "C" void PlayVQMovie(char *name)
   gMovieStreamState->Close();
   MovieFreeCopy(buf);
   delete[] gMovieStreamState;
-  ResetAllocTot();
+  FreeHiMem();
 }
 #pragma pop
 

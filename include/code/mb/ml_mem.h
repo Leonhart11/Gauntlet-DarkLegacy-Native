@@ -20,23 +20,23 @@ extern int mlmReadRes;
 extern int mlmCloseRes;
 extern int busy_loop;
 extern int alloclock;
-extern int mlmLockSave;     /* only copied to and from alloclock */
-extern int alloctot;        /* bytes taken from the high pool */
+extern int alloctot;     /* only copied to and from alloclock */
+extern int himem_alloced; /* bytes taken from the high pool */
 extern char mlmRootPath[8];
 
 /* Memory */
 void InitMemHandler(void);
 void LockMem(int level);
 void FreeUnlockedMem(int level);
-void InitFileSystem(void);
+void ResetAllocTot(void);
 int BytesFree(void);
 void* GetMemBase(void);
 void* AllocMem(int amount);
 void* AllocMem32(int amt);
 void* AllocHiMem(u32 amount);
-void FreeHiMem(int unused);
+void wait_vb(int cnt);
 u8* GetHiMemCacheTop(void);
-void ResetAllocTot(void);
+void FreeHiMem(void);
 
 /* WAD chunk tables */
 void* MBGetFromWad(void* wad, u32 tag, s32* length);

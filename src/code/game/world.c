@@ -362,7 +362,7 @@ static inline void WorldSaveInitState(void) {
         ((f32 (*)[3])WorldInitPos)[i][1] = (*wobjsp)[i].pos[1];
         ((f32 (*)[3])WorldInitPos)[i][2] = (*wobjsp)[i].pos[2];
     }
-    bulletproof_printf("---- ALLOC World Save State [%dK]\n", (mem_count - memBase) >> 10);
+    LogfilePrintf("---- ALLOC World Save State [%dK]\n", (mem_count - memBase) >> 10);
 }
 
 /* NewWorld: InitWorldInfo both loaded files, snapshot the worlds
@@ -572,7 +572,7 @@ s32 StartWorldLoad(char* dir) {
         *(modelp = &WorldInfo.model) = MBOX_AllocModel(dir);
         worldobj_mem_size += freeBefore - BytesFree();
         memBase = mem_count;
-        bulletproof_printf("----- WORLD %s, MEM: %d -> ", dir, memBase);
+        LogfilePrintf("----- WORLD %s, MEM: %d -> ", dir, memBase);
         size = FileSize(dir, "worlds");
         WorldHeader = AllocMem(size);
         world_load_state = 0;
@@ -591,7 +591,7 @@ s32 StartWorldLoad(char* dir) {
     } else {
         WorldInfo.atreelist = 0;
     }
-    bulletproof_printf("%d  [WORLD=%dK]\n", mem_count,
+    LogfilePrintf("%d  [WORLD=%dK]\n", mem_count,
                        (mem_count - memBase) >> 10);
     return *modelp;
 }
@@ -994,7 +994,7 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
     }
 
     winfo->inited = 1;
-    bulletproof_printf("---- ALLOC World Data [%dK]\n", (mem_count - memstart) >> 10);
+    LogfilePrintf("---- ALLOC World Data [%dK]\n", (mem_count - memstart) >> 10);
     return winfo->wobjs;
 }
 

@@ -203,12 +203,12 @@ void main(void) {
     MBEndFrame();
     MBOX_ResetUnlockedModels(0);
     ControlsUpdate();
-    bulletproof_printf("game_init_once (VERSION %s)\n", Version);
+    LogfilePrintf("game_init_once (VERSION %s)\n", Version);
     game_init_once();
     OptionsSetup();
     FontInit();
     heap = (s32 *)mem_pool;
-    bulletproof_printf("INITIALIZATION DONE. MEM=%d START=%08d END=%08d\n", BytesFree(), heap, heap + MEM_BYTES / 4);
+    LogfilePrintf("INITIALIZATION DONE. MEM=%d START=%08d END=%08d\n", BytesFree(), heap, heap + MEM_BYTES / 4);
     ReadControls();
     if (JoyAnyLevel & 0x02000000) {
         dbg_test_movies = 1;
@@ -223,12 +223,12 @@ void main(void) {
         LoadModel("test", &data, 1, -1);
         InitMenu(2);
     } else {
-        bulletproof_printf("Initializing the game...\n");
+        LogfilePrintf("Initializing the game...\n");
         game_init_data();
         LockModels(1);
         init_attract_mode(-1);
     }
-    bulletproof_printf("Inital load done. MEM=%d\n", BytesFree());
+    LogfilePrintf("Inital load done. MEM=%d\n", BytesFree());
     bp_error_rgb = 0xFF0000;
     pbMeasureLoad = 1;
 
@@ -259,7 +259,7 @@ void main(void) {
                 attract_wave = -1;
                 MBOX_ResetUnlockedModels(0);
                 AtreeInitLists(0);
-                bulletproof_printf("Initializing the game...\n");
+                LogfilePrintf("Initializing the game...\n");
                 FontInit();
                 game_init_data();
                 LockModels(1);
@@ -365,28 +365,28 @@ void main_init(s32 *bootArg) {
 
     default_options();
     ResetClock();
-    bulletproof_printf("Initializing memory...\n");
+    LogfilePrintf("Initializing memory...\n");
     InitMemHandler();
     init_psx2(*bootArg);
     AdsAllocBuffer();
     pbLoadPalettes();
     sprintf(buf, "Free memory %d K,  %d MB ", MEM_BYTES / 1024, MEM_BYTES / 1048576);
-    bulletproof_printf(buf);
+    LogfilePrintf(buf);
     InitErrors(2, -1);
     text_init();
     MBInit();
-    bulletproof_printf("LoadModel");
+    LogfilePrintf("LoadModel");
     LoadModel("static", &sBootModelHandle, 1, -1);
     FontEndFrame();
     FontInitDefault();
-    bulletproof_printf("Loading audio...\n");
+    LogfilePrintf("Loading audio...\n");
     LoadAudioData();
-    bulletproof_printf("Initializing controls...\n");
+    LogfilePrintf("Initializing controls...\n");
     InitControls();
     MBWindowZoom(1.0471976f);
     LockModels(0);
     pbDmaSchedule(0x145, gDmaNullPacket, 0);
-    bulletproof_printf("Initialization Done. MEM=%d\n", BytesFree());
+    LogfilePrintf("Initialization Done. MEM=%d\n", BytesFree());
 }
 
 /* this file's .sbss (0x803449A0..0x803449D0), defined after the code and in

@@ -25,7 +25,7 @@ inline void operator delete(void* p) throw() {
     if (p != NULL) {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
 }
@@ -42,7 +42,7 @@ public:
     ~CodecData() throw() {
         gMovieAllocCount--;
         if (gMovieAllocCount == 0) {
-            ResetAllocTot();
+            FreeHiMem();
         }
     }
     static void operator delete(void*) {}

@@ -1344,7 +1344,7 @@ s32 ObjectMenu(void) {
         printf("OBJ %s\n", &model->objdefs[whichobject[whichmodel]]);
         gDiag_D0C = 0;
     }
-    frame = MBOX_ReallyFindObject((const char *)&model->objdefs[whichobject[whichmodel]], whichmodel, whichmodel, 1);
+    frame = MBOX_FindObject_Sub((const char *)&model->objdefs[whichobject[whichmodel]], whichmodel, whichmodel, 1);
     frame += gDiag_D0C;
     if (whichmodel != lastmodel || lastobj != whichobject[whichmodel]) {
         lastmodel = whichmodel;

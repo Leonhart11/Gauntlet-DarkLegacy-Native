@@ -19,12 +19,12 @@
 #include "code/mb/pb_text.h"
 
 /* code/mb/pb_global.c: pb library start-up and reset (Xbox pb_global.obj),
- * .text 0x800C33FC..0x800C3674. Xbox has 4 functions; pbResetGlobal is not in
+ * .text 0x800C33FC..0x800C3674. Xbox has 4 functions; pbCloseGlobal is not in
  * the GC binary. Called from MBInit (mb_main.cpp).
  *
  * pbInitGlobal runs every pb module's init, copies the 15 module pointers into
  * the second table and publishes them as pbg_err..pbg_utils (pbSetupPBGPtrs).
- * pbCloseGlobal re-runs pbInitGlobal if the block is not running, otherwise
+ * pbResetGlobal re-runs pbInitGlobal if the block is not running, otherwise
  * runs every module's reset.
  */
 
@@ -105,7 +105,7 @@ void* pbg_win;
 void* pbg_render;
 void* pbg_frm;
 void* pbg_err;
-s32 pb_global_ok;  /* 1 once pbInitGlobal/pbCloseGlobal finished; pb_frame.c tests it */
+s32 pb_global_ok;  /* 1 once pbInitGlobal/pbResetGlobal finished; pb_frame.c tests it */
 /* volatile: without it pbInitGlobal keeps the pointer in a register instead of
  * reloading it after the store */
 PBGlobal* volatile pbg; /* points at pb_global */
@@ -134,7 +134,7 @@ void pbSetupPBGPtrs(void)
 /* Not running (status != PB_GLOBAL_RUNNING): pbInitGlobal. Otherwise the module
  * resets and pbResetUtils, twice (the second pass has no pbResetDiag and calls
  * pbResetMem second). */
-void pbCloseGlobal(void)
+void pbResetGlobal(void)
 {
     pbg = &pb_global;
     pb_global_ok = 0;

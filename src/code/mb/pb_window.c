@@ -703,7 +703,7 @@ void pbCameraUpdate(u32 *pkt)
         cnt = cnt + 1;
         if (cnt > 0x14) {
             cnt = 0;
-            bulletproof_printf("=== cam_pitch/yaw = %4.2Lf  %4.2Lf\n",
+            LogfilePrintf("=== cam_pitch/yaw = %4.2Lf  %4.2Lf\n",
                                (double) g->cwin_p->cam_pitch,
                                (double) g->cwin_p->cam_yaw);
         }

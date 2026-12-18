@@ -58,7 +58,7 @@ void MBTreeSetAlpha(mbnode* node, s32 alpha, s32 subtree);
 void MBTreeSetZMod(mbnode* node, s32 zmod, s32 subtree);
 void MBTreeInit(void);
 void MBNodeOrder(mbnode* first, mbnode* second);
-void MBCompVertScaleAddUV(s32 color, s32 type, f32 min, f32 max, f32 nearw, f32 farw, f32 density);
+void MBFogInit(s32 color, s32 mode, f32 minfog, f32 maxfog, f32 nearw, f32 farw, f32 density);
 void MBNodeSetParent(mbnode* node, mbnode* newparent);
 mbnode* MBRemoveNode(mbnode* node, s32 delchildren);
 mbnode* MBCreateNode(void);

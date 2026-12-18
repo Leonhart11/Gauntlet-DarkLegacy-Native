@@ -265,7 +265,7 @@ f32 atan(f32);
 /* defined after pbSetDORegs, their caller */
 void setupKeepA(DoRegs *oi, s32 altidx);
 s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]);
-void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node);
+void setPrimInfo(DoRegs *oi, s32 zatr_flags, s32 zatr_xor, mbnode *node);
 void setPrimColor(DoRegs *oi, u32 zatr_flags, mbnode *node);
 void setTexShift(DoRegs *oi, f32 *t, f32 *o, s32 chrome);
 void setTexInfo(DoRegs *oi, u32 texidx);
@@ -931,7 +931,7 @@ s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 zatr_flags, u32 m
             oi->send_prim = 4;
         }
         if (diff != 0) {
-            setPrimAlpha(oi, zatr_flags, diff, node);
+            setPrimInfo(oi, zatr_flags, diff, node);
         }
     } else if (oi->o_alt_tex != 0) {
         setupKeepA(oi, oi->o_alt_tex);
@@ -1125,7 +1125,7 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
             request = texsh->m40;
             flags = request;
             if (request != 0) {
-                bulletproof_printf("\n");
+                LogfilePrintf("\n");
             }
         }
     } else {
@@ -1137,13 +1137,13 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
         vec4Cross__FR4vec4R4vec4R4vec4(up, right, look);
         if (flags != 0) {
             if (flags & 1) {
-                bulletproof_printf("w look=<%6.3Lf %6.3Lf %6.3Lf>  ", look[0], look[1], look[2]);
+                LogfilePrintf("w look=<%6.3Lf %6.3Lf %6.3Lf>  ", look[0], look[1], look[2]);
             }
             if (flags & 0x40) {
-                bulletproof_printf("w up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
+                LogfilePrintf("w up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
             }
             if (flags & 2) {
-                bulletproof_printf("w right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
+                LogfilePrintf("w right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
             }
         }
     } else {
@@ -1162,10 +1162,10 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
         }
         if (flags != 0) {
             if (flags & 0x80) {
-                bulletproof_printf("c up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
+                LogfilePrintf("c up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
             }
             if (flags & 4) {
-                bulletproof_printf("c right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
+                LogfilePrintf("c right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
             }
         }
     }
@@ -1188,28 +1188,28 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
     }
     if (flags != 0) {
         if (flags & 0x100) {
-            bulletproof_printf("m up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
+            LogfilePrintf("m up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
         }
         if (flags & 8) {
-            bulletproof_printf("m right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
+            LogfilePrintf("m right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
         }
     }
     vec4Normalize__FR4vec4R4vec4(right, right);
     vec4Normalize__FR4vec4R4vec4(up, up);
     if (flags != 0) {
         if (flags & 0x200) {
-            bulletproof_printf("nm up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
+            LogfilePrintf("nm up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
         }
         if (flags & 0x10) {
-            bulletproof_printf("nm right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
+            LogfilePrintf("nm right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
         }
     }
     if (flags != 0) {
         if (flags & 0x400) {
-            bulletproof_printf("s up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
+            LogfilePrintf("s up=<%6.3Lf %6.3Lf %6.3Lf>  ", up[0], up[1], up[2]);
         }
         if (flags & 0x20) {
-            bulletproof_printf("s right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
+            LogfilePrintf("s right=<%6.3Lf %6.3Lf %6.3Lf>  ", right[0], right[1], right[2]);
         }
     }
     __as__4vec4FRC4vec4(sChromeS, right);
@@ -1233,7 +1233,7 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
             world_look[1] / sqrtf(world_look[0] * world_look[0] + world_look[2] * world_look[2]));
         g->cwin_p->cam_yaw = atan2f(world_look[0], world_look[2]);
         if (flags & 0x2000) {
-            bulletproof_printf("yaw,pitch= %4d %4d", (s32)(180.0 * g->cwin_p->cam_yaw / 3.141592654),
+            LogfilePrintf("yaw,pitch= %4d %4d", (s32)(180.0 * g->cwin_p->cam_yaw / 3.141592654),
                         (s32)(180.0 * g->cwin_p->cam_pitch / 3.141592654));
         }
         g->cwin_p->cam_pitch *= 1.0 / 3.141592654;
@@ -1242,7 +1242,8 @@ s32 setChrome(DoRegs *oi, s32 unused, mbnode *node, f32 (*mtx)[4]) {
     return 0;
 }
 
-/* setPrimAlpha / setPrimColor (0x800C6350) */
+/* setPrimInfo (0x800C6350; PS2/Xbox setPrimInfo(oi, zatr_flags, zatr_xor, node):
+ * ZBUF, TEST and, unless ctrl bit 1, the alpha blend), then setPrimColor */
 
 static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
     s64 v = big ? 0x48 : 0x44;
@@ -1259,12 +1260,12 @@ static inline void setPrimBlend(DoRegs *obj, ObjRegsWork *s, s32 big) {
     }
 }
 
-void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node) {
+void setPrimInfo(DoRegs *oi, s32 zatr_flags, s32 zatr_xor, mbnode *node) {
     PBGLOBAL *g = pbg;
     ObjRegsWork *s = (ObjRegsWork *)rdb;
     s32 mode;
 
-    if (mask & 0x80) {
+    if (zatr_xor & 0x80) {
         s32 on = 0;
         s32 val = ((PBFRAMEBUF *)g->cfrm_p)->c1_zbuf[0].w[0]; /* ZBUF_1 (0x4E) */
         s32 i;
@@ -1281,7 +1282,7 @@ void setPrimAlpha(DoRegs *oi, s32 zatr_flags, s32 mask, mbnode *node) {
         oi->reg_nums[oi->nregs] = 0x4E;
         oi->nregs++;
     }
-    if (mask & 0x40) {
+    if (zatr_xor & 0x40) {
         if (zatr_flags & 0x40) {
             mode = 0x3001D;
         } else {
@@ -1374,10 +1375,10 @@ void setTexShift(DoRegs *oi, f32 *t, f32 *o, s32 chrome)
         oi->tx_shift_adds = x + t[1] + g->cwin_p->cam_yaw * texsh->f30;
         oi->tx_shift_addt = y + t[3] + g->cwin_p->cam_pitch * texsh->f2C;
         if (dbg & 0x800) {
-            bulletproof_printf("txsh: %6.2Lf %6.2Lf  %6.3Lf %6.3Lf  ", oi->tx_shift_muls, oi->tx_shift_mult, oi->tx_shift_adds, oi->tx_shift_addt);
+            LogfilePrintf("txsh: %6.2Lf %6.2Lf  %6.3Lf %6.3Lf  ", oi->tx_shift_muls, oi->tx_shift_mult, oi->tx_shift_adds, oi->tx_shift_addt);
         }
         if (dbg & 0x1000) {
-            bulletproof_printf("\n");
+            LogfilePrintf("\n");
         }
     } else {
         oi->tx_shift_muls = 256.0f * t[0];

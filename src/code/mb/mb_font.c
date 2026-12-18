@@ -24,10 +24,10 @@ s32 message_lock_level = -1;
 f32 font_screen_scale = 2.0f;
 
 /* .sbss (emitted in reverse definition order) */
-f32 scaleX_sp;
-f32 scaleY_sp;
 f32 scaleX;
 f32 scaleY;
+f32 scaleX_sp;
+f32 scaleY_sp;
 u32 fontColor;
 s32 fontFlags;
 f32 fontZ;
@@ -94,7 +94,7 @@ s32 MBFontStringWidth(const char* ss) {
         case '*':
             if (p[1] >= 'A' && p[1] <= 'Z') {
                 p++;
-                w = scaleX * (f32)fonts[current_font_index]->height;
+                w = scaleX_sp * (f32)fonts[current_font_index]->height;
             }
             break;
         default:
@@ -111,9 +111,9 @@ s32 MBFontStringWidth(const char* ss) {
                 }
             }
             MBBlitGetSize((MBBlit *)&font->cells[c], &w, 0);
-            w = (f32)w * scaleX;
+            w = (f32)w * scaleX_sp;
             if (w == 0 && c == ' ') {
-                w = scaleX * (f32)mbfont_space[current_font_index];
+                w = scaleX_sp * (f32)mbfont_space[current_font_index];
             }
             break;
         }
@@ -223,15 +223,15 @@ void MBRenderText(void)
             x = msg->x;
             font = fonts[t];
             baseY = y;
-            clip[0] = msg->xspace;
-            clip[1] = msg->yspace;
+            clip[0] = msg->xscale;
+            clip[1] = msg->yscale;
             if (font == NULL) {
                 continue;
             }
             ent->color = msg->color;
             ent->flags = msg->flags;
-            doClip = (1.0f != msg->xspace || 1.0 != msg->yspace) ? 1 : 0;
-            spaceW = (s32)(msg->xscale * (f32)mbfont_space[t]);
+            doClip = (1.0f != msg->xscale || 1.0 != msg->yscale) ? 1 : 0;
+            spaceW = (s32)(msg->xspace * (f32)mbfont_space[t]);
             text = (const u8*)msg->text;
             for (; (ch = *text) != 0; text++) {
                 y = baseY;
@@ -311,7 +311,7 @@ void MBRenderText(void)
                     text++;
                     glyph = font->height + 4;
                     if (msg->flags & 0x4000) {
-                        x += (s32)((f32)glyph * msg->xscale);
+                        x += (s32)((f32)glyph * msg->xspace);
                         continue;
                     }
                     y -= 2;
@@ -339,7 +339,7 @@ void MBRenderText(void)
                     ent->width += sx2;
                     ent->height += sy2;
                 }
-                x += (s32)((f32)glyph * msg->xscale);
+                x += (s32)((f32)glyph * msg->xspace);
                 DrawBlit((MBBlit*)ent);
                 if (hb > 0) {
                     ent->color = msg->color;
@@ -392,23 +392,25 @@ s32 MBSetFontAlpha(u32 alpha) {
     return old << 1;
 }
 
-void MBSetFontScale(f32 scale_x, f32 scale_y) {
-    if (scale_x > 0.0f) {
-        scaleX = scale_x;
-    }
-    if (scale_y > 0.0f) {
-        scaleY = scale_y;
-    }
-}
-
+/* PS2/Xbox: MBSetFontScaleSpace sets only the spacing scale (scaleX_sp, used
+ * by MBFontStringWidth and message +0x18), MBSetFontScale sets both. */
 void MBSetFontScaleSpace(f32 scale_x, f32 scale_y) {
     if (scale_x > 0.0f) {
         scaleX_sp = scale_x;
-        scaleX = scale_x;
     }
     if (scale_y > 0.0f) {
         scaleY_sp = scale_y;
+    }
+}
+
+void MBSetFontScale(f32 scale_x, f32 scale_y) {
+    if (scale_x > 0.0f) {
+        scaleX = scale_x;
+        scaleX_sp = scale_x;
+    }
+    if (scale_y > 0.0f) {
         scaleY = scale_y;
+        scaleY_sp = scale_y;
     }
 }
 
@@ -437,8 +439,8 @@ MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str) {
     e->y = y;
     e->z = fontZ;
     e->font = 0;
-    e->xspace = e->yspace = 1.0f;
     e->xscale = e->yscale = 1.0f;
+    e->xspace = e->yspace = 1.0f;
     e->text = textbuf + textbuf_count;
     e->color = fontColor;
     e->flags = fontFlags;
@@ -472,10 +474,10 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     e->y = y;
     e->z = fontZ;
     e->font = current_font_index;
-    e->xspace = scaleX_sp;
-    e->yspace = scaleY_sp;
     e->xscale = scaleX;
     e->yscale = scaleY;
+    e->xspace = scaleX_sp;
+    e->yspace = scaleY_sp;
     e->text = textbuf + textbuf_count;
     e->color = fontColor;
     e->flags = fontFlags;
@@ -609,10 +611,10 @@ void MBInitFonts(void) {
     message_count = 0;
     textbuf_count = 0;
     current_font_index = -1;
-    scaleY_sp = 1.0f;
-    scaleX_sp = 1.0f;
     scaleY = 1.0f;
     scaleX = 1.0f;
+    scaleY_sp = 1.0f;
+    scaleX_sp = 1.0f;
     fontFlags = 0;
     fontZ = 0.25f;
     fontColor = 0x80808080;
@@ -632,10 +634,10 @@ void MBResetFonts(void) {
     message_count = 0;
     textbuf_count = 0;
     current_font_index = -1;
-    scaleY_sp = 1.0f;
-    scaleX_sp = 1.0f;
     scaleY = 1.0f;
     scaleX = 1.0f;
+    scaleY_sp = 1.0f;
+    scaleX_sp = 1.0f;
     fontFlags = 0;
     fontZ = 0.25f;
     fontColor = 0x80808080;

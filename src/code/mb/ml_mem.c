@@ -28,7 +28,7 @@
 int uncompress(void* dest, int* destLen, void* src, int srcLen);
 
 /* ================= allocator state (.sbss) ================= */
-/* Emitted in reverse definition order: alloctot at 0x80344F18 up to
+/* Emitted in reverse definition order: himem_alloced at 0x80344F18 up to
  * mem_pool at 0x80344F48, then 4 bytes of padding to 0x80344F50. Names are
  * the PS2 ml_mem.c globals, by use in the PS2 BytesFree (MEM_BYTES -
  * mem_count), GetMemBase (mem_reserved, mem_pool), LockMem (mem_lock_count),
@@ -49,11 +49,14 @@ int mlmCloseRes;
 /* Xbox ML_MEM.OBJ busy_loop: do_threaded_io's wait counter, in the same
  * place among the Xbox data (alloctot, alloclock, busy_err, busy_loop, io_res). */
 int busy_loop;
+/* alloctot/alloclock: PS2 LockMem copies alloctot to alloclock, FreeUnlockedMem
+ * copies it back and ResetAllocTot clears both, as here. */
 int alloclock;
-int mlmLockSave;   /* only copied to and from alloclock; on PS2 LockMem copies
-                    * alloctot to alloclock and FreeUnlockedMem copies it back,
-                    * here this word stands in for alloctot */
-int alloctot;      /* bytes taken from the high pool */
+int alloctot;
+/* PS2 global himem_alloced: bytes taken from the high pool (AllocHiMem adds,
+ * FreeHiMem gives them back to MEM_BYTES; StartFileRead and xReadFileSection
+ * test it). */
+int himem_alloced;
 
 /* ================= file-system state ================= */
 #include "code/mb/ml_mem.h"
@@ -68,10 +71,10 @@ static int mem_lock_count[8];
 __declspec(section ".data") char mlmRootPath[8] = "";
 
 /* ============================================================== *
- *  FreeHiMem (empty), then the file layer                         *
+ *  wait_vb (PS2: waits n vblanks; empty here), then file layer  *
  * ============================================================== */
 
-void FreeHiMem(int unused)
+void wait_vb(int cnt)
 {
 }
 
@@ -93,7 +96,7 @@ void serve_io(void)
     }
 }
 
-static inline int* FindWadEntry(int* wad, int key)
+static inline int* MBFindInWad(int* wad, int tag)
 {
     int* entry;
     u32 n;
@@ -103,7 +106,7 @@ static inline int* FindWadEntry(int* wad, int key)
     }
     for (n = 0; n < wad[1]; n++) {
         entry = (int*)wad[2] + n * 4;
-        if ((u32)key == (u32)*entry) {
+        if ((u32)tag == (u32)*entry) {
             return entry;
         }
     }
@@ -117,7 +120,7 @@ void* MBGetFromWad(void* wad, u32 tag, s32* length)
 
     result = NULL;
     if (wad != NULL) {
-        result = FindWadEntry((int*)wad, tag);
+        result = MBFindInWad((int*)wad, tag);
     }
     if (result == NULL) {
         if (length != NULL) {
@@ -196,7 +199,7 @@ MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destb
     int size;
     int fd;
 
-    if (alloctot != 0) {
+    if (himem_alloced != 0) {
         bp_error_rgb = 0xff;
         FatalErrorf("Temporary high memory in use by somebody else when "
                     "StartFileRead called.  Check if another file is being "
@@ -291,8 +294,8 @@ int do_threaded_io(MLFILE* finfo)
                 }
             }
             mlmCloseRes = sceClose(finfo->fd);
-            MEM_BYTES += alloctot;
-            alloctot = 0;
+            MEM_BYTES += himem_alloced;
+            himem_alloced = 0;
             finfo->done = FINFO_READY;
         } else {
             chunk = finfo->file_len - finfo->bytes_read;
@@ -343,7 +346,7 @@ void InitMemHandler(void)
         }
     }
     memset(mem_pool, 0, MEM_BYTES);
-    bulletproof_printf("Available Memory = %d\n", MEM_BYTES);
+    LogfilePrintf("Available Memory = %d\n", MEM_BYTES);
     mem_count = 0;
     mem_pool = (u8*)(((u32)mem_pool + 0x3f) & 0xffffffc0);
     MEM_BYTES = (MEM_BYTES & 0xffffffc0) - 0x40;
@@ -376,7 +379,7 @@ void LockMem(int level)
         FatalErrorC("Too Many Mem locks", 0x800000);
     }
     mem_lock_count[level] = mem_count;
-    alloclock = mlmLockSave;
+    alloclock = alloctot;
 }
 
 void FreeUnlockedMem(int level)
@@ -387,7 +390,7 @@ void FreeUnlockedMem(int level)
     for (i = level + 1; i < 8; i++) {
         mem_lock_count[i] = 0;
     }
-    mlmLockSave = alloclock;
+    alloctot = alloclock;
 }
 
 int BytesFree(void)
@@ -465,7 +468,7 @@ void* AllocHiMem(u32 amount)
     result = tmp & 0xffffff80;
     amount += tmp - result;
     MEM_BYTES -= amount;
-    alloctot += amount;
+    himem_alloced += amount;
     return (void*)result;
 }
 
@@ -474,10 +477,11 @@ u8* GetHiMemCacheTop(void)
     return mem_pool + MEM_BYTES;
 }
 
-void ResetAllocTot(void)
+/* PS2 FreeHiMem: MEM_BYTES += himem_alloced; himem_alloced = 0. */
+void FreeHiMem(void)
 {
-    MEM_BYTES += alloctot;
-    alloctot = 0;
+    MEM_BYTES += himem_alloced;
+    himem_alloced = 0;
 }
 
 /* ============================================================== *
@@ -583,7 +587,7 @@ void* AllocFile(const char* dir, const char* name)
     }
     used0 = mem_count;
     AllocMem(read);
-    bulletproof_printf("==== ALLOC FILE=%s/%s, MEM:%06dk -> %06dk [%dk]\n",
+    LogfilePrintf("==== ALLOC FILE=%s/%s, MEM:%06dk -> %06dk [%dk]\n",
                        dir, name, used0 >> 10, mem_count >> 10, read >> 10);
     last_allocfile_read_size = read;
     return dest;
@@ -639,11 +643,11 @@ int xReadFileSection(const char* dir, const char* name, int maxsize, void* dest)
     return read;
 }
 
-/* Xbox ML_MEM.OBJ InitFileSystem: the one Xbox ML_MEM function without a GC
- * counterpart, 0x15 bytes = two x86 `mov dword [abs],0` + ret, as here. */
-void InitFileSystem(void)
+/* PS2/Xbox ResetAllocTot (PS2: clears alloctot and alloclock; called from
+ * InitErrors, as here). */
+void ResetAllocTot(void)
 {
-    mlmLockSave = 0;
+    alloctot = 0;
     alloclock = 0;
 }
 

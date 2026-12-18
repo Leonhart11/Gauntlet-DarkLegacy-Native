@@ -123,7 +123,7 @@ void DrawGlowText(f32 scale, s32 x, s32 y, char *text) {
     MBTextMsg *o;
     f32 h;
 
-    MBSetFontScaleSpace(scale, scale);
+    MBSetFontScale(scale, scale);
     old = MBSetFontFlags(0x4000);
     s = text;
     MBSetFont(glow_font);
@@ -135,7 +135,7 @@ void DrawGlowText(f32 scale, s32 x, s32 y, char *text) {
     MBSetFontColor(0xFFFFFF);
     MBSetFontAlpha(0);
     MBDrawText(x, y, s);
-    MBSetFontScaleSpace(1.0f, 1.0f);
+    MBSetFontScale(1.0f, 1.0f);
     h = MBFontHeight(glow_font);
     h *= scale;
     stringtext_y = y + (s32)h;
@@ -254,7 +254,7 @@ static inline s32 FontStringWidthCopy(char *s, s32 font, f32 scale) {
     s32 old;
 
     old = MBSetFont(id);
-    MBSetFontScaleSpace(scale, 0.0f);
+    MBSetFontScale(scale, 0.0f);
     ret = MBFontStringWidth(s);
     if (old != id) {
         MBSetFont(old);
@@ -900,7 +900,7 @@ s32 FontStringWidth(char *s, s32 font, f32 scale) {
     s32 id = font & 0xFF; /* font is a byte; callers pass an int */
 
     old = MBSetFont(id);
-    MBSetFontScaleSpace(scale, 0.0f);
+    MBSetFontScale(scale, 0.0f);
     ret = MBFontStringWidth(s);
     if (old != id) {
         MBSetFont(old);
@@ -966,19 +966,19 @@ MBTextMsg *DrawTextSub(s32 x, s32 y, s32 font, f32 scale, s32 color, f32 spscale
     }
     if (font & 0x100) {
         MBSetFontColor(shadow_color);
-        MBSetFontScaleSpace(1.18 * scale, 1.18 * scale);
-        MBSetFontScale(scaleX, scale);
+        MBSetFontScale(1.18 * scale, 1.18 * scale);
+        MBSetFontScaleSpace(scaleX, scale);
         MBDrawText(x - 2, y - 2, str);
     }
     MBSetFontColor(color);
-    MBSetFontScaleSpace(scale, scale);
-    MBSetFontScale(scaleX, scale);
+    MBSetFontScale(scale, scale);
+    MBSetFontScaleSpace(scaleX, scale);
     result = MBDrawText(x, y, str);
     if (font & 0x200) {
         MBSetFontFlags(oldflags);
     }
     if (1.0 != scaleX) {
-        MBSetFontScale(1.0f, 1.0f);
+        MBSetFontScaleSpace(1.0f, 1.0f);
     }
     return result;
 }

@@ -2112,7 +2112,7 @@ void PlayerMotion(Player* pp) {
                 if (effect >= 0) {
                     if ((pp->flags & 0x400) != 0 &&
                         pp->special_anim.root != NULL) {
-                        s32 object = MBOX_ReallyFindObject(
+                        s32 object = MBOX_FindObject_Sub(
                             "POJOBODY1_HE#1", powerup_model,
                             powerup_model, 1);
                         s32* found;

@@ -118,7 +118,7 @@ static s32 load_irx_args(char* dir, char* fname, s32 fatal,
     } while (tries < 100);
 
     if (result < 0) {
-        bulletproof_printf("Can't load module: %s (%d) (%s)\n", tmp,
+        LogfilePrintf("Can't load module: %s (%d) (%s)\n", tmp,
                            result, "IOPRP21.IMG");
         if (fatal != 0) {
             FatalErrorf("%s(%d)(%s)\n", tmp, result, "IOPRP21.IMG");
