@@ -11,9 +11,7 @@
 #include "game/game/clock.h"
 #include "game/ui/btext.h"
 #include "game/game/gamemain.h"
-
-
-extern char* strcpy(char* dst, const char* src);
+#include "game/libc.h"
 
 s32 get_initials(s32 pnum);
 

@@ -18,6 +18,7 @@
 #include "game/game/player.h"
 #include "game/game/gamemain.h"
 #include "game/world/worldcol.h"
+#include "game/libc.h"
 
 /* game/world/newcam.c: Xbox NEWCAM.OBJ, .text 0x8006DC2C-0x80070A60 (23 functions).
  *
@@ -102,11 +103,6 @@ typedef struct NcPlayer {
 static struct newcam  DebugCamera;
 static struct newcam  StdCamera;
 
-/* MSL tan (s_tan.c) and the f32 cos/sin of sincos.c; __frsqrte is the intrinsic. */
-extern double tan(double);
-extern f32 cos(f32);
-extern f32 sin(f32);
-extern double __frsqrte(double);
 typedef struct NcBlk16 { u32 w[4]; } NcBlk16;
 static const NcBlk16 sZeroLook = {{0, 0, 0, 0}};  /* zero position passed to add_arrow for CamAvgPosArrow */
 

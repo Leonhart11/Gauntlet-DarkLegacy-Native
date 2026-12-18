@@ -656,7 +656,8 @@ general_mode:
 
 
 
-/* Defined further down, where the .bss order needs it. */
+/* Used before its definition with the .bss block at the end of the file
+ * (P9: the definition stays there). */
 extern CameraTarget target[15];
 
 
@@ -1591,7 +1592,6 @@ void ChangeWindow(void);
 
 
 
-f32 atan2(f32, f32);
 
 static inline u8 *FindTarget(void) {
     s32 i;
@@ -2190,7 +2190,6 @@ s32 screen_limitation(s32 i, f32 *trans) {
     return 6;
 }
 
-#include "common.h"
 
 void LockCamera(s32 frames, s32 val) {
     if (LockCamEnable != 0) {
@@ -2625,8 +2624,6 @@ void ChangeWindow(void);
 
 #pragma pop
 
-f32 cos(f32);
-f32 sin(f32);
 void DoShake(f32 *wpos, f32 *attn) {
     f32 ang;
 
@@ -2673,7 +2670,6 @@ void DoShake(f32 *wpos, f32 *attn) {
     }
 }
 
-#include "common.h"
 
 void ShakeCamera(s32 type, s32 delay, s32 time, s32 pri, f32 val) {
     if (((s32) shaking == 0) || (pri >= (s32) shake_priority)) {
@@ -3088,8 +3084,6 @@ void ChangeWindow(void);
 
 #pragma push
 
-f32 cos(f32);
-f32 sin(f32);
 
 static inline f32 sqrtfCopy2(f32 x) {
     volatile f32 y;
@@ -3159,7 +3153,6 @@ void MoveCam_worldsel(s32 num) {
 #pragma pop
 
 #pragma push
-#include "common.h"
 
 
 
@@ -3218,8 +3211,6 @@ f32 turn_wsel_cam(Camera *c_ptr, f32 desty) {
 #pragma pop
 
 
-f32 cos(f32);
-f32 sin(f32);
 
 static inline f32 getCos(f32 angle) {
     return cos(angle);
@@ -3299,7 +3290,6 @@ void MoveCam_walk(s32 num) {
     }
 }
 
-#include "common.h"
 
 
 f32 cam_turn(f32 cury, f32 desty) {
@@ -3875,7 +3865,6 @@ void MoveCam_satellite(s32 num) {
     }
 }
 
-#include "common.h"
 
 
 s32 MoveCam_event(s32 num) {
@@ -4133,7 +4122,6 @@ void init_stage_info(void) {
     }
 }
 
-#include "common.h"
 
 void adjust_position(f32 *pos) {
     s32 n = gCameraTargetPositionCount;
@@ -4466,7 +4454,6 @@ s32 adjust_radius(s32 num) {
     return -1;
 }
 
-#include "common.h"
 
 f32 get_cam_dist(s32 num) {
     Camera *obj;
@@ -4943,7 +4930,6 @@ void add_target(void *gp) {
     }
 }
 
-#include "common.h"
 
 
 void init_targets(void) {
@@ -5003,10 +4989,8 @@ void recalc_lookat(s32 num, s32 directly) {
 }
 
 #pragma push
-f32 atan2(f32, f32);
 
 
-f32 atan2(f32, f32);
 
 
 static inline f32 dummy_unused_placeholder(void);
@@ -5056,7 +5040,6 @@ yaw_done:
 #pragma pop
 
 
-f32 atan2(f32, f32);
 
 static inline f32 atan2f(f32 y, f32 x) {
     return atan2(y, x);
@@ -5093,8 +5076,6 @@ f32 get_pitch(f32 *to, f32 *from) {
 }
 
 
-f32 cos(f32);
-f32 sin(f32);
 
 static inline f32 CamSin(f32 a) {
     return cos(a);

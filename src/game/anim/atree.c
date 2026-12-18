@@ -20,6 +20,7 @@
 #include "game/anim/anim_play.h"
 #include "game/anim/anim.h"
 #include "game/audio/audio.h"
+#include "game/libc.h"
 
 /* ---- types ---- */
 
@@ -55,11 +56,13 @@ static inline f32 swapF32(f32 value) {
 }
 
 /* ---- external functions ---- */
-extern int strcmp(const char *, const char *);
+/* MSL; not in game/libc.h */
 extern int strncmp(const char *, const char *, unsigned long);
 extern char *strncpy(char *, const char *, u32);
 extern char *strncat(char *, const char *, u32);
-extern u32 strlen(const char *);
+/* audio/audio.c defines it returning void and game/audio/audio.h leaves it
+ * out; AtreeNodeInit stores a result (r3) from it. */
+extern void *AudioSetListenerPos(mbnode *, s32, void *);
 
 /* ---- data ---- */
 /* Per-lock-level saves of NumAtreeList, AtreeNodeList and AnimDataList: Xbox ATREE.OBJ
@@ -127,7 +130,6 @@ animdata *GetAnimData(void) {
     AnimDataList[i].used = 1;
     return &AnimDataList[i];
 }
-extern void *AudioSetListenerPos(mbnode *, s32, void *); /* as called: the audio/audio.c definition returns void; see game/audio/audio.h */
 
 
 void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 *info, anodeinfo *nodeinfo, s32 model) {

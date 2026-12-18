@@ -13,6 +13,10 @@
 #include "game/mbnode.h"
 #include "game/worldinfo.h"
 #include "game/world/btricol.h"
+#include "game/ps2/ml_error.h"
+#include "game/ps2/ml_fmath.h"
+#include "game/mb/mb_util.h"
+#include "game/world/dynobjgrid.h"
 
 /* View of this file's whole .bss from col_pos (0x8023CA40), in symbols.txt
  * order: hitPt is col_pos, camcol cam_col, hit wall_col, floor floor_col, and
@@ -39,19 +43,13 @@ typedef struct CollisionPoint {
     f32 w;  /* PS2 qword vector; not accessed */
 } CollisionPoint;
 
-/* Defined at the end of the file: defining them here changes main.dol. */
+/* Used before their definitions at the end of the file; defining them here
+ * changes main.dol (P9). */
 extern u8 col_pos[0x10];
 extern f32 cam_col[18];
 /* Typed view of the .bss block. WorldCollide keeps `u8* wb = col_pos`:
  * initialising wb from WCHAN, typed or cast back to u8*, changes main.dol. */
 #define WCHAN ((WorldCollisionResult*)col_pos)
-extern f32 unitmat[16];
-extern f32 downmat[16];
-
-#include "game/ps2/ml_error.h"
-#include "game/ps2/ml_fmath.h"
-void GetWorldMat(void* node, f32* mtx, s32 mode);
-void WorldDynCollide(s32 flags, s32 mode, f32 dstartx, f32 dendx, f32 dstartz, f32 dendz, f32 dx, f32 dz, f32 slope, f32 rad);
 
 /* This file's .sbss: MWCC allocates it in reverse order of definition, so these
  * are listed from the highest address (0x803441A0) down to 0x80344160. */

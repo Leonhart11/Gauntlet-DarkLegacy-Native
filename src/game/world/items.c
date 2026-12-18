@@ -47,36 +47,16 @@
 #include "game/ui/message.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
 typedef struct Vec3f {
     f32 x, y, z;
 } Vec3f;
 
-void PlaceItem(Item *);
-void SetSafeRock(Item *);
-struct atreeheader * AtreeMatchAnyHeader(char *, s32);
-void DeleteItem(Item *, s32);
-f32 DistanceToClosestPlayer(f32 *);
-s32 show_item(Item *);
-s32 AddItemWobj(worldobj *, s16, s32, s32, s32);
-void SetItemGeo(Item *, void *, char *, u32);
-void * add_arrow(int, int, int, f32 *, f32 *, f32 *);
-s32 OnWobj(void *, s32);
-void get_info_type(iteminfo *, s32 *, s32 *, s32 *, s32 *, char **);
-f32 print_closest_item(f32, f32 *, Item **);
-f32 DamageItem(Item *, f32, u32, s32);
-s32 EnemyPickupItem(s32, f32 *);
-void OpenChest(Item *, s32 *);
-int WeaponCheckItemCollision(Item *, int);
-f32 ItemCollSub(Item *, f32*, f32*, f32*, f32, f32);
-f32 ItemObjectCol(Item *, f32 *, f32 *, f32 *, f32 *, f32);
 void ProcessEnemyItem(Item *, f32 *, f32 *);
-Item *find_closest_item(f32 *, f32, s32, f32 *, f32 *);
 s32 generate_now(Item *, f32 *, s32, s32);
-void generate_single(Item *, s32, s32);
-void* memset(void*, s32, u32);
-void place_logic12(gendata *, s32);
-char* strcat(char*, void *);
-int strcmp(void *, void *);
+/* MSL; not in game/libc.h */
+char* strcat(char* dst, const char* src);
+char* strncpy(char* dst, const char* src, u32 count);
 /* call-site casts: callers pass ints or other pointer types; without them the
  * file does not compile ("cannot convert"). */
 #define AtreeInit(a,b,c,d) AtreeInit((void*)(a), (void*)(b), (const char*)(c), d)
@@ -84,13 +64,6 @@ int strcmp(void *, void *);
 #define AddItemWobj(a,b,c,d,e) AddItemWobj((void *)(a), b, c, d, e)
 #define SetItem(a,b,c,d) SetItem((Item *)(a), (iteminst *)(b), (iteminfo *)(c), (f32 *)(d))
 #define add_arrow(a,b,c,d,e,f) add_arrow(a, b, c, (f32 *)(d), (f32 *)(e), (f32 *)(f))
-
-
-typedef struct RuneCameraVariants {
-    s32 value[3];
-} RuneCameraVariants;
-
-extern RuneCameraVariants sRuneCameraVariants;
 
 
 /* .bss (0x802577F0): statics first, in definition order; then the globals */
@@ -119,31 +92,15 @@ TRANSMITTER* SumnerCam[3][14];
 LOOKOUT Lookouts[20];
 f32 PlayerInitStartPos[14][3];
 
-void ProcessItems(void);
-s32 EnemyItemCollision(s32 num, Item *item);
-extern s32            sWindowCameraVariant0;
-extern s32            sWindowCameraVariant1;
-extern u32   strlen(const char* text);
-extern s32   toupper(s32 c);
-extern char* strcpy(char* dst, const char* src);
-extern char* strncpy(char* dst, const char* src, u32 count);
-extern f32   atan2(f32 y, f32 x);
-extern f64   __frsqrte(f64 value);
-extern s32   toupper(s32 c);
-extern char* strcpy(char* dst, const char* src);
-extern f64 __fabs(f64 value);
 static inline f32 wfabsf_(f32 x)
 {
     *(u32*)&x &= 0x7FFFFFFF;
     return x;
 }
-extern f64   __frsqrte(f64 x);
 /* this file's .sdata (0x80343C48..0x80343C58) */
 s32 weapon_model = -1;
 s32 powerup_model = -1;
 f32 debugcam_item_dist_sq = 2500.0f;
-extern char* strcpy(char* d, const char* s);
-extern f32 atan2(f32 y, f32 x);
 static inline s32 FindInfoIndex(s32 type, s32 subtype, char* desc)
 {
     iteminfo* def;
@@ -165,7 +122,6 @@ static inline s32 FindInfoIndex(s32 type, s32 subtype, char* desc)
     }
     return -1;
 }
-f32 atan2(f32, f32);
 static inline f32 sqrtf(f32 x) {
     volatile f32 y;
     if (x > 0.0f) {
@@ -187,27 +143,6 @@ static inline f32 wrapAngle(f64 a) {
     }
     return a;
 }
-void ProcessItemWobjs(void);
-void ProcessItemWobjs(void);
-void LinkTriggers(void);
-void MatchTransporters(void);
-extern s32            sWindowCameraVariant0;
-extern s32            sWindowCameraVariant1;
-extern u32   strlen(const char* text);
-extern s32   toupper(s32 c);
-extern char* strcpy(char* dst, const char* src);
-extern char* strncpy(char* dst, const char* src, u32 count);
-extern f32   atan2(f32 y, f32 x);
-extern f64   __frsqrte(f64 value);
-extern s32   toupper(s32 c);
-extern char* strcpy(char* dst, const char* src);
-extern f64 __fabs(f64 value);
-extern f64   __frsqrte(f64 x);
-extern char* strcpy(char* d, const char* s);
-extern f32 atan2(f32 y, f32 x);
-void LinkTriggerToCam(s32 tidx, s32 trigid);
-s32 ShowCameras(s32 show);
-void SetPlayerStartPos(s32 id);
 
 /* .rodata (sObjectsFile), then .data.  The three s32 tables have the size and
  * order of Xbox ITEMS.OBJ crystal_order[8], gen_maxenemies[3], gen_mininterval[3]. */

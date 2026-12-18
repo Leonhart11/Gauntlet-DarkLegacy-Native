@@ -16,6 +16,7 @@
 #include "game/world/gauntworld.h"
 #include "game/game/clock.h"
 #include "game/game/gamemain.h"
+#include "game/libc.h"
 
 
 /* Loads the "worlds" file of a level and manages its scene: a tree of worldobj
@@ -81,10 +82,8 @@ MLFILE* atree_finfo;     /* read of "anim"                              */
 s32    world_load_state; /* LoadWorldDone state: -1 none, 0..5, 100    */
 
 
-/* MSL */
-extern int   strcmp(const char*, const char*);
+/* MSL; not in game/libc.h */
 extern char* strstr(const char*, const char*);
-extern char* strcpy(char*, const char*);
 
 static void sSetupWorldHeader(u32* wheader);
 
@@ -93,7 +92,6 @@ static const double sWorldZero = 0.0;  /* invgridsize fallback   */
 static const double sWorldHalf = 0.5;  /* Newton half / center weight */
 static const double sWorldThree = 3.0;  /* Newton three            */
 static const double sWorldOne = 1.0;  /* invgridsize numerator  */
-extern f64 __frsqrte(f64 x);
 
 /* Byte-swap helpers that go through memory (the value's stack slot), as the
  * original does; the shift form (WORLD_BSWAP16/32) changes the code. They must

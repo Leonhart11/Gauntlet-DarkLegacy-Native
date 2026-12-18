@@ -14,8 +14,8 @@
 
 f32 AnimTimeScale; /* Xbox ANIM.OBJ */
 s32 InitAnim(f32 transtime, animinfo* info, s32 seq, s32 transframe, s32 active);
+/* MSL; not in game/libc.h */
 f32 floorf(f32 x);                     /* 0x800EAA1C */
-f32 fabsf(f32 x);
 s32 CalcAnimInfo(animinfo* info);
 s32 CalcAnimation();                   /* 0x8000F534 */
 

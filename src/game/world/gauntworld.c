@@ -41,6 +41,7 @@
 #include "game/ui/auxscreen.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
 
 struct audio_data {
     u8 bank[0x10];
@@ -127,8 +128,8 @@ s32 gLevelEnemyVariant[8];
 s32 gEnemyTypeToId[8];
 s32 gLevelEnemyIds[9];
 
-/* ---- externs ---- */
-/* Defined with the .sbss block at the end; defining it here changes main.dol. */
+/* Used before its definition, which sits with the .sbss block at the end of
+ * the file; defining it here changes main.dol (P9). */
 extern MLFILE *load_model_read;
 /* this file's .sdata (0x80343C28..0x80343C38) */
 s32 world_data_type = -1;
@@ -148,10 +149,6 @@ void LoadWorldData(s32 wave);
 void ResolveWorldData(void);
 void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
-
-/* ---- functions defined elsewhere ---- */
-char *strcpy(char *, const char *);
-int toupper(int c);
 
 struct worldanim *FindWobjWanim(s32 wobj) {
     s32 i;

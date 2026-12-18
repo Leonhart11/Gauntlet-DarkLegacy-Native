@@ -10,9 +10,7 @@
 #include "game/mb/mb_util.h"
 #include "game/mb/mb_model.h"
 #include "game/anim/atree.h"
-
-
-extern int   strcmp(const char* lhs, const char* rhs);
+#include "game/libc.h"
 
 /* AllocModel reserves a model slot and memory for the model's "anim" file.
  * LoadModel loads the model (or takes the given slot), then the "anim" file

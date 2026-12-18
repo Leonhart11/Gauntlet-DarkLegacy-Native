@@ -293,7 +293,6 @@ typedef struct item {
 
 extern iteminfo* chest_gold_info;
 extern void* ItemRootNode;
-extern f32 gSafeRockBlastOrigin[3];
 /* per-player see-thru state (player.c do_see_thru, abort_player) */
 extern struct atree seethru_atree[4];
 extern struct mbnode* seethru_node[4];
@@ -332,7 +331,6 @@ extern Item* QuestItem;
 extern s32 trigger_special1;
 extern const char sObjectsFile[];
 extern char * arrow_coltab[4];
-extern s32 items_crystal_order[8];
 extern s32 gen_maxenemies[3];
 extern s32 gen_mininterval[3];
 extern s32 item_model2;

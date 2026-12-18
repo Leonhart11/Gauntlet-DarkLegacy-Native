@@ -9,6 +9,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/mb/mb_util.h"
 #include "game/world/worldcol.h"
+#include "game/libc.h"
 
 /* Dynamic world-object collision grid.  Collidable world objects are bucketed
  * into a grid sized to the level bounds (cell size dyngrid_width) and rebuilt
@@ -23,8 +24,6 @@
 /* .sdata */
 f32 dyngrid_width = 10.0f;   /* cell size */
 f32 dyngrid_invwidth = 0.1f; /* 1.0 / cell size */
-
-extern void* memset(void* p, s32 c, s32 n);
 
 s32 NextDynGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad,
                 s32 dstartx, s32 dendx, s32 dstartz, s32 dendz);
