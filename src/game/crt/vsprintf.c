@@ -1,18 +1,9 @@
 /* game/crt/vsprintf.c (Xbox VSPRINTF.OBJ; isnan/isinf not on GC): 0x800C9BD0-0x800CAEE8. */
 #include "common.h"
 #include "game/crt/vsprintf.h"
-
+#include "__va_arg.h"
 
 f64 modf(f64 x, f64 *ip); /* MSL; not in game/libc.h */
-typedef struct __va_list_struct {
-    char gpr;
-    char fpr;
-    char reserved[2];
-    char *input_arg_area;
-    char *reg_save_area;
-} va_list[1];
-
-#define va_start(ap, fmt) ((void)fmt, __builtin_va_info(&ap))
 
 int sprintf(char *str, const char *fmt, ...) {
     va_list args;
@@ -256,8 +247,6 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
 
 
 
-void *__va_arg(struct __va_list_struct *list, unsigned char type);
-#define va_arg(ap, t) (*((t *)__va_arg(ap, _var_arg_typeof(t))))
 
 #include "game/libc.h"
 int cvt(double number, int prec, int flags, char *signp, int fmtch, char *startp, char *endp);

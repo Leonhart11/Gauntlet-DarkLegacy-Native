@@ -24,18 +24,6 @@
 #include "game/enemy/enemy.h"
 #include "game/libc.h"
 
-/* Xbox struct audio_data (0x3C), field for field; level_data->audio. */
-struct audio_data {
-    u8 bank[16];   /* 0x00 */
-    s16 entersnd;  /* 0x10 */
-    s16 hitsnd;    /* 0x12 */
-    s32 namesnd;   /* 0x14 */
-    char stream[16]; /* 0x18 stream name/prefix */
-    s16 nareas;    /* 0x28 */
-    s16 stereo;    /* 0x2A */
-    s16 nparts[8]; /* 0x2C */
-};
-
 
 /* defined below */
 void AudioWithName(s32, s32, s32, s32, f32);

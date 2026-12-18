@@ -15,25 +15,24 @@ struct coltri;
 /*
  * Probe result record. FloorCollide/FloorPos fill it (floor_col,
  * 0x8023CAE0, unless FloorCollide is given another record); the wall probes
- * fill wall_col. Xbox/PS2 struct worldcol (0x48: mat, sqdist, wobj at the
- * same offsets) and globals floor_col, wall_col, enemy_floor_col,
- * player_floor_col (PS2 worldcol.c, enemy.c, pmotion.c); GC field names are
- * descriptive.
- *   - mtx: WorldCollide writes the hit basis (CreateMat3Norm) into rows 0..2
+ * fill wall_col. Xbox/PS2 struct worldcol (0x48), field names from the Xbox
+ * PDB, and globals floor_col, wall_col, enemy_floor_col, player_floor_col
+ * (PS2 worldcol.c, enemy.c, pmotion.c).
+ *   - mat: WorldCollide writes the hit basis (CreateMat3Norm) into rows 0..2
  *     when CheckFlags & 4 and the hit point into row 3 when CheckFlags & 2;
- *     FloorPos returns mtx[3][1] as the floor height. sfx.c copies all of it
+ *     FloorPos returns mat[3][1] as the floor height. sfx.c copies all of it
  *     (CopyMat4), critter.c rows 0..2 (CopyMat3) for shadow nodes.
- *   - hitScore: WorldCollide stores col_dist (lfs/stfs at +0x738/+0x73C),
- *     the smallest CTriListCollide result WorldObjCollide kept; a float score,
- *     0 for an early hit. Descriptive name.
- *   - obj: the hit worldobj or NULL; FloorCollide clears it first. pmotion.c
+ *   - sqdist: WorldCollide stores col_dist (lfs/stfs at +0x738/+0x73C),
+ *     the smallest CTriListCollide result WorldObjCollide kept; 0 for an
+ *     early hit.
+ *   - wobj: the hit worldobj or NULL; FloorCollide clears it first. pmotion.c
  *     and critter.c read its fields (flags, triggerstate, parent).
  */
 
 typedef struct worldcol {
-    /* 0x00 */ f32 mtx[4][4]; /* rows 0..2 surface basis, row 3 contact point */
-    /* 0x40 */ f32 hitScore;  /* selected collision score; valid with obj    */
-    /* 0x44 */ struct worldobj* obj; /* surface owner; NULL == no floor     */
+    /* 0x00 */ f32 mat[4][4]; /* rows 0..2 surface basis, row 3 contact point */
+    /* 0x40 */ f32 sqdist;    /* selected collision score; valid with wobj    */
+    /* 0x44 */ struct worldobj* wobj; /* surface owner; NULL == no floor    */
 } worldcol;       /* size 0x48                                   */
 
 extern f32 ColVecLen;
@@ -53,12 +52,12 @@ extern f32 startx;
 extern f32 col_dist;
 
 /* Probe results: the floor record, the wall record (pmotion.c and sfx.c read
- * its mtx[1] as the wall normal), and water_col: a worldcol-shaped
+ * its mat[1] as the wall normal), and water_col: a worldcol-shaped
  * record (Xbox/PS2 global water_col, struct worldcol) followed by 0x30 bytes
  * that hold the PS2 globals ColDirVec, ColLastP and ColFirstP (the query
  * direction, end and start), defined here as one object. WorldCollide and
- * WorldObjCollide write it only through worldcol.c's col_pos view (mtx[3],
- * hitScore and obj for objects with flag 0x200; the query vectors after it). */
+ * WorldObjCollide write it only through worldcol.c's col_pos view (mat[3],
+ * sqdist and wobj for objects with flag 0x200; the query vectors after it). */
 extern worldcol floor_col;
 extern worldcol wall_col;
 extern u8 water_col[0x78];

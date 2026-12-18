@@ -458,7 +458,7 @@ extern TRANSMITTER *CrystalCam;
 void HealItem(Item *item, struct Player *pp, f32 frac);
 Item *WeaponItemCollide(f32 rad, f32 *startp, f32 *endp, f32 *colp, s32 all, s32 pidx);
 
-/* Left out: ProcessEnemyItem and generate_now, which take items.c's local
+/* Left out: ProcessEnemyItem and generate_now, which take a
  * Vec3f and have no callers outside items.c. */
 
 #ifdef __cplusplus

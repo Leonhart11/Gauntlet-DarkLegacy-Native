@@ -754,7 +754,7 @@ static inline int EnemyCollideWalls(Enemy* ep, f32* ppos, f32* dpos, f32 erad)
         if (enemy_wall_colobj->flags & 0x38) {
             return 0;
         } else if (!(ep->ai_flags & 1)
-                   && SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mtx[1], erad) < 0) {
+                   && SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mat[1], erad) < 0) {
             dpos[2] = 0.0f;
             dpos[0] = 0.0f;
             return 2;
@@ -892,7 +892,7 @@ void do_enemy_move(int i)
                     if (enemy_wall_colobj->flags & 0x38) {
                         result = 0;
                     } else if (!(e->ai_flags & 1)
-                               && SlideAlongWall(oldpos, e->trans, enemy_wall_collp, wall_col.mtx[1], rad2) < 0) {
+                               && SlideAlongWall(oldpos, e->trans, enemy_wall_collp, wall_col.mat[1], rad2) < 0) {
                         result = 2;
                         e->trans[2] = 0.0f;
                         e->trans[0] = 0.0f;
@@ -1137,10 +1137,10 @@ int do_enemy_collide(int i, f32 moveamt)
                            (f32)(0.5 * erad), enemy->hht,
                            (f32)(-enemy->hht - 5.0));
         if (hit != NULL) {
-            enemy->floory = enemy_floor_col.mtx[3][1] +
+            enemy->floory = enemy_floor_col.mat[3][1] +
                             enemy->flooroffset;
             if (enemy->shadow != NULL) {
-                CopyMat3(&enemy_floor_col.mtx[0][0], (f32*)enemy->shadow);
+                CopyMat3(&enemy_floor_col.mat[0][0], (f32*)enemy->shadow);
             }
         }
     }
@@ -1250,7 +1250,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
         (f32)(-ep->hht - 5.0));
     if (floorcol != 0) {
         EnemyWorldDamage(ep, floorcol, ppos,
-                         enemy_floor_col.mtx[3]);
+                         enemy_floor_col.mat[3]);
     } else {
         if ((f64)ep->pushmag2 < 0.01) {
             dpos[0] = dpos[2] = 0.0f;
@@ -1260,7 +1260,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
         return 0;
     }
 
-    floorYAddress = &enemy_floor_col.mtx[3][1];
+    floorYAddress = &enemy_floor_col.mat[3][1];
     baseY = ep->floory - ep->flooroffset;
     floory = *floorYAddress;
     distance = floory - baseY;
@@ -1302,7 +1302,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
         if ((ep->ai_flags & 1) != 0) {
             goto collision_blocked;
         }
-        if (SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mtx[1], erad) < 0) {
+        if (SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mat[1], erad) < 0) {
             f32 zero = 0.0f;
             dpos[2] = zero;
             dpos[0] = zero;
@@ -1321,7 +1321,7 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
 collision_done:
     ep->floory = floory + ep->flooroffset;
     if (ep->shadow != 0) {
-        CopyMat3(&enemy_floor_col.mtx[0][0], (f32*)ep->shadow);
+        CopyMat3(&enemy_floor_col.mat[0][0], (f32*)ep->shadow);
     }
     return floorcol;
 }
@@ -6131,7 +6131,7 @@ s32 check_enemy_pos(f32* p1, f32* dpos, s32 ii)
         return -1;
     }
     {
-        f32 floorY = floor_col.mtx[3][1];
+        f32 floorY = floor_col.mat[3][1];
 
         if (fabsf_(floorY - p1[1]) > 6.0) {
             return -1;

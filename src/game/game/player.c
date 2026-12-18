@@ -80,6 +80,7 @@
 #include "game/mbobject.h"
 #include "game/enemy/enemy.h"
 #include "game/sfx/psfx.h"
+#include "game/vec3f.h"
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -468,7 +469,12 @@ static s32 giOverlayPUPCount = 39;            /* = fNewPUPDescs[39] */
 /* Nothing references these two. gMikeyPUPName's pointer is stripped, but its
  * string "MIKEYPUP" stays at .rodata 0x80113E0C, and lbl_80113E18 is .rodata
  * 0x80113E18; deleting either fails the build. Neither name is in the Xbox
- * lists (gMikeyPUPName is from the sibling project). */
+ * lists (gMikeyPUPName is from the sibling project). On PS2 the four words
+ * {1, 15, 37, 51} are the initializer of an int[4] local of debug_player_pos
+ * that is written and never read (its frame slot is GC's `unused[4]` there);
+ * written that way on GC the initializer lands after "IN TOWER" (0x37C in
+ * this object) instead of here (0x338), so GC's source differs and the
+ * array stays a named file-scope object. */
 static char* gMikeyPUPName = "MIKEYPUP";
 static const s32 lbl_80113E18[4] = { 1, 15, 37, 51 };
 
@@ -664,9 +670,6 @@ void PlayerUnsetGrabbed(Player *pp) {
     pp->damagetype = (s32) (pp->damagetype & 0xFFFFBFFF);
 }
 
-typedef struct {
-    f32 x, y, z;
-} Vec3f;
 
 void PlayerUnsetParent(Player *pp, s32 restorepos) {
     f32 pad[16];
@@ -1863,13 +1866,13 @@ s32 do_players(void) {
                     someone_wants_to_exit = 1;
                 }
             }
-            need_camreset = 0;
-            lock_zoom_in = 1;
-            ignore_cam_limit = 0;
+            lock_this_time = 0;
+            PreCamOK = 1;
+            TargetOffScreen = 0;
             nextwave = all_players_go_to_same_level();
             if (!(AuxLevels & 4)) {
                 xyprintf(2, 2, "TRANSMITTER: CT=%02X, C1=%02X, C2=%02X, RATIO=%4.2f",
-                                 lock_transmitter, closest_trans1, closest_trans2, trans_ratio);
+                                 current_transmitter, transmitter1, transmitter2, current_ratio);
             }
         }
     }
@@ -2221,7 +2224,7 @@ s32 do_players(void) {
     }
     if (game_mode != MG_WORLD_SELECT && game_mode != MG_SHOP && game_mode != MG_STATS &&
         start_of_stage == 0) {
-        if (need_camreset == 0 && LockCamTimer <= 0) {
+        if (lock_this_time == 0 && LockCamTimer <= 0) {
             LockCamReq = 0;
         }
         WritePlayerInfo(-1);

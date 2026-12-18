@@ -45,43 +45,7 @@
 #include "game/enemy/enemy.h"
 #include "game/mbobject.h"
 #include "game/libc.h"
-
-/* MLFILE, a copy of include/game/sys/ml_mem.h's: this file cannot include
- * that header (see the note at AllocFile). */
-#ifndef GAME_ML_MEM_H
-#define GAME_ML_MEM_H
-
-enum FinfoState {
-    FINFO_FREE = -1,
-    FINFO_IN_USE = 0,
-    FINFO_READY = 1,
-    FINFO_USER = 2
-};
-
-enum FileCmds {
-    FILE_OPENING = 0,
-    FILE_READING = 1
-};
-
-/* Xbox struct fileinfo (misc.h, 0x12C).  Xbox types `complete` as
- * void (*)(struct fileinfo *); GC only stores it (ml_mem.c StartFileRead). */
-typedef struct fileinfo {
-    /* 0x000 */ void* complete;
-    /* 0x004 */ char* destbuf;
-    /* 0x008 */ int destbufsize;
-    /* 0x00C */ int bytes_read;
-    /* 0x010 */ enum FinfoState done;
-    /* 0x014 */ enum FileCmds cmd;
-    /* 0x018 */ int file_len;
-    /* 0x01C */ int fd;
-    /* 0x020 */ char filename[256];
-    /* 0x120 */ int compressed;
-    /* 0x124 */ char* comp_buff;
-    /* 0x128 */ int decomp_size;
-} MLFILE; /* size 0x12C */
-
-#endif
-
+#include "game/fileinfo.h"
 #include "game/game/player.h"
 
 /*
@@ -2025,13 +1989,13 @@ void CritterInitGeo(Critter *critter, f32 (*initmat)[4], s32 subtype) {
     critter->noskinfxnode = (struct mbnode *)CritterGetNodeCopy3((u8 *)critter, def->noskinfxidx);
     hit = FloorCollide(critter->worldpos, 0, 0, 2, 5.0f, 4.0f, -1e+03f) ? 1 : 0;
     if (hit) {
-        critter->worldpos[1] = floor_col.mtx[3][1] + def->y_offset;
+        critter->worldpos[1] = floor_col.mat[3][1] + def->y_offset;
         if (critter->shadow != NULL) {
             CopyMat3((f32 *)&floor_col, (f32 *)critter->shadow);
             critter->shadow->mat[3][0] = critter->worldpos[0];
             critter->shadow->mat[3][1] = critter->worldpos[1];
             critter->shadow->mat[3][2] = critter->worldpos[2];
-            critter->shadow->mat[3][1] = floor_col.mtx[3][1];
+            critter->shadow->mat[3][1] = floor_col.mat[3][1];
         }
     } else {
         critter->worldpos[1] += def->y_offset;
@@ -4291,12 +4255,12 @@ s32 CritterBossAI(Critter *critter)
                    ? 1
                    : 0;
     if (floorHit != 0) {
-        critter->worldpos[1] = floor_col.mtx[3][1] +
+        critter->worldpos[1] = floor_col.mat[3][1] +
                     critter->hdr->y_offset;
         if (critter->state == 0 && (f64)BossActivateTime == 0.0 &&
             (critter->hdr->flags & 0x80) != 0) {
             s32 surfaceFlags = 0;
-            surface = floor_col.obj;
+            surface = floor_col.wobj;
             if (surface != NULL) {
                 surfaceFlags |= surface->triggerstate;
                 if (surface->parent != NULL) {
@@ -4309,13 +4273,13 @@ s32 CritterBossAI(Critter *critter)
             }
         }
         if (critter->shadow != NULL) {
-            CopyMat3((f32 *)&floor_col.mtx, (f32 *)critter->shadow);
+            CopyMat3((f32 *)&floor_col.mat, (f32 *)critter->shadow);
             critter->shadow->mat[3][0] = critter->worldpos[0];
             critter->shadow->mat[3][1] = critter->worldpos[1];
             critter->shadow->mat[3][2] = critter->worldpos[2];
             critter->shadow->mat[3][1] =
                 (f32)(0.1 +
-                      (f64)floor_col.mtx[3][1]);
+                      (f64)floor_col.mat[3][1]);
         }
     }
 
@@ -4759,16 +4723,16 @@ animate_ai:
     }
     if (collided) {
         critter->worldpos[1] =
-            floor_col.mtx[3][1] +
+            floor_col.mat[3][1] +
             critter->hdr->y_offset;
         if (critter->shadow != NULL) {
-            CopyMat3((f32 *)floor_col.mtx, (f32 *)critter->shadow);
+            CopyMat3((f32 *)floor_col.mat, (f32 *)critter->shadow);
             critter->shadow->mat[3][0] = critter->worldpos[0];
             critter->shadow->mat[3][1] = critter->worldpos[1];
             critter->shadow->mat[3][2] = critter->worldpos[2];
             critter->shadow->mat[3][1] =
                 (f32)(0.1 +
-                      (f64)floor_col.mtx[3][1]);
+                      (f64)floor_col.mat[3][1]);
         }
     }
 
@@ -6663,12 +6627,12 @@ s32 CritterCollideWorld(Critter *critter, f32 *dpos, s32 hit) {
     bottom = -(f64)hht - 3.0;
     if ((surface = FloorCollide(npos, &floorcol, 0, 2, 1.0f, hht, bottom)) != NULL) {
         moveok = 1;
-        CritterWorldDamage((Critter *)critter, surface, cpos, floorcol.mtx[3]);
+        CritterWorldDamage((Critter *)critter, surface, cpos, floorcol.mat[3]);
         pfloory = critter->worldpos[1] - critter->hdr->y_offset;
-        critter->floorpos[0] = floorcol.mtx[3][0];
-        critter->floorpos[1] = floorcol.mtx[3][1];
-        critter->floorpos[2] = floorcol.mtx[3][2];
-        floorY = floorcol.mtx[3][1];
+        critter->floorpos[0] = floorcol.mat[3][0];
+        critter->floorpos[1] = floorcol.mat[3][1];
+        critter->floorpos[2] = floorcol.mat[3][2];
+        floorY = floorcol.mat[3][1];
         difference = floorY - pfloory;
         if (difference < 0.0f) {
             difference = -difference;
@@ -6683,10 +6647,10 @@ s32 CritterCollideWorld(Critter *critter, f32 *dpos, s32 hit) {
             if (surface == NULL) {
                 moveok = 0;
             } else {
-                critter->floorpos[0] = floorcol.mtx[3][0];
-                critter->floorpos[1] = floorcol.mtx[3][1];
-                critter->floorpos[2] = floorcol.mtx[3][2];
-                floorY = floorcol.mtx[3][1];
+                critter->floorpos[0] = floorcol.mat[3][0];
+                critter->floorpos[1] = floorcol.mat[3][1];
+                critter->floorpos[2] = floorcol.mat[3][2];
+                floorY = floorcol.mat[3][1];
             }
         }
         if (moveok == 0) {
@@ -6694,10 +6658,10 @@ s32 CritterCollideWorld(Critter *critter, f32 *dpos, s32 hit) {
             if (surface == NULL) {
                 floorY = pfloory;
             } else {
-                floorY = floorcol.mtx[3][1];
-                critter->floorpos[0] = floorcol.mtx[3][0];
-                critter->floorpos[1] = floorcol.mtx[3][1];
-                critter->floorpos[2] = floorcol.mtx[3][2];
+                floorY = floorcol.mat[3][1];
+                critter->floorpos[0] = floorcol.mat[3][0];
+                critter->floorpos[1] = floorcol.mat[3][1];
+                critter->floorpos[2] = floorcol.mat[3][2];
             }
         }
         difference = floorY - pfloory;
@@ -6720,11 +6684,11 @@ s32 CritterCollideWorld(Critter *critter, f32 *dpos, s32 hit) {
             MBNodeSetParent(critter->mbnode, EnemyRootNode);
         }
         if (critter->shadow != NULL) {
-            CopyMat3(&floorcol.mtx[0][0], (f32 *)critter->shadow);
+            CopyMat3(&floorcol.mat[0][0], (f32 *)critter->shadow);
             critter->shadow->mat[3][0] = critter->worldpos[0];
             critter->shadow->mat[3][1] = critter->worldpos[1];
             critter->shadow->mat[3][2] = critter->worldpos[2];
-            critter->shadow->mat[3][1] = (f32)(0.1 + (f64)floorcol.mtx[3][1]);
+            critter->shadow->mat[3][1] = (f32)(0.1 + (f64)floorcol.mat[3][1]);
         }
     }
     return hitwall;

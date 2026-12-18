@@ -11,7 +11,7 @@
 #include "game/world/worldcol.h"
 #include "game/worldobj.h"
 #include "game/mbnode.h"
-#include "game/worldinfo.h"
+#include "game/world/world.h"
 #include "game/world/btricol.h"
 #include "game/ps2/ml_error.h"
 #include "game/ps2/ml_fmath.h"
@@ -21,14 +21,14 @@
 /* View of this file's whole .bss from col_pos (0x8023CA40), in symbols.txt
  * order: hitPt is col_pos, camcol cam_col, hit wall_col, floor floor_col, and
  * mtxAlt..startV are water_col +0x00..+0x74 (hitAlt/bestAlt/objAlt sit where
- * a worldcol has mtx[3], hitScore and obj). */
+ * a worldcol has mat[3], sqdist and wobj). */
 typedef struct WorldCollisionResult {
     f32 hitPt[4];      /* 0x000 col_pos: closest hit point; [3] not accessed */
     worldcol camcol;   /* 0x010 cam_col */
     worldcol hit;      /* 0x058 wall_col: result record (0x8023CA98) */
     worldcol floor;    /* 0x0A0 floor_col */
-    f32 mtxAlt[3][4];  /* 0x0E8 water_col: mtx rows 0-2, not accessed here */
-    f32 hitAlt[4];     /* 0x118 secondary-channel hit point (mtx[3]); [3] not accessed */
+    f32 mtxAlt[3][4];  /* 0x0E8 water_col: mat rows 0-2, not accessed here */
+    f32 hitAlt[4];     /* 0x118 secondary-channel hit point (mat[3]); [3] not accessed */
     f32 bestAlt;       /* 0x128 secondary-channel best score */
     void* objAlt;      /* 0x12C secondary-channel object (flag 0x200 objects) */
     f32 dirV[4];       /* 0x130 query direction (normalised); PS2 ColDirVec */
@@ -89,9 +89,9 @@ struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) 
     res = WorldCollide(rad, startp, endp, (f32*)&WCHAN->hit, 0x23E, 4);
     if (collp != NULL) {
         if (res != 0) {
-            collp[0] = WCHAN->hit.mtx[3][0];
-            collp[1] = WCHAN->hit.mtx[3][1];
-            collp[2] = WCHAN->hit.mtx[3][2];
+            collp[0] = WCHAN->hit.mat[3][0];
+            collp[1] = WCHAN->hit.mat[3][1];
+            collp[2] = WCHAN->hit.mat[3][2];
         } else {
             collp[0] = 0.0f;
             collp[1] = 0.0f;
@@ -159,9 +159,9 @@ struct worldobj* EnemyWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) {
     res = WorldCollide(rad, startp, endp, (f32*)&WCHAN->hit, 0x13A, 2);
     if (collp != NULL) {
         if (res != 0) {
-            collp[0] = WCHAN->hit.mtx[3][0];
-            collp[1] = WCHAN->hit.mtx[3][1];
-            collp[2] = WCHAN->hit.mtx[3][2];
+            collp[0] = WCHAN->hit.mat[3][0];
+            collp[1] = WCHAN->hit.mat[3][1];
+            collp[2] = WCHAN->hit.mat[3][2];
         } else {
             collp[0] = 0.0f;
             collp[1] = 0.0f;
@@ -179,9 +179,9 @@ struct worldobj* PlayerWallCollide(f32* startp, f32* endp, f32* collp, f32 rad) 
     res = WorldCollide(rad, startp, endp, (f32*)&WCHAN->hit, 0x13A, 1);
     if (collp != NULL) {
         if (res != 0) {
-            collp[0] = WCHAN->hit.mtx[3][0];
-            collp[1] = WCHAN->hit.mtx[3][1];
-            collp[2] = WCHAN->hit.mtx[3][2];
+            collp[0] = WCHAN->hit.mat[3][0];
+            collp[1] = WCHAN->hit.mat[3][1];
+            collp[2] = WCHAN->hit.mat[3][2];
         } else {
             collp[0] = 0.0f;
             collp[1] = 0.0f;
@@ -203,9 +203,9 @@ static inline void* WallProbe(f32* a, f32* b, f32* out, s32 flags, s32 mode, f32
     res = WorldCollide(r, a, b, (f32*)&base->hit, 0x13A, mode);
     if (out != NULL) {
         if (res != 0) {
-            out[0] = base->hit.mtx[3][0];
-            out[1] = base->hit.mtx[3][1];
-            out[2] = base->hit.mtx[3][2];
+            out[0] = base->hit.mat[3][0];
+            out[1] = base->hit.mat[3][1];
+            out[2] = base->hit.mat[3][2];
         } else {
             out[0] = 0.0f;
             out[1] = 0.0f;
@@ -229,7 +229,7 @@ static inline s32 FloorProbe(f32* pos, s32 mode, f32 radius) {
     CollisionPoint from;
     CollisionPoint to;
     s32 hit = 0;
-    floor_col.obj = (struct worldobj*)hit;
+    floor_col.wobj = (struct worldobj*)hit;
     from.x = pos[0];
     from.y = pos[1];
     from.z = pos[2];
@@ -250,7 +250,7 @@ static inline s32 FloorProbe(f32* pos, s32 mode, f32 radius) {
 
 f32 FloorPos(f32* pos, s32 nocol, f32 defy, f32 rad) {
     if (FloorProbe(pos, nocol, rad) != 0) {
-        return floor_col.mtx[3][1];
+        return floor_col.mat[3][1];
     }
     return defy;
 }
@@ -263,7 +263,7 @@ struct worldobj* FloorCollide(f32* pos, worldcol* floorcol, s32 line, s32 nocol,
     if (floorcol == NULL) {
         floorcol = &floor_col;
     }
-    floorcol->obj = NULL;
+    floorcol->wobj = NULL;
     ltop.x = cpos->x;
     ltop.y = cpos->y;
     ltop.z = cpos->z;
@@ -296,7 +296,7 @@ static inline void subVec(f32* dst, f32* a, f32* b) {
 /* Sweep a sphere/line query from `from` to `to` through the static world grid
  * (then the dynamic objects), recording the closest hit in col_obj/col_dist.
  * On a hit with `col` given: CheckFlags 4 writes the hit basis and 2 the
- * hit point into it, then obj and hitScore. Returns the hit object (0 for none). */
+ * hit point into it, then wobj and sqdist. Returns the hit object (0 for none). */
 #define colDirV (((WorldCollisionResult*)(s32)wb)->dirV)
 #define colEndV (((WorldCollisionResult*)(s32)wb)->endV)
 #define colStartV (((WorldCollisionResult*)(s32)wb)->startV)
@@ -506,8 +506,8 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
                 col[15] = 1.0f;
             }
         }
-        ((worldcol*)col)->obj = (struct worldobj*)col_obj;
-        ((worldcol*)col)->hitScore = col_dist;
+        ((worldcol*)col)->wobj = (struct worldobj*)col_obj;
+        ((worldcol*)col)->sqdist = col_dist;
     }
     return (u32)col_obj;
 }

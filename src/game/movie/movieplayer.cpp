@@ -582,7 +582,9 @@ s32 VQDecodeFrame(VQDecoder* dec, s32 flags, s32 srcFormat, u8* src, BmpHeader* 
     return -1;
 }
 
-void VQCodec::DecodeAlt(VQDecodeArgs* args) {
+/* DecodeAlt and SetFormatArgs take a second parameter they ignore: their
+ * only callers (MoviePlayer::Update and ::Open) pass 0 in r5. */
+void VQCodec::DecodeAlt(VQDecodeArgs* args, s32 unused) {
     s32 a = args->srcFormat;
     BmpHeader* b = args->dstFormat;
     u8* c = args->srcData;
@@ -599,7 +601,7 @@ void VQCodec::Decode(VQDecodeArgs* args) {
 }
 
 
-void VQCodec::SetFormatArgs(VQSetFormatArgs *args) {
+void VQCodec::SetFormatArgs(VQSetFormatArgs *args, s32 unused) {
     s32 b = args->dstFormat;
     s32 a = args->srcFormat;
 
@@ -1118,27 +1120,6 @@ public:
 };
 
 
-/* The VQCodec member seen through its vtable (vptr at +0x20). Open and Update pass SetFormatArgs and
- * DecodeAlt a second argument 0 (li r5,0) that VQCodec's one-parameter methods cannot take; the methods
- * keep one parameter because their mangled names in symbols.txt do. Release needs no view. */
-class CodecVtblView {
-public:
-    /* 0x00 */ s32 width;           /* Codec's data members */
-    /* 0x04 */ s32 height;
-    /* 0x08 */ s32 bitCount;
-    /* 0x0C */ s32 unkC;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ u8* data;
-    /* 0x1C */ s32 frameCount;
-    virtual void Dtor();
-    virtual void SetFormat();
-    virtual void SetFormatArgs(void* args, s32 unused);
-    virtual void Decode();
-    virtual void DecodeAlt(void* args, s32 unused);
-    virtual void Release();
-};
-
 static inline void MovieFreeCopy2(void* p) NOTHROW {
     if (p != NULL) {
         gMovieAllocCount--;
@@ -1342,7 +1323,7 @@ s32 MoviePlayer::Open(char* name) {
     if (MovieValidateFrameFormat(&codec, &decodeArgs, 0) != 0) {
         return 0;
     }
-    ((CodecVtblView*)&codec)->SetFormatArgs(&decodeArgs, 0);
+    ((Codec*)&codec)->SetFormatArgs((VQSetFormatArgs*)&decodeArgs, 0);
     MovieDecoderInitBuffers(&stream, 0x80000, hasAudio);
     MovieStreamStart(&stream, fd, moviOffset);
     stream.maxFrames = videoInfo.length;
@@ -1355,7 +1336,7 @@ s32 MoviePlayer::Open(char* name) {
 u32 __cvt_fp2unsigned(f32);
 bool MoviePlayer::Update(void* buf, f32 dt) {
     MovieChunk* e;
-    CodecVtblView* vc;
+    Codec* c;
     MovieAudioStateObj* newLock;
 
     if (fd == 0 || stopped != 0) {
@@ -1406,8 +1387,8 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
         fileFormat.sizeImage = e->videoSize;
         decodeArgs.srcData = e->video;
         decodeArgs.dstData = (u8*)buf;
-        vc = (CodecVtblView*)&codec;
-        vc->DecodeAlt(&decodeArgs, 0);
+        c = &codec;
+        c->DecodeAlt(&decodeArgs, 0);
         MovieStreamPopChunk(&stream);
     }
     return true;

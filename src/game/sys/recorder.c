@@ -187,12 +187,12 @@ void LoadAllRecords(void) {
         lenbuf[i] = lenbak[i];
     }
 
-    gCameraTargetPositionCount = posbak_idx;
-    closest_trans1 = cam1;
-    closest_trans2 = cam2;
-    lock_transmitter = camc;
-    supervisor_yaw = yawbak;
-    supervisor_pitch = pitchbak;
+    posbuf_idx = posbak_idx;
+    transmitter1 = cam1;
+    transmitter2 = cam2;
+    current_transmitter = camc;
+    yaw_dest = yawbak;
+    dest_pitch = pitchbak;
     SuperWpos[0] = SuperWposbak[0];
     SuperWpos[1] = SuperWposbak[1];
     SuperWpos[2] = SuperWposbak[2];
@@ -212,12 +212,12 @@ void SaveAllRecords(void) {
         lenbak[i] = lenbuf[i];
     }
 
-    posbak_idx = gCameraTargetPositionCount;
-    cam1 = closest_trans1;
-    cam2 = closest_trans2;
-    camc = lock_transmitter;
-    yawbak = supervisor_yaw;
-    pitchbak = supervisor_pitch;
+    posbak_idx = posbuf_idx;
+    cam1 = transmitter1;
+    cam2 = transmitter2;
+    camc = current_transmitter;
+    yawbak = yaw_dest;
+    pitchbak = dest_pitch;
     SuperWposbak[0] = SuperWpos[0];
     SuperWposbak[1] = SuperWpos[1];
     SuperWposbak[2] = SuperWpos[2];

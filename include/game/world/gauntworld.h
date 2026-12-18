@@ -26,8 +26,22 @@ typedef struct sound_data { /* Xbox sound_data (0x18) */
 } sound_data;
 
 
-/* struct audio_data and struct map_data stay in gauntworld.c: sounds.c and
- * auxscreen.c read those records through their own views. */
+/* Xbox struct audio_data (0x3C), field for field: a level's sound setup
+ * (WAD chunk AUDS, level_data->audio); LoadWorldData swaps it, sounds.c
+ * reads it. */
+struct audio_data {
+    /* 0x00 */ u8 bank[16];
+    /* 0x10 */ s16 entersnd;
+    /* 0x12 */ s16 hitsnd;
+    /* 0x14 */ s32 namesnd;
+    /* 0x18 */ char stream[16]; /* stream name/prefix */
+    /* 0x28 */ s16 nareas;
+    /* 0x2A */ s16 stereo;
+    /* 0x2C */ s16 nparts[8];
+}; /* size 0x3C */
+
+/* struct map_data stays in gauntworld.c: auxscreen.c reads the record
+ * through its own view (MapPosList). */
 struct world_data {
     /* 0x00 */ s32 type;
     /* 0x04 */ char wavename[0x10];
@@ -84,8 +98,8 @@ extern s32 did_fog_init;
 extern s32 fog_fadein_color;
 extern s32 enemy_typeidx;
 extern s32 load_model_time;
-extern s32 world_data_idx;
-extern s32 lbl_80344884;
+extern s32 world_data_num;
+extern s32 GargoyleState;
 extern s32 start_enemyinfo;
 extern s32 QuestWallSfx;
 extern s32 QuestWeaponSfx;
@@ -98,7 +112,7 @@ extern s32 LastWorldPlayed;
 extern s32 PrevLevel;
 extern s32 PrevWorld;
 extern s32 FirstLevel;
-extern s32 sCurWorldIndex;
+extern s32 world_data_idx;
 extern s32 CurWorld;
 extern s32 CurLevel;
 extern s32 TowerWave;

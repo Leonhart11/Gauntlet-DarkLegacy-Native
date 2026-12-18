@@ -36,7 +36,7 @@
 
 /* .sbss (reverse definition order: MBNumNodes 0x80344EC8 .. MBEmptyNodes 0x80344EE0) */
 mbnode* MBEmptyNodes;
-mbnode* gMBPsysRoot;
+mbnode* MBPsysDeletedNodes;
 mbnode* MBPsysDrawNode;
 mbnode* MBFontNode;
 mbnode* parent_of_remove_node;
@@ -422,12 +422,12 @@ void MBTreeInit(void)
     node->flags |= 4;
 
     node = MBTreeCreateInitializedNode(1);
-    gMBPsysRoot = node;
+    MBPsysDeletedNodes = node;
 
     MBTreeMoveAfter(MBBlitFirstNode, MBFirstParentNode);
     MBTreeMoveAfter(MBObjectParentNode, MBBlitFirstNode);
-    MBTreeMoveAfter(gMBPsysRoot, MBObjectParentNode);
-    MBTreeMoveAfter(MBPreSortParentNode, gMBPsysRoot);
+    MBTreeMoveAfter(MBPsysDeletedNodes, MBObjectParentNode);
+    MBTreeMoveAfter(MBPreSortParentNode, MBPsysDeletedNodes);
     MBTreeMoveAfter(MBSortObjParentNode, MBPreSortParentNode);
     MBTreeMoveAfter((mbnode *)MBPolyDefaultNode.value, MBSortObjParentNode);
     MBTreeMoveAfter(MBDistObjParentNode, (mbnode *)MBPolyDefaultNode.value);
@@ -564,7 +564,7 @@ mbnode* MBRemoveNode(mbnode* node, s32 delchildren)
     }
 
     if (node->type == 14 && node->data.psys != 0) {
-        mbnode* psys_root = gMBPsysRoot;
+        mbnode* psys_root = MBPsysDeletedNodes;
 
         parent = node->parent;
         if (parent == 0 || parent != psys_root) {
@@ -652,7 +652,7 @@ void MBRemoveNodeChild(mbnode* child)
         }
         current = child->next;
         if (child->type == 14 && child->data.psys != 0) {
-            mbnode* psys_root = gMBPsysRoot;
+            mbnode* psys_root = MBPsysDeletedNodes;
             mbnode* old_parent = child->parent;
 
             if (old_parent == 0 || old_parent != psys_root) {

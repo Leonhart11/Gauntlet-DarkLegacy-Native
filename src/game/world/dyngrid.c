@@ -2,7 +2,7 @@
 #include "game/world/dyngrid.h"
 #include "game/enemy/enemy.h"
 #include "game/world/items.h"
-#include "game/worldinfo.h"
+#include "game/world/world.h"
 
 /* game/world/dyngrid.c: Xbox DYNGRID.OBJ, .text 0x800433EC-0x80043A78
  * (6 functions).

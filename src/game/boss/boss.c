@@ -23,6 +23,7 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
+#include "game/vec3f.h"
 
 
 /* Xbox struct ITEMSPEW {item; vel[3]} */
@@ -31,9 +32,6 @@ typedef struct ITEMSPEW {
     f32 vel[3];
 } ITEMSPEW;
 
-typedef struct Vec3f {
-    f32 x, y, z;
-} Vec3f;
 
 typedef struct CoinIconInfo {
     char name[0x10];
@@ -195,8 +193,8 @@ void BossDeath(void) {
 
 void BossActivate(Critter *critter, s32 aud) {
     BossActive = 1;
-    if (boss_target_added == 0) {
-        boss_target_added = 1;
+    if (BossCamMode == 0) {
+        BossCamMode = 1;
         add_target(critter->mtx);
     }
     if (aud != 0) {

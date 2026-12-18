@@ -102,7 +102,7 @@ s32 try_location(Player *pp, Player* new_plyr, f32* tpos, f32* altpos,
 static inline s32 test_location(f32 *pos, f32 radius) {
     f32 y = FloorPos(pos, 1, WldBtm, radius);
 
-    if (floor_col.obj == NULL) {
+    if (floor_col.wobj == NULL) {
         return 0;
     }
     if (fabsf_param(y - pos[1]) > 3.0) {
@@ -227,10 +227,10 @@ void get_player_pos(s32 num, s32 start_mode) {
             }
             other->floor_wobj = FloorCollide(ppos, &player_floor_col, 1, 1,
                 0.5f, 4.0f, (-10.0f));
-            other->floor_surf = (player_floor_col.obj != NULL)
-                                         ? player_floor_col.obj->flags
+            other->floor_surf = (player_floor_col.wobj != NULL)
+                                         ? player_floor_col.wobj->flags
                                          : 0;
-            other->floor_base = player_floor_col.mtx[3][1];
+            other->floor_base = player_floor_col.mat[3][1];
             CopyMat3(other->mat, p->mat);
             p->pos[0] = ppos[0];
             p->pos[1] = ppos[1];
@@ -392,11 +392,11 @@ s32 try_location(Player *pp, Player *new_plyr, f32 *tpos, f32 *altpos, s32 *foun
     ppos[2] = pp->effectpos[2];
     if (floor) {
         y = FloorPos(tpos, 1, WldBtm, 0.5 * prad);
-        if (floor_col.obj == NULL) {
+        if (floor_col.wobj == NULL) {
             return 0;
         }
         obj = (worldobj *)pp->floor_wobj;
-        if (obj != NULL && (obj->flags & 0x1000) && obj != floor_col.obj) {
+        if (obj != NULL && (obj->flags & 0x1000) && obj != floor_col.wobj) {
             return 0;
         }
         dy = y - pp->floor_base;
@@ -414,8 +414,8 @@ s32 try_location(Player *pp, Player *new_plyr, f32 *tpos, f32 *altpos, s32 *foun
     UpdateObjOffsets((OBJGRP*)new_plyr->mat, new_plyr->anchor_fwd, new_plyr->anchor_pos);
     if (game_mode != 0x400C && LockCamReq == 0 && BossCameraMode == 0) {
         get_actual_screen_pos(0, &x, &y, new_plyr->col_pos);
-        if (x < (f32)(cam_screen_min_x + 0x1E) || x > (f32)(cam_screen_max_x - 0x1E) ||
-            y > (f32)(cam_screen_max_y - 0x14) || y < (f32)(cam_screen_min_y + 0x28)) {
+        if (x < (f32)(LLIM + 0x1E) || x > (f32)(RLIM - 0x1E) ||
+            y > (f32)(ULIM - 0x14) || y < (f32)(DLIM + 0x28)) {
             return 0;
         }
     }
@@ -919,7 +919,7 @@ void PlayerMotion(Player* pp) {
     }
     if (pp->floor_wobj != NULL) {
         PlayerWorldDamage(pp, pp->floor_wobj, ppos,
-                             player_floor_col.mtx[3]);
+                             player_floor_col.mat[3]);
     }
     if ((floorResult >= 1) ||
         (floorResult >= 0 && (pp->floor_wobj == NULL ||
@@ -1107,7 +1107,7 @@ void PlayerMotion(Player* pp) {
     }
 
     if (transporter == 2) {
-        pp->floor_base = floor_col.mtx[3][1];
+        pp->floor_base = floor_col.mat[3][1];
         if (player_water_wobj != 0) {
             pp->floor_cur = player_water_y;
         } else {
@@ -3359,7 +3359,7 @@ s32 DoTransporter(Player *pp, f32 *ppos, f32 *dpos, f32 prad) {
             dpos[0] = dx;
             dz = npos.z - ppos[2];
             dpos[2] = dz;
-            dpos[1] = floor_col.mtx[3][1] - pp->pos[1];
+            dpos[1] = floor_col.mat[3][1] - pp->pos[1];
             pp->trans_away = 1;
             NewHelp(9, pp->index, pp->col_pos);
             return 2;
@@ -3691,15 +3691,15 @@ int PlayerNewFloor(worldcol *floor, Player *pp, f32 *dpos) {
     f32 cross[3];
 
     obj = pp->floor_wobj;
-    if (obj != NULL && (obj->flags & 0x0C000000) && (obj->flags & 0x20000000) && obj != floor->obj) {
+    if (obj != NULL && (obj->flags & 0x0C000000) && (obj->flags & 0x20000000) && obj != floor->wobj) {
         dpos[0] = 0.0f;
         dpos[1] = 0.0f;
         dpos[2] = 0.0f;
         return 0;
     }
-    CopyMat3(floor->mtx[0], pp->shadow->mat[0]);
-    ret = PlayerCheckMovingFloor(pp, floor->obj, dpos);
-    if (floor->obj != NULL && (floor->obj->flags & 8)) {
+    CopyMat3(floor->mat[0], pp->shadow->mat[0]);
+    ret = PlayerCheckMovingFloor(pp, floor->wobj, dpos);
+    if (floor->wobj != NULL && (floor->wobj->flags & 8)) {
         xzdist = fqdist(dpos[0], dpos[2]);
         dist = fqdist(xzdist, dpos[1]);
         if (xzdist > 0.01 && dist > 0.01) {
@@ -3708,12 +3708,12 @@ int PlayerNewFloor(worldcol *floor, Player *pp, f32 *dpos) {
             }
         }
     } else {
-        cross[0] = floor->mtx[1][1] * pp->mat[10] - floor->mtx[1][2] * pp->mat[9];
-        cross[1] = floor->mtx[1][2] * pp->mat[8] - floor->mtx[1][0] * pp->mat[10];
-        cross[2] = floor->mtx[1][0] * pp->mat[9] - floor->mtx[1][1] * pp->mat[8];
-        pp->floorslope = cross[2] * floor->mtx[1][0] - cross[0] * floor->mtx[1][2];
+        cross[0] = floor->mat[1][1] * pp->mat[10] - floor->mat[1][2] * pp->mat[9];
+        cross[1] = floor->mat[1][2] * pp->mat[8] - floor->mat[1][0] * pp->mat[10];
+        cross[2] = floor->mat[1][0] * pp->mat[9] - floor->mat[1][1] * pp->mat[8];
+        pp->floorslope = cross[2] * floor->mat[1][0] - cross[0] * floor->mat[1][2];
     }
-    pp->floor_surf = floor->obj != NULL ? floor->obj->flags : 0;
+    pp->floor_surf = floor->wobj != NULL ? floor->wobj->flags : 0;
     return ret;
 }
 
@@ -3773,8 +3773,8 @@ s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, 
   npos[1] = ppos[1] + dpos[1];
   npos[2] = ppos[2] + dpos[2];
   floorcol = FloorCollide(npos, &player_floor_col, 1, 1, prad, 0.0f, boty);
-  player_water_wobj = ((worldcol *)water_col)->obj;
-  player_water_y = ((worldcol *)water_col)->mtx[3][1];
+  player_water_wobj = ((worldcol *)water_col)->wobj;
+  player_water_y = ((worldcol *)water_col)->mat[3][1];
   horizSpeed = VelAngle(dpos);
   t = WorldObjGetAllFlags(pp->floor_wobj);
   floorFlags0C = t & 0x0C000000;
@@ -3804,7 +3804,7 @@ s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, 
     pp->floor_base = WldBtm;
     return -2;
   }
-  floory = *(py = &player_floor_col.mtx[3][1]);
+  floory = *(py = &player_floor_col.mat[3][1]);
   heightDiff = AbsF(floory - pp->floor_base);
   if (pp->damagetype & 0x8000)
   {
@@ -3830,7 +3830,7 @@ s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, 
     return 0;
   }
   dist = 3.0f;
-  if (player_floor_col.obj == pp->floor_wobj)
+  if (player_floor_col.wobj == pp->floor_wobj)
   {
     dist += 1.0;
   }
@@ -3844,7 +3844,7 @@ s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, 
   if ((hitwall == 2) && (floorcol != wall_colobj))
   {
     worldobj *h2;
-    SlideAlongWall(ppos, dpos, wall_collp, wall_col.mtx[1], prad);
+    SlideAlongWall(ppos, dpos, wall_collp, wall_col.mat[1], prad);
     npos[0] = ppos[0] + dpos[0];
     npos[1] = ppos[1] + dpos[1];
     npos[2] = ppos[2] + dpos[2];
@@ -3867,8 +3867,8 @@ s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, 
   }
   {
     f32 dp;
-    dx = npos[0] - player_floor_col.mtx[3][0];
-    dz = npos[2] - player_floor_col.mtx[3][2];
+    dx = npos[0] - player_floor_col.mat[3][0];
+    dz = npos[2] - player_floor_col.mat[3][2];
     dp = ((dpos[0] * dx) + (dpos[1] * (npos[1] - (*py)))) + (dpos[2] * dz);
     dist = fqdist(dx, dz);
     if ((dist < 0.001) && (hitwall == 0))
@@ -3894,16 +3894,16 @@ s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, 
       }
       if (h2 != ((void *) 0))
       {
-        f32 *qy = &floor_col.mtx[3][1];
+        f32 *qy = &floor_col.mat[3][1];
         f32 dy = AbsDiff(*qy, floory);
-        if ((floor_col.obj->flags & 8) && (dy < 4.0))
+        if ((floor_col.wobj->flags & 8) && (dy < 4.0))
         {
           dist = 0.0f;
         }
         else
         {
-          dx = npos[0] - floor_col.mtx[3][0];
-          dz = npos[2] - floor_col.mtx[3][2];
+          dx = npos[0] - floor_col.mat[3][0];
+          dz = npos[2] - floor_col.mat[3][2];
           dp = ((dpos[0] * dx) + (dpos[1] * (npos[1] - (*qy)))) + (dpos[2] * dz);
           dist = fqdist(dx, dz);
         }
@@ -3997,9 +3997,9 @@ s32 PlayerCollideWalls(f32 prad, Player* pp, f32* ppos, f32* dpos) {
     wall_colobj = PlayerWallCollide(ppos, npos, wall_collp, prad);
     wall = (worldobj*)wall_colobj;
     if (wall != NULL) {
-        wall_normal[0] = wall_col.mtx[1][0];
-        wall_normal[1] = wall_col.mtx[1][1];
-        wall_normal[2] = wall_col.mtx[1][2];
+        wall_normal[0] = wall_col.mat[1][0];
+        wall_normal[1] = wall_col.mat[1][1];
+        wall_normal[2] = wall_col.mat[1][2];
         result = 1;
 
         if ((wall->flags & 0x38) != 0) {
@@ -4024,8 +4024,8 @@ s32 PlayerCollideWalls(f32 prad, Player* pp, f32* ppos, f32* dpos) {
                 ppos, npos, wall_collp, (f32)(0.95 * prad));
             if (wall != NULL) {
                 wall_colobj = wall;
-                if (wall_col.mtx[1][0] * wall_normal[0] + wall_col.mtx[1][1] * wall_normal[1] +
-                        wall_col.mtx[1][2] * wall_normal[2] < 0.5) {
+                if (wall_col.mat[1][0] * wall_normal[0] + wall_col.mat[1][1] * wall_normal[1] +
+                        wall_col.mat[1][2] * wall_normal[2] < 0.5) {
                     dpos[0] = 0.0f;
                     dpos[1] = 0.0f;
                     dpos[2] = 0.0f;

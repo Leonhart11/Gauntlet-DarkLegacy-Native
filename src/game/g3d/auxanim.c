@@ -13,20 +13,6 @@
  * are the Xbox AUXANIM.OBJ ones; DoTexScrollSub, DoTexFadeSub and
  * DoTexScroll2Sub have no GC body (inlined below). */
 
-/* view of MBRomTexture (game/mb/mb_struct.h): reads +0x08 both as s16 and
- * as u16, which MBRomTexture spells as one u16 field (TexShiftIdx, valid
- * when flags has 0x40, Xbox ROMTEX_FLAG_TEX_SHIFT) */
-typedef struct ROMTEXTURE {
-    /* 0x00 */ u8 format;
-    /* 0x01 */ s8 model;
-    /* 0x02 */ u16 flags;
-    /* 0x04 */ u8 data[4];   /* MBRomTexture.data (void *); not read here, and u8 keeps this view 0xA bytes */
-    /* 0x08 */ union {
-        s16 s;
-        u16 u;
-    } TexShiftIdx;
-} ROMTEXTURE;
-
 /* Xbox AUXANIM.OBJ data names. .bss 0x8023DE18 holds the five 0x58-byte records,
  * .sbss 0x80344310 the two ints. */
 static TEXMOD special_texmods[5];
@@ -103,7 +89,7 @@ void InitTexMod(TEXMOD* texmod, int model)
     int tex;
     int mode;
     void* p;
-    ROMTEXTURE* t;
+    MBRomTexture* t;
     int scrIdx;
 
     if (texmod->sourceidx == -4 || texmod->sourceidx == -5) {
@@ -136,16 +122,16 @@ void InitTexMod(TEXMOD* texmod, int model)
                 if (texmod->atree != -1) {
                     break;
                 }
-                t = (ROMTEXTURE*)MBRomTexPtr(tex);
+                t = MBRomTexPtr(tex);
                 if ((t->flags & 0x40) != 0) {
-                    texmod->seqidx = t->TexShiftIdx.s;
+                    texmod->seqidx = t->TexShiftIdx;
                 } else {
                     if ((scrIdx = texmod_scrollidx) >= 0x40) {
                         Errorf("> Max %d scrolling textures", scrIdx);
                     } else {
                         texmod_scrollidx = scrIdx + 1;
                         t->flags |= 0x40;
-                        t->TexShiftIdx.u = scrIdx;
+                        t->TexShiftIdx = scrIdx;
                         MB_tex_shift_tex[scrIdx].y0 = 0.0f;
                         MB_tex_shift_tex[scrIdx].y1 = 0.0f;
                         MB_tex_shift_tex[scrIdx].x0 = 1.0f;

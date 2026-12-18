@@ -26,7 +26,7 @@ typedef struct MBTexScroll {
 } MBTexScroll;
 
 extern mbnode* MBEmptyNodes;
-extern mbnode* gMBPsysRoot;
+extern mbnode* MBPsysDeletedNodes;
 extern mbnode* MBPsysDrawNode;
 extern mbnode* MBFontNode;
 extern mbnode* parent_of_remove_node;

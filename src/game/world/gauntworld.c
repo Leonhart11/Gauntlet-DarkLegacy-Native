@@ -43,17 +43,6 @@
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
 
-struct audio_data {
-    u8 bank[0x10];
-    u16 entersnd;
-    u16 hitsnd;
-    u32 namesnd;
-    u8 stream[0x10];
-    u16 nareas;
-    u16 stereo;
-    u16 nparts[8];
-};
-
 struct map_data {
     f32 offset[2];
     f32 dash[8][2];
@@ -862,7 +851,7 @@ void GauntWorldInit(void) {
     DoEnemyPickupItems();
     GoodWizard = 0;
     gGoodWiz.node = NULL;
-    lbl_80344884 = 0;
+    GargoyleState = 0;
     if (CurWorld == 0xD) {
         SumnerInit();
     }
@@ -882,7 +871,9 @@ void GauntWorldInit(void) {
 
 void PrintWorldMemSizes(void) {
     /* enemy_mem_size and gLevelEnemyIds, addressed from tbuf; naming them directly
-     * changes main.dol */
+     * changes main.dol: the second loop then computes base + i*4 once per array
+     * (one more add) instead of sharing it, and the frame is 8 bytes smaller
+     * unless `counts` stays */
     typedef struct {
         char tbuf[0x40];               /* 0x00 */
         s32 world_data_wad[3];         /* 0x40 */
@@ -1034,10 +1025,10 @@ s32 InLevel(char *desc) {
 char LevelLetter(s32 testok) {
     char c;
 
-    if (sCurWorldIndex < 0) {
+    if (world_data_idx < 0) {
         c = 'A';
     } else {
-        c = worlddatas[sCurWorldIndex].name[0xB];
+        c = worlddatas[world_data_idx].name[0xB];
     }
     if (c == 'T' && testok == 0) {
         c = 'G';
@@ -1151,7 +1142,7 @@ again:
 
 
 s32 PrevWorldLevel(s32 enabledonly) {
-    s32 j = sCurWorldIndex;
+    s32 j = world_data_idx;
     s32 i;
     s32 v;
 
@@ -1174,7 +1165,7 @@ s32 PrevWorldLevel(s32 enabledonly) {
             if (--j < 0) {
                 j = 13;
             }
-            if (worlddatas[j].exists != 0 || j == sCurWorldIndex) {
+            if (worlddatas[j].exists != 0 || j == world_data_idx) {
                 break;
             }
         }
@@ -1187,7 +1178,7 @@ s32 PrevWorldLevel(s32 enabledonly) {
 }
 
 s32 NextWorldLevel(s32 enabledonly) {
-    s32 j = sCurWorldIndex;
+    s32 j = world_data_idx;
     s32 i;
 
     if (world_data == NULL) {
@@ -1209,7 +1200,7 @@ s32 NextWorldLevel(s32 enabledonly) {
             if ((u32)++j >= 14) {
                 j = 0;
             }
-            if (worlddatas[j].exists != 0 || j == sCurWorldIndex) {
+            if (worlddatas[j].exists != 0 || j == world_data_idx) {
                 break;
             }
         }
@@ -1290,7 +1281,7 @@ void LoadWorldData(s32 wave) {
                         void *table = world_data_wad;
                         u8 ok = MBSetupWad(table, sWorldDataBufs[i]);
 
-                        world_data = MBGetFromWad(table, TAG("WRLD"), &world_data_idx);
+                        world_data = MBGetFromWad(table, TAG("WRLD"), &world_data_num);
                         if (ok) {
                             world_data->type = SwapU32(world_data->type);
                             world_data->bosskey = SwapU16(world_data->bosskey);
@@ -1298,7 +1289,7 @@ void LoadWorldData(s32 wave) {
                             world_data->numlevels = SwapU16(world_data->numlevels);
                             world_data->numsounds = SwapU16(world_data->numsounds);
                         }
-                        if (world_data_idx == 0) {
+                        if (world_data_num == 0) {
                             FatalErrorf("Worlddata with no worlds: %d", i);
                         }
                         world_data->levels = MBGetFromWad(table, TAG("LEVL"), NULL);
@@ -1309,7 +1300,7 @@ void LoadWorldData(s32 wave) {
                         world_data->maps = MBGetFromWad(table, TAG("MAPS"), NULL);
                         world_data->bosscams = MBGetFromWad(table, TAG("BCAM"), NULL);
                         world_data_type = id;
-                        sCurWorldIndex = i;
+                        world_data_idx = i;
                         if (ok) {
                             s32 n;
                             s32 j;
@@ -1640,7 +1631,7 @@ void GauntInitWorldData(void) {
         }
     }
     world_data_type = -1;
-    sCurWorldIndex = -1;
+    world_data_idx = -1;
     CurWorld = -1;
     CurLevel = -1;
     FirstLevel = -1;
@@ -1673,9 +1664,9 @@ s32 QuestWeaponSfx;
 s32 QuestWallSfx;
 s32 start_enemyinfo;
 void * powerup_desc;
-s32 lbl_80344884;
+s32 GargoyleState;
 f32 WldBtm;
-s32 world_data_idx;
+s32 world_data_num;
 MLFILE * load_model_read;
 s32 load_model_time;
 s32 enemy_typeidx;
@@ -1689,7 +1680,7 @@ s32 other_mem_size;
 s32 print_world_mem_sizes;
 s32 lightning_num;
 s32 TowerWave;
-s32 sCurWorldIndex;
+s32 world_data_idx;
 struct level_data * next_level_data;
 struct level_data * level_data;
 struct world_data * world_data;

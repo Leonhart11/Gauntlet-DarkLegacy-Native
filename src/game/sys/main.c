@@ -336,10 +336,10 @@ void main(void) {
                         }
                     } else if (new_camera_switch == 0) {
                         newcam_mode = 0;
-                        boss_target_added = 0;
+                        BossCamMode = 0;
                         do_camera();
                     } else {
-                        boss_target_added = 0;
+                        BossCamMode = 0;
                         newcam_mode = 2;
                         StdCamUpdate();
                     }

@@ -48,9 +48,7 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
-typedef struct Vec3f {
-    f32 x, y, z;
-} Vec3f;
+#include "game/vec3f.h"
 
 void ProcessEnemyItem(Item *, f32 *, f32 *);
 s32 generate_now(Item *, f32 *, s32, s32);
@@ -656,7 +654,7 @@ void AddLocatorInstList(void) {
     StartTransmitter = NULL;
     StartAttTransmitter = NULL;
     StartTransmitterMaxId = 0;
-    gNumTransmitters = 0;
+    found_transmitter = 0;
     NumLookouts = 0;
     for (i = 0; i < 20; i++) {
         Lookouts[i].next = -1;
@@ -687,7 +685,7 @@ void AddLocatorInstList(void) {
             cam->active = 1;
             cam->attract = 0;
             cam->delay = loc->delay;
-            gNumTransmitters++;
+            found_transmitter++;
             if (flag) {
                 if (CurWorld != 0xD) {
                     loc->next = 0;
@@ -1794,7 +1792,7 @@ void (PlaceItem)(Item *item) {
         pos[1] = item->objgrp.worldmat[3][1];
         pos[2] = item->objgrp.worldmat[3][2];
         item->objgrp.worldmat[3][1] = 0.1 + FloorPos(pos, 0, pos[1], 1.0f);
-        hitp = &floor_col.obj;
+        hitp = &floor_col.wobj;
         if (*hitp == NULL && (AuxLevels & 0x10)) {
             Errorf("Bad Item floor pos: '%s'  POS: %.0f %.0f %.0f", item->info->info.desc, pos[0], pos[1], pos[2]);
         }

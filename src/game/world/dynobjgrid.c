@@ -3,7 +3,7 @@
 #include "types.h"
 #include "game/world/dynobjgrid.h"
 #include "game/mbobject.h"
-#include "game/worldinfo.h"
+#include "game/world/world.h"
 #include "game/worldobj.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"

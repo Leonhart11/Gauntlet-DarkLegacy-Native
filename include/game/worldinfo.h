@@ -3,11 +3,10 @@
 
 #include "types.h"
 
-/* WORLDINFO: the loaded world (worlds.ps2) descriptor, WorldInfo at
- * 0x8028CA8C (.bss, 0xA4).  Field names, offsets and size are those of Xbox
- * WORLDINFO (misc.h Id=2207, 0xA4).
- * world.c also addresses it from WorldDir (0x8028C9A8, 0xE4 bytes
- * earlier); see the note there.
+/* WORLDINFO: the loaded world (worlds.ps2) descriptor, WorldInfo (world.c,
+ * declared in game/world/world.h) at 0x8028CA8C (.bss, 0xA4); world.c's
+ * static ColWorldInfo (0x8028C9E8) is the "colworlds" one.  Field names,
+ * offsets and size are those of Xbox WORLDINFO (misc.h Id=2207, 0xA4).
  */
 
 struct worldobj;   /* Xbox worldobj   0x3C */
@@ -81,7 +80,5 @@ typedef struct WORLDINFO {
     /* 0x9C */ struct WORLDPSYS*  worldpsys;
     /* 0xA0 */ s32                nworldpsys;
 } WORLDINFO; /* size 0xA4 */
-
-extern WORLDINFO WorldInfo; /* 0x8028CA8C */
 
 #endif /* GAME_WORLDINFO_H */

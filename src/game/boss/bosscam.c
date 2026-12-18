@@ -441,7 +441,7 @@ s32 BossCameraUpdate(void) {
     BossCam[0x34 / 4] = BossCam[0xE4 / 4] * -BossCam[0xF4 / 4] + BossCam[0xA8 / 4];
     BossCam[0x38 / 4] = BossCam[0xE8 / 4] * -BossCam[0xF4 / 4] + BossCam[0xAC / 4];
     LookInDirection(&BossCam[0xE0 / 4], BossCam);
-    cur_cam_idx = 0;
+    cam_no = 0;
     Cam[0].attn[0] = BossCam[0xA4 / 4];
     Cam[0].attn[1] = BossCam[0xA8 / 4];
     Cam[0].attn[2] = BossCam[0xAC / 4];
@@ -797,7 +797,7 @@ void BossCamPlayerCalc(void) {
     f32 dist;
     f32 d;
 
-    boss_target_added = 0;
+    BossCamMode = 0;
     maxpdist = 1.5 * BossCamData->maxpdist;
     BossCam[0xDC / 4] = maxpdist;
     if (new_camera_switch != 0) {

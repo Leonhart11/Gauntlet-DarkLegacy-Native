@@ -63,9 +63,9 @@ public:
     Codec();
     virtual ~Codec();
     virtual s32 SetFormat(s32 unused, BmpHeader* hdr) = 0;
-    virtual void SetFormatArgs(VQSetFormatArgs* args) = 0;
+    virtual void SetFormatArgs(VQSetFormatArgs* args, s32 unused) = 0;
     virtual void Decode(VQDecodeArgs* args) = 0;
-    virtual void DecodeAlt(VQDecodeArgs* args) = 0;
+    virtual void DecodeAlt(VQDecodeArgs* args, s32 unused) = 0;
     virtual s32 Release() = 0;
 };
 

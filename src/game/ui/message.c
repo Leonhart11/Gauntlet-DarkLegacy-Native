@@ -37,10 +37,8 @@
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
 #include "game/libc.h"
+#include "game/vec3f.h"
 
-typedef struct Vec3f {
-    f32 x, y, z;
-} Vec3f;
 
 /* One bouncing weapon of the screen saver; 4 of them in ssave_weap[]. */
 typedef struct SaverWeapon {
@@ -1006,7 +1004,7 @@ static void ScreenSaverStart(void) {
     old_optmenu_active = optmenu_active;
     optmenu_active = 100;
     for (p = MBNodeHead; p != NULL; p = p->next) {
-        if (p->type != 7 && p->type != 9 && p != gMBPsysRoot) {
+        if (p->type != 7 && p->type != 9 && p != MBPsysDeletedNodes) {
             MBTreeSetFlags(p, 2, 0);
         }
     }

@@ -75,17 +75,6 @@ static s32 sumner_plyr_newlevel[4];           /* per player: the new level if it
 static atree SumnerGhostAtree;           /* the "WIZARD" atree shown during the level-up speech */
 static atree SumnerAtree;        /* Sumner (the "GWIZ" atree) */
 
-/* The statics above as one record: some functions address them all from
- * tower_door_mtime, the first. */
-typedef struct TowerStaticsView {
-    /* 0x00 */ f32 door_mtime[8];
-    /* 0x20 */ f32 garg_mtime[3];
-    /* 0x2C */ char effect_name[0x20];
-    /* 0x4C */ s32 level_up[4];
-    /* 0x5C */ atree wiz_atree;
-    /* 0xA4 */ atree sumner_atree;
-} TowerStaticsView; /* 0xEC */
-
 s32 PlayerHasShard(s32 pidx, s32 wldidx);
 s32 PlayerHasRune(s32 pidx, s32 runeidx);
 s32 PlayerHasAllCrystals(s32 pidx, s32 idx);
@@ -650,18 +639,16 @@ void TowerNeedCrystalsMsg(s32 pmask, s32 idx) {
 
 
 static inline void loadWizard(void) {
-    TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     u32 h;
 
     if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
-        bss->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &bss->wiz_atree, 0, 0xC00880);
+        SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
         SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-        MBNodeSetParent((mbnode *)bss->wiz_atree.root->node, (mbnode *)SumnerGhostNode);
+        MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
     }
 }
 
 void TowerCheckMessages(s32 start) {
-    TowerStaticsView *bss = (TowerStaticsView *)tower_door_mtime;
     s32 i;
     s32 j;
 
@@ -671,7 +658,7 @@ void TowerCheckMessages(s32 start) {
     if (game_mode == 0x4010) {
         SumnerDoSpeech();
         if (SumnerNode != 0) {
-            if (AnimateATree(&bss->sumner_atree, sumner_anim_idx, SumnerAnimNow ? 2 : 0)) {
+            if (AnimateATree(&SumnerAtree, sumner_anim_idx, SumnerAnimNow ? 2 : 0)) {
                 if (++sumner_anim_idx > 2) {
                     sumner_anim_idx = 0;
                 }
@@ -679,7 +666,7 @@ void TowerCheckMessages(s32 start) {
             }
         }
         if (SumnerGhostNode != 0) {
-            AnimateATree(&bss->wiz_atree, sumner_wiz_anim, 0);
+            AnimateATree(&SumnerGhostAtree, sumner_wiz_anim, 0);
         }
     }
     if (cam_wait != 0 || start_of_stage != 0) {
@@ -1294,11 +1281,9 @@ void SumnerDoSpeech(void) {
         u32 h;
 
         if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
-            TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
-
-            data->wiz_atree.root = (anode *)AtreeInit((atreeheader *)h, &data->wiz_atree, 0, 0xC00880);
+            SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
             SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-            MBNodeSetParent((mbnode *)data->wiz_atree.root->node, (mbnode *)SumnerGhostNode);
+            MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
         }
         GetPlayerAvgPos(avgpos, 0, 0, 0);
         obj = (LOOKOUT *)(u8 *)FindClosestWaypoint(100000.0f, avgpos, 1);
@@ -1433,7 +1418,6 @@ void SumnerDoSpeech(void) {
 }
 
 void SumnerSpeechEnd(void) {
-    TowerStaticsView *data = (TowerStaticsView *)tower_door_mtime;
     s32 n;
     worldobj *obj;
     s32 h;
@@ -1441,7 +1425,7 @@ void SumnerSpeechEnd(void) {
     u8 buf[0x30];
 
     if (SumnerGhostNode != 0) {
-        AtreeDelete(&data->wiz_atree);
+        AtreeDelete(&SumnerGhostAtree);
         SumnerGhostNode = (u32)MBRemoveNode((mbnode *)SumnerGhostNode, 1);
     }
     TriggerCameraEnd();
@@ -1470,8 +1454,8 @@ void SumnerSpeechEnd(void) {
         if (n <= 0xE && (obj = (worldobj *)FindWorldObject("L1RUNEPLACE")) != NULL) {
             if (n < 0xD) {
                 GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
-                sprintf(data->effect_name, "RUNE%d", n + 1);
-                h = InitCustomEffect(NULL, data->effect_name, 0, 0);
+                sprintf(tbuf, "RUNE%d", n + 1);
+                h = InitCustomEffect(NULL, tbuf, 0, 0);
                 if (obj != NULL && h >= 0) {
                     SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), MBObjectParentNode);
                 }
@@ -1500,8 +1484,8 @@ void SumnerSpeechEnd(void) {
     } else if (n >= 0) {
         if (n < 9 && (obj = (worldobj *)FindWorldObject("L1WINDOWFRAME")) != NULL) {
             GetWorldMat(obj->nodeptr, (f32 *)buf, 0);
-            sprintf(data->effect_name, "SHARD%d", n);
-            h = InitCustomEffect(NULL, data->effect_name, 0, 0);
+            sprintf(tbuf, "SHARD%d", n);
+            h = InitCustomEffect(NULL, tbuf, 0, 0);
             if (obj != NULL && h >= 0) {
                 SfxSetParent(StartFXSub(h, (f32 *)info, 0x80000, 0x800, 0.0f), MBObjectParentNode);
             }
@@ -1525,7 +1509,6 @@ void SumnerSpeechEnd(void) {
 
 
 s32 SumnerLevelSpeechStart(void) {
-    u8 *base = (u8 *)tower_door_mtime; /* a TowerStaticsView; the typed pointer adds an instruction (113 -> 114) */
     s32 count = 0;
     s32 i;
     Player *p;
@@ -1542,7 +1525,7 @@ s32 SumnerLevelSpeechStart(void) {
     }
     p = players;
     for (i = 0; i < 4; i++, p++) {
-        slot = (s32 *)(base + 0x4C) + i;
+        slot = &sumner_plyr_newlevel[i];
         *slot = 0;
         if (p->state != 0 && p->hidden_code != player_sumner_desc) {
             old = ExpToLevel(p->save_backup.atts[p->character].exp);
@@ -1562,9 +1545,9 @@ s32 SumnerLevelSpeechStart(void) {
         return 0;
     }
     if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
-        *(s32 **)(base + 0x5C) = (s32 *)AtreeInit((atreeheader *)h, (atree *)(base + 0x5C), 0, 0xC00880);
+        SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
         SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-        MBNodeSetParent((mbnode *)**(s32 **)(base + 0x5C), (mbnode *)SumnerGhostNode);
+        MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
     }
     sumner_speech_frame = 0;
     sumner_speech_time = 0.5f;
@@ -1603,12 +1586,11 @@ void SumnerEnd(void) {
 
 
 void SumnerInit(void) {
-    TowerStaticsView *base = (TowerStaticsView *)tower_door_mtime;
     void *h;
 
-    base->sumner_atree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)item_anim, "GWIZ", 0), &base->sumner_atree, 0, 0x800);
+    SumnerAtree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)item_anim, "GWIZ", 0), &SumnerAtree, 0, 0x800);
     SumnerNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-    MBNodeSetParent((mbnode *)base->sumner_atree.root->node, (mbnode *)SumnerNode);
+    MBNodeSetParent((mbnode *)SumnerAtree.root->node, (mbnode *)SumnerNode);
     if ((h = FindLookoutParam(0)) != 0) {
         CopyMat4((f32 *)h, (f32 *)SumnerNode);
     }

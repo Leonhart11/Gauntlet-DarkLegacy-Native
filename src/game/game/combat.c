@@ -21,6 +21,7 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
+#include "game/vec3f.h"
 
 
 #ifndef offsetof
@@ -288,9 +289,6 @@ void PlayerDamagedEnemy(Player *pp, Enemy *ep, s32 e_oldstate, s32 kill, s32 clo
 }
 
 
-typedef struct Vec3f {
-    f32 x, y, z;
-} Vec3f;
 
 
 void PlayerDamagedItem(Player *pp, Item *ip, s32 kill) {

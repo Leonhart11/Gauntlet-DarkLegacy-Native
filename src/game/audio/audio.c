@@ -25,6 +25,11 @@ s32 volSFX = 0x80;
 s32 volMusic = 100;
 
 /* .sbss (uninitialized globals are laid out in reverse definition order) */
+/* lbl_8034430C: nothing in the DOL reads or writes it. Candidates by
+ * position and use, neither settled: PS2 `hist_idx` (defined just before
+ * mono_flag, used only by DispChannelInfo, which GC dead-strips; GC's
+ * DispChannelInfo does not use it) and Xbox/PS2 `AudioBlockNum` (but PS2
+ * audio_init and AudioReset zero that, and GC's do not touch this word). */
 s32 lbl_8034430C;
 s32 mono_flag;
 SndMode *CurMode;

@@ -21,9 +21,6 @@
 #include "game/g3d/g3dMath3D.h"
 #include "game/libc.h"
 
-
-typedef float f32;
-
 #define mat44LookAt mat44LookAt__FR5mat44R4vec4R4vec4R4vec4
 #define mat44InvRigid mat44InvRigid__FR5mat44R5mat44
 #define mat44Mult mat44Mult__FR5mat44R5mat44R5mat44

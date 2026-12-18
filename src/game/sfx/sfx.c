@@ -2609,7 +2609,7 @@ void ProcessEffects(void)
 
     camz = Cam[0].mat[2];
     info90 = &EffectHeaders[FX_LEGEND1];
-    wn = wall_col.mtx[1];
+    wn = wall_col.mat[1];
     for (i = 0; i < NumEffects; i++) {
         Effect* e;
         s32 moved;
@@ -3010,7 +3010,7 @@ void ProcessEffects(void)
                                                 1.0 + colrad,
                                                 5.0 + colrad,
                                                 -10.0f)) {
-                                            CopyMat4(floor_col.mtx,
+                                            CopyMat4(floor_col.mat,
                                                      impactMat);
                                             impactMat[13] += 0.1;
                                         } else {
@@ -3445,7 +3445,7 @@ void ProcessEffects(void)
             if (wall != NULL) {
                 u32 wallFlags = WorldObjGetAllFlags(wall);
 
-                if (((worldcol *)water_col)->obj != NULL) {
+                if (((worldcol *)water_col)->wobj != NULL) {
                     collision = 1;
                 }
                 p2[0] = colp[0];
@@ -3604,7 +3604,7 @@ void ProcessEffects(void)
                     mat[14] = p2[2];
                     if (FloorCollide(m + 12, NULL, 1, 0, 1.0 + e->colrad,
                                      5.0 + e->colrad, -10.0f)) {
-                        CopyMat4(floor_col.mtx, m);
+                        CopyMat4(floor_col.mat, m);
                         mat[13] += 0.1;
                     } else {
                         CopyMat3(unitmat, m);
@@ -3874,7 +3874,7 @@ void PlaceEffectOnFloor(s32 idx, mbnode *mat) {
     }
     if (FloorCollide(mat->mat[3], NULL, 1, 0, (f32)(1.0 + e->colrad),
                     (f32)(5.0 + e->colrad), (-10.0f)) != 0) {
-        CopyMat4(floor_col.mtx, mat);
+        CopyMat4(floor_col.mat, mat);
         mat->mat[3][1] += 0.1;
     } else {
         CopyMat3(unitmat, mat);
