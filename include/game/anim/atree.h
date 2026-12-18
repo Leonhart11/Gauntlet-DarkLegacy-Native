@@ -17,7 +17,7 @@ typedef struct atreelist {
     /* 0x08 */ s32 ntexmods;
     /* 0x0C */ TEXMOD *texmods;
     /* 0x10 */ s32 npsys;
-    /* 0x14 */ u8 *psys;        /* WORLDPSYS records (0x138 each) */
+    /* 0x14 */ struct WORLDPSYS *psys;
 } atreelist; /* 0x18 */
 
 /* animdata: per-node animation channel state: three channel groups (PYR,
@@ -83,50 +83,53 @@ typedef struct atreeheader {
     /* 0x36 */ s16 model;
 } atreeheader; /* 0x38 */
 
-/* Xbox WORLDPSYS particle-system record (0x138, Xbox field names;
- * mb_particle.c has it as WorldPsys).  world.c matches id against the
- * character after "PSYS" in a world object's name. */
+/* Xbox WORLDPSYS (0x138): a particle-system record from the game data
+ * (anim.ps2 psys table, worlds.ps2 worldpsys; AtreeXlatPSys swaps it).
+ * world.c hands one per world object to MBNewWorldPsys, matching id against
+ * the character after "PSYS" in the object's name; setWorldParms
+ * (mb_particle.c) applies one to a live psys, walking `enables`. Xbox types
+ * (flags, flag_enables and enables are enums there). */
 typedef struct WORLDPSYS {
-    u32 version;
-    u16 preset;
-    s8 id;
-    s8 dummy;
-    u32 flags;
-    u32 flag_enables;
-    u32 enables;
-    u32 maxp;
-    u32 maxdir;
-    u32 maxpos;
-    f32 e_lifefade[2];
-    f32 p_lifefade[2];
-    u32 reserved1;
-    u32 reserved2;
-    f32 e_angle;
-    u32 p_texcnt;
-    char p_texname[32];
-    f32 e_dir[3];
-    f32 e_vol[3];
-    f32 e_rate[4];
-    f32 e_rate_rand;
-    f32 p_gravity;
-    f32 p_drag;
-    f32 p_speed;
-    u32 p_rgba[4];
-    f32 p_width[4];
-    f32 e_delay;
-    f32 p_reserved1b;
-    f32 p_reserved1c;
-    f32 p_reserved1d;
-    f32 p_reserved2[4];
-    f32 p_reserved3[4];
-    f32 p_reserved4[4];
-    f32 p_reserved5[4];
-    f32 p_reserved6[4];
-    f32 p_reserved7[4];
-    f32 p_reserved8a;
-    f32 p_reserved8b;
-    f32 p_reserved8c;
-    u32 checksum;
+    /* 0x000 */ u32 version;
+    /* 0x004 */ s16 preset;        /* signed: setWorldParms ends its preset scan at -1 */
+    /* 0x006 */ s8 id;
+    /* 0x007 */ s8 dummy;
+    /* 0x008 */ u32 flags;
+    /* 0x00C */ u32 flag_enables;
+    /* 0x010 */ u32 enables;
+    /* 0x014 */ s32 maxp;
+    /* 0x018 */ u32 maxdir;
+    /* 0x01C */ u32 maxpos;
+    /* 0x020 */ f32 e_lifefade[2];
+    /* 0x028 */ f32 p_lifefade[2];
+    /* 0x030 */ u32 reserved1;
+    /* 0x034 */ u32 reserved2;
+    /* 0x038 */ f32 e_angle;
+    /* 0x03C */ s32 p_texcnt;
+    /* 0x040 */ char p_texname[32];
+    /* 0x060 */ f32 e_dir[3];
+    /* 0x06C */ f32 e_vol[3];
+    /* 0x078 */ f32 e_rate[4];
+    /* 0x088 */ f32 e_rate_rand;
+    /* 0x08C */ f32 p_gravity;
+    /* 0x090 */ f32 p_drag;
+    /* 0x094 */ f32 p_speed;
+    /* 0x098 */ u32 p_rgba[4];
+    /* 0x0A8 */ f32 p_width[4];
+    /* 0x0B8 */ f32 e_delay;
+    /* 0x0BC */ f32 p_reserved1b;
+    /* 0x0C0 */ f32 p_reserved1c;
+    /* 0x0C4 */ f32 p_reserved1d;
+    /* 0x0C8 */ f32 p_reserved2[4];
+    /* 0x0D8 */ f32 p_reserved3[4];
+    /* 0x0E8 */ f32 p_reserved4[4];
+    /* 0x0F8 */ f32 p_reserved5[4];
+    /* 0x108 */ f32 p_reserved6[4];
+    /* 0x118 */ f32 p_reserved7[4];
+    /* 0x128 */ f32 p_reserved8a;
+    /* 0x12C */ f32 p_reserved8b;
+    /* 0x130 */ f32 p_reserved8c;
+    /* 0x134 */ u32 checksum;
 } WORLDPSYS;
 
 typedef struct atreeinfo {

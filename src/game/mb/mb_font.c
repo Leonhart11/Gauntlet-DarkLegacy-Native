@@ -510,7 +510,7 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
     s32 j;
     f32 invwidth;
     f32 invheight;
-    MBTexDef* tex;
+    TEXDEF* tex;
     MBGlyphDef* c;
 
     invwidth = 0.125f;

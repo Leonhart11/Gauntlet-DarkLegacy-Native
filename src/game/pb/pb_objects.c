@@ -3,35 +3,12 @@
 #include "game/pb/pb_objects.h"
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_model.h"
+#include "game/mb/mb_model.h"
 #include "game/pb/pbutils.h"
 #include "game/pb/pb_attribute.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
-
-typedef struct PBSubObject {
-    u16 QWC;
-    u16 TexIdx;
-    u16 LMIdx;
-    s16 LodK;
-} PBSubObject;
-
-typedef struct PBRomObject {
-    f32 InvRad;
-    f32 BndRad;
-    u32 Flags;
-    s32 SubObjCnt;
-    u16 SubObj0_QWC;
-    u16 SubObj0_TexIdx;
-    u16 SubObj0_LMIdx;
-    s16 SubObj0_LodK;
-    PBSubObject *SubObjPtr;
-    u32 *DataPtr;
-    s32 VertCount;
-    s32 TriCount;
-    s32 IDnum;
-    char *ObjDef;
-} PBRomObject;
 
 /* struct mbnode (game/mbnode.h), field for field, with data typed as the
  * ROMOBJECT an OBJECT_NODE points at */
@@ -51,7 +28,7 @@ typedef struct PBObject {
     /* 0x68 */ s16 zmod;
     /* 0x6A */ s16 ambient_add;
     /* 0x6C */ u32 index;
-    /* 0x70 */ PBRomObject *data;
+    /* 0x70 */ ROMOBJECT *data;
     /* 0x74 */ struct PBObject *parent;
     /* 0x78 */ struct PBObject *child;
     /* 0x7C */ struct PBObject *next;
@@ -102,10 +79,10 @@ PBObjDebug *pb_obj_debug = &odb;
 s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 e, u32 f, f32 *mtx, void *geom, void *i);
 
 s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags);
-s32 pbSendObjTexturesSub(s32 model, PBRomObject *obj);
+s32 pbSendObjTexturesSub(s32 model, ROMOBJECT *obj);
 void pbDebugObjSStep(PBObject *node, s32 state);
 
-static inline s32 pbDrawObjectExtra(PBRomObject *data) {
+static inline s32 pbDrawObjectExtra(ROMOBJECT *data) {
     return data->SubObjCnt - 1;
 }
 
@@ -113,9 +90,9 @@ s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
     PBGLOBAL *mgr = pbg;
     u32 pad0[1];
     u32 zatr_flags;
-    PBRomObject *data;
+    ROMOBJECT *data;
     int id;
-    PBSubObject *sub;
+    SUBOBJECT *sub;
     s32 so_cnt;
     s32 texidx;
     register u32 *geom;
@@ -254,7 +231,7 @@ s32 pbSendObjTextures(PBObject *node) {
 
     ok = 1;
     id = 0xFFFFFFFF;
-    pbDebugObjStart(2, node, node->data->ObjDef);
+    pbDebugObjStart(2, node, node->data->ObjDef->name);
     switch (node->texchangeidx) {
     case -1:
         load = 1;
@@ -303,8 +280,8 @@ s32 pbSendObjTextures(PBObject *node) {
     return ok;
 }
 
-s32 pbSendObjTexturesSub(s32 model, PBRomObject *obj) {
-    PBSubObject *e;
+s32 pbSendObjTexturesSub(s32 model, ROMOBJECT *obj) {
+    SUBOBJECT *e;
     u32 hi;
     s32 n;
     s32 v;
@@ -362,7 +339,7 @@ void pbDebugObjSStep(PBObject *node, s32 state) {
             bulletproof_printf("  node=   0x%08x\n", node);
             bulletproof_printf("  objidx= 0x%08x\n", node->index);
             if ((u32)node->data->ObjDef != 0) {
-                bulletproof_printf("OBJECT = '%s'\n", node->data->ObjDef);
+                bulletproof_printf("OBJECT = '%s'\n", node->data->ObjDef->name);
             }
             bulletproof_printf("Status from SyncPath:\n");
             bulletproof_printf("    GIF:  %s\n", (flags & 0x10) ? "busy" : "idle");

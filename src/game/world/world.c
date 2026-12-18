@@ -1016,7 +1016,7 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
         winfo->nworldpsys = blob[0x1C];
         if (wg->info.inited == 0) {
             for (i = 0; i < blob[0x1C]; i++) {
-                AtreeXlatPSys((WORLDPSYS *)((u8*)winfo->worldpsys + i * 0x138));
+                AtreeXlatPSys(&winfo->worldpsys[i]);
             }
         }
     } else {
@@ -1136,7 +1136,7 @@ s32 WorldPsysActivate(worldobj* wobj) {
         posp = tvec;
     }
     MBNewWorldPsys(0, wobj->nodeptr,
-                   (PsysDescrip *)&(*wpsp)[i],
+                   &(*wpsp)[i],
                    wobj->flags & 0x1000, (char *)wobj, posp);
     wobj->flags &= ~0x00400000;
     wobj->flags |= 0x00800000;

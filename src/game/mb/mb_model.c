@@ -16,100 +16,6 @@
 #include "game/game/clock.h"
 #include "game/pbwindow.h"
 
-/* ---- types ---- */
-
-typedef struct MBSubObject {
-    u16 QWC;
-    u16 TexIdx;
-    u16 LMIdx;
-    u16 LodK;
-} MBSubObject;
-
-typedef struct MBRomObj {
-    f32 InvRad;
-    f32 BndRad;
-    s32 Flags;
-    s32 SubObjCnt;
-    u16 SubObj0_QWC;
-    u16 SubObj0_TexIdx;
-    u16 SubObj0_LMIdx;
-    u16 SubObj0_LodK;
-    u32 SubObjPtr;
-    u32 DataPtr;
-    s32 VertCount;
-    s32 TriCount;
-    s32 IDnum;
-    u32 ObjDef;
-    s32 Unused[4];
-} MBRomObj;
-
-/* Xbox ROMTEX (0x40, PS2 GS layout); SetupModel reads Format, Flags,
- * TexBase, TexShiftIdx, Width and Height. TexDef is a file offset here. */
-typedef struct MBRomTex {
-    /* 0x00 */ u8 Format;
-    /* 0x01 */ s8 LodK;
-    /* 0x02 */ u8 MipMaps;
-    /* 0x03 */ u8 Width64;
-    /* 0x04 */ u16 WidthLog2;
-    /* 0x06 */ u16 HeightLog2;
-    /* 0x08 */ u16 Flags;
-    /* 0x0A */ u16 TexPalIndex;
-    /* 0x0C */ s32 TexBase;
-    /* 0x10 */ u16 TexPalCnt;
-    /* 0x12 */ u16 TexShiftIdx;
-    /* 0x14 */ u16 NumFrames;
-    /* 0x16 */ u16 Width;
-    /* 0x18 */ u16 Height;
-    /* 0x1A */ u16 Size;
-    /* 0x1C */ u32 TexDef;
-    /* 0x20 */ u32 TEX0[2];
-    /* 0x28 */ u32 MIPTBP1[2];
-    /* 0x30 */ u32 MIPTBP2[2];
-    /* 0x38 */ u16 vram_addr[2];
-    /* 0x3C */ u16 clut_addr[2];
-} MBRomTex;
-
-typedef struct MBRomTexOut {
-    u8 format;
-    u16 flags;
-    s32 data;
-    u16 tex_shift_idx;
-    u16 width;
-    u16 height;
-} MBRomTexOut;
-
-/* Object definition record, 0x18 bytes, binary searched by name. */
-typedef struct MBObjDef {
-    char name[0x10];
-    f32 bndrad;
-    s16 index;
-    u16 nframes;
-} MBObjDef;
-
-
-typedef struct MBModelHeader {
-    u8 DirName[0x20];
-    char ModelName[0x20];
-    u32 Version;
-    u32 romobj_cnt;
-    u32 romtex_cnt;
-    u32 objdef_cnt;
-    u32 texdef_cnt;
-    MBRomObj *romobjs;
-    MBRomTex *romtexs;
-    MBObjDef *objdefs;
-    MBTexDef *texdefs;
-    u32 subobjs;
-    u32 geom;
-    u32 obj_end;
-    u32 tex_start;
-    u32 tex_end;
-    u32 texbits;
-    u16 lmtex_first;
-    u16 lmtex_num;
-    MBRomTexOut *texinfo;
-} MBModelHeader;
-
 /* ---- externs ---- */
 
 char *strcpy(char *, const char *);
@@ -134,7 +40,7 @@ void SetupModel(s32 model, const char *name);
 s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc);
 s32 MBOX_AllocModel(const char *dir);
 s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag);
-s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mbidx_max, s32 err);
+s32 MBOX_FindTexture_Sub(const char *name, TEXDEF **tex, s32 mbidx_min, s32 mbidx_max, s32 err);
 s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model);
 s32 texcmp(const void *, const void *);
 s32 texidxcmp(const void *, const void *);
@@ -173,10 +79,10 @@ s32 objcmp(const void *obj1, const void *obj2) {
 
 s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
     PBGLOBAL *g;
-    MBObjDef *rec;
+    OBJDEF *rec;
     s32 model;
     char key[0x18];
-    MBModelHeader *m;
+    MODELHEADER *m;
     s32 idx;
 
     rec = NULL;
@@ -194,8 +100,8 @@ s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
     }
     for (model = start; model <= end; model++) {
         if (g->model_p->info[model].unready == 0) {
-            m = (MBModelHeader *)g->model_p->info[model].header;
-            rec = bsearch(key, m->objdefs, m->objdef_cnt, sizeof(MBObjDef), objcmp);
+            m = g->model_p->info[model].header;
+            rec = bsearch(key, m->objdefs, m->objdef_cnt, sizeof(OBJDEF), objcmp);
             if (rec != NULL) {
                 break;
             }
@@ -208,8 +114,8 @@ s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
         strcpy(key, "AAANULLOBJ");
         for (model = 0; model < model_count; model++) {
             if (g->model_p->info[model].unready == 0) {
-                m = (MBModelHeader *)g->model_p->info[model].header;
-                rec = bsearch(key, m->objdefs, m->objdef_cnt, sizeof(MBObjDef), objcmp);
+                m = g->model_p->info[model].header;
+                rec = bsearch(key, m->objdefs, m->objdef_cnt, sizeof(OBJDEF), objcmp);
                 if (rec != NULL) {
                     break;
                 }
@@ -219,7 +125,7 @@ s32 MBOX_ReallyFindObject(const char *string, s32 start, s32 end, s32 flag) {
     if (rec == NULL) {
         FatalErrorf("MBOX_FindObject: %s(%s)", string, key);
     }
-    m = (MBModelHeader *)g->model_p->info[model].header;
+    m = g->model_p->info[model].header;
     if (m->objdef_cnt == 0) {
         idx = rec - m->objdefs;
     } else {
@@ -241,15 +147,15 @@ mbnode *MBOX_NewObject(const char *name, void *mat, void *parent, u32 flags) {
 }
 
 s32 texidxcmp(const void *ta, const void *tb) {
-    return ((MBTexDef *)ta)->Index - ((MBTexDef *)tb)->Index;
+    return ((TEXDEF *)ta)->Index - ((TEXDEF *)tb)->Index;
 }
 
 static inline void *MBOX_LookupTexDef(s32 handle) {
-    MBTexDef key;
+    TEXDEF key;
     PBGLOBAL *mgr;
     s32 idx;
     s32 lo;
-    MBModelHeader *m;
+    MODELHEADER *m;
 
     idx = handle >> 16;
     lo = handle & 0xFFFF;
@@ -260,11 +166,11 @@ static inline void *MBOX_LookupTexDef(s32 handle) {
     if (mgr->model_p->info[idx].unready != 0) {
         return NULL;
     }
-    if (((MBModelHeader *)mgr->model_p->info[idx].header)->texdef_cnt == 0) {
+    if (mgr->model_p->info[idx].header->texdef_cnt == 0) {
         return NULL;
     }
     key.Index = (s16)lo;
-    m = (MBModelHeader *)mgr->model_p->info[idx].header;
+    m = mgr->model_p->info[idx].header;
     return bsearch(&key, m->texdefs, m->texdef_cnt, 0x24, texidxcmp);
 }
 
@@ -281,12 +187,12 @@ s32 texcmp(const void *ta, const void *tb) {
     return strncmp(ta, tb, 30);
 }
 
-s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mbidx_max, s32 err) {
+s32 MBOX_FindTexture_Sub(const char *name, TEXDEF **tex, s32 mbidx_min, s32 mbidx_max, s32 err) {
     char *d;
     char buf[0x2C];
     char *s;
     PBGLOBAL *pbg_p;
-    MBTexDef *found;
+    TEXDEF *found;
     s32 i;
     s32 ret;
 
@@ -311,7 +217,7 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mb
     }
     for (i = mbidx_min; i <= mbidx_max; i++) {
         if (pbg_p->model_p->info[i].unready == 0) {
-            MBModelHeader *m = (MBModelHeader *)pbg_p->model_p->info[i].header;
+            MODELHEADER *m = pbg_p->model_p->info[i].header;
 
             found = bsearch(buf, m->texdefs, m->texdef_cnt, 0x24, texcmp);
             if (found != NULL) {
@@ -335,11 +241,11 @@ s32 MBOX_FindTexture_Sub(const char *name, MBTexDef **tex, s32 mbidx_min, s32 mb
     return ret;
 }
 
-s32 MBOX_FindTexture_Err(const char *name, MBTexDef **tex, s32 err) {
+s32 MBOX_FindTexture_Err(const char *name, TEXDEF **tex, s32 err) {
     return MBOX_FindTexture_Sub(name, tex, 0, model_count - 1, err);
 }
 
-s32 MBOX_FindTexture(const char *name, MBTexDef **tex) {
+s32 MBOX_FindTexture(const char *name, TEXDEF **tex) {
     return MBOX_FindTexture_Sub(name, tex, 0, model_count - 1, 0);
 }
 
@@ -407,9 +313,9 @@ s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc) {
         base += 0x100 - (base & 0xFF);
         AllocMem(sizeadd);
         texsize = bytesfree - BytesFree() - geosize;
-        g->model_p->info[idx].header = (u8 *)base;
+        g->model_p->info[idx].header = (MODELHEADER *)base;
     } else {
-        g->model_p->info[idx].header = (u8 *)gStaticModelData;
+        g->model_p->info[idx].header = (MODELHEADER *)gStaticModelData;
     }
     g->model_p->info[idx].geo_size = geosize;
     g->model_p->info[idx].tex_size = texsize;
@@ -428,11 +334,11 @@ s32 MBOX_AllocModel(const char *dir) {
 
 void SetupModel(s32 model, const char *name) {
     PBGLOBAL *mgr = pbg;
-    /* read through the field's address: a plain (MBModelHeader *) cast of the void *
-     * value changes register allocation */
-    MBModelHeader *o = *(MBModelHeader **)&mgr->model_p->info[model].header;
+    /* read through the field's address: a plain read of the field changes
+     * register allocation (pbg, the slot address and the load move) */
+    MODELHEADER *o = *(MODELHEADER **)&mgr->model_p->info[model].header;
     u8 swapped = TRUE;
-    MBRomTex *b;
+    ROMTEX *b;
     u32 i;
     s32 j;
 
@@ -446,16 +352,16 @@ void SetupModel(s32 model, const char *name) {
         o->romtex_cnt = swap32(o->romtex_cnt);
         o->objdef_cnt = swap32(o->objdef_cnt);
         o->texdef_cnt = swap32(o->texdef_cnt);
-        o->romobjs = (MBRomObj *) swap32((u32) o->romobjs);
-        o->romtexs = (MBRomTex *) swap32((u32) o->romtexs);
-        o->objdefs = (MBObjDef *) swap32((u32) o->objdefs);
-        o->texdefs = (MBTexDef *) swap32((u32) o->texdefs);
-        o->subobjs = swap32(o->subobjs);
-        o->geom = swap32(o->geom);
-        o->obj_end = swap32(o->obj_end);
-        o->tex_start = swap32(o->tex_start);
-        o->tex_end = swap32(o->tex_end);
-        o->texbits = swap32(o->texbits);
+        o->romobjs = (ROMOBJECT *) swap32((u32) o->romobjs);
+        o->romtexs = (MBRomTexture *) swap32((u32) o->romtexs);
+        o->objdefs = (OBJDEF *) swap32((u32) o->objdefs);
+        o->texdefs = (TEXDEF *) swap32((u32) o->texdefs);
+        o->subobjs = (SUBOBJECT *) swap32((u32) o->subobjs);
+        o->geom = (u32 *) swap32((u32) o->geom);
+        o->obj_end = (u32 *) swap32((u32) o->obj_end);
+        o->tex_start = (u32 *) swap32((u32) o->tex_start);
+        o->tex_end = (u32 *) swap32((u32) o->tex_end);
+        o->texbits = (u8 *) swap32((u32) o->texbits);
         o->lmtex_first = swap16(o->lmtex_first);
         o->lmtex_num = swap16(o->lmtex_num);
     }
@@ -464,24 +370,24 @@ void SetupModel(s32 model, const char *name) {
     }
     strncpy(o->ModelName, name, 0x20);
     o->ModelName[0x1F] = 0;
-    o->romobjs = (MBRomObj *) ((u8 *) o + (u32) o->romobjs);
-    o->romtexs = (MBRomTex *) ((u8 *) o + (u32) o->romtexs);
-    o->objdefs = (MBObjDef *) ((u8 *) o + (u32) o->objdefs);
-    o->texdefs = (MBTexDef *) ((u8 *) o + (u32) o->texdefs);
-    o->subobjs = (u32) ((u8 *) o + o->subobjs);
-    o->geom = (u32) ((u8 *) o + o->geom);
-    o->texbits = (u32) ((u8 *) o + o->texbits);
-    o->obj_end = (u32) ((u8 *) o + o->obj_end);
+    o->romobjs = (ROMOBJECT *) ((u8 *) o + (u32) o->romobjs);
+    o->romtexs = (MBRomTexture *) ((u8 *) o + (u32) o->romtexs);
+    o->objdefs = (OBJDEF *) ((u8 *) o + (u32) o->objdefs);
+    o->texdefs = (TEXDEF *) ((u8 *) o + (u32) o->texdefs);
+    o->subobjs = (SUBOBJECT *) ((u8 *) o + (u32) o->subobjs);
+    o->geom = (u32 *) ((u8 *) o + (u32) o->geom);
+    o->texbits = (u8 *) o + (u32) o->texbits;
+    o->obj_end = (u32 *) ((u8 *) o + (u32) o->obj_end);
     {
         u32 offset = mgr->model_p->info[model].geo_size;
 
-        o->tex_start = (u32) o + offset;
+        o->tex_start = (u32 *) ((u32) o + offset);
     }
-    o->tex_end = mgr->model_p->info[model].tex_size + ((u32) o + mgr->model_p->info[model].geo_size);
-    b = o->romtexs;
+    o->tex_end = (u32 *) (mgr->model_p->info[model].tex_size + ((u32) o + mgr->model_p->info[model].geo_size));
+    b = (ROMTEX *) o->romtexs;
     if (swapped) {
         for (i = 0; i < o->romobj_cnt; i++) {
-            MBRomObj *a = &o->romobjs[i];
+            ROMOBJECT *a = &o->romobjs[i];
 
             a->InvRad = swapF32(a->InvRad);
             a->BndRad = swapF32(a->BndRad);
@@ -491,43 +397,43 @@ void SetupModel(s32 model, const char *name) {
             a->SubObj0_TexIdx = swap16(a->SubObj0_TexIdx);
             a->SubObj0_LMIdx = swap16(a->SubObj0_LMIdx);
             a->SubObj0_LodK = swap16(a->SubObj0_LodK);
-            a->SubObjPtr = swap32(a->SubObjPtr);
-            a->DataPtr = swap32(a->DataPtr);
+            a->SubObjPtr = (SUBOBJECT *) swap32((u32) a->SubObjPtr);
+            a->DataPtr = (u32 *) swap32((u32) a->DataPtr);
             a->VertCount = swap32(a->VertCount);
             a->TriCount = swap32(a->TriCount);
             a->IDnum = swap32(a->IDnum);
-            a->ObjDef = swap32(a->ObjDef);
+            a->ObjDef = (OBJDEF *) swap32((u32) a->ObjDef);
         }
         for (i = 0; i < o->romtex_cnt; i++) {
-            MBRomTex *p = &b[i];
+            ROMTEX *p = &b[i];
 
             p->Flags = swap16(p->Flags);
-            p->TexBase = swap32(p->TexBase);
+            p->TexBase = (u32 *) swap32((u32) p->TexBase);
             p->TexShiftIdx = swap16(p->TexShiftIdx);
             p->Width = swap16(p->Width);
             p->Height = swap16(p->Height);
         }
         for (i = 0; i < o->romtex_cnt; i++) {
-            MBRomTex *src = &b[i];
-            MBRomTexOut *dst = &((MBRomTexOut *) b)[i];
+            ROMTEX *src = &b[i];
+            MBRomTexture *dst = &((MBRomTexture *) b)[i];
 
             dst->format = src->Format;
             dst->flags = src->Flags;
             dst->data = src->TexBase;
-            dst->tex_shift_idx = src->TexShiftIdx;
+            dst->TexShiftIdx = src->TexShiftIdx;
             dst->width = src->Width;
             dst->height = src->Height;
         }
-        o->texinfo = &((MBRomTexOut *) b)[o->romtex_cnt];
+        o->texinfo = (struct PbTextureObject *) &((MBRomTexture *) b)[o->romtex_cnt];
         for (i = 0; i < o->objdef_cnt; i++) {
-            MBObjDef *c = &o->objdefs[i];
+            OBJDEF *c = &o->objdefs[i];
 
             c->bndrad = swapF32(c->bndrad);
             c->index = swap16(c->index);
             c->nframes = swap16(c->nframes);
         }
         for (i = 0; i < o->texdef_cnt; i++) {
-            MBTexDef *d = &o->texdefs[i];
+            TEXDEF *d = &o->texdefs[i];
 
             d->Index = swap16(d->Index);
             d->Width = swap16(d->Width);
@@ -541,17 +447,17 @@ void SetupModel(s32 model, const char *name) {
         o->texdef_cnt--;
     }
     for (i = 0; i < o->romobj_cnt; i++) {
-        MBRomObj *a = &o->romobjs[i];
+        ROMOBJECT *a = &o->romobjs[i];
 
         a->ObjDef = 0;
         if (a->SubObjCnt < 1 || a->SubObj0_QWC < 1 || a->DataPtr == 0 || (a->SubObjCnt > 1 && a->SubObjPtr == 0)) {
             a->SubObjCnt = 0;
         } else {
-            a->SubObjPtr = (u32) ((u8 *) o + a->SubObjPtr);
-            a->DataPtr = (u32) ((u8 *) o + a->DataPtr);
+            a->SubObjPtr = (SUBOBJECT *) ((u8 *) o + (u32) a->SubObjPtr);
+            a->DataPtr = (u32 *) ((u8 *) o + (u32) a->DataPtr);
             if (swapped) {
                 for (j = 0; j < a->SubObjCnt - 1; j++) {
-                    MBSubObject *k = &((MBSubObject *) a->SubObjPtr)[j];
+                    SUBOBJECT *k = &a->SubObjPtr[j];
 
                     k->QWC = swap16(k->QWC);
                     k->TexIdx = swap16(k->TexIdx);
@@ -562,13 +468,13 @@ void SetupModel(s32 model, const char *name) {
         }
     }
     for (i = 0; i < o->objdef_cnt; i++) {
-        o->romobjs[o->objdefs[i].index].ObjDef = (u32) &o->objdefs[i];
+        o->romobjs[o->objdefs[i].index].ObjDef = &o->objdefs[i];
     }
 }
 
 static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
     PBMODELINFO *s = &pbg->model_p->info[idx];
-    u32 size = (MLMReadFile(name, sTexFileName, s->tex_size, (void *)((MBModelHeader *)s->header)->tex_start) + 0xF) & ~0xF;
+    u32 size = (MLMReadFile(name, sTexFileName, s->tex_size, s->header->tex_start) + 0xF) & ~0xF;
 
     if (size > s->tex_size) {
         Errorf("tex %s load size (%x) > alloc size (%x)\n", name, size, s->tex_size);
@@ -578,7 +484,7 @@ static inline void MBOX_CheckTexLoad(const char *name, s32 idx) {
 s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcount_max, s32 model) {
     PBGLOBAL *mgr = pbg;
     PBMODELINFO *slot;
-    u8 *mh;
+    MODELHEADER *mh;
     u32 size;
     s32 off;
 
@@ -598,8 +504,8 @@ s32 MBOX_LoadModelFixed(const char *dir, s32 obj_size, s32 tex_size, s32 texcoun
             Errorf("model[%d]=%s load size (%x) > alloc size (%x)\n", model, dir, size, slot->geo_size);
         }
     }
-    strncpy((char *)mh + 0x20, dir, 0x20);
-    mh[0x3F] = 0;
+    strncpy(mh->ModelName, dir, 0x20);
+    mh->ModelName[0x1F] = 0;
     SetupModel(model, dir);
     if (slot->unready != 2) {
         return model;

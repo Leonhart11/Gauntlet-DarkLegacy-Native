@@ -12,34 +12,13 @@
 #include "game/pb/pb_attribute.h"
 #include "game/ps2/fakelib.h"
 #include "game/mb/mb_blit.h"
+#include "game/mb/mb_model.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
 #include "game/g3d/g3dMath3D.h"
 
-
-/* objects.ngc header: Xbox MODELHEADER (0xA0) up to texbits, names from it
- * (pb_texture.c and view.c have their own copies) */
-typedef struct MODELHEADER {
-    /* 0x00 */ char DirName[32];
-    /* 0x20 */ char ModelName[32];
-    /* 0x40 */ u32 Version;
-    /* 0x44 */ u32 romobj_cnt;
-    /* 0x48 */ u32 romtex_cnt;     /* cmplwi/srwi; s32 changes the code */
-    /* 0x4C */ u32 objdef_cnt;
-    /* 0x50 */ u32 texdef_cnt;
-    /* 0x54 */ void* romobjs;
-    /* 0x58 */ void* romtexs;
-    /* 0x5C */ void* objdefs;
-    /* 0x60 */ void* texdefs;
-    /* 0x64 */ u32 subobjs;
-    /* 0x68 */ u32 geom;
-    /* 0x6C */ u32 obj_end;
-    /* 0x70 */ u32 tex_start;
-    /* 0x74 */ u32 tex_end;
-    /* 0x78 */ u8* texbits;         /* one byte per texture, a bit per tex page */
-} MODELHEADER;
 
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default attribute_p block (0x650) */
 PBGLOBAL_BLIT pb_global_blit;         /* default blit_p block */

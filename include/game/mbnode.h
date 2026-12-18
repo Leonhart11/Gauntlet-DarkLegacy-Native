@@ -14,12 +14,13 @@ struct MBBlit;
  * blitinst *blit and PSYS *psys. romobj is Xbox's obj (mb_objects.c points it at
  * the model's ROMOBJECT). */
 struct Psys;
+struct ROMOBJECT; /* game/mb/mb_model.h */
 
 typedef union MBNodeData {
     struct PolyHeader* poly;         /* POLY_NODE / POLY_SHADOW_NODE */
     struct MBBlit*     blit;         /* BLIT_NODE / OBJECT_BLIT_NODE list head */
     struct Psys*       psys;         /* PSYS_NODE */
-    void*              romobj;       /* OBJECT_NODE: ROMOBJECT (Xbox obj) */
+    struct ROMOBJECT*  romobj;       /* OBJECT_NODE (Xbox obj) */
 } MBNodeData;
 
 typedef struct mbnode {

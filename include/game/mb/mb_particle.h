@@ -43,6 +43,7 @@ extern "C" {
  */
 struct mbnode;
 struct MBRomTexture; /* game/mb/mb_struct.h */
+struct WORLDPSYS;    /* game/anim/atree.h */
 
 /* --- per-particle / per-emitter 0x10 parameter cell (union of 4 views) --- */
 
@@ -294,8 +295,8 @@ s32 MBDrawPsysTest(struct mbnode *node, s32 mat);
 s32 MBTraversePsys(struct mbnode *node, s32 mtx);
 void setupParms(Psys *psys);
 s32 MBPsysSetDebugNode(u32 node, s32 clear);
-struct mbnode *MBNewWorldPsys(s32 mtx, void *parent, PsysDescrip *wpsys, s32 dynamic, char *name, f32 *e_dir);
-void setWorldParms(mbnode *node, Psys *psys, PsysDescrip *wpsys, f32 *e_dir);
+struct mbnode *MBNewWorldPsys(s32 mtx, void *parent, struct WORLDPSYS *wpsys, s32 dynamic, char *name, f32 *e_dir);
+void setWorldParms(mbnode *node, Psys *psys, struct WORLDPSYS *wpsys, f32 *e_dir);
 mbnode *MBPsysFlame(s32 mtx, s32 parent, f32 *direction, f32 duration, f32 radius, f32 length);
 mbnode *MBPsysFirework(s32 mtx, s32 parent, f32 radius, f32 delay, s32 count, s32 color0, s32 color1, s32 color2, f32 width0, f32 width1, f32 width2);
 mbnode *MBNewPsysDescrip(s32 mtx, u32 parent, s32 flags, void *descr);

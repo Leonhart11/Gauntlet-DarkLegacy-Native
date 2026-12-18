@@ -1,5 +1,6 @@
 #include "game/ps2/ml_error.h"
 #include "game/mb/mb_objects.h"
+#include "game/mb/mb_model.h"
 #include "game/ps2/ml_fmath.h"
 #include "game/mb/mb_stats.h"
 #include "game/mb/mb_camera.h"
@@ -32,14 +33,6 @@
  * makes these) and the psys queue at a type-9 node. The dist and sort queues
  * are qsorted by CmpDist first.
  */
-
-/* The start of a ROMOBJECT (0x40 bytes, objects.ngc), which an object node's
- * data.romobj points at; only the fields read here are named. */
-typedef struct MBRomObj {
-    /* 0x00 */ u32 InvRad;
-    /* 0x04 */ f32 BndRad;           /* bounding-sphere BndRad */
-    /* 0x08 */ u32 Flags;            /* bit0: alpha; sends the node to the sort queue */
-} MBRomObj;
 
 /* ---- declarations from other units ---- */
 extern void qsort(void* base, u32 num, u32 size,
@@ -121,12 +114,9 @@ static void SetObjectGuts(mbnode* obj, s32 objid) {
         obj->index = objid;
         obj->data.romobj = 0;
     } else {
-        /* model_p->info[objid >> 16].header, then that MODELHEADER's romobjs (+0x54) */
-        void** table = (void * *)mgr->model_p;
-        table = (void**)table[(objid >> 16) * 4 + 1];
+        MODELHEADER *mh = mgr->model_p->info[objid >> 16].header;
         obj->index = objid;
-        obj->data.romobj = (u8*)*(void**)((u8*)table + 0x54) +
-                      ((objid << 6) & 0x003FFFC0);
+        obj->data.romobj = &mh->romobjs[objid & 0xFFFF];
         obj->type = 2;
         obj->flags &= ~1u;
     }
@@ -160,7 +150,7 @@ void MBSetObject(mbnode* node, s32 mbidx) {
 /* Returns 0 = cull, 1 = draw immediately, 2 = goes to a queue. */
 int MBDrawObjectTest(mbnode* node, void* mat, int alphasort) {
     int cull;
-    cull = !MBWorldSphereVisible((f32*)((u8*)mat + 48), ((MBRomObj*)node->data.romobj)->BndRad);
+    cull = !MBWorldSphereVisible((f32*)((u8*)mat + 48), node->data.romobj->BndRad);
     if (pb_window_debug->enable != 0 && pb_window_debug->no_view_cull != 0) {
         cull = 0;
     }
@@ -172,7 +162,7 @@ int MBDrawObjectTest(mbnode* node, void* mat, int alphasort) {
     }
     if (alphasort != 0 && (node->flags & 0x00000800)) {
         if (node->alpha != 0 || (node->flags & 0x40800000) ||
-            (((MBRomObj*)node->data.romobj)->Flags & 1)) {
+            (node->data.romobj->Flags & 1)) {
             return 2;
         }
     }
@@ -214,7 +204,7 @@ void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
     }
     if (alphasort != 0 && (node->flags & 0x800) != 0 &&
         (node->alpha != 0 || (node->flags & 0x40800000) != 0 ||
-         (((MBRomObj*)node->data.romobj)->Flags & 1) != 0)) {
+         (node->data.romobj->Flags & 1) != 0)) {
         f32 sortTransformed[4];
 
         vec4ApplyTrans__FR4vec4R4vec4R5mat44(

@@ -22,22 +22,6 @@ typedef struct MBRomTexture {
     /* 0x0E */ s16 index;
 } MBRomTexture;
 
-/* A loaded model's MODELHEADER (Xbox names and offsets; objects.ngc header)
- * as far as its ROM texture table: after SetupModel romtexs holds 16-byte
- * MBRomTexture entries. mb_model.c has the whole header (MBModelHeader)
- * with the file's 0x40-byte ROMTEX records. */
-typedef struct MBTexModelHeader {
-    /* 0x00 */ char DirName[0x20];
-    /* 0x20 */ char ModelName[0x20];
-    /* 0x40 */ u32 Version;
-    /* 0x44 */ u32 romobj_cnt;
-    /* 0x48 */ u32 romtex_cnt;
-    /* 0x4C */ u32 objdef_cnt;
-    /* 0x50 */ u32 texdef_cnt;
-    /* 0x54 */ void *romobjs;
-    /* 0x58 */ MBRomTexture *romtexs;
-} MBTexModelHeader;
-
 void MBCopyTexture(s32 srcidx, s32 dstidx);
 void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texptr);
 MBRomTexture* MBRomTexPtr(s32 texindex);

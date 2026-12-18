@@ -39,26 +39,6 @@
  * has a GC copy (pb_attribute.c). */
 
 
-/* Xbox OBJDEF (0x18): name[16], bndrad and index folded into name[22] */
-typedef struct OBJDEF {
-    char name[22];
-    s16  nframes;
-} OBJDEF;
-
-/* objects.ngc header: Xbox MODELHEADER (0xA0) up to objdefs, names from it */
-typedef struct MODELHEADER {
-    /* 0x00 */ char DirName[32];
-    /* 0x20 */ char ModelName[32];
-    /* 0x40 */ u32  Version;
-    /* 0x44 */ u32  romobj_cnt;
-    /* 0x48 */ u32  romtex_cnt;
-    /* 0x4C */ u32  objdef_cnt;
-    /* 0x50 */ u32  texdef_cnt;
-    /* 0x54 */ void* romobjs;
-    /* 0x58 */ u8*  romtexs;        /* read here as 16-byte records (DiagTexDef) */
-    /* 0x5C */ OBJDEF* objdefs;
-} MODELHEADER;
-
 typedef struct DiagBgColor {
     s32 r;
     s32 g;
@@ -104,44 +84,6 @@ typedef struct DiagState {
 } DiagState;
 
 
-/* Xbox ROMOBJECT (0x40) as far as read: the preview object's mbnode data.romobj */
-typedef struct ROMOBJECT {
-    f32 InvRad;
-    f32 BndRad;
-    u32 Flags;              /* 0x08 */
-    s32 SubObjCnt;
-    u16 SubObj0_QWC;        /* 0x10 */
-    u16 SubObj0_TexIdx;
-    u16 SubObj0_LMIdx;
-    s16 SubObj0_LodK;
-    void* SubObjPtr;        /* 0x18 */
-    u32* DataPtr;
-    s32 VertCount;
-    s32 TriCount;
-    s32 IDnum;
-    OBJDEF* ObjDef;
-} ROMOBJECT;
-
-/* PBMODELINFO (game/pb/pb_model.h) with a typed header */
-typedef struct DiagModelInfo {
-    MODELHEADER* header;
-    u32 geo_size;           /* 0x04 */
-    u32 tex_size;           /* 0x08 */
-    s32 unready;            /* 0x0C */
-} DiagModelInfo;
-
-/* game/mb/mb_struct.h MBRomTexture, field for field */
-typedef struct DiagTexDef {
-    u8  format;
-    s8  model;
-    u16 flags;              /* 0x02 */
-    void* data;             /* 0x04 */
-    u16 TexShiftIdx;        /* 0x08 */
-    u16 width;              /* 0x0A */
-    u16 height;             /* 0x0C */
-    s16 index;              /* 0x0E */
-} DiagTexDef;               /* 0x10 */
-
 /* ---- data ---- */
 /* audio/audio.c. game/audio/audio.h is not included: its prototypes
  * conflict with the ones below (AudioSetMode, AudioTrack4, ...). */
@@ -163,11 +105,9 @@ extern void audio_stop_all(void);
 f32 MenuModFP(s32 lrud, s32 joyidx, f32 value, f32 delta, f32 min, f32 max);
 s32 MenuModD(s32 lrud, s32 joyidx, s32 value, s32 dval, s32 min, s32 max);
 void mod_objpos(void);
-void DispObjMenu(MODELHEADER* mh);
 void DispAudioMenu(void);
 void DispAnimMenu2(atreeheader* header);
 void DispAnimMenu1(atreelist* menu);
-void DispTexMenu(MODELHEADER* mh, s32 model);
 void MenuGetModelInfo(void);
 s32 ObjectMenu(void);
 s32 TextureMenu(void);
@@ -246,7 +186,7 @@ static u32 view_blit;
 static s32 gDiag_D08;
 static s32 gDiag_D0C;
 static s32 tex_poly_mode;
-static u8* last_seealpha;
+static MBRomTexture* last_seealpha;
 static s32 animseqidx;
 static atreeheader* oldheader;
 static f32 ambient_add;
@@ -1007,7 +947,7 @@ s32 AnimMenu(void)
   color = text_set_color(0xFFFFFF);
   if (seq != ((void *) 0))
   {
-    char *name = (char *) pbg->model_p->info[whichmodel].header;
+    char *name = pbg->model_p->info[whichmodel].header->DirName;
     if (name[0x20] != 0)
     {
       xyechofc(0xFFFF00, 0x3D - strlen(name + 0x20), 3, name + 0x20);
@@ -1141,7 +1081,7 @@ s32 TextureMenu(void)
   register s32 *gdi = (s32 *) bg_colors;
   u32 *b = view_levels;
   register DiagState *bv = (DiagState *) view_levels;
-  register u8 *texdef;
+  register MBRomTexture *texdef;
   register PBGLOBAL *pbg_p;
   register int x;
   register MODELHEADER *mh;
@@ -1178,7 +1118,7 @@ s32 TextureMenu(void)
   }
   if (last_seealpha != 0)
   {
-    *((u16 *) (last_seealpha + ((u32) (&((DiagTexDef *) 0)->flags)))) &= ~2;
+    last_seealpha->flags &= ~2;
   }
   if (tex_poly_mode >= 2)
   {
@@ -1275,7 +1215,7 @@ s32 TextureMenu(void)
     saved = text_set_color(0x00FFFFFF);
     if (mh->romtex_cnt != 0)
     {
-      texdef = mh->romtexs + ((&b[whichmodel])[28] * 16);
+      texdef = &mh->romtexs[(&b[whichmodel])[28]];
     }
     else
     {
@@ -1364,7 +1304,7 @@ s32 TextureMenu(void)
   if (last_seealpha != 0)
   {
     last_seealpha = texdef;
-    *((u16 *) (texdef + ((u32) (&((DiagTexDef *) 0)->flags)))) |= 2;
+    texdef->flags |= 2;
   }
   return 0;
 }
@@ -1399,8 +1339,8 @@ void DispTexMenu(MODELHEADER *mh, s32 model) {
     (void)"IDX_4_I_4";
     (void)"<UNKNOWN>";
     line = 3;
-    if (((MODELHEADER *)mh)->romtex_cnt < 38) {
-        end = ((MODELHEADER *)mh)->romtex_cnt;
+    if (mh->romtex_cnt < 38) {
+        end = mh->romtex_cnt;
         start = 0;
     } else {
         t = whichtex[whichmodel] + 19;
@@ -1408,8 +1348,8 @@ void DispTexMenu(MODELHEADER *mh, s32 model) {
         if (t < 38) {
             end = 38;
         }
-        if (end >= ((MODELHEADER *)mh)->romtex_cnt) {
-            end = ((MODELHEADER *)mh)->romtex_cnt;
+        if (end >= mh->romtex_cnt) {
+            end = mh->romtex_cnt;
         }
         start = end - 38;
     }
@@ -1499,7 +1439,7 @@ s32 ObjectMenu(void) {
     if (model->ModelName[0] != 0) {
         xyechofc(0xFFFF00, 0x39 - strlen(model->ModelName), 3, "%s M%d", model->ModelName, whichmodel);
     }
-    anim = (ROMOBJECT *)objnode->data.romobj;
+    anim = objnode->data.romobj;
     if (anim->ObjDef != NULL) {
         index = anim->ObjDef - model->objdefs;
     } else {

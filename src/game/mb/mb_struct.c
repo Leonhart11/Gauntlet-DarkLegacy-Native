@@ -10,6 +10,7 @@
 
 #include "types.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_model.h"
 #include "game/ps2/ml_error.h"
 #include "game/pb/pb_texture.h"
 #include "game/pbwindow.h"
@@ -18,7 +19,7 @@
 static inline MBRomTexture* romTexPtr(s32 texidx, PBGLOBAL* globals)
 {
     s32 model;
-    MBTexModelHeader* header;
+    MODELHEADER* header;
     MBRomTexture* tex;
 
     if (texidx < 0) {

@@ -12,6 +12,7 @@
 #include "game/pbwindow.h"
 #include "game/mbnode.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_model.h"
 #include "game/pb/pb_frame.h"
 /* this unit passes f32 arrays and matrices, not vec4/mat44 objects */
 #define G3DMATH3D_C_VIEW
@@ -247,30 +248,6 @@ typedef struct ObjRegsUv {
     /* 0x0F0 */ f32 textureMult[4];
     /* 0x100 */ f32 textureAdd[4];
 } ObjRegsUv;
-
-typedef struct PBModelHeader {
-    /* objects.ngc header (Xbox MODELHEADER, 0xA0), up to the fields read here */
-    /* 0x00 */ char DirName[32];
-    /* 0x20 */ char ModelName[32];
-    /* 0x40 */ u32 Version;
-    /* 0x44 */ u32 romobj_cnt;
-    /* 0x48 */ u32 romtex_cnt;
-    /* 0x4C */ u32 objdef_cnt;
-    /* 0x50 */ u32 texdef_cnt;
-    /* 0x54 */ void *romobjs;
-    /* 0x58 */ MBRomTexture *romtexs;
-    /* 0x5C */ void *objdefs;
-    /* 0x60 */ void *texdefs;
-    /* 0x64 */ u32 subobjs;
-    /* 0x68 */ u32 geom;
-    /* 0x6C */ u32 obj_end;
-    /* 0x70 */ u32 tex_start;
-    /* 0x74 */ u32 tex_end;
-    /* 0x78 */ u8 *texbits;
-    /* 0x7C */ u16 lmtex_first;
-    /* 0x7E */ u16 lmtex_num;
-    /* 0x80 */ u8 *texinfo;
-} PBModelHeader;
 
 /* data */
 
@@ -1495,12 +1472,12 @@ void setTexInfo(DoRegs *oi, u32 texidx) {
     PBGLOBAL *pbg_p = pbg;
     s32 n = oi->nregs;
     PBGLOBAL_MODEL *model = pbg_p->model_p;
-    PBModelHeader *set = (PBModelHeader *)model->info[texidx >> 16].header;
+    MODELHEADER *set = model->info[texidx >> 16].header;
     MBRomTexture *ent = &set->romtexs[texidx & 0xFFFF];
     s32 v;
 
     if (ent->flags & 0x100) {
-        PBModelHeader *def = (PBModelHeader *)model->info[0].header;
+        MODELHEADER *def = model->info[0].header;
         s32 idx = pb_default_tex_idx;
         ent = &def->romtexs[idx];
         v = def->texbits[idx];
@@ -1598,23 +1575,23 @@ void pbInitText(void) {
 
 /* sSetTexture (0x800C6A10) */
 
-/* model_p is Xbox PBGLOBAL_MODEL { count; PBMODELINFO info[21] (0x10 each) }: tbl + hi * 16 + 4 is
- * info[hi]'s model header. grp and owner are model headers (romtexs at 0x58; at 0x80 the 0x30-byte
- * records whose start goes to GXLoadTexObj). */
+/* The headers are read through the field's address: a plain tbl->info[hi].header adds the +4
+ * after the index (add + lwz 4) instead of before it (addi + lwzx). texinfo holds 0x30-byte GX
+ * texture entries (pb_texture.c's PbTextureObject) whose start goes to GXLoadTexObj. */
 void sSetTexture(s32 TexIndex, s32 Stage) {
-    u8 *tbl = (u8 *)pbg->model_p;
+    PBGLOBAL_MODEL *tbl = pbg->model_p;
     s16 hi = (u32)TexIndex >> 16;
     s16 lo = TexIndex & 0xFFFF;
-    u8 *grp = *(u8 **)(tbl + hi * 16 + 4);
-    MBRomTexture *e = (MBRomTexture *)(*(u8 **)(grp + 0x58) + lo * 16);
+    MODELHEADER *grp = *(MODELHEADER **)&tbl->info[hi].header;
+    MBRomTexture *e = &grp->romtexs[lo];
     u8 *obj;
-    u8 *owner;
+    MODELHEADER *owner;
     s16 idx;
 
     idx = e->index;
     if (idx != -1) {
-        owner = *(u8 **)(tbl + e->model * 16 + 4);
-        obj = *(u8 **)(owner + 0x80);
+        owner = *(MODELHEADER **)&tbl->info[e->model].header;
+        obj = (u8 *)owner->texinfo;
         obj += idx * 0x30;
         pbLoadTex(TexIndex);
         GXLoadTexObj(obj, Stage);

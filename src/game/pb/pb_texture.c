@@ -15,7 +15,8 @@ typedef struct GXTlutRegion {
 } GXTlutRegion;
 typedef GXTlutRegion *(*GXTlutRegionCallback)(u32 name);
 
-/* 0x30-byte GX texture entry: GXTexObj + GXTlutObj + region selectors */
+/* 0x30-byte GX texture entry: GXTexObj + GXTlutObj + region selectors;
+ * MODELHEADER.texinfo (game/mb/mb_model.h) points at one per texture */
 typedef struct PbTextureObject {
     u8 object[0x20];
     u8 tlutObject[0xC];
@@ -23,32 +24,6 @@ typedef struct PbTextureObject {
     s8 paletteRegion;
     u8 _pad2E[2];
 } PbTextureObject;
-
-/* objects.ngc header: Xbox MODELHEADER (0xA0) up to texinfo, names from it
- * (mb_model.c's MBModelHeader, view.c, pb_attribute.c and pb_objregs.cpp have
- * their own copies). */
-typedef struct MODELHEADER {
-    /* 0x00 */ char DirName[32];
-    /* 0x20 */ char ModelName[32];
-    /* 0x40 */ u32 Version;
-    /* 0x44 */ u32 romobj_cnt;
-    /* 0x48 */ u32 romtex_cnt;
-    /* 0x4C */ u32 objdef_cnt;
-    /* 0x50 */ u32 texdef_cnt;
-    /* 0x54 */ void *romobjs;
-    /* 0x58 */ MBRomTexture *romtexs;
-    /* 0x5C */ void *objdefs;
-    /* 0x60 */ void *texdefs;
-    /* 0x64 */ u32 subobjs;
-    /* 0x68 */ u32 geom;
-    /* 0x6C */ u32 obj_end;
-    /* 0x70 */ s32 tex_start;     /* added to each texture's data offset */
-    /* 0x74 */ u32 tex_end;
-    /* 0x78 */ u8 *texbits;
-    /* 0x7C */ u16 lmtex_first;
-    /* 0x7E */ u16 lmtex_num;
-    /* 0x80 */ PbTextureObject *texinfo;
-} MODELHEADER;
 
 /* View of PBGLOBAL_MODEL (game/pb/pb_model.h) in 16-byte steps from its base:
  * entry [i] is the word before info[i] (count, or info[i - 1].unready), then
@@ -102,6 +77,9 @@ void pbDeleteModelTextures(s32 model);
 void pbInitTlutRegions(void);
 void pbSetupTextures(s32 id);
 
+/* Both read the header through the field's address; a plain
+ * model_p->info[i].header changes the code (index scaling and the +4 are
+ * computed in another order). */
 static inline MODELHEADER *PbTexDescAt(PBGLOBAL *mgr, s32 i) {
     return *(MODELHEADER **)&mgr->model_p->info[i].header;
 }
@@ -366,7 +344,7 @@ void pbResetTextures(void) {
     for (i = 0; i < obj->model_p->count; i++) {
         PBMODELINFO *e = &obj->model_p->info[i];
         if (e->unready == 0) {
-            memset(((MODELHEADER *)e->header)->texbits, 0, (((MODELHEADER *)e->header)->romtex_cnt + 7) & ~7);
+            memset(e->header->texbits, 0, (e->header->romtex_cnt + 7) & ~7);
         }
     }
     tex_load_page = -1;
@@ -425,7 +403,7 @@ void pbSetupTexture(s32 model) {
     if (slot->unready > 7) {
         return;
     }
-    add = obj->tex_start;
+    add = (s32)obj->tex_start;
     id = model;
     for (i = 0; i < obj->romtex_cnt; i++) {
         off = i * sizeof(MBRomTexture);
@@ -455,11 +433,11 @@ void pbLoadLightMaps(void) {
     loading_lightmaps = 1;
     for (i = 0; i < pbg_p->model_p->count; i++) {
         entry = &pbg_p->model_p->info[i];
-        if (entry->unready == 0 && ((MODELHEADER *)entry->header)->lmtex_num != 0) {
-            base = ((MODELHEADER *)entry->header)->lmtex_first;
-            for (j = 0; j < ((MODELHEADER *)entry->header)->lmtex_num; j++) {
+        if (entry->unready == 0 && entry->header->lmtex_num != 0) {
+            base = entry->header->lmtex_first;
+            for (j = 0; j < entry->header->lmtex_num; j++) {
                 if (pbLoadTex((i << 16) | (u16)(base + j)) == 0) {
-                    FatalErrorf("Lightmaps > %dK, %d/%d: %s", 0x200, j + 1, ((MODELHEADER *)entry->header)->lmtex_num, pbg_p->model_p->info[i].header);
+                    FatalErrorf("Lightmaps > %dK, %d/%d: %s", 0x200, j + 1, entry->header->lmtex_num, pbg_p->model_p->info[i].header);
                 }
                 found++;
             }
@@ -528,7 +506,7 @@ s32 pbLoadTex(u32 texidx) {
         item = MBRomTexPtr(0);
     }
     if (loading_lightmaps == 0) {
-        ((MODELHEADER *)mgr->model_p->info[hi].header)->texbits[lo] |= 1 << tex_load_page;
+        mgr->model_p->info[hi].header->texbits[lo] |= 1 << tex_load_page;
     }
     type = item->format >> 4;
     if (!(type & 8) && type <= 0) {
@@ -593,7 +571,7 @@ s32 pbLoadTex(u32 texidx) {
 s32 pbTexLoaded(s32 model, s32 index, s32 mask) {
     s32 i;
     s32 bit;
-    mask &= ((MODELHEADER *)pbg->model_p->info[model].header)->texbits[index];
+    mask &= pbg->model_p->info[model].header->texbits[index];
     if (mask != 0) {
         i = 0;
         bit = 1;

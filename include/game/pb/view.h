@@ -2,14 +2,16 @@
 #define GAME_PB_VIEW_H
 
 #include "types.h"
+#include "game/mb/mb_model.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* DispObjMenu and DispTexMenu take a view (MODELHEADER) local
- * to view.c; DispAnimMenu1/2, which take game/anim/atree.h's
- * atreeheader and atreelist, are declared there too. */
+/* DispAnimMenu1/2, which take game/anim/atree.h's atreeheader and
+ * atreelist, are declared in view.c. */
+void DispObjMenu(MODELHEADER *mh);
+void DispTexMenu(MODELHEADER *mh, s32 model);
 void mod_objpos(void);
 void DispAudioMenu(void);
 void MenuGetModelInfo(void);

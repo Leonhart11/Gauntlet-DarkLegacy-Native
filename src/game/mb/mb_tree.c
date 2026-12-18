@@ -10,6 +10,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/mb/mb_struct.h"
+#include "game/mb/mb_model.h"
 #include "game/pbwindow.h"
 
 /*
@@ -66,11 +67,13 @@ mbnode* MBCreateNode(void);
 void MBClearTexscroll(void)
 {
     PBGLOBAL* pbg_p = pbg;
-    MBTexModelHeader** model;
+    /* a pointer to the header field: reading the header into a local
+     * changes the loop (one instruction less) */
+    MODELHEADER** model;
     s32 i;
 
     for (i = 0; i < pbg_p->model_p->count; i++) {
-        model = (MBTexModelHeader**)&pbg_p->model_p->info[i].header;
+        model = &pbg_p->model_p->info[i].header;
         if (pbg_p->model_p->info[i].unready == 0) {
             u32 j;
 

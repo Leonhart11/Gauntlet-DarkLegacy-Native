@@ -436,7 +436,7 @@ s32 SetupAtreeList(atreelist *list, s32 model, s32 index) {
     list->texmods = (TEXMOD *) swap32((u32) list->texmods);
     if (list->version >= 8) {
         list->npsys = swap32(list->npsys);
-        list->psys = (u8 *) swap32((u32) list->psys);
+        list->psys = (WORLDPSYS *) swap32((u32) list->psys);
     }
     if (list->version & 0x8000) {
         return list->version & 0x7FFF;
@@ -465,9 +465,9 @@ s32 SetupAtreeList(atreelist *list, s32 model, s32 index) {
         }
     }
     if (list->version >= 8 && list->psys != NULL) {
-        list->psys = (u8 *) list + (u32) list->psys;
+        list->psys = (WORLDPSYS *) ((u8 *) list + (u32) list->psys);
         for (k = 0; k < list->npsys; k++) {
-            AtreeXlatPSys((WORLDPSYS *)(list->psys + k * 0x138));
+            AtreeXlatPSys(&list->psys[k]);
         }
     }
     for (i = 0, off = 0; i < list->natrees; i++, off += sizeof(atreeinfo)) {

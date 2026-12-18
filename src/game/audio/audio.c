@@ -321,7 +321,7 @@ void AudioSetListenerPos(mbnode *node, s32 psys, f32 *pos) {
     for (i = 0; i < 3; i++) {
         v[i] = swapF32(pos[i]);
     }
-    MBNewWorldPsys(0, node, (PsysDescrip *)psys, 1, 0, v);
+    MBNewWorldPsys(0, node, (struct WORLDPSYS *)psys, 1, 0, v);
     node->flags |= 1;
 }
 

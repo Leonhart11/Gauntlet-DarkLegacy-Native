@@ -9,6 +9,7 @@
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
+#include "game/anim/atree.h"
 #include "game/mb/mb_tree.h"
 
 /*
@@ -100,13 +101,8 @@ typedef struct PsysModuleGlobals { /* Xbox PSYSINFO (0x9C) followed by ranges[5]
     /* 0x9C */ PsysRange ranges[5];
 } PsysModuleGlobals;
 
-typedef struct PsysPresetRecord {
-    u32 id;
-    u32 payload[76];
-    u32 checksum;
-} PsysPresetRecord;
 typedef struct PsysPresetBlock {
-    PsysPresetRecord rec[9];
+    WORLDPSYS rec[9];     /* Xbox preset_list: presets 0-7, then preset -1 ends the list */
     PsysDescrip firework; /* scratch descriptors, see MBPsysFirework and MBPsysFlame */
     PsysDescrip flame;
     u32 rest[32];
@@ -143,132 +139,39 @@ PsysModuleGlobals psi = {
 
 PsysPresetBlock preset_list = {
     {
-        { 0x00000100,
-          {
-            0x00000000, 0x00000800, 0x00000800, 0x00072270, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x3ECCCCCD, 0x3ECCCCCD, 0x00000000, 0x00000000, 0x43B40000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x42C80000, 0x42C80000, 0x42C80000,
-            0x42C80000, 0x00000000, 0x00000000, 0x00000000, 0x41200000, 0xFFFF0000, 0xFF0000FF, 0xFF0000FF,
-            0x000000FF, 0x3DCCCCCD, 0x3F800000, 0x3F800000, 0x3DCCCCCD, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0x00010000, 0x00000800, 0x00000800, 0x00072670, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x41200000, 0x40A00000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x3F800000, 0x3F800000,
-            0x3F800000, 0x3F800000, 0x00000000, 0x00000000, 0x41700000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-            0xFFFFFFFF, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0x00020000, 0x00000800, 0x00000800, 0x00072270, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x3ECCCCCD, 0x3E99999A, 0x00000000, 0x00000000, 0x41A00000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x42700000, 0x42700000, 0x42700000,
-            0x42700000, 0x00000000, 0x00000000, 0x00000000, 0x41700000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-            0x00FFFFFF, 0x3E99999A, 0x3E99999A, 0x3E99999A, 0x3E99999A, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0x00030000, 0x00000800, 0x00000800, 0x00072270, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x3F800000, 0x40A00000, 0x00000000, 0x00000000, 0x42200000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40E00000, 0x40E00000, 0x40E00000,
-            0x40E00000, 0x00000000, 0x00000000, 0x00000000, 0x40400000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-            0x00FFFFFF, 0x3F800000, 0x40400000, 0x40400000, 0x40E00000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0x00040000, 0x00000808, 0x00000808, 0x00072270, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x3ECCCCCD, 0x3ECCCCCD, 0x00000000, 0x00000000, 0x43B40000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x42C80000, 0x42C80000, 0x42C80000,
-            0x42C80000, 0x00000000, 0x00000000, 0x00000000, 0x41200000, 0xFFFF0000, 0xFF0000FF, 0xFF0000FF,
-            0x000000FF, 0x3DCCCCCD, 0x3F800000, 0x3F800000, 0x3DCCCCCD, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0x00050000, 0x00000808, 0x00000808, 0x00072670, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x41200000, 0x40A00000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x3F800000, 0x3F800000,
-            0x3F800000, 0x3F800000, 0x00000000, 0x00000000, 0x42340000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-            0xFFFFFFFF, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0x00060000, 0x00000808, 0x00000808, 0x00072270, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x41A00000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x42700000, 0x42700000, 0x42700000,
-            0x42700000, 0x00000000, 0x00000000, 0x00000000, 0x41F00000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-            0xFFFFFFFF, 0x3E99999A, 0x3E99999A, 0x3E99999A, 0x3E99999A, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0x00070000, 0x00000808, 0x00000808, 0x00072A70, 0x00000000, 0x00000000, 0x00000000, 0x4479C000,
-            0x4479C000, 0x3F800000, 0x40A00000, 0x00000000, 0x00000000, 0x43B40000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40E00000, 0x40E00000, 0x40E00000,
-            0x40E00000, 0x00000000, 0xBDCCCCCD, 0x00000000, 0x40400000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-            0xFFFFFFFF, 0x3F800000, 0x40400000, 0x40400000, 0x40E00000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
-        { 0x00000100,
-          {
-            0xFFFF0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-            0x00000000, 0x00000000, 0x00000000, 0x00000000,
-          },
-          0x00000000 },
+        { 0x100, 0, 0, 0, 0x800, 0x800, 0x72270, 0, 0, 0, {999.0f, 999.0f}, {0.4f, 0.4f}, 0, 0,
+          360.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {100.0f, 100.0f, 100.0f, 100.0f},
+          0.0f, 0.0f, 0.0f, 10.0f, {0xFFFF0000, 0xFF0000FF, 0xFF0000FF, 0x000000FF},
+          {0.1f, 1.0f, 1.0f, 0.1f} },
+        { 0x100, 1, 0, 0, 0x800, 0x800, 0x72670, 0, 0, 0, {999.0f, 999.0f}, {10.0f, 5.0f}, 0, 0,
+          0.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, 1.0f,
+          0.0f, 0.0f, 15.0f, {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+          {1.0f, 1.0f, 1.0f, 1.0f} },
+        { 0x100, 2, 0, 0, 0x800, 0x800, 0x72270, 0, 0, 0, {999.0f, 999.0f}, {0.4f, 0.3f}, 0, 0,
+          20.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {60.0f, 60.0f, 60.0f, 60.0f}, 0.0f,
+          0.0f, 0.0f, 15.0f, {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF},
+          {0.3f, 0.3f, 0.3f, 0.3f} },
+        { 0x100, 3, 0, 0, 0x800, 0x800, 0x72270, 0, 0, 0, {999.0f, 999.0f}, {1.0f, 5.0f}, 0, 0,
+          40.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {7.0f, 7.0f, 7.0f, 7.0f}, 0.0f,
+          0.0f, 0.0f, 3.0f, {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF},
+          {1.0f, 3.0f, 3.0f, 7.0f} },
+        { 0x100, 4, 0, 0, 0x808, 0x808, 0x72270, 0, 0, 0, {999.0f, 999.0f}, {0.4f, 0.4f}, 0, 0,
+          360.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {100.0f, 100.0f, 100.0f, 100.0f},
+          0.0f, 0.0f, 0.0f, 10.0f, {0xFFFF0000, 0xFF0000FF, 0xFF0000FF, 0x000000FF},
+          {0.1f, 1.0f, 1.0f, 0.1f} },
+        { 0x100, 5, 0, 0, 0x808, 0x808, 0x72670, 0, 0, 0, {999.0f, 999.0f}, {10.0f, 5.0f}, 0, 0,
+          0.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, 1.0f,
+          0.0f, 0.0f, 45.0f, {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+          {1.0f, 1.0f, 1.0f, 1.0f} },
+        { 0x100, 6, 0, 0, 0x808, 0x808, 0x72270, 0, 0, 0, {999.0f, 999.0f}, {1.0f, 0.0f}, 0, 0,
+          20.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {60.0f, 60.0f, 60.0f, 60.0f}, 0.0f,
+          0.0f, 0.0f, 30.0f, {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+          {0.3f, 0.3f, 0.3f, 0.3f} },
+        { 0x100, 7, 0, 0, 0x808, 0x808, 0x72A70, 0, 0, 0, {999.0f, 999.0f}, {1.0f, 5.0f}, 0, 0,
+          360.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {7.0f, 7.0f, 7.0f, 7.0f}, 0.0f,
+          -0.1f, 0.0f, 3.0f, {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+          {1.0f, 3.0f, 3.0f, 7.0f} },
+        { 0x100, -1 },
     },
     {
         0x3E8, /* pversion */
@@ -406,7 +309,7 @@ void getCurrentDir(Psys* psys, f32* mmtx, f32* newdir);
 f32 getSinCos(f32* cos_ptr, f32 as);
 static void setupNewPMode(Psys* psys);
 void setupParms(Psys* psys);
-void setWorldParms(mbnode* node, Psys* psys, PsysDescrip* wpsys, f32* e_dir);
+void setWorldParms(mbnode* node, Psys* psys, WORLDPSYS* wpsys, f32* e_dir);
 void* allocPsys(s32 flag);
 void** listFindHandle(void* psys, void* plist);
 void freePsys(Psys* psys);
@@ -914,52 +817,6 @@ phaseD:
 }
 
 
-/* Xbox WORLDPSYS (0x138): a particle-system record from the game data
- * (world.c hands one per world object to MBNewWorldPsys). setWorldParms
- * applies one to a live psys, walking `enables` (WORLDPSYS_EN_*);
- * preset_list.rec[] holds nine of them. */
-typedef struct WorldPsys { /* Id=3284 */
-    /* 0x00 */ u32 version;
-    /* 0x04 */ s16 preset;
-    /* 0x06 */ s8 id;
-    /* 0x07 */ s8 dummy;
-    /* 0x08 */ u32 flags;
-    /* 0x0C */ u32 flag_enables;
-    /* 0x10 */ u32 enables;      /* WORLDPSYS_EN_* field-present mask      */
-    /* 0x14 */ s32 maxp;
-    /* 0x18 */ s32 maxdir;
-    /* 0x1C */ s32 maxpos;
-    /* 0x20 */ f32 e_lifefade[2];
-    /* 0x28 */ f32 p_lifefade[2];
-    /* 0x30 */ u32 reserved1;
-    /* 0x34 */ u32 reserved2;
-    /* 0x38 */ f32 e_angle;
-    /* 0x3C */ s32 p_texcnt;
-    /* 0x40 */ char p_texname[32];
-    /* 0x60 */ f32 e_dir[3];
-    /* 0x6C */ f32 e_vol[3];
-    /* 0x78 */ f32 e_rate[4];
-    /* 0x88 */ f32 e_rate_rand;
-    /* 0x8C */ f32 p_gravity;
-    /* 0x90 */ f32 p_drag;
-    /* 0x94 */ f32 p_speed;
-    /* 0x98 */ u32 p_rgba[4];    /* packed per-key RGBA colour envelope    */
-    /* 0xA8 */ f32 p_width[4];
-    /* 0xB8 */ f32 e_delay;
-    /* 0xBC */ f32 p_reserved1b;
-    /* 0xC0 */ f32 p_reserved1c;
-    /* 0xC4 */ f32 p_reserved1d;
-    /* 0xC8 */ f32 p_reserved2[4];
-    /* 0xD8 */ f32 p_reserved3[4];
-    /* 0xE8 */ f32 p_reserved4[4];
-    /* 0xF8 */ f32 p_reserved5[4];
-    /* 0x108 */ f32 p_reserved6[4];
-    /* 0x118 */ f32 p_reserved7[4];
-    /* 0x128 */ f32 p_reserved8a;
-    /* 0x12C */ f32 p_reserved8b;
-    /* 0x130 */ f32 p_reserved8c;
-    /* 0x134 */ u32 checksum;
-} WorldPsys; /* 0x138 */
 
 
 struct TexPageEnt {
@@ -2264,7 +2121,7 @@ void setupParms(Psys *psys) {
             psys->p_tex = psi.defaultTexXp;
         }
         if (psys->p_tex == NULL) {
-            psys->p_tex = ((MBTexModelHeader *)g->model_p->info[0].header)->romtexs;
+            psys->p_tex = g->model_p->info[0].header->romtexs;
             psys->flags |= 0x30;
         }
     }
@@ -2307,7 +2164,7 @@ s32 MBPsysSetDebugNode(u32 node, s32 clear) {
     return 0;
 }
 
-mbnode *MBNewWorldPsys(s32 mtx, void *parent, PsysDescrip *wpsys, s32 dynamic, char *name, f32 *e_dir) {
+mbnode *MBNewWorldPsys(s32 mtx, void *parent, WORLDPSYS *wpsys, s32 dynamic, char *name, f32 *e_dir) {
     Psys *data;
     mbnode *obj;
 
@@ -2359,14 +2216,14 @@ static inline void MBPsysSetPParmCopy(PsysDataView *defs, mbnode *obj, s32 type,
 }
 
 
-void setWorldParms(mbnode *node, Psys *psys, PsysDescrip *wpsys, f32 *e_dir) {
+void setWorldParms(mbnode *node, Psys *psys, WORLDPSYS *wpsys, f32 *e_dir) {
     mbnode *obj = (mbnode *)node;
     Psys *emit = (Psys *)psys;
-    WorldPsys *param = (WorldPsys *)wpsys;
+    WORLDPSYS *param = wpsys;
     PsysDataView *defs = (PsysDataView *)psyspreset_list;
     u32 flags;
     s32 i;
-    WorldPsys *def;
+    WORLDPSYS *def;
     u8 unused[4];
 
     if (param->version < 0x100 || (u8 *)&param->preset - (u8 *)param != 4 || (u8 *)&param->flags - (u8 *)param != 8 ||
@@ -2376,9 +2233,9 @@ void setWorldParms(mbnode *node, Psys *psys, PsysDescrip *wpsys, f32 *e_dir) {
         return;
     }
     if (param->enables & 1) {
-        for (i = 0; def = &((WorldPsys *)defs->presets.rec)[i], ((WorldPsys *)defs->presets.rec)[i].preset != -1; i++) {
-            if (param->preset == ((WorldPsys *)defs->presets.rec)[i].preset) {
-                setWorldParms(node, psys, (PsysDescrip *)def, NULL);
+        for (i = 0; def = &defs->presets.rec[i], defs->presets.rec[i].preset != -1; i++) {
+            if (param->preset == defs->presets.rec[i].preset) {
+                setWorldParms(node, psys, def, NULL);
                 break;
             }
         }
@@ -2489,7 +2346,7 @@ void setWorldParms(mbnode *node, Psys *psys, PsysDescrip *wpsys, f32 *e_dir) {
         mgr = pbg;
         mat = obj->data.psys;
         mat->p_texidx = tex;
-        mat->p_tex = &((MBTexModelHeader *)mgr->model_p->info[tex >> 16].header)->romtexs[tex & 0xFFFF];
+        mat->p_tex = &mgr->model_p->info[tex >> 16].header->romtexs[tex & 0xFFFF];
     }
     if (param->enables & 0x8000) {
         emit->texcnt = param->p_texcnt;
@@ -2747,7 +2604,7 @@ static inline void psysSetTexObj(mbnode *obj, u32 id) {
     Psys *s = obj->data.psys;
 
     s->p_texidx = id;
-    s->p_tex = &((MBTexModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
+    s->p_tex = &mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
 }
 
 static inline void psysSetTexName(mbnode *obj, char *name) {
@@ -2942,7 +2799,7 @@ static inline PBGLOBAL *psysWinGlobals(void) {
 }
 
 static inline u32 psysRomTex(PBGLOBAL *mgr, long id) {
-    return (u32)&((MBTexModelHeader *)mgr->model_p->info[id >> 16].header)->romtexs[id & 0xFFFF];
+    return (u32)&mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
 }
 
 void *allocPsys(s32 world)
@@ -3009,7 +2866,7 @@ void *allocPsys(s32 world)
     }
     else
     {
-      s->defaultTexA = (MBRomTexture *)((MBTexModelHeader *)mgr->model_p->info[0].header)->romtexs;
+      s->defaultTexA = mgr->model_p->info[0].header->romtexs;
       s->defaultTexXp = 0;
     }
   }
@@ -3027,7 +2884,7 @@ void MBPsysSetPTex(mbnode *node, u32 mbidx) {
     g = pbg;
     psys->p_texidx = mbidx;
     psys->p_tex =
-        &((MBTexModelHeader *)g->model_p->info[mbidx >> 16].header)->romtexs[mbidx & 0xFFFF];
+        &g->model_p->info[mbidx >> 16].header->romtexs[mbidx & 0xFFFF];
 }
 
 
@@ -3464,7 +3321,7 @@ error:
 
 void initPresetList(void) {
     s32 i;
-    WorldPsys* e;
+    WORLDPSYS* e;
     u32 sum;
     u8* p;
     s32 n;
@@ -3475,13 +3332,13 @@ void initPresetList(void) {
     }
     if (preset_list_done == 0) {
         for (i = 8; i >= 0; i--) {
-            if ((e = (WorldPsys*)((u32)&preset_list + i * sizeof(WorldPsys)))->version < 0x101) {
+            if ((e = &preset_list.rec[i])->version < 0x101) {
                 e->checksum = 0;
                 continue;
             }
             p = (u8*)e;
             sum = 0;
-            n = sizeof(WorldPsys);
+            n = sizeof(WORLDPSYS);
             while ((n -= 4) != 0) {
                 if (p >= (u8*)e + 0x40 && p <= (u8*)e + 0x60) {
                     sum += *p++;

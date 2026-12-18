@@ -7,9 +7,11 @@
 extern "C" {
 #endif
 
+struct MODELHEADER; /* game/mb/mb_model.h */
+
 /* Xbox PBMODELINFO (0x10) and PBGLOBAL_MODEL: the loaded-model table. */
 typedef struct PBMODELINFO {
-    void *header; /* MODELHEADER; each file that reads it has its own definition */
+    struct MODELHEADER *header;
     u32 geo_size;
     u32 tex_size;
     s32 unready;
