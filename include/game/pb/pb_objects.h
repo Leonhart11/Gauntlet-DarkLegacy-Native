@@ -17,6 +17,7 @@ s32 pbDrawObject(f32 *mtx, struct PBObject *node, u32 *buffer);
 
 extern char* pbobjstatStr[7];
 extern s32 pb_win_setup_pending;
+extern s32 pb_use_dma_scheduler_obj_safe;
 extern s32 pb_do_poslights;
 
 void pbObjectBsearch(void);

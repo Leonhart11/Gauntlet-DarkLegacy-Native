@@ -75,6 +75,8 @@ s32 pb_win_setup_pending = -1;  /* cleared at the end of pbWinSetup (pb_window.c
 s32 pb_do_poslights = 1;        /* nonzero: pbDrawObject calls pbSetupPosLights. Xbox PDB global
                                  * pb_do_poslights (int), in pb_objects' .data just before odb */
 PBObjDebug *pb_obj_debug = &odb;
+/* .sbss */
+s32 pb_use_dma_scheduler_obj_safe; /* alloc mode: 0 = ping-pong, else free list (pbSPBufMalloc, pb_window.c); PS2 defines it here */
 
 s32 pbObjTexSub(PBObject *node, s32 texidx, s32 model, u32 *zatr_flags);
 s32 pbSendObjTexturesSub(s32 model, ROMOBJECT *obj);
