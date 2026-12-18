@@ -317,7 +317,7 @@ struct mbnode* FindWorldAnimNode(f32* pos, f32 rad) {
 /* InitWorlds: clear the scene roots, buffers and snapshot pointers; both
  * WorldInfos get model -1 and inited 0. (Name: see the top of the file.) */
 void InitWorlds(void) {
-    register s32 zero;
+    s32 zero;
 
     zero = 0;
     WorldRoot = (void*)zero;
@@ -1078,38 +1078,35 @@ s32 WorldPsysActivate(worldobj* wobj) {
     f32* posp;
     struct WORLDPSYS** wpsp;
 
-    if (wobj->flags & 0x00800000) {
-        goto done;
+    if ((wobj->flags & 0x00800000) == 0) {
+
+        tag = strstr((char*)wobj, "PSYS");
+        if (tag == NULL) {
+            Errorf("World psys: bad name: %s", wobj);
+            return 0;
+        }
+
+        i = GetWorldPsysIdx((s8)tag[4],
+                            *(wpsp = &WorldInfo.worldpsys));
+        if (i >= 0) {
+
+            posp = NULL;
+            if (wobj->nctris > 0) {
+                f32* norm = WorldInfo.ctris[wobj->ctriidx].norm;
+
+                tvec[0] = (f32)(-1.0 * norm[0]);
+                tvec[1] = (f32)(-1.0 * norm[1]);
+                tvec[2] = (f32)(-1.0 * norm[2]);
+                posp = tvec;
+            }
+            MBNewWorldPsys(0, wobj->nodeptr,
+                           &(*wpsp)[i],
+                           wobj->flags & 0x1000, (char *)wobj, posp);
+            wobj->flags &= ~0x00400000;
+            wobj->flags |= 0x00800000;
+        }
     }
 
-    tag = strstr((char*)wobj, "PSYS");
-    if (tag == NULL) {
-        Errorf("World psys: bad name: %s", wobj);
-        return 0;
-    }
-
-    i = GetWorldPsysIdx((s8)tag[4],
-                        *(wpsp = &WorldInfo.worldpsys));
-    if (i < 0) {
-        goto done;
-    }
-
-    posp = NULL;
-    if (wobj->nctris > 0) {
-        f32* norm = WorldInfo.ctris[wobj->ctriidx].norm;
-
-        tvec[0] = (f32)(-1.0 * norm[0]);
-        tvec[1] = (f32)(-1.0 * norm[1]);
-        tvec[2] = (f32)(-1.0 * norm[2]);
-        posp = tvec;
-    }
-    MBNewWorldPsys(0, wobj->nodeptr,
-                   &(*wpsp)[i],
-                   wobj->flags & 0x1000, (char *)wobj, posp);
-    wobj->flags &= ~0x00400000;
-    wobj->flags |= 0x00800000;
-
-done:
     ((mbnode*)wobj->nodeptr)->flags &= ~2;
     return 1;
 }
@@ -1141,20 +1138,20 @@ void* CreateWorldNode(worldobj* wobj, worldobj* parent) {
     }
     tmp = wobj->parent;
     wobj->parent = parent;
-    MBTreeSetFlags((mbnode *)node, (u32)tmp, 0);
+    MBTreeSetFlags(node, (u32)tmp, 0);
     if (parent != 0) {
         if (parent->flags & 0x02000000) {
             wobj->flags |= 0x02000000;
         }
     }
     if ((wobj->flags & 1) && !(wobj->flags & 0x1000)) {
-        MBTreeSetFlags((mbnode *)node, 4, 0);
+        MBTreeSetFlags(node, 4, 0);
     }
     if (wobj->flags & 0x8000) {
-        MBTreeSetFlags((mbnode *)node, 1, 0);
+        MBTreeSetFlags(node, 1, 0);
     }
     if (wobj->flags & 0x400) {
-        MBTreeSetZMod((mbnode *)node, -2, 1);
+        MBTreeSetZMod(node, -2, 1);
     }
     return node;
 }

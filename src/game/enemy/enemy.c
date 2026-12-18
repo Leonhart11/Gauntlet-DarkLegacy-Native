@@ -554,11 +554,11 @@ f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir,
                 vertical.value = dpos[1];
                 vertical.bits &= 0x7FFFFFFF;
                 if ((f64)vertical.value > maximum_vertical) {
-                    goto next_enemy;
+                    continue;
                 }
                 dist = NormalVector(dpos) - enemy->rad;
                 if (dist > maxdist) {
-                    goto next_enemy;
+                    continue;
                 }
                 {
                     f32 horizontal = fqdist(dpos[0], dpos[2]);
@@ -567,7 +567,7 @@ f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir,
                               dpos[2] * lookdir[2];
 
                     if (dot < cone) {
-                        goto next_enemy;
+                        continue;
                     }
                     if (dist < mindist) {
                         mindist = dist;
@@ -579,8 +579,6 @@ f32 closest_enemy(f32 maxdp, f32 maxdist, f32* pos, f32* lookdir,
                 }
             }
         }
-next_enemy:
-        ;
     }
 
     if (best_index >= 0) {
@@ -1095,89 +1093,80 @@ int do_enemy_collide(int i, f32 moveamt)
     if (type == E_IT || enemy->dead_end <= 0) {
         enemy->area = 0;
     }
-    if (enemy->moved == 0) {
-        worldobj* mp = enemy->floor_wobj;
-        if (mp != NULL && !(mp->flags & 0x1000)) {
-            goto gravity;
+    if (enemy->moved != 0 || enemy->floor_wobj == NULL ||
+        (enemy->floor_wobj->flags & 0x1000)) {
+        erad = enemy->rad;
+        oldpos[0] = enemy->objgrp.coll_pos[0];
+        oldpos[1] = enemy->objgrp.coll_pos[1];
+        oldpos[2] = enemy->objgrp.coll_pos[2];
+        oldpos[1] += 2.0 - enemy->flooroffset;
+
+        if (enemy->moved != 0) {
+            if (enemy->type == E_GOLEM) {
+                result = EnemyCollideWalls(enemy, oldpos, tr, (f32)(0.5 * erad));
+            } else {
+                result = EnemyCollideWalls(enemy, oldpos, tr, erad);
+            }
         }
-    }
 
-    erad = enemy->rad;
-    oldpos[0] = enemy->objgrp.coll_pos[0];
-    oldpos[1] = enemy->objgrp.coll_pos[1];
-    oldpos[2] = enemy->objgrp.coll_pos[2];
-    oldpos[1] += 2.0 - enemy->flooroffset;
-
-    if (enemy->moved != 0) {
-        if (enemy->type == E_GOLEM) {
-            result = EnemyCollideWalls(enemy, oldpos, tr, (f32)(0.5 * erad));
+        hit = EnemyCollideFloor(enemy, erad, moveamt, oldpos, tr, result);
+        if (hit != NULL) {
+            enemy->floor_wobj = hit;
+            if ((f64)enemy->hht <= 2.0) {
+                if (hit->flags & 0x38) {
+                    result = 2;
+                    tr[2] = 0.0f;
+                    tr[0] = 0.0f;
+                }
+            }
         } else {
-            result = EnemyCollideWalls(enemy, oldpos, tr, erad);
-        }
-    }
-
-    hit = EnemyCollideFloor(enemy, erad, moveamt, oldpos, tr, result);
-    if (hit != NULL) {
-        enemy->floor_wobj = hit;
-        if ((f64)enemy->hht <= 2.0) {
-            if (hit->flags & 0x38) {
-                result = 2;
+            worldobj* mp = enemy->floor_wobj;
+            if (mp == NULL || (mp->flags & 0x1000)) {
                 tr[2] = 0.0f;
                 tr[0] = 0.0f;
+                hit = FloorCollide(oldpos, &enemy_floor_col, 0, 2,
+                                   (f32)(0.5 * erad), enemy->hht,
+                                   (f32)(-enemy->hht - 5.0));
+                if (hit != NULL) {
+                    enemy->floory = enemy_floor_col.mat[3][1] +
+                                    enemy->flooroffset;
+                    if (enemy->shadow != NULL) {
+                        CopyMat3(&enemy_floor_col.mat[0][0], (f32*)enemy->shadow);
+                    }
+                }
             }
         }
-    } else {
-        worldobj* mp = enemy->floor_wobj;
-        if (mp != NULL && !(mp->flags & 0x1000)) {
-            goto reparent;
-        }
-        tr[2] = 0.0f;
-        tr[0] = 0.0f;
-        hit = FloorCollide(oldpos, &enemy_floor_col, 0, 2,
-                           (f32)(0.5 * erad), enemy->hht,
-                           (f32)(-enemy->hht - 5.0));
+
         if (hit != NULL) {
-            enemy->floory = enemy_floor_col.mat[3][1] +
-                            enemy->flooroffset;
-            if (enemy->shadow != NULL) {
-                CopyMat3(&enemy_floor_col.mat[0][0], (f32*)enemy->shadow);
+            void* parent;
+            if ((parent = hit->nodeptr) != NULL && (hit->flags & 0x1000)) {
+                MBNodeSetParent(enemy->objgrp.node, parent);
+            } else {
+                MBNodeSetParent(enemy->objgrp.node, EnemyRootNode);
             }
         }
-    }
+        enemy->floor_surf = (hit != NULL) ? hit->flags : 0;
 
-reparent:
-    if (hit != NULL) {
-        void* parent;
-        if ((parent = hit->nodeptr) != NULL && (hit->flags & 0x1000)) {
-            MBNodeSetParent(enemy->objgrp.node, parent);
-        } else {
-            MBNodeSetParent(enemy->objgrp.node, EnemyRootNode);
+        if ((f64)fqdist(tr[0], tr[2]) < 0.01) {
+            if (behavior == 0) {
+                blocked00(i);
+            } else if (behavior == 7) {
+                blocked07(i, 10, 60);
+            } else if (behavior == 8) {
+                blocked08(i, 5, 60);
+            } else if (behavior == 0xA) {
+                blocked10(i, 0xA, 0x3C);
+            } else if (behavior == 0x14) {
+                blocked20(i, 3, 30);
+            } else {
+                if (enemy->dead_end <= 0) {
+                    enemy->dead_end = 0x14;
+                }
+            }
+            enemy->area = 1;
         }
     }
-    enemy->floor_surf = (hit != NULL) ? hit->flags : 0;
 
-    if (!((f64)fqdist(tr[0], tr[2]) < 0.01)) {
-        goto gravity;
-    }
-
-    if (behavior == 0) {
-        blocked00(i);
-    } else if (behavior == 7) {
-        blocked07(i, 10, 60);
-    } else if (behavior == 8) {
-        blocked08(i, 5, 60);
-    } else if (behavior == 0xA) {
-        blocked10(i, 0xA, 0x3C);
-    } else if (behavior == 0x14) {
-        blocked20(i, 3, 30);
-    } else {
-        if (enemy->dead_end <= 0) {
-            enemy->dead_end = 0x14;
-        }
-    }
-    enemy->area = 1;
-
-gravity:
     dh = enemy->floory - enemy->objgrp.worldmat[3][1];
     if ((f64)dh < (-5.0)) {
         damage_enemy(enemy, 99999.0f, -1, 0, 0, 0, 0);
@@ -1296,29 +1285,21 @@ void* EnemyCollideFloor(Enemy* ep, f32 erad, f32 moveamt,
 
     if ((u32)(hitwall - 1) <= 1 ||
         (hitwall == 3 && enemy_wall_colobj != floorcol)) {
-        if (hitwall != 1 && hitwall != 3) {
-            goto collision_blocked;
-        }
-        if ((ep->ai_flags & 1) != 0) {
-            goto collision_blocked;
-        }
-        if (SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mat[1], erad) < 0) {
-            f32 zero = 0.0f;
-            dpos[2] = zero;
-            dpos[0] = zero;
-            return 0;
-        }
-        ep->floory = floory + ep->flooroffset;
-        goto collision_done;
-    collision_blocked:
-        {
+        if ((hitwall == 1 || hitwall == 3) && (ep->ai_flags & 1) == 0) {
+            if (SlideAlongWall(ppos, dpos, enemy_wall_collp, wall_col.mat[1], erad) < 0) {
+                f32 zero = 0.0f;
+                dpos[2] = zero;
+                dpos[0] = zero;
+                return 0;
+            }
+            ep->floory = floory + ep->flooroffset;
+        } else {
             f32 zero = 0.0f;
             dpos[2] = zero;
             dpos[0] = zero;
             return 0;
         }
     }
-collision_done:
     ep->floory = floory + ep->flooroffset;
     if (ep->shadow != 0) {
         CopyMat3(&enemy_floor_col.mat[0][0], (f32*)ep->shadow);
@@ -1998,7 +1979,7 @@ void move_logic01(s32 i)
     f32 a;
     u8 unused[24];
 
-    row01 = base + i * 916;
+    row01 = base + i * sizeof(Enemy);
     dead0 = ((Enemy *)(row01 + ENEMY_POOL_OFF))->dead_end;
     e0 = row01 + 3608;
     e = (Enemy*)e0;
@@ -2011,7 +1992,7 @@ void move_logic01(s32 i)
     if (it < 0) {
         flee = 0;
     } else {
-        u8* other = base + it * 916;
+        u8* other = base + it * sizeof(Enemy);
         if (((Enemy *)(other + ENEMY_POOL_OFF))->state != ACTIVE) {
             flee = 0;
         } else if (((Enemy *)(other + ENEMY_POOL_OFF))->actual_dist > ((Enemy *)e0)->sight) {
@@ -3506,44 +3487,43 @@ void move_logic18(s32 i)
             e->flag1 = 60;
             e->flag2 = 0;
         }
-        goto move;
+        break;
     case 1:
         if (e->closest >= 0 && e->action != 4
             && (e->flag1 -= vb_elapsed) <= 0) {
             RequestEnemyAction(e, 9);
         }
         if (e->action != 4) {
-            goto move;
+            break;
         }
         e->mode1++;
         AudioSuicideYell(&e->objgrp.attn_pos[0]);
     case 2:
         e->flag2 += vb_elapsed;
-    if (e->recognized == 0 || e->closest < 0) {
-        e->algorithm = (i & 1) + 5;
-        do_ai(i);
-        return;
-    }
-    if (e->area == 2 && e->dead_end > 0) {
-        e->dead_end -= vb_elapsed;
-    }
-    if (e->dead_end > 0) {
-        s32 leap = e->counter1;
-        if (leap < 16) {
-            e->counter1 = leap + 1;
-            offset = offset_step5[leap];
-            e->dead_end = 0;
+        if (e->recognized == 0 || e->closest < 0) {
+            e->algorithm = (i & 1) + 5;
+            do_ai(i);
+            return;
         }
-        e->ang = e->ang + offset;
-        e->ang = enemy_wrap_heading(e->ang);
+        if (e->area == 2 && e->dead_end > 0) {
+            e->dead_end -= vb_elapsed;
+        }
+        if (e->dead_end > 0) {
+            s32 leap = e->counter1;
+            if (leap < 16) {
+                e->counter1 = leap + 1;
+                offset = offset_step5[leap];
+                e->dead_end = 0;
+            }
+            e->ang = e->ang + offset;
+            e->ang = enemy_wrap_heading(e->ang);
+        }
+        if (e->dead_end <= 0
+            || fabsf_(e->ang - e->anghit) >= 0.10471975513333334) {
+            e->dead_end = 0;
+            set_enemy_trans(e, 1.5f, e->ang);
+        }
     }
-    if (e->dead_end <= 0
-        || fabsf_(e->ang - e->anghit) >= 0.10471975513333334) {
-        e->dead_end = 0;
-        set_enemy_trans(e, 1.5f, e->ang);
-    }
-    }
-move:
     e->pyr[1] = turn_enemy_ang(e, e->ang);
     do_enemy_move(i);
     if (e->moved != 0) {
@@ -3729,13 +3709,9 @@ void move_logic20(s32 i)
         ang = e->ang;
     }
     set_enemy_trans(e, 2.0f, ang);
-    if (found != 0) {
-        if (ang != enemy_wrap_heading(3.141592654 + faceang)) {
-            goto skip20;
-        }
+    if (found == 0 || ang == enemy_wrap_heading(3.141592654 + faceang)) {
+        e->pyr[1] = turn_enemy_ang(e, ang);
     }
-    e->pyr[1] = turn_enemy_ang(e, ang);
-skip20:
     do_enemy_move(i);
 }
 
@@ -3872,12 +3848,12 @@ void move_logic22(int i)
     s32 flee;
     f32 unused[6];
 
-    e0 = (row22 = base + i * 916) + 3608;
-    e = (Enemy*)(u8*)e0;
+    e0 = (row22 = base + i * sizeof(Enemy)) + 3608;
+    e = (Enemy*)e0;
     if (it < 0) {
         flee = 0;
     } else {
-        u8* other = base + it * 916;
+        u8* other = base + it * sizeof(Enemy);
         if (((Enemy *)(other + ENEMY_POOL_OFF))->state != ACTIVE) {
             flee = 0;
         } else if (((Enemy *)(other + ENEMY_POOL_OFF))->actual_dist > ((Enemy *)e0)->sight) {
@@ -4335,10 +4311,10 @@ s32 move_blocked(f32* pos, s32 index)
 
     rad = (f32)(0.1 + e->rad);
     hht = (f32)(0.1 + e->hht);
-    probe[0] = ((Enemy *)e)->objgrp.coll_pos[0];
-    probe[1] = ((Enemy *)e)->objgrp.coll_pos[1];
+    probe[0] = (e)->objgrp.coll_pos[0];
+    probe[1] = (e)->objgrp.coll_pos[1];
     result = -1;
-    probe[2] = ((Enemy *)e)->objgrp.coll_pos[2];
+    probe[2] = (e)->objgrp.coll_pos[2];
     probe[1] = pos[1];
     if (EnemyCollideEnemy(index, probe, pos, 0, rad, hht, 0) >= 0) {
         result = 0;
@@ -4797,71 +4773,67 @@ void do_enemies(void)
                 GetObjWorldMat(&e->objgrp, e->coll_offset,
                             e->attn_offset);
                 cnt++;
-                if (e->type == BossType) {
-                    goto sync;
-                }
-                if (e->type == 0x1E) {
-                    s32 eff = e->specialfx;
-                    s32 alpha = e->alpha;
+                if (e->type != BossType) {
+                    if (e->type == 0x1E) {
+                        s32 eff = e->specialfx;
+                        s32 alpha = e->alpha;
 
-                    if (eff >= 0) {
-                        e->specialfx = DeleteEffect(eff, 1);
-                    }
-                    if (alpha >= 0xFF) {
-                        if (e->flag2 != 0) {
-                            if (e->org_lvl == 2) {
-                                NewHelp(0x81, e->coll_pnum,
-                                        &e->objgrp.attn_pos[0]);
+                        if (eff >= 0) {
+                            e->specialfx = DeleteEffect(eff, 1);
+                        }
+                        if (alpha >= 0xFF) {
+                            if (e->flag2 != 0) {
+                                if (e->org_lvl == 2) {
+                                    NewHelp(0x81, e->coll_pnum,
+                                            &e->objgrp.attn_pos[0]);
+                                } else {
+                                    NewHelp(0x83, e->coll_pnum,
+                                            &e->objgrp.attn_pos[0]);
+                                }
+                            }
+                            kill_enemy(i);
+                            break;
+                        }
+                        MBTreeSetAlpha(e->objgrp.node, alpha, 1);
+                        e->alpha = e->alpha + vb_elapsed * 4;
+                        e->objgrp.worldmat[3][1] =
+                            (f32)(10.0 * SPF +
+                                  e->objgrp.worldmat[3][1]);
+                        UpdateObjWorldMat(&e->objgrp);
+                    } else {
+                        s32 cc;
+
+                        enemy_knockback_control(e);
+                        e->daction = 0x20;
+                        e->pyr[1] = turn_enemy_ang(e, e->ang);
+                        do_enemy_move(i);
+                        if (e->atree.root != 0) {
+                            if (e->type != BossType) {
+                                e->action = DoEnemyAction(e);
+                            }
+                            if (e->action == e->daction) {
+                                e->anim_done = -1;
                             } else {
-                                NewHelp(0x83, e->coll_pnum,
-                                        &e->objgrp.attn_pos[0]);
+                                e->anim_done = 0;
                             }
                         }
-                        kill_enemy(i);
-                        break;
-                    }
-                    MBTreeSetAlpha(e->objgrp.node, alpha, 1);
-                    e->alpha = e->alpha + vb_elapsed * 4;
-                    e->objgrp.worldmat[3][1] =
-                        (f32)(10.0 * SPF +
-                              e->objgrp.worldmat[3][1]);
-                    UpdateObjWorldMat(&e->objgrp);
-                    goto sync;
-                } else {
-                    s32 cc;
-
-                    enemy_knockback_control(e);
-                    e->daction = 0x20;
-                    e->pyr[1] = turn_enemy_ang(e, e->ang);
-                    do_enemy_move(i);
-                    if (e->atree.root != 0) {
-                        if (e->type != BossType) {
-                            e->action = DoEnemyAction(e);
-                        }
-                        if (e->action == e->daction) {
-                            e->anim_done = -1;
-                        } else {
-                            e->anim_done = 0;
-                        }
-                    }
-                    ProcessSkinFX(&e->skinfx, e->objgrp.node, 0);
-                    cc = e->action;
-                    if ((cc != E_HIT_REACT1 && cc != E_HIT_REACT2 && cc != E_DYING) ||
-                        e->skinfx.nframes <= 0.0f) {
-                        if (e->type == E_GOLEM) {
-                            if ((s32)RandInt(2) == 0) {
-                                AudioSuchBravery(e->area);
-                            } else {
-                                AudioHeroicEffort(e->area);
+                        ProcessSkinFX(&e->skinfx, e->objgrp.node, 0);
+                        cc = e->action;
+                        if ((cc != E_HIT_REACT1 && cc != E_HIT_REACT2 && cc != E_DYING) ||
+                            e->skinfx.nframes <= 0.0f) {
+                            if (e->type == E_GOLEM) {
+                                if ((s32)RandInt(2) == 0) {
+                                    AudioSuchBravery(e->area);
+                                } else {
+                                    AudioHeroicEffort(e->area);
+                                }
                             }
+                            kill_enemy(i);
+                            break;
                         }
-                        kill_enemy(i);
-                        break;
+                        UpdateObjWorldMat(&e->objgrp);
                     }
-                    UpdateObjWorldMat(&e->objgrp);
-                    goto sync;
                 }
-            sync:
                 if (e->shadow != 0) {
                     e->shadow->mat[3][0] = e->objgrp.worldmat[3][0];
                     e->shadow->mat[3][1] = e->objgrp.worldmat[3][1];
@@ -5244,14 +5216,9 @@ void enemy_attack_control(Enemy* e_ptr)
                 StartGemFX(player->col_pos, 1);
             }
 
-            if ((f64)e_ptr->hht <= 2.0) {
-                if (e_ptr->type != E_IT) {
-                    goto generic_hit_sound;
-                }
-            }
-            if (e_ptr->type == E_DEMON || e_ptr->type == E_MUMMY ||
+            if (((f64)e_ptr->hht <= 2.0 && e_ptr->type != E_IT) ||
+                e_ptr->type == E_DEMON || e_ptr->type == E_MUMMY ||
                 e_ptr->type == E_TREEFOLK) {
-            generic_hit_sound:
                 AudioEnemyBite(e_ptr);
                 damageMode = 0;
             } else if (e_ptr->type == E_GRUNT || e_ptr->type == E_KNIGHT ||
@@ -5323,7 +5290,7 @@ void shoot_missile(Enemy* e_ptr, f32* to, f32* from)
         kind = 2;
     }
 
-    if (EnemyStartMissile((struct Enemy *)e_ptr, to, from, kind) != 0) {
+    if (EnemyStartMissile(e_ptr, to, from, kind) != 0) {
         if (kind == 0) {
             AudioEnemyShootArrow(from);
         }

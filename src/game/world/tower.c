@@ -156,7 +156,7 @@ static inline s32 AnyPlayerHasAllCrystalsCopy(s32 id) {
     Player *p;
 
     for (i = 0; i < 4; i++) {
-        p = (Player *)((u8 *)players + i * sizeof(Player));
+        p = &players[i];
         if (p->state != 0) {
             if (PlayerHasAllCrystals(i, id) != 0) {
                 return 1;
@@ -641,7 +641,7 @@ void TowerNeedCrystalsMsg(s32 pmask, s32 idx) {
 static inline void loadWizard(void) {
     u32 h;
 
-    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
+    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
         SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
         SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
         MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
@@ -1280,7 +1280,7 @@ void SumnerDoSpeech(void) {
     if (sumner_cam_active == 0) {
         u32 h;
 
-        if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
+        if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
             SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
             SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
             MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
@@ -1544,7 +1544,7 @@ s32 SumnerLevelSpeechStart(void) {
     if (count == 0) {
         return 0;
     }
-    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch((atreelist *)item_anim, "WIZARD", 0)) != 0) {
+    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
         SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
         SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
         MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
@@ -1588,7 +1588,7 @@ void SumnerEnd(void) {
 void SumnerInit(void) {
     void *h;
 
-    SumnerAtree.root = (anode *)AtreeInit(AtreeMatch((atreelist *)item_anim, "GWIZ", 0), &SumnerAtree, 0, 0x800);
+    SumnerAtree.root = (anode *)AtreeInit(AtreeMatch(item_anim, "GWIZ", 0), &SumnerAtree, 0, 0x800);
     SumnerNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
     MBNodeSetParent((mbnode *)SumnerAtree.root->node, (mbnode *)SumnerNode);
     if ((h = FindLookoutParam(0)) != 0) {

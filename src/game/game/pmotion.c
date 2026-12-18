@@ -272,10 +272,10 @@ void get_player_pos(s32 num, s32 start_mode) {
                 p->pos[1] = altpos[1];
                 p->pos[2] = altpos[2];
                 if (foundalt >= 0x10000) {
-                    CritterDamage((Critter *)((u8*)CritterInsts + (foundalt & 0xFFFF) * 2784),
+                    CritterDamage(&CritterInsts[foundalt & 0xFFFF],
                                   99999.0f, -2, 0, NULL, NULL, 1);
                 } else {
-                    damage_enemy((Enemy *)((u8*)enemies + foundalt * 916),
+                    damage_enemy(&enemies[foundalt],
                                  9999.0f, -2, 0, NULL, NULL, 1);
                 }
             } else {
@@ -395,7 +395,7 @@ s32 try_location(Player *pp, Player *new_plyr, f32 *tpos, f32 *altpos, s32 *foun
         if (floor_col.wobj == NULL) {
             return 0;
         }
-        obj = (worldobj *)pp->floor_wobj;
+        obj = pp->floor_wobj;
         if (obj != NULL && (obj->flags & 0x1000) && obj != floor_col.wobj) {
             return 0;
         }
@@ -635,6 +635,8 @@ void PlayerMotion(Player* pp) {
     index = pp->index;
     tgtitem = NULL;
     anim = pp->action;
+    /* pp + 0x14 is pp->mat (Xbox OBJGRP); spelled as a field here or in the
+     * three CreateYPRMatrix/MulVecMat4 calls below, registers change. */
     motion = (OBJGRP *)((u8*)pp + 0x14);
     if (CheckMat4(pp->mat) == 0) {
         FatalErrorC("Bad Player Matrix", 0x800000);
@@ -807,188 +809,24 @@ void PlayerMotion(Player* pp) {
             pp->state = 4;
             pp->timer_exit = 0;
         }
-        goto collision_done;
-    }
-    if (dmotion == 29) {
-        goto detach_floor;
-    }
+    } else if (dmotion != 29) {
 
-    npos[0] = ppos[0] + dpos[0];
-    npos[1] = ppos[1] + dpos[1];
-    npos[2] = ppos[2] + dpos[2];
-    pp->special_collision_item = 0;
-    newfloor = 0;
-    itemcol = PlayerCollideItems(
-        pp, ppos, npos, npos, 0, &titem, prad, phheight);
-    if (itemcol != 0) {
-        Item* object = titem;
-        if ((s8)object->armor >= 0 && object->health > 0 &&
-            (directionKind != 0 || pp->attack_type != 0)) {
-            dpos[0] = 0.0f;
-            dpos[2] = 0.0f;
-        } else {
-            dpos[0] = npos[0] - ppos[0];
-            dpos[2] = npos[2] - ppos[2];
-        }
-        if (anim == 137 || anim == 143) {
-            s32 sfx;
-            PlayerDamageItem(pp, titem, (f32)(anim == 137 ? 50.0 : 10.0), 32);
-            {
-                s32 sfxProbe = PlayerMotion_SfxIndex(pp);
-                sfx = sfxProbe;
-                if (sfxProbe >= 0) {
-                    PlyrSfxDoDamage(pp->grab_partner, sfx, (-1.0f), 1.0f, pp, npos);
-                }
-            }
-            hitKind = 1;
-        }
-    }
-
-    npos[0] = ppos[0] + dpos[0];
-    npos[1] = ppos[1] + dpos[1];
-    npos[2] = ppos[2] + dpos[2];
-    {
-        s32 otherIndex =
-            PlayerCollidePlayers(pp, ppos, npos, npos, 0, prad, phheight);
-        if (otherIndex >= 0 && anim == 137 &&
-            pp->grab_partner == &players[otherIndex] &&
-            (f64)Time <
-                1.5 + pp->combo_fade) {
-            otherIndex = -1;
-        }
-        if (otherIndex >= 0) {
-            Player* op = &players[otherIndex];
-            if (op->idle_timer == 0) {
-                if ((op->hud_flags & 4) == 0) {
-                    op->light_vel[0] = 0.0f;
-                    op->light_vel[1] = 0.0f;
-                    op->light_vel[2] = 0.0f;
-                }
-                op->light_vel[0] = dpos[0] + op->light_vel[0];
-                op->light_vel[1] = dpos[1] + op->light_vel[1];
-                op->light_vel[2] = dpos[2] + op->light_vel[2];
-                op->hud_flags = (s16)(op->hud_flags | 4);
-            }
-            dpos[0] = npos[0] - ppos[0];
-            dpos[2] = npos[2] - ppos[2];
-            if (anim == 137) {
-                hitKind = 1;
-            }
-            if (pp->is_it > 60) {
-                It = otherIndex;
-                players[otherIndex].is_it = 1;
-                pp->is_it = 0;
-                NewHelp(50, players[It].index,
-                        &players[It].col_pos);
-                AudioItSwap((f32 *)&players[It].col_pos);
-            }
-        }
-    }
-    if (pp->is_it != 0) {
-        pp->is_it += vb_elapsed;
-    }
-
-    ppos[1] += 1.0;
-    hitwall = PlayerCollideWalls(prad, pp, ppos, dpos);
-    if (hitwall != 0) {
-        pp->wall_wobj = (worldobj*)wall_colobj;
-        PlayerWorldDamage(pp, (worldobj*)wall_colobj, ppos,
-                             wall_collp);
-        if (anim == 137) {
-            hitKind = 2;
-            reflectnorm[0] = wall_normal[0];
-            reflectnorm[1] = 0.0f;
-            reflectnorm[2] = wall_normal[2];
-        }
-    } else {
-        pp->wall_wobj = NULL;
-    }
-
-    ppos[1] = (f32)((f64)ppos[1] - 1.0);
-    floorResult = PlayerCollideFloor(pp, ppos, dpos, hitwall,
-                                     prad, phheight);
-    if (player_water_wobj != 0) {
-        hit[0] = ppos[0];
-        hit[1] = ppos[1];
-        hit[2] = ppos[2];
-        hit[1] = pp->floor_base;
-        PlayerWorldDamage(pp, player_water_wobj, ppos, hit);
-        pp->floor_cur = player_water_y;
-    } else {
-        pp->floor_cur = pp->floor_base;
-    }
-    if (pp->floor_wobj != NULL) {
-        PlayerWorldDamage(pp, pp->floor_wobj, ppos,
-                             player_floor_col.mat[3]);
-    }
-    if ((floorResult >= 1) ||
-        (floorResult >= 0 && (pp->floor_wobj == NULL ||
-         (((worldobj *)pp->floor_wobj)->flags & 0x1000) == 0)) ||
-        (floorResult == -2 && ((u32)pp->floor_wobj == 0 ||
-         (pp->damagetype & 0x8000) != 0))) {
-        f32 rise = pp->floor_base - motion->worldmat[3][1];
-        if ((f64)rise < (-16.0) * SPF) {
-            rise = (f32)((-16.0) * SPF);
-        }
-        dpos[1] += rise;
-    }
-    if (floorResult != 1) {
-        hitwall = 1;
-    }
-
-    if ((pp->pdamagetype & 0x8000) == 0) {
-        s32 cameraArg = hitwall != 0 ? 0 : 1;
-        s32 camLimit;
-        pp->camera_limit = CameraLimitPlayerDpos(index, dpos, cameraArg);
-        camLimit = pp->camera_limit;
-        if (!(camLimit < 5 || camLimit > 5) && anim == 137) {
-            hitKind = 1;
-        }
-        if (hitwall != 0) {
-            pp->camera_limit = -camLimit;
-        }
-    } else {
-        pp->camera_limit = 0;
-    }
-
-    if ((f64)dpos[1] > 0.1 * moveAmount) {
-        f32 horizontal = fqdist(moveAmount, dpos[1]);
-        if ((f64)horizontal > 0.01) {
-            f32 scale = moveAmount / horizontal;
-            dpos[0] *= scale;
-            dpos[2] *= scale;
-        }
-    }
-    if (floorResult > 0) {
-        newfloor = PlayerNewFloor(&player_floor_col,
-                                      pp, dpos);
-    }
-
-    if (newfloor == 0) {
-        s32* savedFloor = pp->speech_req;
-        s32 collision;
         npos[0] = ppos[0] + dpos[0];
         npos[1] = ppos[1] + dpos[1];
         npos[2] = ppos[2] + dpos[2];
-        collision = PlayerCollideItems(
-            pp, ppos, npos, hit, 1, &titem,
-            (f32)(0.9 * prad), phheight);
-        if (collision != 0) {
-            collision = 1;
-            if (titem->info->type != 7) {
-                f32 dot = Dot2D(titem->objgrp.coll_pos[0] - ppos[0], titem->objgrp.coll_pos[2] - ppos[2], moveX, moveZ);
-                if (dot < 0.0f) {
-                    collision = 0;
-                }
-            }
-        }
-        if (collision != 0) {
-            if (directionKind == 0 && pp->attack_type == 0 &&
-                pp->camera_limit == 0) {
-                ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
-            } else {
+        pp->special_collision_item = 0;
+        newfloor = 0;
+        itemcol = PlayerCollideItems(
+            pp, ppos, npos, npos, 0, &titem, prad, phheight);
+        if (itemcol != 0) {
+            Item* object = titem;
+            if ((s8)object->armor >= 0 && object->health > 0 &&
+                (directionKind != 0 || pp->attack_type != 0)) {
                 dpos[0] = 0.0f;
                 dpos[2] = 0.0f;
+            } else {
+                dpos[0] = npos[0] - ppos[0];
+                dpos[2] = npos[2] - ppos[2];
             }
             if (anim == 137 || anim == 143) {
                 s32 sfx;
@@ -1003,127 +841,285 @@ void PlayerMotion(Player* pp) {
                 hitKind = 1;
             }
         }
-        if (itemcol != 0) {
-            pp->speech_req = savedFloor;
-        }
-    }
 
-    transporter = DoTransporter(pp, ppos, dpos, prad, phheight);
-    DoExit(pp);
-    if (newfloor == 0 && transporter != 1) {
-        s32 otherIndex;
-        if (transporter != 0) {
-            ppos[0] = pp->effectpos[0] + dpos[0];
-            ppos[1] = pp->effectpos[1] + dpos[1];
-            ppos[2] = pp->effectpos[2] + dpos[2];
-            npos[0] = ppos[0];
-            npos[1] = ppos[1];
-            npos[2] = ppos[2];
-        } else {
-            npos[0] = ppos[0] + dpos[0];
-            npos[1] = ppos[1] + dpos[1];
-            npos[2] = ppos[2] + dpos[2];
-        }
-        otherIndex = PlayerCollidePlayers(
-            pp, ppos, npos, hit, 1, (f32)(0.9 * prad), phheight);
-        if (otherIndex >= 0) {
-            if (transporter != 0) {
-                dpos[0] = 0.0f;
-                dpos[1] = 0.0f;
-                dpos[2] = 0.0f;
-            } else if (anim == 137) {
-                if ((f64)Time >
-                    1.5 + pp->combo_fade) {
-                    hitKind = 1;
-                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
-                }
-            } else {
-                ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
-            }
-            transporter = 0;
-        }
-    }
-
-    if (newfloor == 0 && transporter != 1) {
-        f32 itemRadius = prad;
-        s32 critterIndex;
-        s32 specialCritter;
-        if (anim == 137) {
-            itemRadius = 4.0f;
-        } else if (anim == 143) {
-            itemRadius = 3.0f;
-        }
         npos[0] = ppos[0] + dpos[0];
         npos[1] = ppos[1] + dpos[1];
         npos[2] = ppos[2] + dpos[2];
-        enemyidx = PlayerCollideEnemies(pp, ppos, npos, hit, itemRadius, phheight);
-        if (enemyidx >= 0) {
-            specialCritter = 0;
-            if (enemyidx >= 0x10000) {
-                critterIndex = enemyidx & 0xFFFF;
-                if (CritterInsts[critterIndex].hdr->desc->etype == 4) {
-                    specialCritter = 1;
-                }
-            } else {
-                critterIndex = -1;
+        {
+            s32 otherIndex =
+                PlayerCollidePlayers(pp, ppos, npos, npos, 0, prad, phheight);
+            if (otherIndex >= 0 && anim == 137 &&
+                pp->grab_partner == &players[otherIndex] &&
+                (f64)Time <
+                    1.5 + pp->combo_fade) {
+                otherIndex = -1;
             }
-            if (transporter != 0) {
-                PlayerDamageEnemy(pp, enemyidx, 0, 0, 0,
-                                          9999.0f, 0.0f);
-            } else if (anim == 8 && specialCritter == 0 &&
-                       critterIndex < 0) {
-                dpos[0] *= 0.75;
-                dpos[2] *= 0.75;
-            } else if (anim == 137 || anim == 143) {
-                s32 sfx;
-                s32 damaged = PlayerDamageEnemy(
-                    pp, enemyidx, 32, hit, 0,
-                    (f32)(anim == 137 ? 50.0
-                                  : 20.0),
-                    1.0f);
-                if (damaged >= 0) {
-                    {
-                        s32 sfxProbe = PlayerMotion_SfxIndex(pp);
-                        sfx = sfxProbe;
-                        if (sfxProbe >= 0) {
-                            PlyrSfxDoDamage(pp->grab_partner, sfx, (-1.0f), 1.0f, pp, hit);
-                        }
+            if (otherIndex >= 0) {
+                Player* op = &players[otherIndex];
+                if (op->idle_timer == 0) {
+                    if ((op->hud_flags & 4) == 0) {
+                        op->light_vel[0] = 0.0f;
+                        op->light_vel[1] = 0.0f;
+                        op->light_vel[2] = 0.0f;
                     }
+                    op->light_vel[0] = dpos[0] + op->light_vel[0];
+                    op->light_vel[1] = dpos[1] + op->light_vel[1];
+                    op->light_vel[2] = dpos[2] + op->light_vel[2];
+                    op->hud_flags = (s16)(op->hud_flags | 4);
                 }
-                if (specialCritter != 0 || critterIndex >= 0) {
-                    dpos[0] = 0.0f;
-                    dpos[2] = 0.0f;
+                dpos[0] = npos[0] - ppos[0];
+                dpos[2] = npos[2] - ppos[2];
+                if (anim == 137) {
                     hitKind = 1;
                 }
-            } else if (pctl->autoattack != 0 || hitwall != 0) {
-                dpos[0] = 0.0f;
-                dpos[2] = 0.0f;
-            } else {
-                ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                if (pp->is_it > 60) {
+                    It = otherIndex;
+                    players[otherIndex].is_it = 1;
+                    pp->is_it = 0;
+                    NewHelp(50, players[It].index,
+                            &players[It].col_pos);
+                    AudioItSwap((f32 *)&players[It].col_pos);
+                }
             }
         }
-    } else {
-        enemyidx = -1;
-    }
+        if (pp->is_it != 0) {
+            pp->is_it += vb_elapsed;
+        }
 
-    if (transporter == 2) {
-        pp->floor_base = floor_col.mat[3][1];
+        ppos[1] += 1.0;
+        hitwall = PlayerCollideWalls(prad, pp, ppos, dpos);
+        if (hitwall != 0) {
+            pp->wall_wobj = (worldobj*)wall_colobj;
+            PlayerWorldDamage(pp, (worldobj*)wall_colobj, ppos,
+                                 wall_collp);
+            if (anim == 137) {
+                hitKind = 2;
+                reflectnorm[0] = wall_normal[0];
+                reflectnorm[1] = 0.0f;
+                reflectnorm[2] = wall_normal[2];
+            }
+        } else {
+            pp->wall_wobj = NULL;
+        }
+
+        ppos[1] = (f32)((f64)ppos[1] - 1.0);
+        floorResult = PlayerCollideFloor(pp, ppos, dpos, hitwall,
+                                         prad, phheight);
         if (player_water_wobj != 0) {
+            hit[0] = ppos[0];
+            hit[1] = ppos[1];
+            hit[2] = ppos[2];
+            hit[1] = pp->floor_base;
+            PlayerWorldDamage(pp, player_water_wobj, ppos, hit);
             pp->floor_cur = player_water_y;
         } else {
             pp->floor_cur = pp->floor_base;
         }
+        if (pp->floor_wobj != NULL) {
+            PlayerWorldDamage(pp, pp->floor_wobj, ppos,
+                                 player_floor_col.mat[3]);
+        }
+        if ((floorResult >= 1) ||
+            (floorResult >= 0 && (pp->floor_wobj == NULL ||
+             (((worldobj *)pp->floor_wobj)->flags & 0x1000) == 0)) ||
+            (floorResult == -2 && ((u32)pp->floor_wobj == 0 ||
+             (pp->damagetype & 0x8000) != 0))) {
+            f32 rise = pp->floor_base - motion->worldmat[3][1];
+            if ((f64)rise < (-16.0) * SPF) {
+                rise = (f32)((-16.0) * SPF);
+            }
+            dpos[1] += rise;
+        }
+        if (floorResult != 1) {
+            hitwall = 1;
+        }
+
+        if ((pp->pdamagetype & 0x8000) == 0) {
+            s32 cameraArg = hitwall != 0 ? 0 : 1;
+            s32 camLimit;
+            pp->camera_limit = CameraLimitPlayerDpos(index, dpos, cameraArg);
+            camLimit = pp->camera_limit;
+            if (!(camLimit < 5 || camLimit > 5) && anim == 137) {
+                hitKind = 1;
+            }
+            if (hitwall != 0) {
+                pp->camera_limit = -camLimit;
+            }
+        } else {
+            pp->camera_limit = 0;
+        }
+
+        if ((f64)dpos[1] > 0.1 * moveAmount) {
+            f32 horizontal = fqdist(moveAmount, dpos[1]);
+            if ((f64)horizontal > 0.01) {
+                f32 scale = moveAmount / horizontal;
+                dpos[0] *= scale;
+                dpos[2] *= scale;
+            }
+        }
+        if (floorResult > 0) {
+            newfloor = PlayerNewFloor(&player_floor_col,
+                                          pp, dpos);
+        }
+
+        if (newfloor == 0) {
+            s32* savedFloor = pp->speech_req;
+            s32 collision;
+            npos[0] = ppos[0] + dpos[0];
+            npos[1] = ppos[1] + dpos[1];
+            npos[2] = ppos[2] + dpos[2];
+            collision = PlayerCollideItems(
+                pp, ppos, npos, hit, 1, &titem,
+                (f32)(0.9 * prad), phheight);
+            if (collision != 0) {
+                collision = 1;
+                if (titem->info->type != 7) {
+                    f32 dot = Dot2D(titem->objgrp.coll_pos[0] - ppos[0], titem->objgrp.coll_pos[2] - ppos[2], moveX, moveZ);
+                    if (dot < 0.0f) {
+                        collision = 0;
+                    }
+                }
+            }
+            if (collision != 0) {
+                if (directionKind == 0 && pp->attack_type == 0 &&
+                    pp->camera_limit == 0) {
+                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                } else {
+                    dpos[0] = 0.0f;
+                    dpos[2] = 0.0f;
+                }
+                if (anim == 137 || anim == 143) {
+                    s32 sfx;
+                    PlayerDamageItem(pp, titem, (f32)(anim == 137 ? 50.0 : 10.0), 32);
+                    {
+                        s32 sfxProbe = PlayerMotion_SfxIndex(pp);
+                        sfx = sfxProbe;
+                        if (sfxProbe >= 0) {
+                            PlyrSfxDoDamage(pp->grab_partner, sfx, (-1.0f), 1.0f, pp, npos);
+                        }
+                    }
+                    hitKind = 1;
+                }
+            }
+            if (itemcol != 0) {
+                pp->speech_req = savedFloor;
+            }
+        }
+
+        transporter = DoTransporter(pp, ppos, dpos, prad, phheight);
+        DoExit(pp);
+        if (newfloor == 0 && transporter != 1) {
+            s32 otherIndex;
+            if (transporter != 0) {
+                ppos[0] = pp->effectpos[0] + dpos[0];
+                ppos[1] = pp->effectpos[1] + dpos[1];
+                ppos[2] = pp->effectpos[2] + dpos[2];
+                npos[0] = ppos[0];
+                npos[1] = ppos[1];
+                npos[2] = ppos[2];
+            } else {
+                npos[0] = ppos[0] + dpos[0];
+                npos[1] = ppos[1] + dpos[1];
+                npos[2] = ppos[2] + dpos[2];
+            }
+            otherIndex = PlayerCollidePlayers(
+                pp, ppos, npos, hit, 1, (f32)(0.9 * prad), phheight);
+            if (otherIndex >= 0) {
+                if (transporter != 0) {
+                    dpos[0] = 0.0f;
+                    dpos[1] = 0.0f;
+                    dpos[2] = 0.0f;
+                } else if (anim == 137) {
+                    if ((f64)Time >
+                        1.5 + pp->combo_fade) {
+                        hitKind = 1;
+                        ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                    }
+                } else {
+                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                }
+                transporter = 0;
+            }
+        }
+
+        if (newfloor == 0 && transporter != 1) {
+            f32 itemRadius = prad;
+            s32 critterIndex;
+            s32 specialCritter;
+            if (anim == 137) {
+                itemRadius = 4.0f;
+            } else if (anim == 143) {
+                itemRadius = 3.0f;
+            }
+            npos[0] = ppos[0] + dpos[0];
+            npos[1] = ppos[1] + dpos[1];
+            npos[2] = ppos[2] + dpos[2];
+            enemyidx = PlayerCollideEnemies(pp, ppos, npos, hit, itemRadius, phheight);
+            if (enemyidx >= 0) {
+                specialCritter = 0;
+                if (enemyidx >= 0x10000) {
+                    critterIndex = enemyidx & 0xFFFF;
+                    if (CritterInsts[critterIndex].hdr->desc->etype == 4) {
+                        specialCritter = 1;
+                    }
+                } else {
+                    critterIndex = -1;
+                }
+                if (transporter != 0) {
+                    PlayerDamageEnemy(pp, enemyidx, 0, 0, 0,
+                                              9999.0f, 0.0f);
+                } else if (anim == 8 && specialCritter == 0 &&
+                           critterIndex < 0) {
+                    dpos[0] *= 0.75;
+                    dpos[2] *= 0.75;
+                } else if (anim == 137 || anim == 143) {
+                    s32 sfx;
+                    s32 damaged = PlayerDamageEnemy(
+                        pp, enemyidx, 32, hit, 0,
+                        (f32)(anim == 137 ? 50.0
+                                      : 20.0),
+                        1.0f);
+                    if (damaged >= 0) {
+                        {
+                            s32 sfxProbe = PlayerMotion_SfxIndex(pp);
+                            sfx = sfxProbe;
+                            if (sfxProbe >= 0) {
+                                PlyrSfxDoDamage(pp->grab_partner, sfx, (-1.0f), 1.0f, pp, hit);
+                            }
+                        }
+                    }
+                    if (specialCritter != 0 || critterIndex >= 0) {
+                        dpos[0] = 0.0f;
+                        dpos[2] = 0.0f;
+                        hitKind = 1;
+                    }
+                } else if (pctl->autoattack != 0 || hitwall != 0) {
+                    dpos[0] = 0.0f;
+                    dpos[2] = 0.0f;
+                } else {
+                    ModifyPlayerDpos(pp, (s32)ppos, dpos, npos, hit);
+                }
+            }
+        } else {
+            enemyidx = -1;
+        }
+
+        if (transporter == 2) {
+            pp->floor_base = floor_col.mat[3][1];
+            if (player_water_wobj != 0) {
+                pp->floor_cur = player_water_y;
+            } else {
+                pp->floor_cur = pp->floor_base;
+            }
+        }
+    } else {
+        pp->floor_wobj = NULL;
+        MBNodeSetParent(pp->node, PlayerRootNode);
+        pp->hud_flags |= 1;
+        pp->floor_base = WldBtm;
+        pp->floor_cur = WldBtm;
     }
-    goto collision_done;
 
-detach_floor:
-    pp->floor_wobj = NULL;
-    MBNodeSetParent(pp->node, (mbnode *)PlayerRootNode);
-    pp->hud_flags |= 1;
-    pp->floor_base = WldBtm;
-    pp->floor_cur = WldBtm;
-
-collision_done:
     *(s32*)&pp->coll_flags = 0;
 
     {
@@ -1144,306 +1140,284 @@ collision_done:
             knockback = 0;
             attdist = 999999.0f;
             forceState = 0;
-            goto store_motion_state;
-        }
-        targetAngle = faceang;
-
-        kbyaw = faceang;
-        pp->vel[0] = (f32)(0.667 * pp->vel[0]);
-        pp->vel[1] = (f32)(0.667 * pp->vel[1]);
-        pp->vel[2] = (f32)(0.667 * pp->vel[2]);
-        knockback = PlayerKnockback(pp, &kbyaw, pang);
-
-        if (knockback < 300) {
-            if (anim == 131) {
-                knockback = 20;
-            } else if (anim == 133) {
-                knockback = 11;
-            } else if (knockback < 10 && anim == 130) {
-                knockback = 10;
-            } else if (Time < pp->stuntime &&
-                       dmotion == 1) {
-                knockback = 100;
-            } else if (knockback < 1 && anim == 129) {
-                knockback = 3;
-            } else if (knockback < 1 && anim == 127) {
-                knockback = 2;
-            }
-        }
-
-        contactRadius = prad;
-        if (directionKind != 0) {
-            movingBias = 1.0f;
         } else {
-            movingBias = 0.0f;
-        }
-        forceState = 0;
-        npos[0] = ppos[0] + dpos[0];
-        npos[1] = ppos[1] + dpos[1];
-        npos[2] = ppos[2] + dpos[2];
-        attdist = 999.0f;
-        if (knockback >= 2) {
-            attdir[0] = motion->worldmat[2][0];
-            attdir[1] = motion->worldmat[2][1];
-            attdir[2] = motion->worldmat[2][2];
-        }
+            targetAngle = faceang;
 
-        if (knockback == 300) {
-            dmotion = 41;
-            goto state_selected;
-        }
-        if (knockback == 301) {
-            dmotion = 35;
-            goto state_selected;
-        }
-        if (knockback == 200) {
-            if (dmotion != 7) {
-                dmotion = 33;
+            kbyaw = faceang;
+            pp->vel[0] = (f32)(0.667 * pp->vel[0]);
+            pp->vel[1] = (f32)(0.667 * pp->vel[1]);
+            pp->vel[2] = (f32)(0.667 * pp->vel[2]);
+            knockback = PlayerKnockback(pp, &kbyaw, pang);
+
+            if (knockback < 300) {
+                if (anim == 131) {
+                    knockback = 20;
+                } else if (anim == 133) {
+                    knockback = 11;
+                } else if (knockback < 10 && anim == 130) {
+                    knockback = 10;
+                } else if (Time < pp->stuntime &&
+                           dmotion == 1) {
+                    knockback = 100;
+                } else if (knockback < 1 && anim == 129) {
+                    knockback = 3;
+                } else if (knockback < 1 && anim == 127) {
+                    knockback = 2;
+                }
             }
-            goto state_selected;
-        }
-        if (knockback == 100) {
-            dmotion = 32;
-            dpos[0] = 0.0f;
-            dpos[1] = 0.0f;
-            dpos[2] = 0.0f;
-            goto state_selected;
-        }
-        if (knockback == 30 || knockback == 31) {
-            faceang = kbyaw;
-            dmotion = 37;
-            goto state_selected;
-        }
-        if (knockback == 21) {
-            faceang = kbyaw;
-            dmotion = 35;
-            goto state_selected;
-        }
-        if (knockback == 20) {
-            faceang = kbyaw;
-            dmotion = 36;
-            goto state_selected;
-        }
-        if ((u32)(knockback - 10) <= 1) {
-            faceang = kbyaw;
-            dmotion = 34;
-            goto state_selected;
-        }
-        if ((u32)(knockback - 2) <= 1) {
-            dpos[0] = 0.0f;
-            dpos[1] = 0.0f;
-            dpos[2] = 0.0f;
-            if (anim != 127 && anim != 129) {
-                dmotion = 31;
+
+            contactRadius = prad;
+            if (directionKind != 0) {
+                movingBias = 1.0f;
             } else {
-                dmotion = 1;
-                knockback = 0;
+                movingBias = 0.0f;
             }
-            goto state_selected;
-        }
-
-        specialCritter = 0;
-        facedir[0] = sinfyb(faceang);
-        facedir[1] = 0.0f;
-        facedir[2] = cosfyb(faceang);
-        tgtitem = pp->collision_item;
-        attdist = PlayerGetTarget(pp, npos, facedir, attdir,
-                                         &enemyidx, &tgtitem);
-        if (enemyidx >= 0x10000) {
-            critterIndex = enemyidx & 0xFFFF;
-            enemy = NULL;
-        } else if (enemyidx >= 0) {
-            enemy = (Enemy *)((u8*)enemies + enemyidx * 916);
-            critterIndex = -1;
-        } else {
-            critterIndex = -1;
-            enemy = NULL;
-        }
-
-        if ((pp->hud_flags & 0xC000) != 0 ||
-            (pctl->levels & 0x5000) != 0 ||
-            pctl->autoaim == 0 ||
-            (f64)pctl->firemag > 0.0) {
-            attdir[0] = facedir[0];
-            attdir[2] = facedir[2];
-        }
-        { f32 tz_ = attdir[2]; targetAngle = atan2(attdir[0], tz_); }
-        pp->melee_yaw = targetAngle - pang;
-        pp->melee_yaw =
-            WRAPM(pp->melee_yaw);
-
-        if (critterIndex >= 0) {
-            pp->coll_flags |= 0x10;
-            if (CritterInsts[critterIndex].hdr->desc->etype ==
-                4) {
-                specialCritter = 1;
+            forceState = 0;
+            npos[0] = ppos[0] + dpos[0];
+            npos[1] = ppos[1] + dpos[1];
+            npos[2] = ppos[2] + dpos[2];
+            attdist = 999.0f;
+            if (knockback >= 2) {
+                attdir[0] = motion->worldmat[2][0];
+                attdir[1] = motion->worldmat[2][1];
+                attdir[2] = motion->worldmat[2][2];
             }
-        } else if (enemy != NULL) {
-            pp->coll_flags |= 0x10;
-            if (((f64)enemy->hht <= 2.0 ||
-                 (f64)EnemyShrink < 1.0) &&
-                (f64)attdist < 2.0 + prad) {
-                pp->coll_flags |= 2;
-            }
-        } else if (tgtitem != NULL) {
-            pp->coll_flags |= 0x20;
-            if ((f64)*(f32*)(*(u8**)tgtitem + 0x10) <= 3.5 &&
-                (f64)attdist < 2.0 + prad) {
-                pp->coll_flags |= 2;
-            }
-        }
 
-        if ((AuxLevels & 0x80) != 0) {
-            pp->coll_flags |= 2;
-        }
+            if (knockback == 300) {
+                dmotion = 41;
+            } else if (knockback == 301) {
+                dmotion = 35;
+            } else if (knockback == 200) {
+                if (dmotion != 7) {
+                    dmotion = 33;
+                }
+            } else if (knockback == 100) {
+                dmotion = 32;
+                dpos[0] = 0.0f;
+                dpos[1] = 0.0f;
+                dpos[2] = 0.0f;
+            } else if (knockback == 30 || knockback == 31) {
+                faceang = kbyaw;
+                dmotion = 37;
+            } else if (knockback == 21) {
+                faceang = kbyaw;
+                dmotion = 35;
+            } else if (knockback == 20) {
+                faceang = kbyaw;
+                dmotion = 36;
+            } else if ((u32)(knockback - 10) <= 1) {
+                faceang = kbyaw;
+                dmotion = 34;
+            } else if ((u32)(knockback - 2) <= 1) {
+                dpos[0] = 0.0f;
+                dpos[1] = 0.0f;
+                dpos[2] = 0.0f;
+                if (anim != 127 && anim != 129) {
+                    dmotion = 31;
+                } else {
+                    dmotion = 1;
+                    knockback = 0;
+                }
+            } else {
+                specialCritter = 0;
+                facedir[0] = sinfyb(faceang);
+                facedir[1] = 0.0f;
+                facedir[2] = cosfyb(faceang);
+                tgtitem = pp->collision_item;
+                attdist = PlayerGetTarget(pp, npos, facedir, attdir,
+                                                 &enemyidx, &tgtitem);
+                if (enemyidx >= 0x10000) {
+                    critterIndex = enemyidx & 0xFFFF;
+                    enemy = NULL;
+                } else if (enemyidx >= 0) {
+                    enemy = &enemies[enemyidx];
+                    critterIndex = -1;
+                } else {
+                    critterIndex = -1;
+                    enemy = NULL;
+                }
 
-        closeTarget = pp->coll_flags & 2;
-        if ((pp->shield_flags & 0x80000) != 0 && enemy != NULL &&
-            (s32)enemy->type == 30 &&
-            (f64)fabsf_(pp->melee_yaw) < 1.570796327) {
-            faceang = targetAngle;
-            dmotion = 1;
-            damage_enemy(enemy, 1.0f, index, 0, NULL, NULL,
-                         1);
-            if (pp->speak_done == 0) {
-                AudioPlayerHalo(index);
-                pp->speak_done = 1;
-            }
-            AudioDeathHurt(enemy->objgrp.coll_pos);
-            pp->powerused |= 1;
-            if (enemy->org_lvl == 2) {
-                pp->powerused |= 2;
-            }
-            pp->speak_kind = 2;
-            goto state_selected;
-        }
+                if ((pp->hud_flags & 0xC000) != 0 ||
+                    (pctl->levels & 0x5000) != 0 ||
+                    pctl->autoaim == 0 ||
+                    (f64)pctl->firemag > 0.0) {
+                    attdir[0] = facedir[0];
+                    attdir[2] = facedir[2];
+                }
+                { f32 tz_ = attdir[2]; targetAngle = atan2(attdir[0], tz_); }
+                pp->melee_yaw = targetAngle - pang;
+                pp->melee_yaw =
+                    WRAPM(pp->melee_yaw);
 
-        if ((f64)attdist < 1.0 + prad) {
-            if ((pp->shield_flags & 0x200000) != 0 && enemyidx >= 0) {
-                if (dmotion == 1) {
+                if (critterIndex >= 0) {
+                    pp->coll_flags |= 0x10;
+                    if (CritterInsts[critterIndex].hdr->desc->etype ==
+                        4) {
+                        specialCritter = 1;
+                    }
+                } else if (enemy != NULL) {
+                    pp->coll_flags |= 0x10;
+                    if (((f64)enemy->hht <= 2.0 ||
+                         (f64)EnemyShrink < 1.0) &&
+                        (f64)attdist < 2.0 + prad) {
+                        pp->coll_flags |= 2;
+                    }
+                } else if (tgtitem != NULL) {
+                    pp->coll_flags |= 0x20;
+                    if ((f64)*(f32*)(*(u8**)tgtitem + 0x10) <= 3.5 &&
+                        (f64)attdist < 2.0 + prad) {
+                        pp->coll_flags |= 2;
+                    }
+                }
+
+                if ((AuxLevels & 0x80) != 0) {
+                    pp->coll_flags |= 2;
+                }
+
+                closeTarget = pp->coll_flags & 2;
+                if ((pp->shield_flags & 0x80000) != 0 && enemy != NULL &&
+                    (s32)enemy->type == 30 &&
+                    (f64)fabsf_(pp->melee_yaw) < 1.570796327) {
+                    faceang = targetAngle;
+                    dmotion = 1;
+                    damage_enemy(enemy, 1.0f, index, 0, NULL, NULL,
+                                 1);
+                    if (pp->speak_done == 0) {
+                        AudioPlayerHalo(index);
+                        pp->speak_done = 1;
+                    }
+                    AudioDeathHurt(enemy->objgrp.coll_pos);
+                    pp->powerused |= 1;
+                    if (enemy->org_lvl == 2) {
+                        pp->powerused |= 2;
+                    }
+                    pp->speak_kind = 2;
+                } else if ((f64)attdist < 1.0 + prad) {
+                    if ((pp->shield_flags & 0x200000) != 0 && enemyidx >= 0) {
+                        if (dmotion == 1) {
+                            dmotion = 8;
+                        }
+                        if (dmotion == 8 || dmotion == 13) {
+                            PlayerDamageEnemy(pp, enemyidx, 1, npos, 0,
+                                                      3.0f,
+                                                      0.0f);
+                        }
+                    } else if ((pp->shield_flags & 0x400000) != 0 && enemyidx >= 0) {
+                        s32 damaged = PlayerDamageEnemy(
+                            pp, enemyidx, 34, npos, 0, 20.0f,
+                            1.0f);
+                        if (damaged >= 0) {
+                            s32 effect = StartFXNoLoop(55, NULL);
+                            if (critterIndex >= 0) {
+                                Critter* critter = (Critter *)(
+                                    (u8*)CritterInsts + critterIndex * sizeof(Critter));
+                                hit[0] = critter->worldpos[0] -
+                                         motion->worldmat[3][0];
+                                hit[1] = critter->worldpos[1] -
+                                         motion->worldmat[3][1];
+                                hit[2] = critter->worldpos[2] -
+                                         motion->worldmat[3][2];
+                            } else if (enemy != NULL) {
+                                hit[0] = enemy->objgrp.worldmat[3][0] -
+                                         motion->worldmat[3][0];
+                                hit[1] = enemy->objgrp.worldmat[3][1] -
+                                         motion->worldmat[3][1];
+                                hit[2] = enemy->objgrp.worldmat[3][2] -
+                                         motion->worldmat[3][2];
+                            } else {
+                                hit[0] = npos[0] - motion->worldmat[3][0];
+                                hit[1] = npos[1] - motion->worldmat[3][1];
+                                hit[2] = npos[2] - motion->worldmat[3][2];
+                            }
+                            CreateDirMatrix((f32*)Effects[effect].node, hit, NULL);
+                            GetWorldMat(pp->lhand, tmat, NULL);
+                            Effects[effect].node->mat[3][0] = tmat[12];
+                            Effects[effect].node->mat[3][1] = tmat[13];
+                            Effects[effect].node->mat[3][2] = tmat[14];
+                        }
+                    } else if (anim == 8 && enemyidx >= 0 && specialCritter == 0) {
+                        PlayerDamageEnemy(pp, enemyidx, 32, npos, 0,
+                                                  3.0f,
+                                                  1.0f);
+                    } else if ((dmotion == 8 || dmotion == 13) &&
+                        pp->attack_btn_hit == 0 &&
+                        (anim < 39 || anim > 114) && pctl->autoattack != 0) {
+                        if ((enemyidx >= 0 &&
+                             (specialCritter == 0 || BossType == 37 ||
+                              BossType == 41)) ||
+                            (tgtitem != NULL && tgtitem->info->type == 3 &&
+                             tgtitem->armor >= 0)) {
+                            movingBias = 0.0f;
+                            dmotion = 15;
+                            forceState = 1;
+                        }
+                    }
+                }
+            }
+
+            if (dmotion < 31) {
+                if (pp->speak_kind == 2) {
+                    pp->speak_kind = 0;
+                    dmotion = 27;
+                } else if (pp->speak_kind == 3) {
+                    pp->speak_kind = 0;
+                    dmotion = 32;
+                } else if (pp->speak_kind == 1 && SecretWorld == 0) {
+                    pp->speak_kind = 0;
+                    dmotion = 14;
+                }
+            }
+
+            if (pp->attack_type < 11) {
+                if (anim == 8) {
+                    pp->power_target =
+                        (f32)(pp->power_target -
+                              20.0 * SPF);
+                    if ((f64)pp->power_target < 0.0) {
+                        pp->power_target = 0.0f;
+                    }
+                } else if (anim < 120 || anim >= 8) {
+                    if ((f64)pp->power_target < 100.0) {
+                        if ((AuxLevels & 0x10) != 0) {
+                            pp->power_target =
+                                (f32)(pp->power_target +
+                                      15.0 * SPF);
+                        } else {
+                            pp->power_target =
+                                (f32)(pp->power_target +
+                                      2.0 * SPF);
+                        }
+                    }
+                    if ((f64)pp->power_target >= 100.0) {
+                        if (NumVisibleEnemies >= 15) {
+                            NewHelp(110, index, &pp->col_pos);
+                        }
+                        pp->power_target = 100.0f;
+                    } else if ((f64)pp->power_target >= 40.0 &&
+                               NumActivePlayers > 1 && NumVisibleEnemies >= 15) {
+                        NewHelp(111, index, &pp->col_pos);
+                    }
+                }
+            }
+
+            if (dmotion == 8) {
+                pp->movetime += SPF;
+            } else if (dmotion == 13) {
+                if ((f64)pp->movetime < 0.1 &&
+                    BossType < 0) {
                     dmotion = 8;
                 }
-                if (dmotion == 8 || dmotion == 13) {
-                    PlayerDamageEnemy(pp, enemyidx, 1, npos, 0,
-                                              3.0f,
-                                              0.0f);
-                }
-            } else if ((pp->shield_flags & 0x400000) != 0 && enemyidx >= 0) {
-                s32 damaged = PlayerDamageEnemy(
-                    pp, enemyidx, 34, npos, 0, 20.0f,
-                    1.0f);
-                if (damaged >= 0) {
-                    s32 effect = StartFXNoLoop(55, NULL);
-                    if (critterIndex >= 0) {
-                        Critter* critter = (Critter *)(
-                            (u8*)CritterInsts + critterIndex * 2784);
-                        hit[0] = critter->worldpos[0] -
-                                 motion->worldmat[3][0];
-                        hit[1] = critter->worldpos[1] -
-                                 motion->worldmat[3][1];
-                        hit[2] = critter->worldpos[2] -
-                                 motion->worldmat[3][2];
-                    } else if (enemy != NULL) {
-                        hit[0] = enemy->objgrp.worldmat[3][0] -
-                                 motion->worldmat[3][0];
-                        hit[1] = enemy->objgrp.worldmat[3][1] -
-                                 motion->worldmat[3][1];
-                        hit[2] = enemy->objgrp.worldmat[3][2] -
-                                 motion->worldmat[3][2];
-                    } else {
-                        hit[0] = npos[0] - motion->worldmat[3][0];
-                        hit[1] = npos[1] - motion->worldmat[3][1];
-                        hit[2] = npos[2] - motion->worldmat[3][2];
-                    }
-                    CreateDirMatrix((f32*)Effects[effect].node, hit, NULL);
-                    GetWorldMat(pp->lhand, tmat, NULL);
-                    Effects[effect].node->mat[3][0] = tmat[12];
-                    Effects[effect].node->mat[3][1] = tmat[13];
-                    Effects[effect].node->mat[3][2] = tmat[14];
-                }
-            } else if (anim == 8 && enemyidx >= 0 && specialCritter == 0) {
-                PlayerDamageEnemy(pp, enemyidx, 32, npos, 0,
-                                          3.0f,
-                                          1.0f);
-            } else if ((dmotion == 8 || dmotion == 13) &&
-                pp->attack_btn_hit == 0 &&
-                (anim < 39 || anim > 114) && pctl->autoattack != 0) {
-                if ((enemyidx >= 0 &&
-                     (specialCritter == 0 || BossType == 37 ||
-                      BossType == 41)) ||
-                    (tgtitem != NULL && tgtitem->info->type == 3 &&
-                     tgtitem->armor >= 0)) {
-                    movingBias = 0.0f;
-                    dmotion = 15;
-                    forceState = 1;
-                }
+                pp->movetime += SPF;
+            } else {
+                pp->movetime = 0.0f;
+            }
+
+            if (BossType >= 0 && BossIndex >= 0 && GoodWizard <= 1 &&
+                BossIsDead != 0 && (pp->hud_flags & 0x800) == 0) {
+                dmotion = 28;
             }
         }
 
-state_selected:
-        if (dmotion < 31) {
-            if (pp->speak_kind == 2) {
-                pp->speak_kind = 0;
-                dmotion = 27;
-            } else if (pp->speak_kind == 3) {
-                pp->speak_kind = 0;
-                dmotion = 32;
-            } else if (pp->speak_kind == 1 && SecretWorld == 0) {
-                pp->speak_kind = 0;
-                dmotion = 14;
-            }
-        }
-
-        if (pp->attack_type < 11) {
-            if (anim == 8) {
-                pp->power_target =
-                    (f32)(pp->power_target -
-                          20.0 * SPF);
-                if ((f64)pp->power_target < 0.0) {
-                    pp->power_target = 0.0f;
-                }
-            } else if (anim < 120 || anim >= 8) {
-                if ((f64)pp->power_target < 100.0) {
-                    if ((AuxLevels & 0x10) != 0) {
-                        pp->power_target =
-                            (f32)(pp->power_target +
-                                  15.0 * SPF);
-                    } else {
-                        pp->power_target =
-                            (f32)(pp->power_target +
-                                  2.0 * SPF);
-                    }
-                }
-                if ((f64)pp->power_target >= 100.0) {
-                    if (NumVisibleEnemies >= 15) {
-                        NewHelp(110, index, &pp->col_pos);
-                    }
-                    pp->power_target = 100.0f;
-                } else if ((f64)pp->power_target >= 40.0 &&
-                           NumActivePlayers > 1 && NumVisibleEnemies >= 15) {
-                    NewHelp(111, index, &pp->col_pos);
-                }
-            }
-        }
-
-        if (dmotion == 8) {
-            pp->movetime += SPF;
-        } else if (dmotion == 13) {
-            if ((f64)pp->movetime < 0.1 &&
-                BossType < 0) {
-                dmotion = 8;
-            }
-            pp->movetime += SPF;
-        } else {
-            pp->movetime = 0.0f;
-        }
-
-        if (BossType >= 0 && BossIndex >= 0 && GoodWizard <= 1 &&
-            BossIsDead != 0 && (pp->hud_flags & 0x800) == 0) {
-            dmotion = 28;
-        }
-
-store_motion_state:
         pp->pmotion = dmotion;
 
         if (pp->quest_state >= 2) {
@@ -2085,447 +2059,444 @@ store_motion_state:
             CreateYPRMatrix((f32*)((u8*)pp + 0x14),
                             pp->angles);
             pp->hud_flags |= 1;
-            goto player_motion_grab_update;
-        }
-
-        /* PlayerMotion+0x31D4: hud_flags 0x20, act_bits 0x02000000 and 0x01000000. */
-        if ((pp->hud_flags & 0x20) != 0) {
+        } else if ((pp->hud_flags & 0x20) != 0) {
+            /* PlayerMotion+0x31D4: hud_flags 0x20, act_bits 0x02000000 and 0x01000000. */
             UpdatePlayerShadow(pp, motion->worldmat);
-            goto player_motion_grab_update;
-        }
-
-        if (pp->attack_type > 0 && pp->attack_type < 11 &&
-            pp->attack_type != 7 &&
-            (pctl->levels & 0x5000) == 0 && pctl->autoaim != 0 &&
-            0.0 == speedScale &&
-            0.0 == pctl->firemag) {
-            { f32 tz_ = attdir[2]; faceang = atan2(attdir[0], tz_); }
-        }
-
-        npos[0] = ppos[0] + dpos[0];
-        npos[1] = ppos[1] + dpos[1];
-        npos[2] = ppos[2] + dpos[2];
-
-        if ((pp->act_bits & 0x02000000) != 0) {
-            s32 effect = StartFXSub(28, NULL, 42, 0x880, 0.0f);
-            SfxSetParent(effect, pp->node);
-            SfxSetDamage(effect, 32, index + 1, 100.0f, 35.0f, 0.1f);
-            pp->act_bits = pp->act_bits & ~0x02000000;
-            PlayerUsePowerup(pp, 5, 0x10000000, 1.0f);
-            ShakeCamera(0, 0, 30, 200, 0.3f);
-            AudioThunderHammer(pp->index);
-        }
-
-        if ((pp->act_bits & 0x01000000) != 0) {
-            s32 effect = -1;
-            if ((pp->flags & 0x3000) != 0) {
-                effect = StartFXSub(56, NULL, 42, 0x800, 0.0f);
-                SfxSetDamage(effect, 33, index + 1, 50.0f, 20.0f, 0.0f);
-                if ((pp->flags & 0x1000) != 0) {
-                    AudioHorn(index);
-                } else {
-                    AudioMask(index);
-                }
-            } else if ((pp->flags & 0x410) != 0) {
-                effect = StartFXSub(52, NULL, 42, 0x800, 0.0f);
-                SfxSetDamage(effect, 33, index + 1, 40.0f, 20.0f, 0.0f);
-                AudioPlayerBreath(index);
-            } else if ((pp->flags & 0x20) != 0) {
-                effect = StartFXSub(53, NULL, 42, 0x800, 0.0f);
-                SfxSetDamage(effect, 36, index + 1, 40.0f, 20.0f, 0.0f);
-                AudioPlayerBreath(index);
-            } else if ((pp->flags & 0x40) != 0) {
-                effect = StartFXSub(54, NULL, 42, 0x800, 0.0f);
-                SfxSetDamage(effect, 34, index + 1, 40.0f, 20.0f, 0.0f);
-                AudioPlayerBreath(index);
+        } else {
+            if (pp->attack_type > 0 && pp->attack_type < 11 &&
+                pp->attack_type != 7 &&
+                (pctl->levels & 0x5000) == 0 && pctl->autoaim != 0 &&
+                0.0 == speedScale &&
+                0.0 == pctl->firemag) {
+                { f32 tz_ = attdir[2]; faceang = atan2(attdir[0], tz_); }
             }
 
-            if (effect >= 0) {
-                if ((pp->flags & 0x400) != 0 &&
-                    pp->special_anim.root != NULL) {
-                    s32 object = MBOX_ReallyFindObject(
-                        "POJOBODY1_HE#1", powerup_model,
-                        powerup_model, 1);
-                    s32* found;
-                    if ((found = (s32 *)AtreeFindMbidxNode(pp->special_anim.root,
-                                                    object)) != NULL) {
-                        SfxSetParent(effect, (void*)*found);
-                    }
-                    pp->power_target -= pp->powsub;
-                    pp->powsub = 0.0f;
-                    AudioPlayerTurbo(pp->index, 0, 0);
-                } else {
-                    SfxSetParent(effect, pp->weapon_node);
-                }
-                Effects[effect].mindp =
-                    0.866f;
-                PlayerUsePowerup(pp, 9, 0x70, 1.0f);
-            }
-            pp->act_bits = pp->act_bits & ~0x01000000;
-        }
+            npos[0] = ppos[0] + dpos[0];
+            npos[1] = ppos[1] + dpos[1];
+            npos[2] = ppos[2] + dpos[2];
 
-        facedir[0] = sinfyb(pang);
-        facedir[1] = 0.0f;
-        facedir[2] = cosfyb(pang);
-
-        /* PlayerMotion+0x3600: act_bits 0x10000000 (StartFamiliarFireBall). */
-        if ((pp->act_bits & 0x10000000) != 0) {
-            if ((pp->flags & 0x80) != 0 ||
-                pp->familiar.root != NULL) {
-                f32 projectileHeight;
-                f32 adjusted;
-                localVector[0] = pp->node->scale[0] *
-                                 PlayerData[pp->index]->fam_proj_offset[0];
-                localVector[1] = pp->node->scale[1] *
-                                 PlayerData[pp->index]->fam_proj_offset[1];
-                localVector[2] = pp->node->scale[2] *
-                                 PlayerData[pp->index]->fam_proj_offset[2];
-                MulVecMat4(localVector, hit, (f32*)((u8*)pp + 0x14));
-                localVector[0] = attdir[0];
-                localVector[1] = attdir[1];
-                localVector[2] = attdir[2];
-
-                if (BossType >= 0) {
-                    adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
-                    projectileHeight = 0.0f;
-                    missileVelocity[0] = localVector[0] * adjusted;
-                    missileVelocity[1] = localVector[1] * adjusted;
-                    missileVelocity[2] = localVector[2] * adjusted;
-                    CalcTargetDir(missileVelocity, 50.0f,
-                                  0.02f, projectileHeight,
-                                  projectileHeight);
-                } else {
-                    adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
-                    projectileHeight = 10.0f;
-                    missileVelocity[0] = localVector[0] * adjusted;
-                    missileVelocity[1] = localVector[1] * adjusted;
-                    missileVelocity[2] = localVector[2] * adjusted;
-                    CalcTargetDir(missileVelocity, 50.0f,
-                                  0.02f, projectileHeight,
-                                  (-0.5f));
-                }
-
-                if ((pp->flags & 0x80) != 0) {
-                    StartFamiliarFireBall(4, index, hit, missileVelocity,
-                                35.0f, 10.0f,
-                                projectileHeight);
-                } else {
-                    f32 shotSpeed =
-                        (f32)(0.1 *
-                              (f32)(pp->level - 25) +
-                              2.5);
-                    StartFamiliarFireBall(index, index, hit,
-                                missileVelocity, 35.0f,
-                                shotSpeed, projectileHeight);
-                }
-            }
-            pp->act_bits = pp->act_bits & ~0x10000000;
-        }
-
-        /* PlayerMotion+0x3824: act_bits & 0xFF (melee: PlayerGetTarget, damage). */
-        if ((pp->act_bits & 0xFF) != 0) {
-            if ((pp->act_bits & 0xFE) != 0) {
-                f32 damage = pp->stat_damage;
-                u32 damageFlags = pp->atts_damagetype;
-                f32 hitRange;
-                s32 critterIndex;
-                Enemy* enemy;
-
-                if (pp->collision_item == NULL && !pctl->joymag) {
-                    hit[0] = (f32)(facedir[0] *
-                                   (2.0 * pp->col_radius) +
-                                   ppos[0]);
-                    hit[1] = (f32)(facedir[1] *
-                                   (2.0 * pp->col_radius) +
-                                   ppos[1]);
-                    hit[2] = (f32)(facedir[2] *
-                                   (2.0 * pp->col_radius) +
-                                   ppos[2]);
-                    PlayerCollideItems(pp, ppos, hit, NULL, 0,
-                                         NULL, prad, phheight);
-                }
-
-                attdist = PlayerGetTarget(
-                    pp, npos, facedir, attdir, &enemyidx, &tgtitem);
-                if (enemyidx >= 0x10000) {
-                    critterIndex = enemyidx & 0xFFFF;
-                    enemy = NULL;
-                } else if (enemyidx >= 0) {
-                    enemy = (Enemy *)((u8*)enemies + enemyidx * 916);
-                    critterIndex = -1;
-                } else {
-                    critterIndex = -1;
-                    enemy = NULL;
-                }
-
-                if ((pp->act_bits & 0xF0) != 0) {
-                    damage *= 3.0;
-                    pp->power_target -= pp->powsub;
-                    pp->powsub = 0.0f;
-                    damageFlags |= 0x20;
-                } else if ((pp->act_bits & 4) != 0) {
-                    damageFlags |= 0x10;
-                    damage *= 2.0;
-                } else if ((pp->act_bits & 8) != 0 &&
-                           enemy != NULL &&
-                           (f64)enemy->hht <= 2.0) {
-                    damageFlags |= 0x20;
-                }
-
-                if ((pp->act_bits & 2) != 0) {
-                    hitRange = (f32)(1.0 + (1.0 + prad));
-                } else {
-                    hitRange = (f32)(2.0 + prad);
-                }
-                npos[0] = ppos[0] + facedir[0] *
-                                      (f32)(2.0 + prad);
-                npos[1] = ppos[1] + facedir[1] *
-                                      (f32)(2.0 + prad);
-                npos[2] = ppos[2] + facedir[2] *
-                                      (f32)(2.0 + prad);
-
-                if (attdist < hitRange) {
-                    if (enemyidx >= 0) {
-                        if (critterIndex >= 0) {
-                            Critter* critter = (Critter *)(
-                                (u8*)CritterInsts + critterIndex * 2784);
-                            hit[0] = critter->coll_pos[0];
-                            hit[1] = critter->coll_pos[1];
-                            hit[2] = critter->coll_pos[2];
-                        } else {
-                            hit[0] = enemy->objgrp.coll_pos[0];
-                            hit[1] = enemy->objgrp.coll_pos[1];
-                            hit[2] = enemy->objgrp.coll_pos[2];
-                        }
-                        if (FastWallCollide(ppos, hit, NULL, 0) == 0) {
-                            s32 damaged = PlayerDamageEnemy(
-                                pp, enemyidx, damageFlags, npos, 1,
-                                damage, 0.0f);
-                            if (enemy == NULL ||
-                                (f64)enemy->hht >
-                                    2.0) {
-                                pp->fall_frames +=
-                                    damaged != 0 ? 3 : 1;
-                                pp->fall_time = Time;
-                            }
-                        }
-                    } else if (tgtitem != NULL) {
-                        PlayerDamageItem(pp, tgtitem, damage,
-                                               damageFlags);
-                    } else if (GamePrefs.multiplayer == 2) {
-                        PlayerDamagePlayer(pp, facedir,
-                                                       damageFlags,
-                                                       damage);
-                    }
-                }
+            if ((pp->act_bits & 0x02000000) != 0) {
+                s32 effect = StartFXSub(28, NULL, 42, 0x880, 0.0f);
+                SfxSetParent(effect, pp->node);
+                SfxSetDamage(effect, 32, index + 1, 100.0f, 35.0f, 0.1f);
+                pp->act_bits = pp->act_bits & ~0x02000000;
+                PlayerUsePowerup(pp, 5, 0x10000000, 1.0f);
+                ShakeCamera(0, 0, 30, 200, 0.3f);
+                AudioThunderHammer(pp->index);
             }
 
-            if ((pp->act_bits & 1) != 0) {
-                pp->combo_fade = Time;
-                if ((pp->flags & 0x400) != 0) {
-                    pp->act_bits = pp->act_bits | 0x20000000;
-                }
-            }
-            pp->act_bits = pp->act_bits & ~0xFFU;
-        }
-
-        /* PlayerMotion+0x3B80: act_bits & 0xFF00 (PlayerStartMissile). */
-        if ((pp->act_bits & 0xFF00) != 0) {
-            s32 missileMode = 1;
-            u32 missileFlags = pp->atts_damagetype;
-            f32 missileDamage;
-            f32 missileScale;
-
-            if ((pp->act_bits & 0x6000) != 0) {
-                missileDamage = 0.06f;
-                missileMode = 0;
-                missileScale = 1.0f;
-            } else if ((pp->act_bits & 0x1000) != 0) {
-                missileFlags |= 0x02000010;
-                missileDamage = 0.06f;
-                missileScale = 2.0f;
-                missileMode = 2;
-            } else if ((pp->act_bits & 0x800) != 0) {
-                missileDamage = 0.0f;
-                if (PlayerUsePowerup(pp, 5, 0x00100000, 1.0f) != 0) {
-                    if (BossType >= 0) {
-                        missileScale = 1.5f;
+            if ((pp->act_bits & 0x01000000) != 0) {
+                s32 effect = -1;
+                if ((pp->flags & 0x3000) != 0) {
+                    effect = StartFXSub(56, NULL, 42, 0x800, 0.0f);
+                    SfxSetDamage(effect, 33, index + 1, 50.0f, 20.0f, 0.0f);
+                    if ((pp->flags & 0x1000) != 0) {
+                        AudioHorn(index);
                     } else {
-                        missileScale = 2.0f;
+                        AudioMask(index);
                     }
-                    missileFlags |= 0x00100000;
+                } else if ((pp->flags & 0x410) != 0) {
+                    effect = StartFXSub(52, NULL, 42, 0x800, 0.0f);
+                    SfxSetDamage(effect, 33, index + 1, 40.0f, 20.0f, 0.0f);
+                    AudioPlayerBreath(index);
+                } else if ((pp->flags & 0x20) != 0) {
+                    effect = StartFXSub(53, NULL, 42, 0x800, 0.0f);
+                    SfxSetDamage(effect, 36, index + 1, 40.0f, 20.0f, 0.0f);
+                    AudioPlayerBreath(index);
+                } else if ((pp->flags & 0x40) != 0) {
+                    effect = StartFXSub(54, NULL, 42, 0x800, 0.0f);
+                    SfxSetDamage(effect, 34, index + 1, 40.0f, 20.0f, 0.0f);
+                    AudioPlayerBreath(index);
+                }
+
+                if (effect >= 0) {
+                    if ((pp->flags & 0x400) != 0 &&
+                        pp->special_anim.root != NULL) {
+                        s32 object = MBOX_ReallyFindObject(
+                            "POJOBODY1_HE#1", powerup_model,
+                            powerup_model, 1);
+                        s32* found;
+                        if ((found = (s32 *)AtreeFindMbidxNode(pp->special_anim.root,
+                                                        object)) != NULL) {
+                            SfxSetParent(effect, (void*)*found);
+                        }
+                        pp->power_target -= pp->powsub;
+                        pp->powsub = 0.0f;
+                        AudioPlayerTurbo(pp->index, 0, 0);
+                    } else {
+                        SfxSetParent(effect, pp->weapon_node);
+                    }
+                    Effects[effect].mindp =
+                        0.866f;
+                    PlayerUsePowerup(pp, 9, 0x70, 1.0f);
+                }
+                pp->act_bits = pp->act_bits & ~0x01000000;
+            }
+
+            facedir[0] = sinfyb(pang);
+            facedir[1] = 0.0f;
+            facedir[2] = cosfyb(pang);
+
+            /* PlayerMotion+0x3600: act_bits 0x10000000 (StartFamiliarFireBall). */
+            if ((pp->act_bits & 0x10000000) != 0) {
+                if ((pp->flags & 0x80) != 0 ||
+                    pp->familiar.root != NULL) {
+                    f32 projectileHeight;
+                    f32 adjusted;
+                    localVector[0] = pp->node->scale[0] *
+                                     PlayerData[pp->index]->fam_proj_offset[0];
+                    localVector[1] = pp->node->scale[1] *
+                                     PlayerData[pp->index]->fam_proj_offset[1];
+                    localVector[2] = pp->node->scale[2] *
+                                     PlayerData[pp->index]->fam_proj_offset[2];
+                    MulVecMat4(localVector, hit, (f32*)((u8*)pp + 0x14));
+                    localVector[0] = attdir[0];
+                    localVector[1] = attdir[1];
+                    localVector[2] = attdir[2];
+
+                    if (BossType >= 0) {
+                        adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
+                        projectileHeight = 0.0f;
+                        missileVelocity[0] = localVector[0] * adjusted;
+                        missileVelocity[1] = localVector[1] * adjusted;
+                        missileVelocity[2] = localVector[2] * adjusted;
+                        CalcTargetDir(missileVelocity, 50.0f,
+                                      0.02f, projectileHeight,
+                                      projectileHeight);
+                    } else {
+                        adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
+                        projectileHeight = 10.0f;
+                        missileVelocity[0] = localVector[0] * adjusted;
+                        missileVelocity[1] = localVector[1] * adjusted;
+                        missileVelocity[2] = localVector[2] * adjusted;
+                        CalcTargetDir(missileVelocity, 50.0f,
+                                      0.02f, projectileHeight,
+                                      (-0.5f));
+                    }
+
+                    if ((pp->flags & 0x80) != 0) {
+                        StartFamiliarFireBall(4, index, hit, missileVelocity,
+                                    35.0f, 10.0f,
+                                    projectileHeight);
+                    } else {
+                        f32 shotSpeed =
+                            (f32)(0.1 *
+                                  (f32)(pp->level - 25) +
+                                  2.5);
+                        StartFamiliarFireBall(index, index, hit,
+                                    missileVelocity, 35.0f,
+                                    shotSpeed, projectileHeight);
+                    }
+                }
+                pp->act_bits = pp->act_bits & ~0x10000000;
+            }
+
+            /* PlayerMotion+0x3824: act_bits & 0xFF (melee: PlayerGetTarget, damage). */
+            if ((pp->act_bits & 0xFF) != 0) {
+                if ((pp->act_bits & 0xFE) != 0) {
+                    f32 damage = pp->stat_damage;
+                    u32 damageFlags = pp->atts_damagetype;
+                    f32 hitRange;
+                    s32 critterIndex;
+                    Enemy* enemy;
+
+                    if (pp->collision_item == NULL && !pctl->joymag) {
+                        hit[0] = (f32)(facedir[0] *
+                                       (2.0 * pp->col_radius) +
+                                       ppos[0]);
+                        hit[1] = (f32)(facedir[1] *
+                                       (2.0 * pp->col_radius) +
+                                       ppos[1]);
+                        hit[2] = (f32)(facedir[2] *
+                                       (2.0 * pp->col_radius) +
+                                       ppos[2]);
+                        PlayerCollideItems(pp, ppos, hit, NULL, 0,
+                                             NULL, prad, phheight);
+                    }
+
+                    attdist = PlayerGetTarget(
+                        pp, npos, facedir, attdir, &enemyidx, &tgtitem);
+                    if (enemyidx >= 0x10000) {
+                        critterIndex = enemyidx & 0xFFFF;
+                        enemy = NULL;
+                    } else if (enemyidx >= 0) {
+                        enemy = &enemies[enemyidx];
+                        critterIndex = -1;
+                    } else {
+                        critterIndex = -1;
+                        enemy = NULL;
+                    }
+
+                    if ((pp->act_bits & 0xF0) != 0) {
+                        damage *= 3.0;
+                        pp->power_target -= pp->powsub;
+                        pp->powsub = 0.0f;
+                        damageFlags |= 0x20;
+                    } else if ((pp->act_bits & 4) != 0) {
+                        damageFlags |= 0x10;
+                        damage *= 2.0;
+                    } else if ((pp->act_bits & 8) != 0 &&
+                               enemy != NULL &&
+                               (f64)enemy->hht <= 2.0) {
+                        damageFlags |= 0x20;
+                    }
+
+                    if ((pp->act_bits & 2) != 0) {
+                        hitRange = (f32)(1.0 + (1.0 + prad));
+                    } else {
+                        hitRange = (f32)(2.0 + prad);
+                    }
+                    npos[0] = ppos[0] + facedir[0] *
+                                          (f32)(2.0 + prad);
+                    npos[1] = ppos[1] + facedir[1] *
+                                          (f32)(2.0 + prad);
+                    npos[2] = ppos[2] + facedir[2] *
+                                          (f32)(2.0 + prad);
+
+                    if (attdist < hitRange) {
+                        if (enemyidx >= 0) {
+                            if (critterIndex >= 0) {
+                                Critter* critter = (Critter *)(
+                                    (u8*)CritterInsts + critterIndex * sizeof(Critter));
+                                hit[0] = critter->coll_pos[0];
+                                hit[1] = critter->coll_pos[1];
+                                hit[2] = critter->coll_pos[2];
+                            } else {
+                                hit[0] = enemy->objgrp.coll_pos[0];
+                                hit[1] = enemy->objgrp.coll_pos[1];
+                                hit[2] = enemy->objgrp.coll_pos[2];
+                            }
+                            if (FastWallCollide(ppos, hit, NULL, 0) == 0) {
+                                s32 damaged = PlayerDamageEnemy(
+                                    pp, enemyidx, damageFlags, npos, 1,
+                                    damage, 0.0f);
+                                if (enemy == NULL ||
+                                    (f64)enemy->hht >
+                                        2.0) {
+                                    pp->fall_frames +=
+                                        damaged != 0 ? 3 : 1;
+                                    pp->fall_time = Time;
+                                }
+                            }
+                        } else if (tgtitem != NULL) {
+                            PlayerDamageItem(pp, tgtitem, damage,
+                                                   damageFlags);
+                        } else if (GamePrefs.multiplayer == 2) {
+                            PlayerDamagePlayer(pp, facedir,
+                                                           damageFlags,
+                                                           damage);
+                        }
+                    }
+                }
+
+                if ((pp->act_bits & 1) != 0) {
+                    pp->combo_fade = Time;
+                    if ((pp->flags & 0x400) != 0) {
+                        pp->act_bits = pp->act_bits | 0x20000000;
+                    }
+                }
+                pp->act_bits = pp->act_bits & ~0xFFU;
+            }
+
+            /* PlayerMotion+0x3B80: act_bits & 0xFF00 (PlayerStartMissile). */
+            if ((pp->act_bits & 0xFF00) != 0) {
+                s32 missileMode = 1;
+                u32 missileFlags = pp->atts_damagetype;
+                f32 missileDamage;
+                f32 missileScale;
+
+                if ((pp->act_bits & 0x6000) != 0) {
+                    missileDamage = 0.06f;
+                    missileMode = 0;
+                    missileScale = 1.0f;
+                } else if ((pp->act_bits & 0x1000) != 0) {
+                    missileFlags |= 0x02000010;
+                    missileDamage = 0.06f;
+                    missileScale = 2.0f;
+                    missileMode = 2;
+                } else if ((pp->act_bits & 0x800) != 0) {
+                    missileDamage = 0.0f;
+                    if (PlayerUsePowerup(pp, 5, 0x00100000, 1.0f) != 0) {
+                        if (BossType >= 0) {
+                            missileScale = 1.5f;
+                        } else {
+                            missileScale = 2.0f;
+                        }
+                        missileFlags |= 0x00100000;
+                    } else {
+                        missileScale = 1.0f;
+                    }
+                    missileMode = 0;
                 } else {
+                    missileDamage = Time - pp->combo_fade;
+                    missileDamage = missileDamage - 0.27;
+                    if ((f64)missileDamage < 0.0) {
+                        missileDamage = 0.0f;
+                    }
+                    if ((f64)missileDamage > 0.1) {
+                        missileDamage = 0.1f;
+                    }
                     missileScale = 1.0f;
                 }
-                missileMode = 0;
-            } else {
-                missileDamage = Time - pp->combo_fade;
-                missileDamage = missileDamage - 0.27;
-                if ((f64)missileDamage < 0.0) {
-                    missileDamage = 0.0f;
+
+                {
+                    f32 adjusted = GetAttackDir(pp, facedir, attdir, attdist, missileDamage, missileFlags, enemyidx, (u32)tgtitem);
+                    PlayerStartMissile(pp, attdir, missileFlags,
+                                       missileMode, adjusted, missileScale);
                 }
-                if ((f64)missileDamage > 0.1) {
-                    missileDamage = 0.1f;
+                if ((pp->flags & 0x8000) != 0) {
+                    AudioGauntletL(index);
+                } else if ((pp->flags & 0x4000) != 0) {
+                    AudioGauntletR(index);
+                } else {
+                    AudioThrowWeapon(index);
                 }
-                missileScale = 1.0f;
+                pp->act_bits = pp->act_bits & ~0xFF00U;
+                pp->act_bits = pp->act_bits | 0x10000000;
             }
 
+            /* PlayerMotion+0x3CE4: act_bits 0x10000 (StartMagicPlayerFX, start_magic). */
+            if ((pp->act_bits & 0x10000) != 0) {
+                s32 effect;
+                if ((effect = StartMagicPlayerFX(zerovector)) >= 0) {
+                    if (pp->lhand != NULL) {
+                        MBNodeSetParent(
+                            Effects[effect].node,
+                            pp->lhand);
+                    }
+                    MBTreeSetFlags(Effects[effect].node,
+                                   0x04000000, 0);
+                }
+                pp->act_bits = pp->act_bits & ~0x10000U;
+            }
+
+            if ((pp->act_bits & 0x60000) != 0) {
+                if (pp->quest_state == 0 &&
+                    (QuestItemState <= 0 || QuestItemState >= 5)) {
+                    s32 magicMode;
+                    if ((pp->act_bits & 0x40000) != 0) {
+                        magicMode = (pctl->levels & 0x10000) != 0 ? 3 : 2;
+                    } else if ((pp->start_magic & 2) != 0) {
+                        magicMode = 1;
+                        AudioTurboDefense(pp->index);
+                    } else {
+                        magicMode = 0;
+                    }
+
+                    if (pp->numpotions > 0) {
+                        pp->numpotions--;
+                        start_magic(1.0f, index, motion->worldmat[3],
+                                    pp->potion_type[pp->numpotions],
+                                    magicMode);
+                    } else {
+                        start_magic(1.0f, index, motion->worldmat[3],
+                                    0, magicMode);
+                    }
+                    pp->start_magic = 128;
+                }
+                pp->act_bits = pp->act_bits & ~0x60000U;
+            }
             {
-                f32 adjusted = GetAttackDir(pp, facedir, attdir, attdist, missileDamage, missileFlags, enemyidx, (u32)tgtitem);
-                PlayerStartMissile(pp, attdir, missileFlags,
-                                   missileMode, adjusted, missileScale);
-            }
-            if ((pp->flags & 0x8000) != 0) {
-                AudioGauntletL(index);
-            } else if ((pp->flags & 0x4000) != 0) {
-                AudioGauntletR(index);
-            } else {
-                AudioThrowWeapon(index);
-            }
-            pp->act_bits = pp->act_bits & ~0xFF00U;
-            pp->act_bits = pp->act_bits | 0x10000000;
-        }
+                f32 newYaw;
+                f32 deltaYaw;
+                f32 turnStep;
 
-        /* PlayerMotion+0x3CE4: act_bits 0x10000 (StartMagicPlayerFX, start_magic). */
-        if ((pp->act_bits & 0x10000) != 0) {
-            s32 effect;
-            if ((effect = StartMagicPlayerFX(zerovector)) >= 0) {
-                if (pp->lhand != NULL) {
-                    MBNodeSetParent(
-                        Effects[effect].node,
-                        pp->lhand);
+                pp->prev_pos[0] = motion->worldmat[3][0];
+                pp->prev_pos[1] = motion->worldmat[3][1];
+                pp->prev_pos[2] = motion->worldmat[3][2];
+                motion->worldmat[3][0] += dpos[0];
+                motion->worldmat[3][1] += dpos[1];
+                motion->worldmat[3][2] += dpos[2];
+
+                if ((f64)(dpos[0] * dpos[0] + dpos[1] * dpos[1] +
+                          dpos[2] * dpos[2]) > 0.0001) {
+                    pp->hud_flags |= 1;
                 }
-                MBTreeSetFlags(Effects[effect].node,
-                               0x04000000, 0);
-            }
-            pp->act_bits = pp->act_bits & ~0x10000U;
-        }
 
-        if ((pp->act_bits & 0x60000) != 0) {
-            if (pp->quest_state == 0 &&
-                (QuestItemState <= 0 || QuestItemState >= 5)) {
-                s32 magicMode;
-                if ((pp->act_bits & 0x40000) != 0) {
-                    magicMode = (pctl->levels & 0x10000) != 0 ? 3 : 2;
-                } else if ((pp->start_magic & 2) != 0) {
-                    magicMode = 1;
-                    AudioTurboDefense(pp->index);
+                if (hitKind != 0 && pp->timer_reflect <= 0) {
+                    f32 yaw;
+                    if (hitKind == 2) {
+                        NormalVector2D(reflectnorm);
+                        ReflectVector2D(motion->worldmat[2], reflectnorm, hit);
+                        { f32 tz_ = hit[2]; yaw = atan2(hit[0], tz_); }
+                    } else {
+                        yaw = (f32)(2.3561944905 + pp->move_yaw);
+                    }
+                    newYaw = PlayerMotion_WrapAngle(yaw);
+                    pp->move_yaw = newYaw;
+                    pp->timer_reflect = 10;
                 } else {
-                    magicMode = 0;
+                    turnStep = (f32)(15.70796327 * SPF *
+                                     pp->turn_mul);
+                    {
+                        f64 d = faceang - pang;
+                        if (d > 3.141592654) {
+                            d = d - 6.283185308;
+                        } else if (d <= (-3.141592654)) {
+                            d = 6.283185308 + d;
+                        }
+                        deltaYaw = (f32)d;
+                    }
+                    if (deltaYaw > turnStep) {
+                        newYaw = pang + turnStep;
+                    } else if (deltaYaw < -turnStep) {
+                        newYaw = pang - turnStep;
+                    } else {
+                        newYaw = faceang;
+                    }
+                    if ((u32)(dmotion - 34) <= 1) {
+                        pp->move_yaw = faceang;
+                    } else {
+                        pp->move_yaw = newYaw;
+                    }
                 }
 
-                if (pp->numpotions > 0) {
-                    pp->numpotions--;
-                    start_magic(1.0f, index, motion->worldmat[3],
-                                pp->potion_type[pp->numpotions],
-                                magicMode);
-                } else {
-                    start_magic(1.0f, index, motion->worldmat[3],
-                                0, magicMode);
+                {
+                    if ((f64)fabsf_param(pp->angles[1] - newYaw) > 0.0001) {
+                        pp->hud_flags |= 1;
+                    }
                 }
-                pp->start_magic = 128;
+                pp->angles[1] = newYaw;
+                CreateYPRMatrix((f32*)((u8*)pp + 0x14), pp->angles);
+
+                {
+                    UpdatePlayerShadow(pp, motion->worldmat);
+                }
+
+                if ((pp->flags & 1) != 0) {
+                    anode* root = pp->atree.root;
+                    ((mbnode *)root->node)->mat[3][1] =
+                        (f32)(1.5 + ((animdata *)root->data)->xpos[1]);
+                } else {
+                    anode* root = pp->atree.root;
+                    ((mbnode *)root->node)->mat[3][1] =
+                        ((animdata *)root->data)->xpos[1];
+                }
+
+                if ((pp->grab_flags & 3) != 0) {
+                    s32 kind;
+                    s32 variant;
+                    if (pp->floor_cur > pp->floor_base) {
+                        kind = 4;
+                    } else if ((pp->shield_flags & 0x10000) != 0) {
+                        kind = 3;
+                    } else if ((pp->floor_surf & 8) != 0) {
+                        kind = 2;
+                    } else {
+                        kind = 0;
+                    }
+                    variant = (pp->grab_flags & 2) ? 1 : 0;
+                    if ((pp->flags & 1) == 0) {
+                        AudioWalk(index, variant, kind);
+                    }
+                    pp->grab_flags &= ~3;
+                }
             }
-            pp->act_bits = pp->act_bits & ~0x60000U;
         }
 
         {
-            f32 newYaw;
-            f32 deltaYaw;
-            f32 turnStep;
             s32 grabKind;
 
-            pp->prev_pos[0] = motion->worldmat[3][0];
-            pp->prev_pos[1] = motion->worldmat[3][1];
-            pp->prev_pos[2] = motion->worldmat[3][2];
-            motion->worldmat[3][0] += dpos[0];
-            motion->worldmat[3][1] += dpos[1];
-            motion->worldmat[3][2] += dpos[2];
-
-            if ((f64)(dpos[0] * dpos[0] + dpos[1] * dpos[1] +
-                      dpos[2] * dpos[2]) > 0.0001) {
-                pp->hud_flags |= 1;
-            }
-
-            if (hitKind != 0 && pp->timer_reflect <= 0) {
-                f32 yaw;
-                if (hitKind == 2) {
-                    NormalVector2D(reflectnorm);
-                    ReflectVector2D(motion->worldmat[2], reflectnorm, hit);
-                    { f32 tz_ = hit[2]; yaw = atan2(hit[0], tz_); }
-                } else {
-                    yaw = (f32)(2.3561944905 + pp->move_yaw);
-                }
-                newYaw = PlayerMotion_WrapAngle(yaw);
-                pp->move_yaw = newYaw;
-                pp->timer_reflect = 10;
-            } else {
-                turnStep = (f32)(15.70796327 * SPF *
-                                 pp->turn_mul);
-                {
-                    f64 d = faceang - pang;
-                    if (d > 3.141592654) {
-                        d = d - 6.283185308;
-                    } else if (d <= (-3.141592654)) {
-                        d = 6.283185308 + d;
-                    }
-                    deltaYaw = (f32)d;
-                }
-                if (deltaYaw > turnStep) {
-                    newYaw = pang + turnStep;
-                } else if (deltaYaw < -turnStep) {
-                    newYaw = pang - turnStep;
-                } else {
-                    newYaw = faceang;
-                }
-                if ((u32)(dmotion - 34) <= 1) {
-                    pp->move_yaw = faceang;
-                } else {
-                    pp->move_yaw = newYaw;
-                }
-            }
-
-            {
-                if ((f64)fabsf_param(pp->angles[1] - newYaw) > 0.0001) {
-                    pp->hud_flags |= 1;
-                }
-            }
-            pp->angles[1] = newYaw;
-            CreateYPRMatrix((f32*)((u8*)pp + 0x14), pp->angles);
-
-            {
-                UpdatePlayerShadow(pp, motion->worldmat);
-            }
-
-            if ((pp->flags & 1) != 0) {
-                anode* root = pp->atree.root;
-                ((mbnode *)root->node)->mat[3][1] =
-                    (f32)(1.5 + ((animdata *)root->data)->xpos[1]);
-            } else {
-                anode* root = pp->atree.root;
-                ((mbnode *)root->node)->mat[3][1] =
-                    ((animdata *)root->data)->xpos[1];
-            }
-
-            if ((pp->grab_flags & 3) != 0) {
-                s32 kind;
-                s32 variant;
-                if (pp->floor_cur > pp->floor_base) {
-                    kind = 4;
-                } else if ((pp->shield_flags & 0x10000) != 0) {
-                    kind = 3;
-                } else if ((pp->floor_surf & 8) != 0) {
-                    kind = 2;
-                } else {
-                    kind = 0;
-                }
-                variant = (pp->grab_flags & 2) ? 1 : 0;
-                if ((pp->flags & 1) == 0) {
-                    AudioWalk(index, variant, kind);
-                }
-                pp->grab_flags &= ~3;
-            }
-
-player_motion_grab_update:
             if ((pp->flags & 0x400) != 0 &&
                 pp->grab_partner == NULL) {
                 grabKind = -1;
@@ -3103,10 +3074,10 @@ s32 PlayerDamageEnemy(Player *pp, s32 enemyidx, s32 type, f32 *hitpos, s32 close
     f32 vel[5];
 
     if (enemyidx >= 0x10000) {
-        obj = (Critter *)((u8 *)CritterInsts + (u16)enemyidx * sizeof(Critter));
+        obj = &CritterInsts[(u16)enemyidx];
         ent = NULL;
     } else if (enemyidx >= 0) {
-        ent = (Enemy *)((u8 *)enemies + enemyidx * sizeof(Enemy));
+        ent = &enemies[enemyidx];
         obj = NULL;
     } else {
         return -1;
@@ -3255,7 +3226,7 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
     }
     if (GamePrefs.multiplayer == 2 && dist >= maxdist) {
         for (i = 0; i < 4; i++) {
-            p = (u8 *)players + i * 0x335C;
+            p = (u8 *)players + i * sizeof(Player);
             if (p != (u8 *)pp && ((Player *)p)->state == 1) {
                 attdir[0] = ((Player *)p)->pos[0] - ppos[0];
                 attdir[1] = ((Player *)p)->pos[1] - ppos[1];
@@ -3348,9 +3319,9 @@ s32 DoTransporter(Player *pp, f32 *ppos, f32 *dpos, f32 prad) {
             pp->trans_count = 0;
         }
         if (pp->trans_count >= 30) {
-            MBTreeSetAlpha((mbnode *)pp->node, 255 - (pp->trans_count - 30) * 255 / 30, 1);
+            MBTreeSetAlpha(pp->node, 255 - (pp->trans_count - 30) * 255 / 30, 1);
         } else {
-            MBTreeSetAlpha((mbnode *)pp->node, pp->trans_count * 255 / 29, 1);
+            MBTreeSetAlpha(pp->node, pp->trans_count * 255 / 29, 1);
         }
         if (prev >= 30 && pp->trans_count < 30) {
             TransporterVec3_Copy(&npos, (TransporterVec3 *)pp->transport_pos);
@@ -3723,10 +3694,10 @@ s32 PlayerCheckMovingFloor(Player *pp, worldobj *wobj, f32 *dpos) {
 
     found = 0;
     if (wobj != NULL && wobj->nodeptr != NULL && (wobj->flags & 0x1000)) {
-        if (OtherPlayerOnOtherMovingObject(pp->index, (worldobj *)wobj) != 0) {
+        if (OtherPlayerOnOtherMovingObject(pp->index, wobj) != 0) {
             found = 1;
         } else {
-            MBNodeSetParent((mbnode *)pp->node, (mbnode *)wobj->nodeptr);
+            MBNodeSetParent(pp->node, wobj->nodeptr);
         }
     }
     if (found != 0) {
@@ -3735,7 +3706,7 @@ s32 PlayerCheckMovingFloor(Player *pp, worldobj *wobj, f32 *dpos) {
         cur = wobj;
     }
     if (cur == NULL || !(cur->flags & 0x1000)) {
-        MBNodeSetParent((mbnode *)pp->node, (mbnode *)PlayerRootNode);
+        MBNodeSetParent(pp->node, PlayerRootNode);
     }
     if (wobj != pp->floor_wobj) {
         pp->hud_flags |= 1;

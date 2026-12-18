@@ -552,10 +552,6 @@ void change_camera_mode(s32 num)
     case MA_HSTABLE:
     case MA_VIEWMENU:
         return;
-    case MG_ROUND_START:
-    case MG_PLAY:
-    case MG_OVER:
-        goto gameplay_mode;
     case MA_FLYBY:
         if (num == 0) {
             switch (cam->mode) {
@@ -574,62 +570,57 @@ void change_camera_mode(s32 num)
         set_camera_mode(state, 1, CAM_OFF, state->cameras[1].a_mode);
         cam_no = 0;
         return;
+    case MG_ROUND_START:
+    case MG_PLAY:
+    case MG_OVER:
+        if (num != 0) return;
+        if (start_of_stage != 0) return;
+        bossType = BossType;
+        if (bossType >= 0 && BossCamMode != 0) {
+            bossIndex = bossType - 0x22;
+            switch (bossType) {
+            default:
+                CAMERA_SET_TABLE_MODE(cam); /* returns */
+            case 0x22:
+            case 0x23:
+            case 0x24:
+            case 0x25:
+            case 0x26:
+            case 0x27:
+            case 0x2A:
+            case 0x2B:
+                if (BossCamMode != 0 && num_targets >= 2) {
+                    CAMERA_SET_TABLE_MODE(cam);
+                }
+                CAMERA_SET_GAME_MODE(cam, 8); /* returns */
+            }
+        }
+        CAMERA_SET_GAME_MODE(cam, 5); /* returns */
     default:
-        goto general_mode;
-    }
-
-gameplay_mode:
-    if (num != 0) return;
-    if (start_of_stage != 0) return;
-    bossType = BossType;
-    if (bossType >= 0 && BossCamMode != 0) {
-        bossIndex = bossType - 0x22;
-        switch (bossType) {
-        case 0x22:
-        case 0x23:
-        case 0x24:
-        case 0x25:
-        case 0x26:
-        case 0x27:
-        case 0x2A:
-        case 0x2B:
-            goto specialized_boss;
-        default:
-            goto normal_boss;
+        if (num == 0) {
+            changed = 0;
+            if (cam->c_mode != CAM_FREE) {
+                cam->pc_mode = cam->c_mode;
+                changed |= 1;
+                cam->c_mode = CAM_FREE;
+            }
+            if (cam->a_mode != ATN_FREE) {
+                cam->pa_mode = cam->a_mode;
+                changed |= 2;
+                cam->a_mode = ATN_FREE;
+            }
+            if (changed != 0) cam_wait = 0;
+            return;
         }
-normal_boss:
-        CAMERA_SET_TABLE_MODE(cam);
-specialized_boss:
-        if (BossCamMode != 0 && num_targets >= 2) {
-            CAMERA_SET_TABLE_MODE(cam);
-        }
-        CAMERA_SET_GAME_MODE(cam, 8);
-    }
-    CAMERA_SET_GAME_MODE(cam, 5);
-
-general_mode:
-    if (num == 0) {
-        changed = 0;
         if (cam->c_mode != CAM_FREE) {
             cam->pc_mode = cam->c_mode;
-            changed |= 1;
             cam->c_mode = CAM_FREE;
         }
         if (cam->a_mode != ATN_FREE) {
             cam->pa_mode = cam->a_mode;
-            changed |= 2;
             cam->a_mode = ATN_FREE;
         }
-        if (changed != 0) cam_wait = 0;
-        return;
-    }
-    if (cam->c_mode != CAM_FREE) {
-        cam->pc_mode = cam->c_mode;
-        cam->c_mode = CAM_FREE;
-    }
-    if (cam->a_mode != ATN_FREE) {
-        cam->pa_mode = cam->a_mode;
-        cam->a_mode = ATN_FREE;
+        break;
     }
 }
 #undef CAMERA_SET_GAME_MODE
@@ -743,118 +734,163 @@ void move_camera(s32 num) {
         cam->attnobj = 0;
     }
 
-    if (attentionMode == 0) {
-        goto free_attention;
-    }
-    if (attentionMode < 0) {
-        return;
-    }
-    if (attentionMode >= 11) {
-        return;
-    }
+    if (attentionMode != 0) {
+        if (attentionMode < 0) {
+            return;
+        }
+        if (attentionMode >= 11) {
+            return;
+        }
 
-    switch (cam->c_mode) {
-    case 5:
-        if (cam->trans_mode == 0) {
-            if ((f64)cam->radius < 15.0) {
-                stepDouble = 0.08333333 * (15.0 - (f64)cam->radius);
-                rate = (f32)stepDouble;
-                if ((f64)rate < 0.15) {
-                    rate = 0.15f;
+        switch (cam->c_mode) {
+        case 5:
+            if (cam->trans_mode == 0) {
+                if ((f64)cam->radius < 15.0) {
+                    stepDouble = 0.08333333 * (15.0 - (f64)cam->radius);
+                    rate = (f32)stepDouble;
+                    if ((f64)rate < 0.15) {
+                        rate = 0.15f;
+                    }
+                    cam->radius += rate * (f32)vb_elapsed;
+                    if ((f64)cam->radius >= 15.0) {
+                        cam->radius = 15.0f;
+                    }
+                    radius_changed = 1;
                 }
-                cam->radius += rate * (f32)vb_elapsed;
                 if ((f64)cam->radius >= 15.0) {
-                    cam->radius = 15.0f;
+                    cam->trans_mode = -1;
                 }
-                radius_changed = 1;
             }
-            if ((f64)cam->radius >= 15.0) {
+
+            get_attn_pos(num, destination);
+            cam->delta[0] = destination[0] - cam->attn[0];
+            cam->delta[1] = destination[1] - cam->attn[1];
+            cam->delta[2] = destination[2] - cam->attn[2];
+            distance = cam->delta[2] * cam->delta[2] +
+                       (distance = cam->delta[0] * cam->delta[0] +
+                                   cam->delta[1] * cam->delta[1]);
+            if (distance > 0.0f) {
+                f64 guess = __frsqrte(distance);
+                guess = 0.5 * guess * (3.0 - guess * guess * distance);
+                guess = 0.5 * guess * (3.0 - guess * guess * distance);
+                guess = 0.5 * guess * (3.0 - guess * guess * distance);
+                rootVector = (f32)(distance *
+                    (0.5 * guess * (3.0 - guess * guess * distance)));
+                distance = rootVector;
+            }
+            stepDouble = 0.3 * (f64)vb_elapsed;
+            divisor = distance;
+            if ((f64)distance >= stepDouble) {
+                if ((f64)distance > 12.0) {
+                    divisor = 12.0f;
+                }
+                scale = (f32)(stepDouble / divisor);
+                cam->delta[0] *= scale;
+                cam->delta[1] *= scale;
+                cam->delta[2] *= scale;
+                cam->wpos[0] += cam->delta[0];
+                cam->wpos[1] += cam->delta[1];
+                cam->wpos[2] += cam->delta[2];
+                cam->attn[0] += cam->delta[0];
+                cam->attn[1] += cam->delta[1];
+                cam->attn[2] += cam->delta[2];
+            } else {
+                cam->wpos[0] += cam->delta[0];
+                cam->wpos[1] += cam->delta[1];
+                cam->wpos[2] += cam->delta[2];
+                cam->attn[0] = destination[0];
+                cam->attn[1] = destination[1];
+                cam->attn[2] = destination[2];
+            }
+            if (game_mode == 0x8008) {
+                MoveCam_flyby_mode(num);
+            } else if (game_mode == 0x4010) {
+                MoveCam_satellite(num);
+            }
+            if (radius_changed != 0) {
+                cameraRadius = cam->radius;
+                normalizeVector[0] = cam->wpos[0] - cam->attn[0];
+                normalizeVector[1] = cam->wpos[1] - cam->attn[1];
+                normalizeVector[2] = cam->wpos[2] - cam->attn[2];
+                SlowNormalVector(normalizeVector);
+                cam->wpos[0] = cam->attn[0] + normalizeVector[0] * cameraRadius;
+                cam->wpos[1] = cam->attn[1] + normalizeVector[1] * cameraRadius;
+                cam->wpos[2] = cam->attn[2] + normalizeVector[2] * cameraRadius;
+            }
+            cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
+            cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
+            cam->pyr[0] = -cam->pyr[0];
+            vectorPosition.x = cam->wpos[0];
+            vectorPosition.y = cam->wpos[1];
+            vectorPosition.z = cam->wpos[2];
+            vectorAttention.x = cam->attn[0];
+            vectorAttention.y = cam->attn[1];
+            vectorAttention.z = cam->attn[2];
+            CameraSupervisor(num);
+            DoShake(&vectorPosition.x, &vectorAttention.x);
+            vectorDirection.x = vectorAttention.x - vectorPosition.x;
+            vectorDirection.y = vectorAttention.y - vectorPosition.y;
+            vectorDirection.z = vectorAttention.z - vectorPosition.z;
+            LookInDirection(&vectorDirection.x, &cam->mat[0][0]);
+            break;
+
+        case 1:
+        case 2:
+        case 6:
+            if (cam->trans_mode == 0) {
                 cam->trans_mode = -1;
             }
-        }
-
-        get_attn_pos(num, destination);
-        cam->delta[0] = destination[0] - cam->attn[0];
-        cam->delta[1] = destination[1] - cam->attn[1];
-        cam->delta[2] = destination[2] - cam->attn[2];
-        distance = cam->delta[2] * cam->delta[2] +
-                   (distance = cam->delta[0] * cam->delta[0] +
-                               cam->delta[1] * cam->delta[1]);
-        if (distance > 0.0f) {
-            f64 guess = __frsqrte(distance);
-            guess = 0.5 * guess * (3.0 - guess * guess * distance);
-            guess = 0.5 * guess * (3.0 - guess * guess * distance);
-            guess = 0.5 * guess * (3.0 - guess * guess * distance);
-            rootVector = (f32)(distance *
-                (0.5 * guess * (3.0 - guess * guess * distance)));
-            distance = rootVector;
-        }
-        stepDouble = 0.3 * (f64)vb_elapsed;
-        divisor = distance;
-        if ((f64)distance >= stepDouble) {
-            if ((f64)distance > 12.0) {
-                divisor = 12.0f;
+            if (game_mode == 0x8008) {
+                MoveCam_flyby_mode(num);
+            } else if (game_mode == 0x8007) {
+                if (num == 0) {
+                    d[0] = cam->wpos[0] - cam->attn[0];
+                    d[1] = cam->wpos[1] - cam->attn[1];
+                    d[2] = cam->wpos[2] - cam->attn[2];
+                    distance = d[2] * d[2] + (d[0] * d[0] + d[1] * d[1]);
+                    if (distance > 0.0f) {
+                        f64 guess = __frsqrte(distance);
+                        guess = 0.5 * guess * (3.0 - guess * guess * distance);
+                        guess = 0.5 * guess * (3.0 - guess * guess * distance);
+                        guess = 0.5 * guess * (3.0 - guess * guess * distance);
+                        rootGameMode = (f32)(distance *
+                            (0.5 * guess * (3.0 - guess * guess * distance)));
+                        distance = rootGameMode;
+                    }
+                    cam->radius = (f32)((f64)distance + 2.0 * (f64)SPF);
+                    cameraRadius = cam->radius;
+                    cameraPosition = &cam->wpos[0];
+                    cameraAttention = &cam->attn[0];
+                    normalizeGameMode[0] = cameraPosition[0] - cameraAttention[0];
+                    normalizeGameMode[1] = cameraPosition[1] - cameraAttention[1];
+                    normalizeGameMode[2] = cameraPosition[2] - cameraAttention[2];
+                    SlowNormalVector(normalizeGameMode);
+                    cameraPosition[0] = cameraAttention[0] + normalizeGameMode[0] * cameraRadius;
+                    cameraPosition[1] = cameraAttention[1] + normalizeGameMode[1] * cameraRadius;
+                    cameraPosition[2] = cameraAttention[2] + normalizeGameMode[2] * cameraRadius;
+                }
+            } else if (game_mode == 0x400D || game_mode == 0x4013 ||
+                       game_mode == 0x4017) {
+                MoveCam_worldsel(num);
             }
-            scale = (f32)(stepDouble / divisor);
-            cam->delta[0] *= scale;
-            cam->delta[1] *= scale;
-            cam->delta[2] *= scale;
-            cam->wpos[0] += cam->delta[0];
-            cam->wpos[1] += cam->delta[1];
-            cam->wpos[2] += cam->delta[2];
-            cam->attn[0] += cam->delta[0];
-            cam->attn[1] += cam->delta[1];
-            cam->attn[2] += cam->delta[2];
-        } else {
-            cam->wpos[0] += cam->delta[0];
-            cam->wpos[1] += cam->delta[1];
-            cam->wpos[2] += cam->delta[2];
-            cam->attn[0] = destination[0];
-            cam->attn[1] = destination[1];
-            cam->attn[2] = destination[2];
-        }
-        if (game_mode == 0x8008) {
-            MoveCam_flyby_mode(num);
-        } else if (game_mode == 0x4010) {
-            MoveCam_satellite(num);
-        }
-        if (radius_changed != 0) {
-            cameraRadius = cam->radius;
-            normalizeVector[0] = cam->wpos[0] - cam->attn[0];
-            normalizeVector[1] = cam->wpos[1] - cam->attn[1];
-            normalizeVector[2] = cam->wpos[2] - cam->attn[2];
-            SlowNormalVector(normalizeVector);
-            cam->wpos[0] = cam->attn[0] + normalizeVector[0] * cameraRadius;
-            cam->wpos[1] = cam->attn[1] + normalizeVector[1] * cameraRadius;
-            cam->wpos[2] = cam->attn[2] + normalizeVector[2] * cameraRadius;
-        }
-        cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
-        cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
-        cam->pyr[0] = -cam->pyr[0];
-        vectorPosition.x = cam->wpos[0];
-        vectorPosition.y = cam->wpos[1];
-        vectorPosition.z = cam->wpos[2];
-        vectorAttention.x = cam->attn[0];
-        vectorAttention.y = cam->attn[1];
-        vectorAttention.z = cam->attn[2];
-        CameraSupervisor(num);
-        DoShake(&vectorPosition.x, &vectorAttention.x);
-        vectorDirection.x = vectorAttention.x - vectorPosition.x;
-        vectorDirection.y = vectorAttention.y - vectorPosition.y;
-        vectorDirection.z = vectorAttention.z - vectorPosition.z;
-        LookInDirection(&vectorDirection.x, &cam->mat[0][0]);
-        break;
 
-    case 1:
-    case 2:
-    case 6:
-        if (cam->trans_mode == 0) {
-            cam->trans_mode = -1;
-        }
-        if (game_mode == 0x8008) {
-            MoveCam_flyby_mode(num);
-        } else if (game_mode == 0x8007) {
-            if (num == 0) {
+            if (start_of_stage != 0) {
+                if (event_num >= 0) {
+                    if (MoveCam_event(num) == 0) {
+                        break;
+                    }
+                } else {
+                    if (MoveCam_startstage(num) == 0) {
+                        break;
+                    }
+                }
+            } else {
+                get_attn_pos(num, &cam->attn[0]);
+            }
+
+            if (((game_mode != 0x8008 && game_mode != 0x400D &&
+                  game_mode != 0x4013 && game_mode != 0x4017)) ||
+                cam->c_mode != 2) {
                 d[0] = cam->wpos[0] - cam->attn[0];
                 d[1] = cam->wpos[1] - cam->attn[1];
                 d[2] = cam->wpos[2] - cam->attn[2];
@@ -864,44 +900,77 @@ void move_camera(s32 num) {
                     guess = 0.5 * guess * (3.0 - guess * guess * distance);
                     guess = 0.5 * guess * (3.0 - guess * guess * distance);
                     guess = 0.5 * guess * (3.0 - guess * guess * distance);
-                    rootGameMode = (f32)(distance *
+                    rootGame = (f32)(distance *
                         (0.5 * guess * (3.0 - guess * guess * distance)));
-                    distance = rootGameMode;
+                    distance = rootGame;
                 }
-                cam->radius = (f32)((f64)distance + 2.0 * (f64)SPF);
+                cam->radius = distance;
+                radius_changed = 1;
                 cameraRadius = cam->radius;
-                cameraPosition = &cam->wpos[0];
-                cameraAttention = &cam->attn[0];
-                normalizeGameMode[0] = cameraPosition[0] - cameraAttention[0];
-                normalizeGameMode[1] = cameraPosition[1] - cameraAttention[1];
-                normalizeGameMode[2] = cameraPosition[2] - cameraAttention[2];
-                SlowNormalVector(normalizeGameMode);
-                cameraPosition[0] = cameraAttention[0] + normalizeGameMode[0] * cameraRadius;
-                cameraPosition[1] = cameraAttention[1] + normalizeGameMode[1] * cameraRadius;
-                cameraPosition[2] = cameraAttention[2] + normalizeGameMode[2] * cameraRadius;
+                normalizeGame[0] = cam->wpos[0] - cam->attn[0];
+                normalizeGame[1] = cam->wpos[1] - cam->attn[1];
+                normalizeGame[2] = cam->wpos[2] - cam->attn[2];
+                SlowNormalVector(normalizeGame);
+                cam->wpos[0] = cam->attn[0] + normalizeGame[0] * cameraRadius;
+                cam->wpos[1] = cam->attn[1] + normalizeGame[1] * cameraRadius;
+                cam->wpos[2] = cam->attn[2] + normalizeGame[2] * cameraRadius;
+                cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
+                cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
+                cam->pyr[0] = -cam->pyr[0];
             }
-        } else if (game_mode == 0x400D || game_mode == 0x4013 ||
-                   game_mode == 0x4017) {
-            MoveCam_worldsel(num);
-        }
+            gamePosition[0] = cam->wpos[0];
+            gamePosition[1] = cam->wpos[1];
+            gamePosition[2] = cam->wpos[2];
+            gameAttention[0] = cam->attn[0];
+            gameAttention[1] = cam->attn[1];
+            gameAttention[2] = cam->attn[2];
+            CameraSupervisor(num);
+            DoShake(gamePosition, gameAttention);
+            gameDirection[0] = gameAttention[0] - gamePosition[0];
+            gameDirection[1] = gameAttention[1] - gamePosition[1];
+            gameDirection[2] = gameAttention[2] - gamePosition[2];
+            LookInDirection(gameDirection, &cam->mat[0][0]);
+            break;
 
-        if (start_of_stage != 0) {
-            if (event_num >= 0) {
-                if (MoveCam_event(num) == 0) {
-                    break;
+        case 4:
+            if (cam->trans_mode == 0) {
+                cam->trans_mode = -1;
+            }
+            plist = players;
+            playerCursor = &Cam[0].pn;
+            playerIndex = *playerCursor;
+            for (tries = 0; tries < 4; tries++) {
+                player = &plist[playerIndex];
+                if (player->state == 1 || player->state == 4) {
+                    playerObject = (u8 *)player->mat;
+                    *playerCursor = playerIndex;
+                    goto found_player_object;
                 }
-            } else {
-                if (MoveCam_startstage(num) == 0) {
-                    break;
+                playerIndex++;
+                if (playerIndex >= 4) {
+                    playerIndex = 0;
                 }
             }
-        } else {
-            get_attn_pos(num, &cam->attn[0]);
-        }
-
-        if (((game_mode != 0x8008 && game_mode != 0x400D &&
-              game_mode != 0x4013 && game_mode != 0x4017)) ||
-            cam->c_mode != 2) {
+            playerObject = 0;
+    found_player_object:
+            cam->camobj = (struct OBJGRP *)playerObject;
+            if (cam->camobj != 0 && (u32)cam->camobj->node != 0) {
+                cam->wpos[0] = cam->camobj->attn_pos[0];
+                cam->wpos[1] = cam->camobj->attn_pos[1];
+                cam->wpos[2] = cam->camobj->attn_pos[2];
+            }
+            if (attentionMode == 3 || (u32)(attentionMode - 5) <= 4) {
+                if (cam->attnobj != 0) {
+                    cam->attn[0] = cam->attnobj->attn_pos[0];
+                    cam->attn[1] = cam->attnobj->attn_pos[1];
+                    cam->attn[2] = cam->attnobj->attn_pos[2];
+                }
+            } else if (attentionMode == 2) {
+                get_attn_pos(num, &cam->attn[0]);
+            }
+            cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
+            cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
+            cam->pyr[1] = AddAngle(cam->pyr[1], (f32)3.141592654);
             d[0] = cam->wpos[0] - cam->attn[0];
             d[1] = cam->wpos[1] - cam->attn[1];
             d[2] = cam->wpos[2] - cam->attn[2];
@@ -911,125 +980,45 @@ void move_camera(s32 num) {
                 guess = 0.5 * guess * (3.0 - guess * guess * distance);
                 guess = 0.5 * guess * (3.0 - guess * guess * distance);
                 guess = 0.5 * guess * (3.0 - guess * guess * distance);
-                rootGame = (f32)(distance *
+                rootObject = (f32)(distance *
                     (0.5 * guess * (3.0 - guess * guess * distance)));
-                distance = rootGame;
+                distance = rootObject;
             }
             cam->radius = distance;
-            radius_changed = 1;
-            cameraRadius = cam->radius;
-            normalizeGame[0] = cam->wpos[0] - cam->attn[0];
-            normalizeGame[1] = cam->wpos[1] - cam->attn[1];
-            normalizeGame[2] = cam->wpos[2] - cam->attn[2];
-            SlowNormalVector(normalizeGame);
-            cam->wpos[0] = cam->attn[0] + normalizeGame[0] * cameraRadius;
-            cam->wpos[1] = cam->attn[1] + normalizeGame[1] * cameraRadius;
-            cam->wpos[2] = cam->attn[2] + normalizeGame[2] * cameraRadius;
-            cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
-            cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
-            cam->pyr[0] = -cam->pyr[0];
-        }
-        gamePosition[0] = cam->wpos[0];
-        gamePosition[1] = cam->wpos[1];
-        gamePosition[2] = cam->wpos[2];
-        gameAttention[0] = cam->attn[0];
-        gameAttention[1] = cam->attn[1];
-        gameAttention[2] = cam->attn[2];
-        CameraSupervisor(num);
-        DoShake(gamePosition, gameAttention);
-        gameDirection[0] = gameAttention[0] - gamePosition[0];
-        gameDirection[1] = gameAttention[1] - gamePosition[1];
-        gameDirection[2] = gameAttention[2] - gamePosition[2];
-        LookInDirection(gameDirection, &cam->mat[0][0]);
-        break;
+            objectPosition[0] = cam->wpos[0];
+            objectPosition[1] = cam->wpos[1];
+            objectPosition[2] = cam->wpos[2];
+            objectAttention[0] = cam->attn[0];
+            objectAttention[1] = cam->attn[1];
+            objectAttention[2] = cam->attn[2];
+            CameraSupervisor(num);
+            DoShake(objectPosition, objectAttention);
+            objectDirection[0] = objectAttention[0] - objectPosition[0];
+            objectDirection[1] = objectAttention[1] - objectPosition[1];
+            objectDirection[2] = objectAttention[2] - objectPosition[2];
+            LookInDirection(objectDirection, &cam->mat[0][0]);
+            break;
 
-    case 4:
-        if (cam->trans_mode == 0) {
-            cam->trans_mode = -1;
-        }
-        plist = players;
-        playerCursor = &Cam[0].pn;
-        playerIndex = *playerCursor;
-        for (tries = 0; tries < 4; tries++) {
-            player = &plist[playerIndex];
-            if (player->state == 1 || player->state == 4) {
-                playerObject = (u8 *)player->mat;
-                *playerCursor = playerIndex;
-                goto found_player_object;
-            }
-            playerIndex++;
-            if (playerIndex >= 4) {
-                playerIndex = 0;
-            }
-        }
-        playerObject = 0;
-found_player_object:
-        cam->camobj = (struct OBJGRP *)playerObject;
-        if (cam->camobj != 0 && (u32)cam->camobj->node != 0) {
-            cam->wpos[0] = cam->camobj->attn_pos[0];
-            cam->wpos[1] = cam->camobj->attn_pos[1];
-            cam->wpos[2] = cam->camobj->attn_pos[2];
-        }
-        if (attentionMode == 3 || (u32)(attentionMode - 5) <= 4) {
-            if (cam->attnobj != 0) {
-                cam->attn[0] = cam->attnobj->attn_pos[0];
-                cam->attn[1] = cam->attnobj->attn_pos[1];
-                cam->attn[2] = cam->attnobj->attn_pos[2];
-            }
-        } else if (attentionMode == 2) {
-            get_attn_pos(num, &cam->attn[0]);
-        }
-        cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
-        cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
-        cam->pyr[1] = AddAngle(cam->pyr[1], (f32)3.141592654);
-        d[0] = cam->wpos[0] - cam->attn[0];
-        d[1] = cam->wpos[1] - cam->attn[1];
-        d[2] = cam->wpos[2] - cam->attn[2];
-        distance = d[2] * d[2] + (d[0] * d[0] + d[1] * d[1]);
-        if (distance > 0.0f) {
-            f64 guess = __frsqrte(distance);
-            guess = 0.5 * guess * (3.0 - guess * guess * distance);
-            guess = 0.5 * guess * (3.0 - guess * guess * distance);
-            guess = 0.5 * guess * (3.0 - guess * guess * distance);
-            rootObject = (f32)(distance *
-                (0.5 * guess * (3.0 - guess * guess * distance)));
-            distance = rootObject;
-        }
-        cam->radius = distance;
-        objectPosition[0] = cam->wpos[0];
-        objectPosition[1] = cam->wpos[1];
-        objectPosition[2] = cam->wpos[2];
-        objectAttention[0] = cam->attn[0];
-        objectAttention[1] = cam->attn[1];
-        objectAttention[2] = cam->attn[2];
-        CameraSupervisor(num);
-        DoShake(objectPosition, objectAttention);
-        objectDirection[0] = objectAttention[0] - objectPosition[0];
-        objectDirection[1] = objectAttention[1] - objectPosition[1];
-        objectDirection[2] = objectAttention[2] - objectPosition[2];
-        LookInDirection(objectDirection, &cam->mat[0][0]);
-        break;
+        case 3:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+            StandardCamera(num);
+            break;
 
-    case 3:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-        StandardCamera(num);
-        break;
+        case 0:
+            cam->state = 0;
+            break;
 
-    case 0:
-        cam->state = 0;
-        break;
-
-    default:
-        break;
+        default:
+            break;
+        }
+        return;
     }
-    return;
 
-free_attention:
     switch (cam->c_mode) {
     case 1:
     case 2:
@@ -2215,7 +2204,7 @@ typedef struct CameraLevelScratch {
     Vec3f transmitterPosition;      /* stack +0x50 */
     Vec3f transmitterAttention;     /* stack +0x5C */
     u8 _pad5C[8];
-    volatile f32 transmitterRoot;  /* stack +0x70 */
+    f32 transmitterRoot;  /* stack +0x70 */
     u8 _pad68[8];
     Vec3f levelDirection;           /* stack +0x7C */
     Vec3f levelPosition;            /* stack +0x88 */
@@ -2292,14 +2281,14 @@ void init_game_cam(s32 skip_initview)
     LevelBoundAdd((f32 *)(levelCamera + 0x0C), WorldInfo.worldmin, 8.0f, 0.0f, 8.0f);
     LevelBoundAdd((f32 *)(levelCamera + 0x18), WorldInfo.worldmax, -8.0f, 4.0f, -8.0f);
   }
-  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_min[0])))) = *((f32 *) (levelCamera + 0x0C));
-  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_min[1])))) = *((f32 *) (levelCamera + 0x10));
-  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_min[2])))) = *((f32 *) (levelCamera + 0x14));
-  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_max[0])))) = *((f32 *) (levelCamera + 0x18));
-  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_max[1])))) = *((f32 *) (levelCamera + 0x1C));
-  *((f32 *) (state + ((u32) (&((CameraStateView *) 0)->attn_max[2])))) = *((f32 *) (levelCamera + 0x20));
+  ((CameraStateView *)state)->attn_min[0] = *((f32 *) (levelCamera + 0x0C));
+  ((CameraStateView *)state)->attn_min[1] = *((f32 *) (levelCamera + 0x10));
+  ((CameraStateView *)state)->attn_min[2] = *((f32 *) (levelCamera + 0x14));
+  ((CameraStateView *)state)->attn_max[0] = *((f32 *) (levelCamera + 0x18));
+  ((CameraStateView *)state)->attn_max[1] = *((f32 *) (levelCamera + 0x1C));
+  ((CameraStateView *)state)->attn_max[2] = *((f32 *) (levelCamera + 0x20));
   ignore_cam_limit = 2;
-  cam0 = (Camera *) (state + 0xC8);
+  cam0 = &((CameraStateView *)state)->cameras[0];
   {
     CAM_MODE previousMode = cam0->c_mode;
     if (previousMode != CAM_GAME)
@@ -2384,7 +2373,7 @@ void init_game_cam(s32 skip_initview)
   scratch.levelDirection.z = scratch.levelAttention.z - scratch.levelPosition.z;
   LookInDirection(&scratch.levelDirection.x, &cam0->mat[0][0]);
   cam0->state = 1;
-  cam1 = (Camera *) ((state + 0xC8) + 396);
+  cam1 = &((CameraStateView *)state)->cameras[1];
   {
     CAM_MODE previousMode = cam1->c_mode;
     if (previousMode != CAM_OBJEYE)
@@ -2399,7 +2388,7 @@ void init_game_cam(s32 skip_initview)
     cam1->a_mode = ATN_FREE;
   }
   cam1->trans_mode = 0;
-  cameraIndex = *(playerNumber = (s32 *) ((state + 0xC8) + ((u32) (&((Camera *) 0)->pn))));
+  cameraIndex = *(playerNumber = &((CameraStateView *)state)->cameras[0].pn);
   for (tries = 0; tries < 4; tries++)
   {
     p2 = players + cameraIndex;
@@ -2421,7 +2410,7 @@ void init_game_cam(s32 skip_initview)
   cam1->camobj = playerObject;
 
   cam1->state = 1;
-  cam2 = (Camera *) ((state + 0xC8) + (2 * 396));
+  cam2 = &((CameraStateView *)state)->cameras[2];
   if ((((game_mode == MA_DEMO) || (game_mode == MA_INSTRUCT)) || (skip_initview != 0)) || (StartTransmitter == 0))
   {
     cam2->state = 0;
@@ -2515,7 +2504,7 @@ void init_game_cam(s32 skip_initview)
     cam_no = 2;
     cam2->state = 1;
   }
-  cam3 = (Camera *) ((state + 0xC8) + (3 * 396));
+  cam3 = &((CameraStateView *)state)->cameras[3];
   {
     CAM_MODE previousMode = cam3->c_mode;
     if (cam3->c_mode != CAM_VECDIST)
@@ -2529,7 +2518,8 @@ void init_game_cam(s32 skip_initview)
     cam3->pa_mode = cam3->a_mode;
     cam3->a_mode = ATN_TARGET;
   }
-  cam3->trans_mode = (cameraIndex = 0);
+  cameraIndex = 0;
+  cam3->trans_mode = 0;
   {
     cam3->vel[0] = 0.0f;
     cam3->vel[1] = 0.0f;
@@ -2537,9 +2527,9 @@ void init_game_cam(s32 skip_initview)
     cam3->avel[0] = 0.0f;
     cam3->avel[1] = 0.0f;
     cam3->avel[2] = 0.0f;
-    cam3->attn[0] = *((f32 *) ((state + 0xC8) + ((u32) (&((Camera *) 0)->attn[0]))));
-    cam3->attn[1] = *((f32 *) ((state + 0xC8) + ((u32) (&((Camera *) 0)->attn[1]))));
-    cam3->attn[2] = *((f32 *) ((state + 0xC8) + ((u32) (&((Camera *) 0)->attn[2]))));
+    cam3->attn[0] = ((CameraStateView *)state)->cameras[0].attn[0];
+    cam3->attn[1] = ((CameraStateView *)state)->cameras[0].attn[1];
+    cam3->attn[2] = ((CameraStateView *)state)->cameras[0].attn[2];
     cam3->radius = 8e+01f;
     cam3->pyr[0] = 1.134464f;
     cam3->pyr[1] = 0.0f;
@@ -4913,7 +4903,7 @@ void add_target(void *gp) {
             if (p->active == 0) {
                 p->active = 1;
                 found = 1;
-                p->object = (struct OBJGRP *)gp;
+                p->object = gp;
                 num_targets++;
                 break;
             }
@@ -5019,18 +5009,15 @@ f32 get_yaw(f32 *to, f32 *from) {
     yaw = atan2(adx, atanX);
     if (dz >= 0.0) {
         if (dx >= 0.0) {
-            yaw = yaw;
-            goto yaw_done;
+            yaw = yaw; /* needed: without it the branch layout changes */
         } else {
             yaw = -yaw;
-            goto yaw_done;
         }
     } else if (dx >= 0.0) {
         yaw = 3.141592654 - yaw;
     } else {
         yaw = 3.141592654 + yaw;
     }
-yaw_done:
     return FixAngle(yaw);
 }
 #pragma pop
@@ -6084,7 +6071,7 @@ void debug_camera_pos(void) {
             xyprintf(14, row - 6, "                               ");
             break;
         case 6: {
-            Enemy *p = (Enemy *)((u8 *)enemies + cam->en * 0x394);
+            Enemy *p = (Enemy *)((u8 *)enemies + cam->en * sizeof(Enemy));
             xyprintf(18, row - 7, "ENEMY %02X    ", cam->en);
             xyprintf(14, row - 6, "%s (AI=%d)                     ", enemy_names[p->type], p->algorithm);
             break;
@@ -6117,7 +6104,7 @@ void debug_camera_pos(void) {
                 }
                 switch (k) {
                 case 4: {
-                    int item = EnemyDescType((char *)e->info.desc);
+                    int item = EnemyDescType(e->info.desc);
                     xyprintf(14, row - 6, "%s (%s)                        ", obj_type_names[n], enemy_names[item]);
                     break;
                 }
