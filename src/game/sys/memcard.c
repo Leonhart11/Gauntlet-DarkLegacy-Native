@@ -247,20 +247,19 @@ s32 saveExists(void) {
         fileNo = -1;
         if (saveMount(0, 0, 0) <= 0) {
             r = 0;
-            goto check;
-        }
-        if (x < 0 || x > 1) {
-            ok = 0;
         } else {
-            ok = 1;
+            if (x < 0 || x > 1) {
+                ok = 0;
+            } else {
+                ok = 1;
+            }
+            if (!ok) {
+                r = 0;
+            } else {
+                getSaveFileName(fn, fileNo);
+                r = vmu_exists(0, saveName.ptr, &fileNo);
+            }
         }
-        if (!ok) {
-            r = 0;
-            goto check;
-        }
-        getSaveFileName(fn, fileNo);
-        r = vmu_exists(0, saveName.ptr, &fileNo);
-    check:
         if (r != 0) {
             result = 1;
         }

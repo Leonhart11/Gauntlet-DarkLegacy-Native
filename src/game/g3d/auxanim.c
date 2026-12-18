@@ -110,7 +110,7 @@ void InitTexMod(TEXMOD* texmod, int model)
         texmod->texidx = 0;
     }
     if (texmod->texidx >= 0) {
-        tex = (u32)texmod->texidx & 0xffff | model << 0x10;
+        tex = (texmod->texidx & 0xffff) | (model << 16);
     } else {
         tex = MBOX_FindTexture_Sub(texmod->name, 0, model, model, 1);
     }
@@ -222,8 +222,7 @@ void DoTexModSub(TEXMOD* texmod)
     default:
         tex = texmod->texidx;
         if (tex >= 0) {
-            void* p = MBRomTexPtr(mode + texmod->frame);
-            MBSetRomTexture(tex, p);
+            MBSetRomTexture(tex, MBRomTexPtr(mode + texmod->frame));
         }
         break;
     }
@@ -451,17 +450,14 @@ void InitOAnimList(OANIMHDR* header, int model)
         p[i].frames = OAnimSwapHalf(p[i].frames);
         p[i].start = OAnimSwapHalf(p[i].start);
     }
-    i = 0;
-    while (i < header->numoanims) {
+    for (i = 0; i < header->numoanims; i++, p++) {
         if (p->name[0] != '\0') {
-            p->tex = MBOX_ReallyFindObject((const char *)p, model, model, -1);
+            p->tex = MBOX_ReallyFindObject(p->name, model, model, -1);
             if (p->tex == -1) {
                 Errorf("InitOAnimList: Unable to find %s (%d)", p->name, i);
             }
         } else {
             p->tex = -1;
         }
-        i++;
-        p++;
     }
 }

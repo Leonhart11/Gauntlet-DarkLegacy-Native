@@ -64,8 +64,7 @@ void LoadStage(void) {
     LoadAllRecords();
 
     item = Items;
-    i = 0;
-    while (i < NumItems) {
+    for (i = 0; i < NumItems; i++, item++) {
         if (item->info == 0 ||
             item->info->type != itemtype[i]) {
             item->active = -1;
@@ -86,21 +85,11 @@ void LoadStage(void) {
                 }
             }
         }
-        i++;
-        item++;
     }
 
-    {
-        s32 playerIndex;
-
-        for (playerIndex = 0;
-             playerIndex < num_item_wobjs;
-             playerIndex++) {
-            item_wobjs[playerIndex]->triggerstate =
-                wobjtrg[playerIndex];
-            item_wobjs[playerIndex]->ptriggerstate =
-                wobjptrg[playerIndex];
-        }
+    for (i = 0; i < num_item_wobjs; i++) {
+        item_wobjs[i]->triggerstate = wobjtrg[i];
+        item_wobjs[i]->ptriggerstate = wobjptrg[i];
     }
 }
 

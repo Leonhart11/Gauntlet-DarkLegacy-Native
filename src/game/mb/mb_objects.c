@@ -193,7 +193,7 @@ void MBSetupObject(mbnode* node, MBObjEntry* mat, int alphasort,
             if (fade < 0.0) {
                 node->alpha = 0;
             } else {
-                node->alpha = (u8)(s32)fade;
+                node->alpha = (u8)fade;
             }
             AddDistObject(mat, node, transformed[3] + distadd);
             return;
@@ -266,9 +266,7 @@ void FaceCamMat(f32* mat, f32 maxpitch) {
     dvec[0] = MboxWinPtr->worldcammat.pos[0] - mat[12];
     dvec[1] = MboxWinPtr->worldcammat.pos[1] - mat[13];
     dvec[2] = MboxWinPtr->worldcammat.pos[2] - mat[14];
-    if (feq(maxpitch, sZero)) {
-        goto no_pitch;
-    } else {
+    if (!feq(maxpitch, sZero)) {
         GetYawPitch(&mat[8], &yaw0, &pitch0);
         GetYawPitch(dvec, &yaw, &pitch);
         yaw -= yaw0;
@@ -280,6 +278,7 @@ void FaceCamMat(f32* mat, f32 maxpitch) {
                 pitch = -maxpitch;
             }
         }
+        /* copies: passing yaw/pitch directly loads f1 after r3, not before */
         {
             f32 a = yaw;
             YawMat3(mat, a);
@@ -288,13 +287,11 @@ void FaceCamMat(f32* mat, f32 maxpitch) {
             f32 b = pitch;
             PitchMat3(mat, b);
         }
-        return;
+    } else {
+        yaw0 = YawOf(mat[8], mat[10]);
+        yaw = YawOf(dvec[0], dvec[2]) - yaw0;
+        YawMat3(mat, yaw);
     }
-
-no_pitch:
-    yaw0 = YawOf(mat[8], mat[10]);
-    yaw = YawOf(dvec[0], dvec[2]) - yaw0;
-    YawMat3(mat, yaw);
 }
 
 void InitFrontFaceYaw(f32* dv) {

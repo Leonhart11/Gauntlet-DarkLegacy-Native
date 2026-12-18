@@ -140,11 +140,11 @@ s32 timer_print(s32 y)
 
     if (doprint == 3) {
         xyechofc1(0xFFFFFF, 240, 12, "   60          30          20 ");
-        for (i = 0; (i < 74); i++) {
+        for (i = 0; i < 74; i++) {
             s32 id;
             s32 w;
             if (extern_timerFYB_descs[i].level < 0) {
-                goto next3;
+                continue;
             }
             id = extern_timerFYB_descs[i].level;
             dv = extern_timersFYB[i].last_frame;
@@ -160,7 +160,7 @@ s32 timer_print(s32 y)
                             extern_timerFYB_descs[i].name);
             w = pct * 96;
             j = (s32)(w / scale);
-            if ((0 < j)) {
+            if (0 < j) {
                 s16 x;
                 x = 30;
                 QD(x * 8 + 1, yblit + 1, w / scale, 4, 0x10101);
@@ -173,8 +173,6 @@ s32 timer_print(s32 y)
             }
             y += 8;
             yblit += 8;
-        next3:
-            ;
         }
         j = yblit - 20;
         for (k = 0; k < 3; k++) {
@@ -188,7 +186,7 @@ s32 timer_print(s32 y)
             s32 w;
             id = tblB[i].level;
             if (lessThan(id, 0)) {
-                goto next2;
+                continue;
             }
             textX = 0;
             dv = tblA[i].last_frame;
@@ -206,15 +204,13 @@ s32 timer_print(s32 y)
                 QD(x * 8 + 1, yblit + 1, w / scale, 4, 0x10101);
             }
             color = tblB[i].color;
-            if ((0 < j)) {
+            if (0 < j) {
                 s16 x;
                 x = 30;
                 QD(x * 8, yblit + 2, w / scale, 4, color);
             }
             y += 8;
             yblit += 8;
-        next2:
-            ;
         }
         j = yblit - 20;
         {

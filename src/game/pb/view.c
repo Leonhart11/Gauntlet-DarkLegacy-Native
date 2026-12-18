@@ -195,11 +195,12 @@ static u16 ack;
 
 
 
-/* Inline helpers of AudioMenu. Calling MenuModD directly instead
- * of DiagCtrl shrinks its frame from 0xC0 to 0xA8 and swaps r30/r31. */
-static inline s32 DiagCtrl(s32 row, s32 pad, s32 cur, s32 max)
+/* Xbox VIEW.OBJ MenuMod (0x14 bytes, PDB parameters lrud, joyidx, value,
+ * min, max): MenuModD with a step of 1. Calling MenuModD directly instead
+ * shrinks AudioMenu's frame from 0xC0 to 0xA8 and swaps r30/r31. */
+static inline s32 MenuMod(s32 lrud, s32 joyidx, s32 value, s32 min, s32 max)
 {
-    return MenuModD(row, pad, cur, 1, 0, max);
+    return MenuModD(lrud, joyidx, value, 1, min, max);
 }
 
 static inline u32 CurVoiceId(void)
@@ -312,9 +313,9 @@ s32 AudioMenu(void)
     xyechofc((gDiag_D3C == 3) ? 0x0000FF00 : 0x00FFFFFF, 2, 38, buf);
     sprintf(buf, "PRI:%03d", gDiag_D50);
     xyechofc((gDiag_D3C == 4) ? 0x0000FF00 : 0x00FFFFFF, 16, 38, buf);
-    switch (gDiag_D38 = DiagCtrl(0, 0, gDiag_D38, 3)) {
+    switch (gDiag_D38 = MenuMod(0, 0, gDiag_D38, 0, 3)) {
     case 0:
-        v = DiagCtrl(1, 0, AudViewModeIdx, AudioData->numModes);
+        v = MenuMod(1, 0, AudViewModeIdx, 0, AudioData->numModes);
         if (v != AudViewModeIdx) {
             AudViewModeIdx = v;
             gDiag_D30 = 0;
@@ -364,7 +365,7 @@ s32 AudioMenu(void)
         break;
     case 2:
         w = seq->maxsounds;
-        v = DiagCtrl(1, 0, gDiag_D30, w);
+        v = MenuMod(1, 0, gDiag_D30, 0, w);
         if (v != gDiag_D30) {
             gDiag_D30 = v;
             if (view_levels[0] & 0x02000000) {
@@ -408,15 +409,15 @@ s32 AudioMenu(void)
         audio_stop_all();
         gDiag_D58 = 0;
     }
-    switch (gDiag_D3C = DiagCtrl(0, 1, gDiag_D3C, 5)) {
+    switch (gDiag_D3C = MenuMod(0, 1, gDiag_D3C, 0, 5)) {
     case 0:
-        gDiag_D40 = DiagCtrl(1, 1, gDiag_D40, 255);
+        gDiag_D40 = MenuMod(1, 1, gDiag_D40, 0, 255);
         break;
     case 1:
-        gDiag_D44 = DiagCtrl(1, 1, gDiag_D44, 255);
+        gDiag_D44 = MenuMod(1, 1, gDiag_D44, 0, 255);
         break;
     case 2:
-        v = DiagCtrl(1, 1, gDiag_D48, 255);
+        v = MenuMod(1, 1, gDiag_D48, 0, 255);
         if (v != gDiag_D48 && AudioLoading == 0) {
             gDiag_D48 = v;
             AudioGameVolume();
@@ -427,7 +428,7 @@ s32 AudioMenu(void)
         gDiag_D4C = MenuModD(1, 1, gDiag_D4C, 1, -1, 5);
         break;
     case 4:
-        gDiag_D50 = DiagCtrl(1, 1, gDiag_D50, 127);
+        gDiag_D50 = MenuMod(1, 1, gDiag_D50, 0, 127);
         break;
     }
     if (view_edges[1] & 0x04000000) {
@@ -662,10 +663,6 @@ static inline void DbgPrevItem(DiagState *work, atreelist *list)
 }
 
 
-static inline s32 DbgMenu(s32 row, s32 cur, s32 max)
-{
-    return MenuModD(row, 0, cur, 1, 0, max);
-}
 
 s32 AnimMenu(void)
 {
@@ -744,7 +741,7 @@ s32 AnimMenu(void)
       s32 cur = animseqidx;
 
       seq = DbgGetSeq(list, work);
-      animseqidx = DbgMenu(1, cur, DiagListCount(seq));
+      animseqidx = MenuMod(1, 0, cur, 0, DiagListCount(seq));
     }
     else
     {
@@ -1053,7 +1050,7 @@ s32 TextureMenu(void)
   }
   if (view_bgblit != 0)
   {
-    MBBlitSetColor((MBBlit *)view_bgblit, (&gdi[bgcolor])[27]);
+    MBBlitSetColor((MBBlit *)view_bgblit, gdi[27 + bgcolor]);
   }
   if (last_seealpha != 0)
   {
@@ -1061,15 +1058,15 @@ s32 TextureMenu(void)
   }
   if (tex_poly_mode >= 2)
   {
-    if (((u32) (&b[0])[98]) == 0)
+    if (b[98] == 0)
     {
       MBSetTexMipK(0);
       for (i = 0; i < 6; i++)
       {
         u32 *bp;
-        tw = ((s16 *) (&gd[i]))[164];
-        th = ((s16 *) (&gd[i]))[165];
-        blit = (u32)MBCreateBlit(MBBlitLastNode, 0, ((s16 *) (&gd[i * 4]))[108], ((s16 *) (&gd[i * 4]))[109], tw, th);
+        tw = ((s16 *)gd)[2 * i + 164];
+        th = ((s16 *)gd)[2 * i + 165];
+        blit = (u32)MBCreateBlit(MBBlitLastNode, 0, ((s16 *)gd)[8 * i + 108], ((s16 *)gd)[8 * i + 109], tw, th);
         bp = &b[i];
         bp[98] = blit;
         MBBlitSetFlags((MBBlit *)bp[98], -1, 0x01000200);
@@ -1090,7 +1087,7 @@ s32 TextureMenu(void)
       MBBlitSetFlags((MBBlit *)view_blit, -1, 0x01000000);
       bgcolor = 0;
     }
-    if (((u32) (&b[0])[98]) != 0)
+    if (b[98] != 0)
     {
       for (i = 0; i < 6; i++)
       {
@@ -1098,27 +1095,28 @@ s32 TextureMenu(void)
         MBRemoveBlit((MBBlit *)bp[98]);
       }
 
-      (&b[0])[98] = 0;
+      b[98] = 0;
     }
   }
-  old = *((s32 *) ((((u8 *) gd) + (bgcolor * 12)) + ((u32) (&((DiagBgColor *) 0)->g))));
-  MBSetBGColor(*((s32 *) ((((u32) gd) + (bgcolor * 12)) + ((u32) (&((DiagBgColor *) 0)->r)))), old, *((s32 *) ((((u8 *) gd) + (bgcolor * 12)) + ((u32) (&((DiagBgColor *) 0)->b)))));
+  old = ((DiagBgColor *)gd)[bgcolor].g;
+  /* r through integer address arithmetic: ((DiagBgColor *)gd)[bgcolor].r changes the code */
+  MBSetBGColor(*(s32 *)((u32)gd + bgcolor * 12), old, ((DiagBgColor *)gd)[bgcolor].b);
   old2 = mbmodels;
   v = MenuModD(0, 0, whichmodel, 1, 0, old2);
   whichmodel = v;
   mh = pbg_p->model_p->info[v].header;
-  old = (s32) (&b[v])[28];
+  old = (s32) b[28 + v];
   if (pbg_p->model_p->info[v].unready == 0)
   {
     old2 = MenuModD(1, 0, old, 1, 0, mh->romtex_cnt);
     v = whichmodel;
-    (&b[v])[28] = old2;
-    old2 = MenuModD(4, 0, (&b[v])[28], 10, 0, mh->romtex_cnt);
+    b[28 + v] = old2;
+    old2 = MenuModD(4, 0, b[28 + v], 10, 0, mh->romtex_cnt);
     v = whichmodel;
-    (&b[v])[28] = old2;
-    if (old != ((s32) (&b[v])[28]))
+    b[28 + v] = old2;
+    if (old != (s32)b[28 + v])
     {
-      printf("TEX %s\n", MBOX_GetTexDef(((u16) (&b[v])[28]) | (v << 16)));
+      printf("TEX %s\n", MBOX_GetTexDef(((u16) b[28 + v]) | (v << 16)));
       gDiag_D0C = 0;
     }
     if (tex_poly_mode >= 2)
@@ -1134,17 +1132,17 @@ s32 TextureMenu(void)
     else
       if (view_blit != 0)
     {
-      MBBlitSetTex((MBBlit *)view_blit, ((u16) (&b[whichmodel])[28]) | (whichmodel << 16), 0);
+      MBBlitSetTex((MBBlit *)view_blit, ((u16) b[28 + whichmodel]) | (whichmodel << 16), 0);
     }
   }
   for (i = 0; i < mbmodels; i++)
   {
     sprintf(buf, "M%d ", i);
-    xyechofc((i == whichmodel) ? (0x00FFFF00) : (0x00FFFFFF), x, 2, buf);
+    xyechofc(i == whichmodel ? 0xFFFF00 : 0xFFFFFF, x, 2, buf);
     x += 4;
   }
 
-  if ((*((s8 *) mh->ModelName)) != 0)
+  if (mh->ModelName[0] != 0)
   {
     xyechofc(0x00FFFF00, 61 - strlen(mh->ModelName), 3, mh->ModelName);
   }
@@ -1154,13 +1152,13 @@ s32 TextureMenu(void)
     saved = text_set_color(0x00FFFFFF);
     if (mh->romtex_cnt != 0)
     {
-      texdef = &mh->romtexs[(&b[whichmodel])[28]];
+      texdef = &mh->romtexs[b[28 + whichmodel]];
     }
     else
     {
       texdef = 0;
     }
-    if ((texdef != 0) && (last_seealpha != 0))
+    if (texdef != 0 && last_seealpha != 0)
     {
       text_set_color(0x00FF0000);
       xyechof(30, 43, "VIEWING ALHA CHANNEL");
@@ -1219,7 +1217,7 @@ s32 TextureMenu(void)
       MBBlitSetFlags((MBBlit *)view_blit, -1, MBBlitGetFlags((MBBlit *)view_blit) ^ 256);
     }
   }
-  if ((*bp) & 0x02000000)
+  if (*bp & 0x02000000)
   {
     if (last_seealpha != 0)
     {
@@ -1235,8 +1233,8 @@ s32 TextureMenu(void)
     MBTreeInit();
     view_blit = 0;
     view_bgblit = 0;
-    (&b[0])[106] = 0;
-    (&b[0])[98] = 0;
+    b[106] = 0;
+    b[98] = 0;
     last_seealpha = 0;
     return 1;
   }
@@ -1293,7 +1291,7 @@ void DispTexMenu(MODELHEADER *mh, s32 model) {
         start = end - 38;
     }
     for (i = start; i < end; i++) {
-        register id = (u16)i | (model << 16);
+        s32 id = (u16)i | (model << 16);
         xyechofc(i == whichtex[whichmodel] ? 0xFFFF00 : 0xFFFFFF, 1, line, "%04d %s", i, MBOX_GetTexDef(id));
         line++;
     }

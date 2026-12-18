@@ -1351,17 +1351,14 @@ s32 MoviePlayer::Open(char* name) {
     gMovieFrameTimeReset = 0;
     return 1;
 }
-#undef this_
 /* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 u32 __cvt_fp2unsigned(f32);
 bool MoviePlayer::Update(void* buf, f32 dt) {
-    MoviePlayer* this_ = (MoviePlayer*)this;
-    u32 bufAddr = (u32)buf;
     MovieChunk* e;
-    CodecVtblView* codec;
+    CodecVtblView* vc;
     MovieAudioStateObj* newLock;
 
-    if (this_->fd == 0 || this_->stopped != 0) {
+    if (fd == 0 || stopped != 0) {
         return false;
     }
     if (gMovieFrameTimeReset != 0) {
@@ -1371,14 +1368,14 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
     if (dt > 0.05f) {
         dt = 0.016666668f;
     }
-    MovieStreamFill(&this_->stream, this_->fd, 0xA000);
-    if (this_->firstUpdate != 0) {
-        if (this_->hasAudio != 0) {
+    MovieStreamFill(&stream, fd, 0xA000);
+    if (firstUpdate != 0) {
+        if (hasAudio != 0) {
             MovieAudioState* lock;
 
             newLock = new MovieAudioStateObj;
-            this_->audio = (MovieAudioState*)newLock;
-            lock = this_->audio;
+            audio = (MovieAudioState*)newLock;
+            lock = audio;
             lock->active = MovieStreamReadAudio(&gMovieStreamState->stream, lock->buffer, 0, 0xC000);
             if (lock->active != 0) {
                 lock->pending = lock->readPos = 0xC000;
@@ -1388,53 +1385,52 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
                 aud_stream_play(volMusic, 0, 1, (DcsResp*)gMovieAudioCallback);
             }
         }
-        this_->firstUpdate = 0;
+        firstUpdate = 0;
     } else {
-        this_->playTime += dt;
+        playTime += dt;
     }
-    if (__cvt_fp2unsigned(this_->playTime / this_->frameInterval) > this_->frameIndex) {
-        this_->frameIndex++;
-        e = (MovieChunk*)MovieStreamGetChunk(&this_->stream);
-        while (e != NULL && (u32)e->video == 0) {
-            MovieStreamPopChunk(&this_->stream);
-            e = (MovieChunk*)MovieStreamGetChunk(&this_->stream);
+    if (__cvt_fp2unsigned(playTime / frameInterval) > frameIndex) {
+        frameIndex++;
+        e = (MovieChunk*)MovieStreamGetChunk(&stream);
+        while (e != NULL && e->video == NULL) {
+            MovieStreamPopChunk(&stream);
+            e = (MovieChunk*)MovieStreamGetChunk(&stream);
         }
         if (e == NULL) {
-            return this_->frameIndex < this_->videoInfo.length;
+            return frameIndex < videoInfo.length;
         }
-        if (bufAddr == 0) {
-            MovieStreamPopChunk(&this_->stream);
+        if (buf == NULL) {
+            MovieStreamPopChunk(&stream);
             return true;
         }
-        this_->fileFormat.sizeImage = e->videoSize;
-        this_->decodeArgs.srcData = e->video;
-        this_->decodeArgs.dstData = (u8*)bufAddr;
-        codec = (CodecVtblView*)&this_->codec;
-        codec->DecodeAlt(&this_->decodeArgs, 0);
-        MovieStreamPopChunk(&this_->stream);
+        fileFormat.sizeImage = e->videoSize;
+        decodeArgs.srcData = e->video;
+        decodeArgs.dstData = (u8*)buf;
+        vc = (CodecVtblView*)&codec;
+        vc->DecodeAlt(&decodeArgs, 0);
+        MovieStreamPopChunk(&stream);
     }
     return true;
 }
 #include "game/movie/movie_delete.h"
 void MoviePlayer::Close() {
-    MoviePlayer* this_ = (MoviePlayer*)this;
     MovieAudioState* lock;
 
-    if (this_->audio != 0) {
+    if (audio != 0) {
         AudioStreamStop();
-        if ((lock = this_->audio) != 0) {
+        if ((lock = audio) != 0) {
             AudioStreamStop();
             __dla__FPv(lock->buffer);
             __dl__FPv(lock);
         }
-        this_->audio = 0;
+        audio = 0;
     }
-    this_->codec.Release();
-    MovieStreamFreeBuffers(&this_->stream, this_->fd);
-    if (this_->fd != 0) {
-        sceClose(this_->fd);
+    codec.Release();
+    MovieStreamFreeBuffers(&stream, fd);
+    if (fd != 0) {
+        sceClose(fd);
     }
-    this_->fd = 0;
+    fd = 0;
 }
 #include "game/movie/movie_delete_arr.h"
 extern "C" void PlayVQMovie(char *name)

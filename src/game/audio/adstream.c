@@ -286,7 +286,7 @@ s32 adsMoveFileToRaw(ADSTREAM *ads) {
                 ads->loopMarker -= ads->ringPtr - ads->buffer;
             }
         }
-        if ((u32)ads->ringRead != (u32)(ads->ringSize - sizeVoiceLoop)) {
+        if (ads->ringRead != ads->ringSize - sizeVoiceLoop) {
             ret = 0;
         }
         ads->ringPtr = ads->buffer;
@@ -321,7 +321,7 @@ s32 adsFeed(ADSTREAM *ads) {
     pos = ads->fileRemaining;
     if (pos <= 0 && ads->ringRead <= 0) {
         ret = 1;
-    } else if (prev != 0 && (u32)ads->loopMarker == 0) {
+    } else if (prev != 0 && ads->loopMarker == 0) {
         ret = 1;
     }
     buf = (s32 *)ads->file;

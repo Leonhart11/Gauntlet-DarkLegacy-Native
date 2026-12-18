@@ -169,7 +169,7 @@ static inline BOOL cardResultPending(s32 value, s32* result) {
 
 /* 0x800DC280 - block until the worker has a result */
 s32 cardWaitResult(void) {
-    register CardMgr* m = &gCardMgr;
+    CardMgr* m = &gCardMgr;
     s32 r;
     s32 value;
     do {

@@ -92,7 +92,7 @@ s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
     SUBOBJECT *sub;
     s32 so_cnt;
     s32 texidx;
-    register u32 *geom;
+    u32 *geom;
     s32 lodk;
     u32 lmidx;
 
@@ -335,7 +335,7 @@ void pbDebugObjSStep(PBObject *node, s32 state) {
             bulletproof_printf("STATE:    %s\n", state <= 6 ? pbobjstatStr[state] : "???");
             bulletproof_printf("  node=   0x%08x\n", node);
             bulletproof_printf("  objidx= 0x%08x\n", node->index);
-            if ((u32)node->data->ObjDef != 0) {
+            if (node->data->ObjDef != NULL) {
                 bulletproof_printf("OBJECT = '%s'\n", node->data->ObjDef->name);
             }
             bulletproof_printf("Status from SyncPath:\n");

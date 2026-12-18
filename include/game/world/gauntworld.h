@@ -18,11 +18,11 @@ typedef struct enemy_data {
 } enemy_data; /* Xbox enemy_data (0x18) */
 
 
-typedef struct sound_data {
-    u8 desc[0x10];
-    u32 idx;
-    u16 vol;
-    u16 pri;
+typedef struct sound_data { /* Xbox sound_data (0x18) */
+    char desc[0x10];
+    s32 idx;
+    s16 vol;
+    s16 pri;
 } sound_data;
 
 

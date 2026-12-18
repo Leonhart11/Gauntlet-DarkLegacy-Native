@@ -133,7 +133,7 @@ s32 sceLseek(s32 fd, s32 offset, s32 whence) {
         entry->pos = (s32) ((u32) entry->fileInfo.length + offset);
     }
     newPos = entry->pos;
-    if ((newPos < 0) || ((u32) newPos > (u32) entry->fileInfo.length)) {
+    if (newPos < 0 || (u32)newPos > entry->fileInfo.length) {
         return -1;
     }
     return newPos;

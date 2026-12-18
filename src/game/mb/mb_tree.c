@@ -90,37 +90,27 @@ void MBTreeSetUVIndex(mbnode* node, s32 index, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    if (index == -1) {
-        node->flags &= ~0x10000000;
-    } else {
-        node->tex_shift_idx = (u8)index;
-        node->flags |= 0x10000000;
+    while (node != NULL) {
+        if (index == -1) {
+            node->flags &= ~0x10000000;
+        } else {
+            node->tex_shift_idx = (u8)index;
+            node->flags |= 0x10000000;
+        }
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetUVIndex(child, index, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetUVIndex(child, index, 2);
-    }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* Inlined in its callers; the GC DOL has no copy (see the file comment). */
@@ -177,32 +167,22 @@ void MBTreeClearFlags(mbnode* node, u32 flags, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->flags &= ~flags;
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeClearFlags(child, flags, 2);
+    while (node != NULL) {
+        node->flags &= ~flags;
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeClearFlags(child, flags, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* 0x800BA368 */
@@ -210,32 +190,22 @@ void MBTreeSetFlags(mbnode* node, u32 flags, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->flags |= flags;
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetFlags(child, flags, 2);
+    while (node != NULL) {
+        node->flags |= flags;
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetFlags(child, flags, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* 0x800BA408 */
@@ -255,33 +225,23 @@ void MBTreeSetColor(mbnode* node, u32 color, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->color = color;
-    node->flags |= 0x100;
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetColor(child, color, 2);
+    while (node != NULL) {
+        node->color = color;
+        node->flags |= 0x100;
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetColor(child, color, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* 0x800BA4D0 */
@@ -289,32 +249,22 @@ void MBTreeSetAmbientAdd(mbnode* node, s32 ambientadd, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->ambient_add = (s16)ambientadd;
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetAmbientAdd(child, ambientadd, 2);
+    while (node != NULL) {
+        node->ambient_add = (s16)ambientadd;
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetAmbientAdd(child, ambientadd, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* 0x800BA56C */
@@ -322,33 +272,23 @@ void MBTreeSetAltTex(mbnode* node, s32 texchangeidx, s32 texaltidx, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->texchangeidx = (s16)texchangeidx;
-    node->texaltidx = texaltidx;
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetAltTex(child, texchangeidx, texaltidx, 2);
+    while (node != NULL) {
+        node->texchangeidx = (s16)texchangeidx;
+        node->texaltidx = texaltidx;
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetAltTex(child, texchangeidx, texaltidx, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* 0x800BA614 */
@@ -356,32 +296,22 @@ void MBTreeSetZsortAdd(mbnode* node, f32 zsort_add, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->zsort_add = zsort_add;
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetZsortAdd(child, zsort_add, 2);
+    while (node != NULL) {
+        node->zsort_add = zsort_add;
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetZsortAdd(child, zsort_add, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* 0x800BA6B4 */
@@ -395,37 +325,27 @@ void MBTreeSetAlpha(mbnode* node, s32 alpha, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->alpha = (u8)(0xFF - alpha);
-    if (alpha > 0) {
-        node->flags |= 0x200;
-    } else {
-        node->flags &= ~0x200;
+    while (node != NULL) {
+        node->alpha = (u8)(0xFF - alpha);
+        if (alpha > 0) {
+            node->flags |= 0x200;
+        } else {
+            node->flags &= ~0x200;
+        }
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetAlpha(child, alpha, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetAlpha(child, alpha, 2);
-    }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 /* 0x800BA784 */
@@ -433,32 +353,22 @@ void MBTreeSetZMod(mbnode* node, s32 zmod, s32 subtree)
 {
     mbnode* child;
 
-    goto outer_test;
-outer_body:
-    node->zmod = (s16)zmod;
-    if (subtree != 0 && (child = node->child) != 0 &&
-        (child->flags & 0x10) == 0) {
-        MBTreeSetZMod(child, zmod, 2);
+    while (node != NULL) {
+        node->zmod = (s16)zmod;
+        if (subtree != 0 && (child = node->child) != NULL &&
+            (child->flags & 0x10) == 0) {
+            MBTreeSetZMod(child, zmod, 2);
+        }
+        if (subtree != 2) {
+            break;
+        }
+        while (node != NULL) {
+            node = node->next;
+            if (node == NULL || (node->flags & 0x10) == 0) {
+                break;
+            }
+        }
     }
-    if (subtree != 2) {
-        goto done;
-    }
-    goto sibling_test;
-sibling_body:
-    node = node->next;
-    if (node == 0 || (node->flags & 0x10) == 0) {
-        goto outer_test;
-    }
-sibling_test:
-    if (node != 0) {
-        goto sibling_body;
-    }
-outer_test:
-    if (node != 0) {
-        goto outer_body;
-    }
-done:
-    return;
 }
 
 

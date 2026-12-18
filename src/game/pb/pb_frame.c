@@ -42,18 +42,18 @@ struct {
 /* Xbox struct PBFRAMEOUTDB (0x3C): one display output's settings. */
 typedef struct PBFRAMEOUTDB {
     /* 0x00 */ u32 on;
-    /* 0x04 */ u32 fbp_buf0;
-    /* 0x08 */ u32 fbp_buf1;
-    /* 0x0C */ u32 fbw;
-    /* 0x10 */ u32 psm;
-    /* 0x14 */ u32 dbx;
-    /* 0x18 */ u32 dby;
-    /* 0x1C */ u32 dx;
-    /* 0x20 */ u32 dy;
-    /* 0x24 */ u32 magh;
-    /* 0x28 */ u32 magv;
-    /* 0x2C */ u32 dw;
-    /* 0x30 */ u32 dh;
+    /* 0x04 */ s32 fbp_buf0;
+    /* 0x08 */ s32 fbp_buf1;
+    /* 0x0C */ s32 fbw;
+    /* 0x10 */ s32 psm;
+    /* 0x14 */ s32 dbx;
+    /* 0x18 */ s32 dby;
+    /* 0x1C */ s32 dx;
+    /* 0x20 */ s32 dy;
+    /* 0x24 */ s32 magh;
+    /* 0x28 */ s32 magv;
+    /* 0x2C */ s32 dw;
+    /* 0x30 */ s32 dh;
     /* 0x34 */ f32 pixel_width_ref;
     /* 0x38 */ f32 line_height_ref;
 } PBFRAMEOUTDB;
@@ -673,10 +673,10 @@ void pbFrameDebugSet(void)
     if (pb_frame_debug->use_frminfo != 0) {
         s = &pb_frame_debug->frminfo;
         if (s->buf != 0) {
-            s->out1.pixel_width_ref = (f32)(s32)s->out1.dw / (f32)(s32)s->out1.magh;
-            s->out1.line_height_ref = (f32)(s32)s->out1.dh / (f32)(s32)s->out1.magv;
-            s->out2.pixel_width_ref = (f32)(s32)s->out2.dw / (f32)(s32)s->out2.magh;
-            s->out2.line_height_ref = (f32)(s32)s->out2.dh / (f32)(s32)s->out2.magv;
+            s->out1.pixel_width_ref = (f32)s->out1.dw / (f32)s->out1.magh;
+            s->out1.line_height_ref = (f32)s->out1.dh / (f32)s->out1.magv;
+            s->out2.pixel_width_ref = (f32)s->out2.dw / (f32)s->out2.magh;
+            s->out2.line_height_ref = (f32)s->out2.dh / (f32)s->out2.magv;
 
             ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.FBP = s->out1.fbp_buf0;
             ((PBFRAMEBUF*)s->buf_u)[0].o1_dispfb.dispfb.FBW = s->out1.fbw;
@@ -785,10 +785,10 @@ void pbFrameDebugGrab(void)
         s->alpha = ((PBFRAMEBUF*)s->buf_u)[0].o__pmode[0].pmode.ALP;
         s->interlace = (u32)(s->buf[0].o__smode2.d & 1);
         s->every_line = (u32)(s->buf[0].o__smode2.d & 2);
-        s->out1.pixel_width_ref = (f32)(s32)s->out1.dw / (f32)(s32)s->out1.magh;
-        s->out1.line_height_ref = (f32)(s32)s->out1.dh / (f32)(s32)s->out1.magv;
-        s->out2.pixel_width_ref = (f32)(s32)s->out2.dw / (f32)(s32)s->out2.magh;
-        s->out2.line_height_ref = (f32)(s32)s->out2.dh / (f32)(s32)s->out2.magv;
+        s->out1.pixel_width_ref = (f32)s->out1.dw / (f32)s->out1.magh;
+        s->out1.line_height_ref = (f32)s->out1.dh / (f32)s->out1.magv;
+        s->out2.pixel_width_ref = (f32)s->out2.dw / (f32)s->out2.magh;
+        s->out2.line_height_ref = (f32)s->out2.dh / (f32)s->out2.magv;
     }
 }
 

@@ -414,11 +414,11 @@ void AudioExplodeWall(f32 *pos, s32 health) {
     if (health > 0) {
         s32 idx = level_data->audio->hitsnd;
         if (idx >= 0) {
-            sound_data *e = (sound_data *)((char *)world_data->sounds + idx * 0x18);
-            if ((s32)e->idx >= 0) {
-                s32 vol = *(s16 *)&e->vol ? *(s16 *)&e->vol : 0xE0;
-                s32 pitch = *(s16 *)&e->pri ? *(s16 *)&e->pri : 0x7E;
-                AudioSFX3((s32)e->idx, pos, vol, pitch);
+            sound_data *e = &world_data->sounds[idx];
+            if (e->idx >= 0) {
+                s32 vol = e->vol ? e->vol : 0xE0;
+                s32 pitch = e->pri ? e->pri : 0x7E;
+                AudioSFX3(e->idx, pos, vol, pitch);
             }
         }
     } else {
@@ -915,11 +915,11 @@ void AudioTimeBomb(void) {
 static inline void PlayLevelSfx(f32 *pos) {
     s32 idx = level_data->audio->hitsnd;
     if (idx >= 0) {
-        sound_data *e = (sound_data *)((char *)world_data->sounds + idx * 0x18);
-        if ((s32)e->idx >= 0) {
-            s32 vol = *(s16 *)&e->vol ? *(s16 *)&e->vol : 0xE0;
-            s32 pitch = *(s16 *)&e->pri ? *(s16 *)&e->pri : 0x7E;
-            AudioSFX3((s32)e->idx, pos, vol, pitch);
+        sound_data *e = &world_data->sounds[idx];
+        if (e->idx >= 0) {
+            s32 vol = e->vol ? e->vol : 0xE0;
+            s32 pitch = e->pri ? e->pri : 0x7E;
+            AudioSFX3(e->idx, pos, vol, pitch);
         }
     }
 }
@@ -1105,7 +1105,7 @@ void AudioEnemyWalk(s32 *e_ptr) {
     switch (e_ptr[0]) {
     case 0x1D:
     case 0x20:
-        AudioSFX3(golwalk, (f32 *)((u8 *)e_ptr + 0x34), 0x7F, 0x1C);
+        AudioSFX3(golwalk, ((Enemy *)e_ptr)->objgrp.worldmat[3], 0x7F, 0x1C);
         break;
     }
 }
@@ -1670,10 +1670,10 @@ void AudioMapDot(void) {
 }
 
 
-static inline char *GetWorldSound(s32 idx) {
+static inline sound_data *GetWorldSound(s32 idx) {
     if (idx >= 0) {
-        char *e = (char *)world_data->sounds + idx * 0x18;
-        if ((s32)((sound_data *)e)->idx >= 0) {
+        sound_data *e = &world_data->sounds[idx];
+        if (e->idx >= 0) {
             return e;
         }
     }
@@ -1682,11 +1682,11 @@ static inline char *GetWorldSound(s32 idx) {
 
 void AudioEnterNextStage(void) {
     struct audio_data *p = level_data->audio;
-    sound_data *e = (sound_data *)(GetWorldSound(p->entersnd));
+    sound_data *e = GetWorldSound(p->entersnd);
     s32 id;
 
     if (e != NULL && p->namesnd >= 0) {
-        id = (s32)e->idx;
+        id = e->idx;
         if (GoodWizard <= 2) {
             AudioAnyQueAdd4(1, id, 0xE0, 0x7F, 2, -1.0f, -1.0f);
         }
@@ -2153,19 +2153,20 @@ void BGMusicUpdate(void) {
     s32 volDelta;
     s32 vol;
 
-    if ((AudioEnabled() != 0) && ((s32) BGMusicIdx >= 0)) {
+    if (AudioEnabled() != 0 && BGMusicIdx >= 0) {
         BGPlayStream();
-        if (((s32) attn_change_now == 1) && ((s32) attn_area != (s32) BGMusicArea) && ((level_data->audio)->nareas > 1)) {
+        if (attn_change_now == 1 && attn_area != BGMusicArea && level_data->audio->nareas > 1) {
             vol = BGMusicCurVol;
+            /* the cast is a no-op on an s32, but without it the code changes */
             if ((s32) BGMusicCurVol > 3) {
                 vol -= 3;
             }
         } else if (Time < BGMusicLowerTime) {
-            vol = (s32) ((f32) volMusic * BGMusicLowerAmt);
+            vol = (f32)volMusic * BGMusicLowerAmt;
         } else {
             vol = volMusic;
         }
-        if (vol != (s32) BGMusicCurVol) {
+        if (vol != BGMusicCurVol) {
             volDelta = vol - BGMusicCurVol;
             if (volDelta > 8) {
                 vol = BGMusicCurVol + 8;
@@ -2222,7 +2223,7 @@ void AudioLoadStage(char *desc, s32 bgload) {
         AudioQueEmpty();
     }
     for (i = 0; i < 4; i++) {
-        p = (Player*)((u8*)players + i * sizeof(Player));
+        p = &players[i];
         if (p->state != 0 && p->state != 2) {
             sprintf(tbuf1, "PLAYER%d", i + 1);
             AudioReplaceBank(tbuf1, player_desc_uc[p->char_type], mode);

@@ -46,8 +46,8 @@ void MBCopyTexture(s32 srcidx, s32 dstidx)
 /* 0x800B9F88 */
 void MBSetRomTexture(s32 texidx, volatile MBRomTexture* texptr)
 {
-    register u16 keep8;
-    register u16 keep2;
+    u16 keep8;
+    u16 keep2;
     MBRomTexture* destination;
     PBGLOBAL* globals;
 

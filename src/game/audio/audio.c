@@ -364,22 +364,20 @@ static void DispChannelInfo(void) {
 }
 
 s32 AudioFindSound(char *name, s32 len, s32 warn) {
-    s32 off, i, j;
+    s32 i, j;
     SndBank *grp;
     SndSound *ent;
-    if (*(s8 *)name == 0) {
+    if (name[0] == 0) {
         return -1;
     }
     if (len <= 0) {
         len = 0xF;
     }
-    i = 0;
-    off = 0;
-    for (; i < AudioData->numEntries; i++, off += 0x2c) {
-        grp = (SndBank *)((u8 *)AudioData->entries + off);
+    for (i = 0; i < AudioData->numEntries; i++) {
+        grp = &AudioData->entries[i];
         for (j = 0; j < grp->numsounds; j++) {
-            ent = (SndSound *)((u8 *)AudioData->sounds + (grp->index + j) * 0x1c);
-            if (strncmp((char *)ent, name, len) == 0) {
+            ent = &AudioData->sounds[grp->index + j];
+            if (strncmp(ent->name, name, len) == 0) {
                 return ent->idx;
             }
         }
@@ -1448,9 +1446,8 @@ s32 AudioQueUpdate(void) {
 
 s32 AudioStillPlaying(s32 dtime) {
     s32 i;
-    s32 off;
 
-    WDOG = off = 0;
+    WDOG = 0;
     if (NO_AUDIO != 0) {
         return 0;
     }
@@ -1465,13 +1462,12 @@ s32 AudioStillPlaying(s32 dtime) {
         return 1;
     }
     for (i = 0; i < 12; i++) {
-        audiotrackdata *p = (audiotrackdata *)((u8 *)audioTrackData + off);
+        audiotrackdata *p = &audioTrackData[i];
         f32 endtime = p->endtime;
         /* Time is read through a volatile cast here: a plain read changes the code */
         if (p->idx != 0 && endtime > 0.0f && (*(volatile f32 *)&Time) < endtime) {
             break;
         }
-        off += 0x14;
     }
     AudioPlayTimeout = 0;
     return 0;

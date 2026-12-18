@@ -94,7 +94,7 @@ static inline int mbNonzero(f64 x, f64 zero)
 
 static inline f32 mbSqrtFAccurate(f32 x)
 {
-    register f64 guess;
+    f64 guess;
     volatile f32 y;
 
     if (x > 0.0f) {

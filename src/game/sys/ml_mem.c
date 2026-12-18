@@ -98,15 +98,14 @@ void serve_io(void)
 
 static inline int* FindWadEntry(int* wad, int key)
 {
-    int offset;
     int* entry;
     u32 n;
 
     if (wad == NULL) {
         return NULL;
     }
-    for (n = 0, offset = 0; n < wad[1]; n++, offset += 0x10) {
-        entry = (int*)(wad[2] + offset);
+    for (n = 0; n < wad[1]; n++) {
+        entry = (int*)wad[2] + n * 4;
         if ((u32)key == (u32)*entry) {
             return entry;
         }

@@ -281,7 +281,8 @@ void pbSetupTextures(s32 id) {
                             loadedFormat = ((s32*)entry)[10];
                         }
                         paletteEntries = 0x100;
-                        if ((format = loadedFormat, loadedFormat == 0x14)) {
+                        format = loadedFormat;
+                        if (loadedFormat == 0x14) {
                             paletteEntries = 0x10;
                         }
                         DCFlushRange(data, paletteEntries << 1);
@@ -320,8 +321,7 @@ void pbSetupTextures(s32 id) {
                     DCFlushRange(data, imageBytes);
                 }
                 if (bitsPerPixel <= 8) {
-                    s32 paletteClass;
-                    paletteClass = 0;
+                    s32 paletteClass = 0;
                     if (bitsPerPixel == 8) {
                         paletteClass = 1;
                     }

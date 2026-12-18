@@ -81,10 +81,10 @@ void* MovieStreamGetChunk(MovieStream* stream) {
     MovieChunk *chunk;
 
     chunk = stream->chunks;
-    if ((chunk == NULL) || (((u32) chunk->video == 0U) && ((u32) chunk->audio == 0U) && (chunk->junkSize == 0U))) {
+    if (chunk == NULL || (chunk->video == NULL && chunk->audio == NULL && chunk->junkSize == 0)) {
         return NULL;
     }
-    if (((u32) chunk->next == 0U) && (stream->filePos != stream->fileSize)) {
+    if (chunk->next == NULL && stream->filePos != stream->fileSize) {
         return NULL;
     }
     return chunk;
@@ -187,12 +187,11 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
     MovieChunk* c;
     unsigned end;
     unsigned int n;
-    register unsigned long len;
+    unsigned long len;
     long off;
     s32* req = &size;
     MovieChunk* nc;
     int sizeFieldOfs;
-    u32 sz;
     u32 t;
     u32 tmp;
     u32 pos;
@@ -212,8 +211,7 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
             if (end >= s->capacity - 0x800) {
                 n = s->head - off;
                 if (n != 0) {
-                    if (s->tail <= s->head && s->tail > n) {
-                    } else {
+                    if (s->tail > s->head || s->tail <= n) {
                         return;
                     }
                     memcpy(s->buf, s->buf + off, n);
@@ -256,7 +254,8 @@ void MovieStreamFill(MovieStream* s, s32 file, s32 size) {
                 s->numFrames = s->maxFrames;
                 return;
             }
-            if (c->offset + (sz = c->size + (sizeFieldOfs = 4)) >= s->capacity) {
+            sizeFieldOfs = 4; /* a variable: the literal 4 in both reads changes the code */
+            if (c->offset + c->size + sizeFieldOfs >= s->capacity) {
                 tmp = ReadF32LE(s->buf);
                 len = tmp;
             } else {
@@ -350,57 +349,51 @@ u8 MovieDecoderInitBuffers(MovieStream *this_, u32 size, u8 flag) {
 
 
 extern "C" void MovieStreamFreeBuffers(MovieStream *dec, s32 fd) {
-    MovieStream *self = dec;
-
-    ::operator delete(self->rawBuf);
-    self->rawBuf = 0;
-    self->buf = 0;
-    ::operator delete(self->rawReadBuf);
-    self->rawReadBuf = 0;
-    self->readBuf = 0;
-    ::operator delete(self->chunkPool);
-    self->capacity = 0;
-    self->tail = 0;
-    self->head = 0;
-    self->unk20 = 0;
-    self->unk24 = 0;
-    self->freeList = 0;
-    self->chunks = 0;
-    self->chunkPool = 0;
+    ::operator delete(dec->rawBuf);
+    dec->rawBuf = 0;
+    dec->buf = 0;
+    ::operator delete(dec->rawReadBuf);
+    dec->rawReadBuf = 0;
+    dec->readBuf = 0;
+    ::operator delete(dec->chunkPool);
+    dec->capacity = 0;
+    dec->tail = 0;
+    dec->head = 0;
+    dec->unk20 = 0;
+    dec->unk24 = 0;
+    dec->freeList = 0;
+    dec->chunks = 0;
+    dec->chunkPool = 0;
 }
 
 
 MovieStream::~MovieStream() {
-    MovieStream* this_ = this;
-    {
-        operator delete[](this_->rawBuf);
-        this_->rawBuf = 0;
-        this_->buf = 0;
-        operator delete[](this_->rawReadBuf);
-        this_->rawReadBuf = 0;
-        this_->readBuf = 0;
-        operator delete[](this_->chunkPool);
-        this_->capacity = 0;
-        this_->tail = 0;
-        this_->head = 0;
-        this_->unk20 = 0;
-        this_->unk24 = 0;
-        this_->freeList = 0;
-        this_->chunks = 0;
-        this_->chunkPool = 0;
-        RingBufDestroy((RingBufDataOwner*)&this_->audio, -1);
-    }
+    operator delete[](rawBuf);
+    rawBuf = 0;
+    buf = 0;
+    operator delete[](rawReadBuf);
+    rawReadBuf = 0;
+    readBuf = 0;
+    operator delete[](chunkPool);
+    capacity = 0;
+    tail = 0;
+    head = 0;
+    unk20 = 0;
+    unk24 = 0;
+    freeList = 0;
+    chunks = 0;
+    chunkPool = 0;
+    RingBufDestroy((RingBufDataOwner*)&audio, -1);
 }
 
 
 MovieStream::MovieStream() {
-    MovieStream* self = this;
-    RingBufInit(&self->audio);
-    self->buf = self->rawBuf = self->readBuf = self->rawReadBuf = 0;
-    self->head = self->tail = self->capacity = 0;
-    self->unk20 = 0;
-    self->unk24 = 0;
-    self->chunks = self->chunkPool = self->freeList = 0;
+    RingBufInit(&audio);
+    buf = rawBuf = readBuf = rawReadBuf = 0;
+    head = tail = capacity = 0;
+    unk20 = 0;
+    unk24 = 0;
+    chunks = chunkPool = freeList = 0;
 }
 
 

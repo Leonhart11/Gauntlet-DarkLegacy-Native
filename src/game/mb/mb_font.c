@@ -162,7 +162,7 @@ void MBClearText(void) {
  * draws only them. */
 void MBRenderText(void)
 {
-    PBGLOBAL *wg = (PBGLOBAL *)((u8*)pbg);
+    PBGLOBAL *wg = pbg;
     s32 layer = 2;
     MBBlitCell e;
     u8 unused[12];
@@ -183,7 +183,6 @@ void MBRenderText(void)
     s32 extra;
     s32 doClip;
     s32 t;
-    f32* wp;
     const u8* text;
     s32 hb;
     MBFont* font;
@@ -196,9 +195,8 @@ void MBRenderText(void)
         fonts_just_removed = 0;
         return;
     }
-    wp = (f32 *)wg->blit_p;
-    sx = (s32)(0.5 + font_screen_scale * wp[0]);
-    sy = (s32)(0.5 + font_screen_scale * wp[1]);
+    sx = (s32)(0.5 + font_screen_scale * wg->blit_p->scale_x);
+    sy = (s32)(0.5 + font_screen_scale * wg->blit_p->scale_y);
     MBStartBlits();
     pRec = (u8*)&e.tex;
     sx2 = sx << 1;
@@ -235,12 +233,12 @@ void MBRenderText(void)
             doClip = (1.0f != msg->xspace || 1.0 != msg->yspace) ? 1 : 0;
             spaceW = (s32)(msg->xscale * (f32)mbfont_space[t]);
             text = (const u8*)msg->text;
-            while ((ch = *text) != 0) {
+            for (; (ch = *text) != 0; text++) {
                 y = baseY;
                 c = ch;
                 hb = -1;
                 extra = 0;
-                if ((s32)ch == 0x2a) {
+                if ((s32)ch == '*') {
                     switch (text[1]) {
                     case 'X':
                         hb = button_x_tex;
@@ -275,7 +273,7 @@ void MBRenderText(void)
                         break;
                     }
                     if (hb <= 0 && glyph == 0) {
-                        goto next_char;
+                        continue;
                     }
                 } else {
                     if (font->flags & 1) {
@@ -288,15 +286,15 @@ void MBRenderText(void)
                         } else if (c == '-') {
                             c = 0x3b;
                         } else {
-                            goto next_char;
+                            continue;
                         }
                         glyph = font->cells[c].w;
                     } else {
                         if (c == 0) {
-                            goto next_char;
+                            continue;
                         }
                         if (c >= font->count) {
-                            goto next_char;
+                            continue;
                         }
                         glyphValue = font->cells[c].w;
                         glyph = glyphValue;
@@ -304,7 +302,7 @@ void MBRenderText(void)
                             if (c == 0x20) {
                                 x += spaceW;
                             }
-                            goto next_char;
+                            continue;
                         }
                     }
                 }
@@ -314,7 +312,7 @@ void MBRenderText(void)
                     glyph = font->height + 4;
                     if (msg->flags & 0x4000) {
                         x += (s32)((f32)glyph * msg->xscale);
-                        goto next_char;
+                        continue;
                     }
                     y -= 2;
                     MBBlitSetTex((MBBlit *)ent, hb, 0);
@@ -329,12 +327,8 @@ void MBRenderText(void)
                         MBBlitSetTex((MBBlit *)ent, -1, extra);
                     }
                 }
-                wp = (f32 *)wg->blit_p;
-                ent->x =
-                    (s16)(s32)(0.5 + (f32)x * wp[0]);
-                wp = (f32 *)wg->blit_p;
-                ent->y =
-                    (s16)(s32)(0.5 + (f32)y * wp[1]);
+                ent->x = (s16)(s32)(0.5 + (f32)x * wg->blit_p->scale_x);
+                ent->y = (s16)(s32)(0.5 + (f32)y * wg->blit_p->scale_y);
                 ent->depth = (s32)(32.0 * msg->z);
                 if (doClip) {
                     MBBlitScaleSize((MBBlit *)ent, clip[0], clip[1]);
@@ -350,8 +344,6 @@ void MBRenderText(void)
                 if (hb > 0) {
                     ent->color = msg->color;
                 }
-            next_char:
-                text++;
             }
         }
     } while (--layer == 0);
@@ -371,7 +363,7 @@ s32 MBSetFontColor(u32 color) {
 
     prevColor = fontColor;
     fontColor = prevColor & 0xFF000000;
-    fontColor |= ((color >> 1U) & 0x7F7F7F) + 0x10101;
+    fontColor |= ((color >> 1) & 0x7F7F7F) + 0x10101;
     return prevColor & 0xFFFFFF;
 }
 
