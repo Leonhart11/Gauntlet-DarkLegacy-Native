@@ -7,10 +7,8 @@
 extern "C" {
 #endif
 
-/* Includes types.h, but worldcol.c defines TYPES_H after its own typedefs
- * (s32 as signed int), so there this header uses those. The surface object is
- * the opaque `struct worldobj*`; includers that need its fields include
- * game/worldobj.h. */
+/* The surface object is the opaque `struct worldobj*`; includers that need
+ * its fields include game/worldobj.h. */
 struct worldobj;
 struct coltri;
 
@@ -86,8 +84,8 @@ struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp);
 void WorldObjCollide(f32 rad, struct worldobj* wobj, s32 ntris, s16* trilist, f32* tmat);
 f32 CTriListCollide(f32 rad, s32 ctriidx, s32 ntris, struct coltri** coltri, s16* trilist, f32* colpos, s32 tcolminy, s32 tcolmaxy, s32 ignorenorm);
 
-/* Left out, used only by worldcol.c through its local views: col_tri, col_obj,
- * cam_col and col_pos. */
+/* Left out, used only by worldcol.c: col_tri, col_obj, and cam_col and
+ * col_pos (read through its WorldCollisionResult view). */
 
 #ifdef __cplusplus
 }

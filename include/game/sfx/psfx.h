@@ -22,8 +22,8 @@ extern "C" {
  * nextfxidx -1, zmod 200, alphamod 150, offset {0,0,2}, maxlen 0.5, radius 5,
  * scale 2, color 0x7FFFFFFF; WIZ's sfx[0] has nextfxidx 1. */
 typedef struct plyr_sfx {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ u32 nextfxidx;      /* next row in the chain, -1 = none */
+    /* 0x00 */ s32 flags;
+    /* 0x04 */ s32 nextfxidx;      /* next row in the chain, -1 = none */
     /* 0x08 */ s32 sfxidx;         /* PlayerSfxInit: texture or custom effect of fxdesc */
     /* 0x0C */ s32 sndidx;         /* PlayerSfxInit: sound, or node, of snddesc */
     /* 0x10 */ char fxdesc[16];
@@ -71,8 +71,8 @@ typedef struct plyr_damage {
 typedef struct plyr_data {
     /* 0x000 */ s16 numsfx;        /* plyr_sfx row count                      */
     /* 0x002 */ s16 numdamage;     /* plyr_damage row count                   */
-    /* 0x004 */ u8* sfx;           /* plyr_sfx[numsfx]; MBGetFromWad("SFXX")  */
-    /* 0x008 */ u8* damage;        /* plyr_damage[numdamage]; "DAMG"          */
+    /* 0x004 */ plyr_sfx *sfx;     /* [numsfx]; MBGetFromWad("SFXX")          */
+    /* 0x008 */ plyr_damage *damage; /* [numdamage]; "DAMG"                   */
     /* 0x00C */ s16 turboAclose;
     /* 0x00E */ s16 turboAlow;
     /* 0x010 */ s16 turboAstep;
@@ -115,10 +115,6 @@ typedef char _plyr_sfx_size_check[sizeof(plyr_sfx) == 0x50 ? 1 : -1];
 typedef char _plyr_damage_size_check[sizeof(plyr_damage) == 0x58 ? 1 : -1];
 #endif
 
-/* psfx.c's own records for the same data (its views of plyr_sfx,
- * plyr_damage and the player), declared here only as pointer types. */
-struct PlyrSfx;
-struct PlyrDamage;
 struct Player;
 struct PsfxLightColors;
 
@@ -133,16 +129,16 @@ void LoadPdataFile(void);
 void LoadPlyrData(s32 index, s32 alttype, s32 doresolve);
 void ClearPlyrData(s32 index);
 void ClearAllPlyrData(void);
-void PlayerSfxClearData(struct PlyrSfx *sfx, s32 num);
-void PlayerSfxInitData(struct Player *pp, struct PlyrSfx *sfx, s32 num, void *atreelist);
-void PlayerSfxInit(struct Player *pp, struct PlyrSfx *sfx, void *list);
+void PlayerSfxClearData(plyr_sfx *sfx, s32 num);
+void PlayerSfxInitData(struct Player *pp, plyr_sfx *sfx, s32 num, void *atreelist);
+void PlayerSfxInit(struct Player *pp, plyr_sfx *sfx, void *list);
 void PlayerDoWeapTrail(struct Player *pp);
-s32 PlyrSfxDoDamageSub(struct Player *pp, struct PlyrDamage *damage, s32 attatch, f32 *loc);
+s32 PlyrSfxDoDamageSub(struct Player *pp, plyr_damage *damage, s32 attatch, f32 *loc);
 void PlyrSfxDoDamage(struct Player *pp, s32 dmgidx, f32 pframe, f32 frame,
                      struct Player *partner, f32 *loc);
 s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx);
-s32 DoPlyrSfxSub(struct Player *pp, struct PlyrSfx *sfx, f32 *tpos, s32 attatch, u32 fxflags, s32 pfxidx);
-void PsfxDoParticle(struct Player *pp, struct PlyrSfx *sfx, s32 pfxidx);
+s32 DoPlyrSfxSub(struct Player *pp, plyr_sfx *sfx, f32 *tpos, s32 attatch, u32 fxflags, s32 pfxidx);
+void PsfxDoParticle(struct Player *pp, plyr_sfx *sfx, s32 pfxidx);
 
 #ifdef __cplusplus
 }

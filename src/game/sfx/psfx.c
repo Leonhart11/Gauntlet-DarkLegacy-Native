@@ -44,91 +44,6 @@ plyr_data *PlayerData[4];
 u8 *partner_parent;
 s32 weaptrail_dalpha = 32;
 
-/* This file's copies of plyr_damage, plyr_sfx and plyr_data (psfx.h). */
-typedef struct PlyrDamage { /* 0x58, Xbox plyr_damage */
-    /* 0x00 */ s16 type;
-    /* 0x02 */ s16 flags;
-    /* 0x04 */ u32 dmgtype;     /* DMG_TYPE */
-    /* 0x08 */ f32 hitrad;
-    /* 0x0C */ f32 radius;
-    /* 0x10 */ f32 minrad;
-    /* 0x14 */ f32 delay;
-    /* 0x18 */ f32 mintime;
-    /* 0x1C */ f32 maxtime;
-    /* 0x20 */ f32 angle;
-    /* 0x24 */ f32 arc;
-    /* 0x28 */ f32 pitch;
-    /* 0x2C */ f32 offset[3];
-    /* 0x38 */ f32 amount;
-    /* 0x3C */ f32 speed_min;
-    /* 0x40 */ f32 speed_max;
-    /* 0x44 */ f32 weight;
-    /* 0x48 */ s16 fxidx;       /* PlyrSfx index */
-    /* 0x4A */ s16 hitfxidx;
-    /* 0x4C */ s16 loopfxidx;
-    /* 0x4E */ s16 next;
-    /* 0x50 */ s16 startframe;
-    /* 0x52 */ s16 endframe;
-    /* 0x54 */ s16 helpidx;     /* NewHelp id */
-    /* 0x56 */ s16 dummy;
-} PlyrDamage;
-
-typedef struct PlyrSfx { /* 0x50, Xbox plyr_sfx */
-    /* 0x00 */ s32 flags;
-    /* 0x04 */ s32 next;        /* nextfxidx */
-    /* 0x08 */ s32 sfxidx;
-    /* 0x0C */ s32 sndidx;
-    /* 0x10 */ char fxdesc[0x10];
-    /* 0x20 */ char snddesc[0x10];
-    /* 0x30 */ s16 zmod;
-    /* 0x32 */ s16 alphamod;
-    /* 0x34 */ f32 offset[3];
-    /* 0x40 */ f32 maxlen;
-    /* 0x44 */ f32 radius;
-    /* 0x48 */ f32 scale;
-    /* 0x4C */ u32 color;
-} PlyrSfx;
-
-typedef struct PlyrData { /* 0x180, Xbox plyr_data (PDAT chunk of the pdata wad) */
-    /* 0x000 */ s16 numsfx;
-    /* 0x002 */ s16 numdamage;
-    /* 0x004 */ PlyrSfx *sfx;
-    /* 0x008 */ PlyrDamage *damage;
-    /* 0x00C */ s16 turboAclose;
-    /* 0x00E */ s16 turboAlow;
-    /* 0x010 */ s16 turboAstep;
-    /* 0x012 */ s16 turboA360;
-    /* 0x014 */ s16 turboAthrow;
-    /* 0x016 */ s16 turboB;
-    /* 0x018 */ s16 turboC1;
-    /* 0x01A */ s16 turboC2;
-    /* 0x01C */ s16 combo1;
-    /* 0x01E */ s16 combo2;
-    /* 0x020 */ s16 combohit;
-    /* 0x022 */ s16 victory;
-    /* 0x024 */ s32 initflag;
-    /* 0x028 */ f32 fight_min;
-    /* 0x02C */ f32 fight_max;
-    /* 0x030 */ f32 speed_min;
-    /* 0x034 */ f32 speed_max;
-    /* 0x038 */ f32 armor_min;
-    /* 0x03C */ f32 armor_max;
-    /* 0x040 */ f32 magic_min;
-    /* 0x044 */ f32 magic_max;
-    /* 0x048 */ f32 height;
-    /* 0x04C */ f32 width;
-    /* 0x050 */ f32 attny;
-    /* 0x054 */ f32 coly;
-    /* 0x058 */ f32 powerup_time;
-    /* 0x05C */ f32 weapon_offset[3];
-    /* 0x068 */ f32 weapon_fx_offset[10][3];
-    /* 0x0E0 */ f32 weapon_fx_scale[10][3];
-    /* 0x158 */ f32 turboa_offset[3];
-    /* 0x164 */ f32 familiar_offset[3];
-    /* 0x170 */ f32 fam_proj_offset[3];
-    /* 0x17C */ f32 streakfwdmul;
-} PlyrData;
-
 typedef struct PsfxVec {
     f32 x, y, z;
 } PsfxVec;
@@ -143,10 +58,6 @@ PsfxLightColors plight_color = { {
 void *plyr_data_mem[16] = { NULL };
 
 
-void PlayerSfxClearData(PlyrSfx *, s32);
-void PlayerSfxInitData(Player *, PlyrSfx *, s32, void *);
-#define PSFX_HDR(i) ((PlyrData *)PlayerData[i])
-void PlayerSfxInit(Player *pp, PlyrSfx *sfx, void *list);
 
 void PlayerDoWeapTrail(Player *pp) {
     f32 wmat[16];
@@ -241,7 +152,7 @@ void PlayerDoWeapTrail(Player *pp) {
 
 #pragma push
 
-s32 PlyrSfxDoDamageSub(Player *, PlyrDamage *, s32, f32 *);
+s32 PlyrSfxDoDamageSub(Player *, plyr_damage *, s32, f32 *);
 
 long long __cvt_dbl_usll(double);
 f32 __cvt_sll_flt(long long);
@@ -266,12 +177,12 @@ static inline f32 fmodTrunc(f32 y, f32 x) {
 /* needs #pragma opt_lifetimes off: without it PlyrSfxDoDamage gives `end` (frames[1]), reused as the counter of case 10's e->delay loop, f26 instead of f30, reshuffling f26-f31 there; no pragma-free source found */
 #pragma opt_lifetimes off
 void PlyrSfxDoDamage(Player *pp, s32 dmgidx, f32 pframe, f32 frame, Player *partner, f32 *loc) {
-    PlyrDamage *e;
+    plyr_damage *e;
     f32 tdir[3];
     f32 frames[2]; /* start and end frame */
 
     if (dmgidx >= 0) {
-        e = &PSFX_HDR(pp->index)->damage[dmgidx];
+        e = &PlayerData[pp->index]->damage[dmgidx];
         frames[0] = e->startframe;
         frames[1] = e->endframe;
         if (frame >= e->startframe && (frames[1] < 0.0f || pframe < frames[1])) {
@@ -433,13 +344,13 @@ static inline void CalcPlayerSfxVel(Player *pp, f32 speed, f32 *vel) {
     vel[2] = dir[2] * speed;
 }
 
-s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
+s32 PlyrSfxDoDamageSub(Player *pp, plyr_damage *damage, s32 attatch, f32 *loc) {
     f32 pos[4];
     f32 vel[3];
     f32 pyrvel[3];
     s32 index;
     s32 handle;
-    PlyrSfx *sfx;
+    plyr_sfx *sfx;
     u32 flags;
 
     index = pp->index;
@@ -463,7 +374,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
     }
     handle = DoPlyrSfx((s32 *)pp, damage->fxidx, pos, attatch, -1);
     if (handle >= 0) {
-        sfx = &PSFX_HDR(index)->sfx[damage->fxidx];
+        sfx = &PlayerData[index]->sfx[damage->fxidx];
         flags = 0;
         switch (damage->type) {
         case 2:
@@ -520,7 +431,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
                 }
                 Effects[handle].owner = index + 1;
                 if (damage->hitfxidx >= 0) {
-                    PlyrSfx *next = &PSFX_HDR(index)->sfx[damage->hitfxidx];
+                    plyr_sfx *next = &PlayerData[index]->sfx[damage->hitfxidx];
 
                     SfxSetHit(handle, next->sfxidx, next->sndidx, next->sndidx);
                     if (next->flags & 0x10) {
@@ -528,7 +439,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
                     }
                 }
                 if (damage->loopfxidx >= 0) {
-                    SfxSetMorph(handle, PSFX_HDR(index)->sfx[damage->loopfxidx].sfxidx, 0, damage->maxtime);
+                    SfxSetMorph(handle, PlayerData[index]->sfx[damage->loopfxidx].sfxidx, 0, damage->maxtime);
                     if (damage->flags & 0x800) {
                         Effects[handle].flags |= 0x8000;
                     }
@@ -571,7 +482,7 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
                     DmgFxAdd(handle);
                 }
             } else if (damage->hitfxidx >= 0) {
-                PlyrSfx *next = &PSFX_HDR(index)->sfx[damage->hitfxidx];
+                plyr_sfx *next = &PlayerData[index]->sfx[damage->hitfxidx];
 
                 SfxSetHit(handle, next->sfxidx, next->sndidx, next->sndidx);
             }
@@ -581,8 +492,8 @@ s32 PlyrSfxDoDamageSub(Player *pp, PlyrDamage *damage, s32 attatch, f32 *loc) {
 }
 
 
-void PsfxDoParticle(Player *, PlyrSfx *, s32);
-s32 DoPlyrSfxSub(Player *, PlyrSfx *, f32 *, s32, u32, s32);
+void PsfxDoParticle(Player *, plyr_sfx *, s32);
+s32 DoPlyrSfxSub(Player *, plyr_sfx *, f32 *, s32, u32, s32);
 /* Xbox PSFX.OBJ order PsfxDoParticle, DoPlyrSfxSub (L 0x1F3), DoPlyrSfx
  * (0x1C5); this file is emitted in reverse, so 0x8008A0E4 (the per-entry
  * starter this function calls) is DoPlyrSfxSub and this chain walker is
@@ -590,7 +501,7 @@ s32 DoPlyrSfxSub(Player *, PlyrSfx *, f32 *, s32, u32, s32);
 s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
     f32 tpos[3];
     f32 toffset[3];
-    PlyrSfx *entry;
+    plyr_sfx *entry;
     s32 result;
     u32 flags;
     s32 index;
@@ -600,7 +511,7 @@ s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
     if (fxidx < 0) {
         return -1;
     }
-    entry = &PSFX_HDR(index)->sfx[fxidx];
+    entry = &PlayerData[index]->sfx[fxidx];
     flags = entry->flags;
     if (flags & 0x400) {
         MBTreeSetFlags((void *)pp[0x74 / 4], 1, 0);
@@ -646,13 +557,13 @@ s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
     if (flags & 0x20) {
         DoWorldEffects();
     }
-    if (entry->next >= 0) {
-        DoPlyrSfx(pp, entry->next, fxpos, attatch, result);
+    if (entry->nextfxidx >= 0) {
+        DoPlyrSfx(pp, entry->nextfxidx, fxpos, attatch, result);
     }
     return result;
 }
 
-s32 DoPlyrSfxSub(Player *pp, PlyrSfx* sfx, f32* tpos, s32 attatch, u32 fxflags, s32 pfxidx) {
+s32 DoPlyrSfxSub(Player *pp, plyr_sfx* sfx, f32* tpos, s32 attatch, u32 fxflags, s32 pfxidx) {
     s32 id;
     s32 a;
     s32 b;
@@ -733,7 +644,7 @@ static inline f32 AngleToRad(s16 angle) {
     return 0.01 * angle;
 }
 
-void PsfxDoParticle(Player *pp, PlyrSfx *sfx, s32 pfxidx) {
+void PsfxDoParticle(Player *pp, plyr_sfx *sfx, s32 pfxidx) {
     f32 rate = 30.0 * sfx->radius;
     f32 speed = AngleToRad(sfx->alphamod);
     s32 flags = sfx->flags;
@@ -790,7 +701,7 @@ void PsfxDoParticle(Player *pp, PlyrSfx *sfx, s32 pfxidx) {
     MBPsysSetPTex(p, sfxidx);
 }
 
-void PlayerSfxClearData(PlyrSfx *sfx, s32 num) {
+void PlayerSfxClearData(plyr_sfx *sfx, s32 num) {
     s32 i;
 
     for (i = 0; i < num; i++, sfx++) {
@@ -801,7 +712,7 @@ void PlayerSfxClearData(PlyrSfx *sfx, s32 num) {
     }
 }
 
-void PlayerSfxInitData(Player *pp, PlyrSfx *sfx, s32 num, void *atreelist) {
+void PlayerSfxInitData(Player *pp, plyr_sfx *sfx, s32 num, void *atreelist) {
     s32 i;
 
     for (i = 0; i < num; i++) {
@@ -813,7 +724,7 @@ void PlayerSfxInitData(Player *pp, PlyrSfx *sfx, s32 num, void *atreelist) {
     }
 }
 
-void PlayerSfxInit(Player *pp, PlyrSfx *sfx, void *list) {
+void PlayerSfxInit(Player *pp, plyr_sfx *sfx, void *list) {
     s32 *node;
     s32 id;
     s32 t;
@@ -864,15 +775,15 @@ void ClearAllPlyrData(void) {
 
     for (i = 0; i < 4; i++) {
         if (PlayerData[i] != NULL) {
-            PlayerSfxClearData(PSFX_HDR(i)->sfx, PSFX_HDR(i)->numsfx);
-            PSFX_HDR(i)->initflag = 0;
+            PlayerSfxClearData(PlayerData[i]->sfx, PlayerData[i]->numsfx);
+            PlayerData[i]->initflag = 0;
         }
     }
 }
 #pragma pop
 
 
-static inline void ClearItems(PlyrSfx *p, s32 n) {
+static inline void ClearItems(plyr_sfx *p, s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++, p++) {
@@ -884,7 +795,7 @@ static inline void ClearItems(PlyrSfx *p, s32 n) {
 }
 
 void ClearPlyrData(s32 index) {
-    PlyrData **pp = (PlyrData **)&PlayerData[index];
+    plyr_data **pp = &PlayerData[index];
 
     ClearItems((*pp)->sfx, (*pp)->numsfx);
     (*pp)->initflag = 0;
@@ -924,12 +835,11 @@ typedef struct ChunkTable {
 
 void *memcpy(void *dst, const void *src, unsigned long n);
 
-#define HDRP(p) ((PlyrData *) PlayerData[p])
 static inline void initEmitters(s32 player) {
-    PlyrData *hdr = (PlyrData *) PlayerData[player];
+    plyr_data *hdr = PlayerData[player];
 
-    PlayerSfxInitData(&players[player], (PlyrSfx *) hdr->sfx, *(s16 *) hdr, (void *) PlayerModelData[player].sfx_buf);
-    ((PlyrData *) PlayerData[player])->initflag = 1;
+    PlayerSfxInitData(&players[player], hdr->sfx, hdr->numsfx, (void *) PlayerModelData[player].sfx_buf);
+    PlayerData[player]->initflag = 1;
 }
 
 static inline s32 LoadPdata(s32 i) {
@@ -978,13 +888,13 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
             memcpy(plyr_data_copy[index], plyr_data_mem[alttype], plyr_data_size[alttype]);
             ok = MBSetupWad(&wad, plyr_data_copy[index]);
             PlayerData[index] = MBGetFromWad(&wad, TAG("PDAT"), &numplyr);
-            HDRP(index)->sfx = MBGetFromWad(&wad, TAG("SFXX"), &numplyrsfx);
-            HDRP(index)->damage = MBGetFromWad(&wad, TAG("DAMG"), &numplyrdamage);
-            HDRP(index)->initflag = 0;
+            PlayerData[index]->sfx = MBGetFromWad(&wad, TAG("SFXX"), &numplyrsfx);
+            PlayerData[index]->damage = MBGetFromWad(&wad, TAG("DAMG"), &numplyrdamage);
+            PlayerData[index]->initflag = 0;
             plyr_data_type[index] = alttype;
             if (ok) {
                 for (i = 0; i < numplyr; i++) {
-                    PlyrData *p = &HDRP(index)[i];
+                    plyr_data *p = &PlayerData[index][i];
 
                     p->numsfx = swap16(p->numsfx);
                     p->numdamage = swap16(p->numdamage);
@@ -1029,12 +939,12 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
                     }
                 }
                 for (i = 0; i < numplyrsfx; i++) {
-                    PlyrSfx *e = &HDRP(index)->sfx[i];
+                    plyr_sfx *e = &PlayerData[index]->sfx[i];
 
                     e->zmod = swap16(e->zmod);
                     e->alphamod = swap16(e->alphamod);
                     e->flags = swap32(e->flags);
-                    e->next = swap32(e->next);
+                    e->nextfxidx = swap32(e->nextfxidx);
                     e->sfxidx = swap32(e->sfxidx);
                     e->sndidx = swap32(e->sndidx);
                     e->maxlen = swapF32(e->maxlen);
@@ -1046,7 +956,7 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
                     }
                 }
                 for (i = 0; i < numplyrdamage; i++) {
-                    PlyrDamage *d = &HDRP(index)->damage[i];
+                    plyr_damage *d = &PlayerData[index]->damage[i];
 
                     d->type = swap16(d->type);
                     d->flags = swap16(d->flags);
@@ -1083,7 +993,7 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
             FatalErrorf(psfx_str_nofile, tbuf);
         }
     } else if (doresolve != 0) {
-        if (((PlyrData *) PlayerData[index])->initflag == 0) {
+        if (PlayerData[index]->initflag == 0) {
             initEmitters(index);
         }
     }
