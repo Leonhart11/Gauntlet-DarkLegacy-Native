@@ -704,11 +704,11 @@ s32 draw_inventory_panel(s32 plr) {
         fade = (s32)(255.0f * vec);
         break;
     }
-    print_n_of_m(1, p_ptr->save.stuff[p_ptr->character].completion1[0], 0xC, xoff, fade);
-    print_n_of_m(2, p_ptr->save.stuff[p_ptr->character].completion1[1], 0x14, xoff, fade);
-    print_n_of_m(3, p_ptr->save.stuff[p_ptr->character].completion1[2], 0x1C, xoff, fade);
+    print_n_of_m(1, p_ptr->save.stuff[p_ptr->character].garg_items[0], 0xC, xoff, fade);
+    print_n_of_m(2, p_ptr->save.stuff[p_ptr->character].garg_items[1], 0x14, xoff, fade);
+    print_n_of_m(3, p_ptr->save.stuff[p_ptr->character].garg_items[2], 0x1C, xoff, fade);
     for (i = 0; i < 8; i++) {
-        print_n_of_m(i + 4, p_ptr->save.stuff[p_ptr->character].completion2[i + 1], MAX_CRYSTALS[i + 1], xoff, fade);
+        print_n_of_m(i + 4, p_ptr->save.stuff[p_ptr->character].crystals[i + 1], MAX_CRYSTALS[i + 1], xoff, fade);
     }
     switch (panel_fx[plr]) {
     case 0:

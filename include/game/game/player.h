@@ -82,9 +82,12 @@ typedef struct PlayerPowerup {
  * gold @0x30) and the names up to boss_attempt2 are the Xbox ones; GC then
  * holds 11 powerups (0xB0) where Xbox holds 32.
  *
- * completion1 (Xbox garg_items) has 3 entries, matching max_garg_items[3]
- * (tower.c); completion2 (Xbox crystals plus its alignment halfword) has 9,
- * matching MAX_CRYSTALS[9]. Both are signed (tower.c tests v < 0).
+ * garg_items has 3 entries, matching max_garg_items[3] (tower.c); crystals
+ * has 9 (Xbox 8 plus its alignment halfword), matching MAX_CRYSTALS[9]: the
+ * PS2 draw_inventory_panel reads crystals[1..8] at 0x1E + 2 * i, as GC's does.
+ * Both are signed (tower.c tests v < 0). Names: Xbox P_SAVE_STUFF, and the
+ * PS2 PlayerNumGargItems/PlayerNumCrystals read +0x18 and +0x1E of the
+ * stuff record.
  */
 typedef struct PlayerCharSave {
     /* 0x00 */ s16 potions;          /* saved item_body_hi [player_store_in_save] */
@@ -99,8 +102,8 @@ typedef struct PlayerCharSave {
     /* 0x12 */ u16 legend_attempt2;  /* legend item's level finished again */
     /* 0x14 */ u16 boss_attempt1;    /* pass-1 tier [options.c next_boss_hint] */
     /* 0x16 */ u16 boss_attempt2;    /* pass-2 tier [options.c next_boss_hint] */
-    /* 0x18 */ s16 completion1[3];   /* absolute Player+0xDE8; signed lha/lhax */
-    /* 0x1E */ s16 completion2[9];   /* absolute Player+0xDEE; signed lha/lhax */
+    /* 0x18 */ s16 garg_items[3];   /* absolute Player+0xDE8; signed lha/lhax */
+    /* 0x1E */ s16 crystals[9];   /* absolute Player+0xDEE; signed lha/lhax */
     /* 0x30 */ s32 gold;            /* absolute Player+0xE00 [player_store_in_save] */
     /* 0x34 */ PlayerPowerup powerups[11]; /* saved image of Player.powerup[11]:
                                       * player_store_in_save copies 0xB0 bytes

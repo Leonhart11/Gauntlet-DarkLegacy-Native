@@ -4083,12 +4083,12 @@ s32 set_hidden_player(Player *pp) {
                         pp->save.waves[pp->character][j] = 0xFF;
                     }
                     for (j = 0; j < 16; j++) {
-                        pp->save.stuff[i].completion2[j] = -1;
+                        pp->save.stuff[i].crystals[j] = -1;
                     }
                     m = -1;
                     pp->save.stuff[pp->character].legend_items = 0xFFFF;
                     for (j = 0; j < 3; j++) {
-                        pp->save.stuff[pp->character].completion1[j] = m & 0xFFFFFFFFFFFFFFFFu;
+                        pp->save.stuff[pp->character].garg_items[j] = m & 0xFFFFFFFFFFFFFFFFu;
                     }
                 }
             }
@@ -4133,10 +4133,10 @@ s32 set_hidden_player(Player *pp) {
                     pp->save.waves[pp->character][j] = 0xFF;
                 }
                 for (j = 0; j < 16; j++) {
-                    pp->save.stuff[i].completion2[j] = -1;
+                    pp->save.stuff[i].crystals[j] = -1;
                 }
                 for (j = 0; j < 3; j++) {
-                    pp->save.stuff[pp->character].completion1[j] = -1;
+                    pp->save.stuff[pp->character].garg_items[j] = -1;
                 }
                 pp->save.stuff[pp->character].legend_items = 0xFFFF;
             }

@@ -172,7 +172,7 @@ static inline s32 AnyPlayerHasAllCrystalsCopy(s32 id) {
             if (PlayerHasAllCrystals(i, id) != 0) {
                 return 1;
             }
-            max = (max > p->save.stuff[p->character].completion2[id]) ? max : p->save.stuff[p->character].completion2[id];
+            max = (max > p->save.stuff[p->character].crystals[id]) ? max : p->save.stuff[p->character].crystals[id];
         }
     }
     if (max >= MAX_CRYSTALS[id]) {
@@ -318,7 +318,7 @@ s32 AnyPlayerHasAllGargItems(s32 idx) {
             } else if (p->hidden_code == player_sumner_desc) {
                 status = 2;
             } else {
-                v = p->save.stuff[p->character].completion1[idx];
+                v = p->save.stuff[p->character].garg_items[idx];
                 if (v < 0) {
                     status = 2;
                 } else if (v == max_garg_items[idx]) {
@@ -330,7 +330,7 @@ s32 AnyPlayerHasAllGargItems(s32 idx) {
             if (status != 0) {
                 return 1;
             }
-            v = p->save.stuff[p->character].completion1[idx];
+            v = p->save.stuff[p->character].garg_items[idx];
             if (max > v) {
                 v = max;
             }
@@ -345,7 +345,7 @@ s32 AnyPlayerHasAllGargItems(s32 idx) {
 
 s32 PlayerNumGargItems(s32 pidx, s32 idx) {
     Player *p = &players[pidx];
-    return p->save.stuff[p->character].completion1[idx];
+    return p->save.stuff[p->character].garg_items[idx];
 }
 
 
@@ -362,10 +362,10 @@ void PlayerGiveGargItem(s32 pidx, s32 idx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state == 1 || p->state == 4) {
-            if ((s32)p->save.stuff[p->character].completion1[idx] >= 0 && p->save.stuff[p->character].completion1[idx] < max_garg_items[idx]) {
-                p->save.stuff[p->character].completion1[idx]++;
+            if ((s32)p->save.stuff[p->character].garg_items[idx] >= 0 && p->save.stuff[p->character].garg_items[idx] < max_garg_items[idx]) {
+                p->save.stuff[p->character].garg_items[idx]++;
                 if (CurWorld == 0xD) {
-                    p->save_backup.stuff[p->character].completion1[idx]++;
+                    p->save_backup.stuff[p->character].garg_items[idx]++;
                 }
             }
             p->got_type = idx + 0x100;
@@ -389,7 +389,7 @@ s32 AnyPlayerHasAllCrystals(s32 idx) {
             } else if (p->hidden_code == player_sumner_desc) {
                 status = 2;
             } else {
-                v = p->save.stuff[p->character].completion2[idx];
+                v = p->save.stuff[p->character].crystals[idx];
                 if (v < 0) {
                     status = 2;
                 } else if (v == MAX_CRYSTALS[idx]) {
@@ -401,7 +401,7 @@ s32 AnyPlayerHasAllCrystals(s32 idx) {
             if (status != 0) {
                 return 1;
             }
-            v = p->save.stuff[p->character].completion2[idx];
+            v = p->save.stuff[p->character].crystals[idx];
             if (max > v) {
                 v = max;
             }
@@ -424,7 +424,7 @@ s32 PlayerHasAllCrystals(s32 pidx, s32 idx) {
     if (p->hidden_code == player_sumner_desc) {
         return 2;
     }
-    v = p->save.stuff[p->character].completion2[idx];
+    v = p->save.stuff[p->character].crystals[idx];
     if (v < 0) {
         return 2;
     }
@@ -436,7 +436,7 @@ s32 PlayerHasAllCrystals(s32 pidx, s32 idx) {
 
 s32 PlayerNumCrystals(s32 pidx, s32 idx) {
     Player *p = &players[pidx];
-    s32 v = p->save.stuff[p->character].completion2[idx];
+    s32 v = p->save.stuff[p->character].crystals[idx];
     s32 r = v;
     if (v < 0) {
         r = MAX_CRYSTALS[idx];
@@ -458,10 +458,10 @@ void PlayerGiveCrystal(s32 pidx, s32 idx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state == 1 || p->state == 4) {
-            if ((s32)p->save.stuff[p->character].completion2[idx] >= 0 && p->save.stuff[p->character].completion2[idx] < MAX_CRYSTALS[idx]) {
-                p->save.stuff[p->character].completion2[idx]++;
+            if ((s32)p->save.stuff[p->character].crystals[idx] >= 0 && p->save.stuff[p->character].crystals[idx] < MAX_CRYSTALS[idx]) {
+                p->save.stuff[p->character].crystals[idx]++;
                 if (CurWorld == 0xD) {
-                    p->save_backup.stuff[p->character].completion2[idx]++;
+                    p->save_backup.stuff[p->character].crystals[idx]++;
                 }
             }
             p->got_type = idx;
@@ -901,7 +901,7 @@ void TowerCheckMessages(s32 start) {
             for (n = 0; n < 4; n++) {
                 Player *p = &players[n];
                 if (p->state != 0 && p->hidden_code != player_sumner_desc) {
-                    s32 v = p->save.stuff[p->character].completion1[j];
+                    s32 v = p->save.stuff[p->character].garg_items[j];
                     s32 cur = num_garg_items[j];
                     if (cur >= 0 && (v < 0 || v > cur)) {
                         num_garg_items[j] = v;
@@ -914,9 +914,9 @@ void TowerCheckMessages(s32 start) {
                 ScrollMessageBox(-1, h, j, AudioGargSpeech(j));
                 for (n = 0; n < 4; n++) {
                     Player *p = &players[n];
-                    if (p->save.stuff[p->character].completion1[j] == MAX_GARG_ITEMS[j]) {
-                        p->save.stuff[p->character].completion1[j] = -1;
-                        p->save_backup.stuff[p->character].completion1[j] = -1;
+                    if (p->save.stuff[p->character].garg_items[j] == MAX_GARG_ITEMS[j]) {
+                        p->save.stuff[p->character].garg_items[j] = -1;
+                        p->save_backup.stuff[p->character].garg_items[j] = -1;
                     }
                 }
                 tower_haveall_mtime = Time;
@@ -928,7 +928,7 @@ void TowerCheckMessages(s32 start) {
                 for (n = 0; n < 4; n++) {
                     Player *p = &players[n];
                     if (p->state != 0 && p->hidden_code != player_sumner_desc) {
-                        s32 v = p->save.stuff[p->character].completion2[j];
+                        s32 v = p->save.stuff[p->character].crystals[j];
                         s32 cur = num_crystals[j];
                         if (cur >= 0 && (v < 0 || v > cur)) {
                             num_crystals[j] = v;
@@ -941,9 +941,9 @@ void TowerCheckMessages(s32 start) {
                     ScrollMessageBox(-1, h, j, AudioCrystalSpeech(j));
                     for (n = 0; n < 4; n++) {
                         Player *p = &players[n];
-                        if (p->save.stuff[p->character].completion2[j] == MAX_CRYSTALS[j]) {
-                            p->save.stuff[p->character].completion2[j] = -1;
-                            p->save_backup.stuff[p->character].completion2[j] = -1;
+                        if (p->save.stuff[p->character].crystals[j] == MAX_CRYSTALS[j]) {
+                            p->save.stuff[p->character].crystals[j] = -1;
+                            p->save_backup.stuff[p->character].crystals[j] = -1;
                         }
                     }
                     tower_haveall_mtime = Time;
@@ -983,7 +983,7 @@ static inline s32 ShardStateOf(s32 j, s32 i, s32 v) {
     if (p->hidden_code == player_sumner_desc) {
         return 2;
     }
-    x = p->save.stuff[p->character].completion2[i];
+    x = p->save.stuff[p->character].crystals[i];
     if (x < 0) {
         return 2;
     }
@@ -1002,7 +1002,7 @@ static inline s32 ItemStateOf(s32 j, s32 i) {
     if (p->hidden_code == player_sumner_desc) {
         return 2;
     }
-    x = p->save.stuff[p->character].completion1[i];
+    x = p->save.stuff[p->character].garg_items[i];
     if (x < 0) {
         return 2;
     }
