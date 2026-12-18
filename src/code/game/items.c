@@ -4594,6 +4594,17 @@ void (OpenChest)(Item *item, s32 *pp) {
 }
 
 
+/* Xbox/PS2 ITEMS.OBJ ExpireItem(item, time); PS2 GrabPowerup and
+ * PlayerItemCollision call it. */
+static inline void ExpireItem(Item *item, s32 time)
+{
+    if (time < 0)
+        item->activetime = 16;
+    else
+        item->activetime = time;
+    item->active |= 0x100;
+}
+
 /* Pick up the item PlayerItemCollision queued in pp->speech_req (called from
  * do_players, player.c).  Dispatches on info->info.subtype, then reparents a
  * chest's item under ItemRootNode. */
@@ -4922,23 +4933,14 @@ process_item:
     }
     flag = (item->opener == -1) ? 8 : 15;
     if (ret != 0) {
-        if (flag < 0)
-            item->activetime = 16;
-        else
-            item->activetime = flag;
-        item->active |= 0x100;
+        ExpireItem(item, flag);
         if (item->data.powerup.container != 0) {
             if (item->objgrp.node->parent != ItemRootNode) {
                 MBNodeSetParent(item->objgrp.node, ItemRootNode);
                 UpdateObjWorldMat(&item->objgrp);
             }
             {
-                Item* other = item->data.powerup.container;
-                if (flag < 0)
-                    other->activetime = 16;
-                else
-                    other->activetime = flag;
-                other->active |= 0x100;
+                ExpireItem(item->data.powerup.container, flag);
             }
         }
     }
@@ -4958,10 +4960,9 @@ static inline s32 use_key(Player *pp) {
     return 0;
 }
 
-static inline s32 isZeroS8(s8 v) {
-    return v ? 0 : 1;
-}
-
+/* No Xbox or PS2 function: PS2 PlayerItemCollision has `!FlatGenerator(item)`.
+ * Through this inline the value parameter takes the frame slot the original
+ * has; `!`, `== 0` or `? 0 : 1` leave the frame 8 bytes short. */
 static inline s32 logicalNot(s32 v) {
     return v ? 0 : 1;
 }
@@ -4976,8 +4977,12 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
     iteminfodata *info = &cmd->info;
     f32 center[3];
     f32 pos[3];
-    u8 unused[28];
-    f32 d[4];
+    /* dpos and dir are Xbox PDB float[3] locals; PS2 builds them as qword
+     * vectors (case 4 and 7) and also stores their y elements, which, written
+     * here, grow the frame. As [4] they hold the frame space the original has. */
+    f32 dpos[4];
+    f32 dir[4];
+    f32 d[3];
 
     GetPlayerPos(pp->index, center);
     pos[0] = item->objgrp.coll_pos[0];
@@ -5003,8 +5008,7 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
                 PlayerGiveGold(pp->index, n);
                 AudioPickup(pp->index);
                 add_got_it(pp->index, 1, n);
-                item->activetime = 8;
-                item->active |= 0x100;
+                ExpireItem(item, 8);
                 pp->save.stats[pp->character].gold_found += n;
             } else if (item->data.container.contents != NULL) {
                 result = 0;
@@ -5027,13 +5031,15 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
         break;
     }
     case 3:
-        result = logicalNot(isZeroS8(item->data.gen.strength));
+        result = logicalNot(FlatGenerator(item));
         break;
     case 4:
         if (item->data.enemy.rad >= 0.0) {
             item->data.enemy.flags |= 1;
         }
-        if (fqdist(pos[0] - center[0], pos[2] - center[2]) <= info->radius) {
+        dpos[0] = pos[0] - center[0];
+        dpos[2] = pos[2] - center[2];
+        if (fqdist(dpos[0], dpos[2]) <= info->radius) {
             result = 1;
         } else {
             result = 0;
@@ -5041,7 +5047,11 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
         break;
     case 7:
         if (item->action == 0 && !(item->active & 1)) {
-            if ((center[0] - pp->prev_pos[0]) * (pos[0] - center[0]) + (center[2] - pp->prev_pos[2]) * (pos[2] - center[2]) < 0.0f) {
+            dpos[0] = center[0] - pp->prev_pos[0];
+            dpos[2] = center[2] - pp->prev_pos[2];
+            dir[0] = pos[0] - center[0];
+            dir[2] = pos[2] - center[2];
+            if (dpos[0] * dir[0] + dpos[2] * dir[2] < 0.0f) {
                 result = 1;
             } else if (use_key(pp)) {
                 item->active |= 1;

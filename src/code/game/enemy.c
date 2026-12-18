@@ -4451,6 +4451,24 @@ void DeadEnd(s32 idx, s32 timer)
  * (algorithm 18), set visible/visactive (radius 2*rad and +15), and update
  * each enemy by state (1/7 active, 6, 8 dying). Draws the shown count while
  * AuxLevels has bits 0x10 and 1 set. */
+/* Xbox ENEMY.OBJ set_suicide_bomber_index (0x51); PS2 do_enemies calls it,
+ * GC inlines it. */
+static inline void set_suicide_bomber_index(void)
+{
+    Enemy* e = enemies;
+    s32 i;
+
+    for (i = 0; i < NumEnemies; i++, e++) {
+        if (e->state == ACTIVE && e->algorithm == 0x12 &&
+            e->visactive != 0) {
+            if (e->action == 4 || e->daction == 4) {
+                SuicideBomberIndex = i;
+                break;
+            }
+        }
+    }
+}
+
 void do_enemies(void)
 {
     Enemy* e;
@@ -4519,19 +4537,7 @@ void do_enemies(void)
         }
     }
 
-    {
-        Enemy* e = enemies;
-
-        for (i = 0; i < NumEnemies; i++, e++) {
-            if (e->state == ACTIVE && e->algorithm == 0x12 &&
-                e->visactive != 0) {
-                if (e->action == 4 || e->daction == 4) {
-                    SuicideBomberIndex = i;
-                    break;
-                }
-            }
-        }
-    }
+    set_suicide_bomber_index();
 
     {
         visibleEnemy = enemies;
