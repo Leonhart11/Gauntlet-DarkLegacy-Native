@@ -19,6 +19,7 @@
 #include "common.h"
 #include "game/world/items.h"
 #include "game/world/camera.h"
+#include "game/libc.h"
 
 #include "game/ps2/ml_text.h"
 #include "game/ps2/ml_error.h"
@@ -241,13 +242,6 @@ s32 camedit_style;
 
 #define gCameraStateRaw ((u8 *)&gCameraState)
 
-/* CAMERA.OBJ calls sin/cos with float argument and result; the MSL double
- * prototypes change the code. */
-extern f32 sin(f32 x);
-extern f32 cos(f32 x);
-extern f64 __frsqrte(f64 x);
-extern f64 __fabs(f64 x);
-extern f32 atan2(f32 y, f32 x);
 
 f32 get_yaw(f32* to, f32* from);
 void CameraSupervisor(s32 num);
@@ -667,13 +661,7 @@ extern CameraTarget target[15];
 
 
 
-extern f64 __frsqrte(f64 x);
-extern f32 atan2(f32 y, f32 x);
-extern f32 sin(f32 angle);
-extern f32 cos(f32 angle);
-extern void* memset(void* dst, int value, size_t size);
 
-extern s32 toupper(s32 c);
 
 
 void recalc_lookat(s32 num, s32 directly);
@@ -1578,13 +1566,7 @@ void StandardCamera(s32 num)
 
 
 
-extern f64 __frsqrte(f64 x);
-extern f32 atan2(f32 y, f32 x);
-extern f32 sin(f32 angle);
-extern f32 cos(f32 angle);
-extern void* memset(void* dst, int value, size_t size);
 
-extern s32 toupper(s32 c);
 
 
 void recalc_lookat(s32 num, s32 directly);
@@ -2619,13 +2601,7 @@ void init_game_cam(s32 skip_initview)
 
 
 
-extern f64 __frsqrte(f64 x);
-extern f32 atan2(f32 y, f32 x);
-extern f32 sin(f32 angle);
-extern f32 cos(f32 angle);
-extern void* memset(void* dst, int value, size_t size);
 
-extern s32 toupper(s32 c);
 
 
 void recalc_lookat(s32 num, s32 directly);
@@ -3087,13 +3063,7 @@ s32 receive_yaw(s32 num, f32 div_point)
 
 
 
-extern f64 __frsqrte(f64 x);
-extern f32 atan2(f32 y, f32 x);
-extern f32 sin(f32 angle);
-extern f32 cos(f32 angle);
-extern void* memset(void* dst, int value, size_t size);
 
-extern s32 toupper(s32 c);
 
 
 void recalc_lookat(s32 num, s32 directly);
@@ -4618,8 +4588,6 @@ f32 get_cam_dist(s32 num) {
     return result;
 }
 
-extern f32 sin(f32);
-extern f32 cos(f32);
 
 static inline void decay(f32* x, f32 step) {
     if (*x > 0.0) {
@@ -4639,8 +4607,6 @@ static inline void PushOffset(f32 ang, f32* v, f32* ox, f32* oy) {
     *oy += s * fabsf_inline(*v);
 }
 
-extern f32 sin(f32);
-extern f32 cos(f32);
 
 /* sets the distance of a point from (cx, cy, cz) to k times the normalised offset */
 static inline void setDist(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k) {
@@ -5326,13 +5292,7 @@ void get_attn_pos(s32 num, f32 *pos)
   c_ptr->unvib += (s32)vb_elapsed;
 }
 
-extern f64 __frsqrte(f64 x);
-extern f32 atan2(f32 y, f32 x);
-extern f32 sin(f32 angle);
-extern f32 cos(f32 angle);
-extern void* memset(void* dst, int value, size_t size);
 
-extern s32 toupper(s32 c);
 
 
 void recalc_lookat(s32 num, s32 directly);
