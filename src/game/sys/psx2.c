@@ -20,7 +20,7 @@
 
 s32 dbg_test_2mb;
 
-extern s32 memcmp(const void*, const void*, u32);
+s32 memcmp(const void*, const void*, u32); /* MSL; not in game/libc.h */
 
 static s32 load_irx_args(char* dir, char* fname, s32 fatal,
                          s32 argc, void* argv);

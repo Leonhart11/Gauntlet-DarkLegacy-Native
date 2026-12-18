@@ -10,23 +10,21 @@
 #include "game/game/controls.h"
 #include "game/game/gamemain.h"
 
+#include "game/libc.h"
+#include "dolphin/vi/vifuncs.h"
 
-extern s32 OSGetResetButtonState(void);
-extern void OSResetSystem(int, unsigned, int);
-extern int DVDCheckDisk(void);
-extern void VISetBlack(int);
-extern void VIFlush(void);
-extern void VIWaitForRetrace(void);
-extern void DEMOSwapBuffers(void);
-extern void DEMODoneRender(void);
-extern void AISetStreamPlayState(int);
+/* Dolphin OS, DVD, DEMO and AI functions; include/dolphin has no header
+ * declaring them. */
+s32 OSGetResetButtonState(void);
+void OSResetSystem(int reset, unsigned resetCode, int forceMenu);
+int DVDCheckDisk(void);
+void DEMOSwapBuffers(void);
+void DEMODoneRender(void);
+void AISetStreamPlayState(int state);
 /* crt/vsprintf.c; unprototyped on purpose, not via game/crt/vsprintf.h: the
  * original sets no float-argument flag at these calls (the variadic prototype
  * adds two crclr). */
 int sprintf();
-extern void *memset(void *, int, unsigned long);
-
-
 
 const SysServiceCardStrings gSysCardStrings = {
     "Card is corrupted, format it?",

@@ -13,6 +13,9 @@
 
 typedef char* Ptr;
 
+/* Dolphin OS heap; include/dolphin has no os.h. volatile as the SDK's
+ * OSAlloc.h declares it (this is SDK source); the object is the same
+ * without it. */
 typedef s32 OSHeapHandle;
 extern volatile OSHeapHandle __OSCurrHeap;
 void* OSAllocFromHeap(OSHeapHandle heap, u32 size);

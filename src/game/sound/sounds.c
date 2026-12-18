@@ -22,6 +22,7 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/enemy/enemy.h"
+#include "game/libc.h"
 
 /* Xbox struct audio_data (0x3C), field for field; level_data->audio. */
 struct audio_data {
@@ -80,8 +81,8 @@ static s32 monbiteL3[9];
 extern s32 AudioSFX(s32, f32*, s32, s32);
 extern s32 AudioSFX3(s32, f32*, s32, s32);
 extern s32 AudioTrackPan(u32, s32);
-extern char* strcat(char*, const char*);
-extern char* strcpy(char*, const char*);
+/* not in game/libc.h */
+char* strcat(char*, const char*);
 
 const ElevSound sElevPairNone = {-1, -1};
 long pantab[5] = {127, 127, 127, 127, 127};

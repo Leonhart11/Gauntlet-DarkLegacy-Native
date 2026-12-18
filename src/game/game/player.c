@@ -30,6 +30,7 @@
 #include "game/world/gauntworld.h"
 #include "game/crt/vsprintf.h"
 #include "game/sys/memcard.h"
+#include "game/libc.h"
 /*
  * player.c: Xbox PLAYER.OBJ. Per-player game logic and the in-game player HUD:
  * parent/grab attachment, the HUD writers (health, gold, items, rune stones,
@@ -650,13 +651,10 @@ s32 PlayerWindowsHidden;
 s32 key_blit_idx;
 u32 WelcomeFlag;
 
-extern f32 atan2(f32, f32);
-extern void *memset(void *, int, unsigned long);
-extern s32 strncmp(void *a, void *b, u32 n);
-extern void* memcpy(void* d, const void* s, u32 n);
-extern void strcpy(void *dst, void *src);
-extern s32 toupper(s32 c);
-extern void strncpy(void *dst, void *src, s32 n);
+/* MSL functions game/libc.h does not declare. */
+s32 strncmp(void *a, void *b, u32 n);
+void strncpy(void *dst, void *src, s32 n);
+f64 __sin(f64 x);
 
 
 void PlayerUnsetGrabbed(Player *pp) {
@@ -2844,9 +2842,6 @@ void abort_player(s32 num) {
 }
 
 
-extern f64 __frsqrte(f64 value);
-extern f64 __sin(f64 value);
-extern f64 __fabs(f64 x);
 
 /*
  * Xbox player_dies (a local function there); here inlined into
@@ -4533,8 +4528,6 @@ s32 PlayerModel(s32 num) {
     return (s32)PlayerModelData[num].arena;
 }
 
-
-f64 __sin(f64 x);
 
 static inline f32 StatLerp(StatRange *r, f32 t) {
     return 0.001 * t * (r->max - r->min) + r->min;

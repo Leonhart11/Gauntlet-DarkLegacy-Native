@@ -41,7 +41,10 @@
 #include "game/ui/attract.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "dolphin/dvd.h"
 
+/* Dolphin SDK functions (DEMO, AR, AX, GX, AI, MTX, OS) that no header under
+ * include/dolphin declares. */
 void DEMOInit(s32);
 void ARInit(s32, s32);
 void ARQInit(void);
@@ -73,8 +76,6 @@ void GXGetViewportv(void *);
 void AIInit(s32);
 void PSMTXIdentity(void *);
 void C_MTXOrtho(void *, f32, f32, f32, f32, f32, f32);
-void AIInit(s32);
-s32 DVDOpen(void *, void *);
 s64 OSGetTime(void);
 void InitDolphinHardware(void);
 void test_movies(void);
@@ -126,7 +127,7 @@ void InitDolphinHardware(void) {
     GXColor amb;
 
     DEMOInit(0);
-    while (!DVDOpen("check.txt", gDvdScratchFileInfo)) {
+    while (!DVDOpen("check.txt", (DVDFileInfo *)gDvdScratchFileInfo)) {
     }
     clear = sBootClearColor;
     GXSetCopyClear(&clear, 0);

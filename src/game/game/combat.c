@@ -20,6 +20,7 @@
 #include "game/ui/options.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "game/libc.h"
 
 
 #ifndef offsetof
@@ -248,11 +249,6 @@ void* BreatheAcidTree;
 void* BreatheElecTree;
 s32 WeaponStreakTex;
 
-
-
-s32 toupper(s32 c);
-s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void *mtree,
-                 s32 count, u32 fxflags, f32 speed, f32 damage);
 
 void PlayerDamagedEnemy(Player *pp, Enemy *ep, s32 e_oldstate, s32 kill, s32 close) {
     s32 idx;
@@ -1108,7 +1104,6 @@ void InitPlayerMissiles(void* pp)
 }
 
 
-extern void* memset(void* dst, int val, u32 n);
 void ResetPlayerMissiles(void) {
     memset(PlayerMissileTreeInfo, 0, 0x20);
 }

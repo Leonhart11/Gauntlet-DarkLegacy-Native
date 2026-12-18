@@ -3,7 +3,7 @@
 #include "game/crt/vsprintf.h"
 
 
-extern f64 modf(f64 x, f64 *ip);
+f64 modf(f64 x, f64 *ip); /* MSL; not in game/libc.h */
 typedef struct __va_list_struct {
     char gpr;
     char fpr;
@@ -259,9 +259,8 @@ int cvt(f64 number, int prec, int flags, char *signp, int fmtch, char *startp, c
 void *__va_arg(struct __va_list_struct *list, unsigned char type);
 #define va_arg(ap, t) (*((t *)__va_arg(ap, _var_arg_typeof(t))))
 
-void *memcpy(void *dst, const void *src, unsigned long n);
-void *memchr(const void *s, int c, unsigned long n);
-unsigned long strlen(const char *s);
+#include "game/libc.h"
+void *memchr(const void *s, int c, unsigned long n); /* not in game/libc.h */
 int cvt(double number, int prec, int flags, char *signp, int fmtch, char *startp, char *endp);
 
 #define __HI(x) (*(int *)&x)

@@ -9,13 +9,7 @@
 #include "game/sys/memcard.h"
 #include "game/game/clock.h"
 #include "game/game/gamemain.h"
-
-extern void* memset(void* p, int c, size_t n);
-extern f32 atan2(f32 y, f32 x);
-extern f64 __frsqrte(f64 x);
-
-extern void PADControlMotor(s32 chan, u32 cmd);
-extern void PADControlAllMotors(const u32* cmds);
+#include "game/libc.h"
 
 /* special-move combo program (SpecialData, 0x8011A2A8; 0xC8 per record) */
 typedef struct ComboStep {
@@ -237,6 +231,8 @@ s32 ctrls_initialized;
 s32 mtap_lib;
 u8 abHasActuator[4];
 s32 joy_port_state;
+/* pad-port lock that serve_mtap spins on; volatile is needed: without it
+ * the spin loop does not reload it and main.dol changes. */
 volatile u32 joy_port_busy;
 s32 aux_sel_active;
 s32 controller_lost;

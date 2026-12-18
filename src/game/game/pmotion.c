@@ -44,6 +44,7 @@
 #include "game/mbobject.h"
 #include "game/enemy/enemy.h"
 #include "game/sfx/sfx.h"
+#include "game/libc.h"
 
 /* Collision scratch, .bss 0x80282850 (0x60 bytes, player_floor_col at +0x18);
  * wall_collp, wall_normal and wall_colobj are Xbox PMOTION.OBJ names.
@@ -54,7 +55,6 @@ static f32 wall_collp[3];
 static f32 wall_normal[3];
 static worldcol player_floor_col;
 static void* wall_colobj;
-extern f32 atan2(f32 y, f32 x);
 static f32 startxz[4][2] = {
     { 2.0f, 0.0f }, { -1.0f, 0.0f }, { 3.0f, 2.0f }, { -2.0f, 2.0f },
 };
@@ -71,8 +71,6 @@ static f32 new_offset[16][2] = {
     { -2.0f, -1.0f }, { -2.0f, 1.0f }, { -1.0f, -2.0f }, { -1.0f, 2.0f },
     { 1.0f, -2.0f },  { 1.0f, 2.0f },  { 2.0f, -1.0f }, { 2.0f, 1.0f },
 };
-extern f32 sin(f32 angle);
-extern f32 cos(f32 angle);
 
 /* Xbox ML_FMATH sinfyb/cosfyb (0xD bytes each, no GC symbol: inlined). */
 static inline f32 sinfyb(f32 angle)

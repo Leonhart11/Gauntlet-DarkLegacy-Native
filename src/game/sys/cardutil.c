@@ -27,7 +27,7 @@ void OSSignalCond(OSCond* c);
 BOOL OSCreateThread(OSThread* t, void* (*func)(void*), void* param,
                     void* stack, u32 stackSize, s32 prio, u16 flags);
 s32 OSResumeThread(OSThread* t);
-void VIWaitForRetrace(void);
+#include "dolphin/vi/vifuncs.h"
 
 /* --- dolphin/card (CARDStat: game/sys/cardutil.h) --- */
 typedef struct CARDFileInfo {
@@ -57,14 +57,13 @@ s32 CARDRename(s32 chan, const char* old, const char* new_);
 s32 CARDFastDelete(s32 chan, s32 fileNo);
 u32 CARDGetXferredBytes(s32 chan);
 
-u8* DVDGetCurrentDiskID(void);
+#include "dolphin/dvd.h"
 
-void* memset(void* p, int c, u32 n);
-void* memcpy(void* d, const void* s, u32 n);
+#include "game/libc.h"
+/* MSL functions game/libc.h does not declare */
 void* memmove(void* d, const void* s, u32 n);
 int memcmp(const void* a, const void* b, u32 n);
 char* strncpy(char* d, const char* s, u32 n);
-u32 strlen(const char* s);
 void DCFlushRange(void* p, u32 n);
 void DCStoreRange(void* p, u32 n);
 int printf(const char* fmt, ...);
@@ -435,7 +434,7 @@ static s32 cardDoLoad(s32 chan, void* dirBuf) {
     CARDFileInfo info;
     char tmpName[0x24];
     char tmpTilde[0x24];
-    u8* diskID;
+    DVDDiskID* diskID;
     s32 res;
     CardDirEntry* directory;
     OSMutex* mutex2;
@@ -462,10 +461,10 @@ static s32 cardDoLoad(s32 chan, void* dirBuf) {
         if (CARDGetStatus(chan, fileNo, &e->stat) < 0) {
             continue;
         }
-        if (memcmp(e->stat.gameName, diskID, 4) != 0) {
+        if (memcmp(e->stat.gameName, diskID->gameName, 4) != 0) {
             continue;
         }
-        if (memcmp(e->stat.company, diskID + 4, 2) != 0) {
+        if (memcmp(e->stat.company, diskID->company, 2) != 0) {
             continue;
         }
 

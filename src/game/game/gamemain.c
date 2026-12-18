@@ -52,6 +52,7 @@
 #include "game/ui/select.h"
 #include "game/crt/vsprintf.h"
 #include "game/game/stats.h"
+#include "game/libc.h"
 
 /*
  * game/game/gamemain.c (Xbox GAMEMAIN.OBJ): the per-frame game-mode
@@ -78,9 +79,6 @@ enum {
     WORLD_OVERRIDE_BASE = 0x10000,
     WORLD_RANDOM_SEED = 0x12D687
 };
-
-
-extern f64   __frsqrte(f64 x);
 
 
 /* World ids: Xbox enum WAVETYPE (misc.h). The WRLD chunk's first word (LE) in
@@ -111,7 +109,6 @@ enum WAVETYPE {
  * so do_over's truncation does not touch the string resource. Its message
  * number and index are its fifth and sixth fixed parameters; varargs follow. */
 
-extern s32  strcmp(const char* a, const char* b);
 struct MBBLIT;
 
 /* Names from Xbox GAMEMAIN.OBJ (screenblitxy, stats_bg_blit, tbuf_*, stat_*);

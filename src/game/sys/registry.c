@@ -1,9 +1,14 @@
 /* game/sys/registry.c: 0x800FB700-0x800FB92C. */
 #include "common.h"
 #include "dolphin/hw_regs.h"
-#include "dolphin/hw_regs.h"
 #include "game/sys/gutil.h"
 #include "game/sys/registry.h"
+
+/* Dolphin OS heap; include/dolphin has no os.h. */
+extern s32 __OSCurrHeap;
+void *OSAllocFromHeap(s32 heap, s32 size);
+void OSFreeToHeap(s32 heap, void *ptr);
+
 REGLIST gFileCacheRegistry;
 u8 gFileCacheEnabled;
 
@@ -22,8 +27,6 @@ REGNODE *regAdd(REGLIST *list, char *name, s32 value, void (*callback)(void *)) 
     return node;
 }
 u8 regAllocNode(REGNODE **node, char *name) {
-    void *OSAllocFromHeap(s32, s32);
-    extern s32 __OSCurrHeap;
     char *nameArg;
 
     nameArg = name;
@@ -64,9 +67,6 @@ s32 regFind(REGLIST *list, char *name) {
     return 0;
 }
 void regFreeNode(REGNODE **node) {
-    void OSFreeToHeap(s32, void *);
-    extern s32 __OSCurrHeap;
-
     if (*node != NULL) {
         if ((*node)->callback != NULL) {
             (*node)->callback(&(*node)->value);

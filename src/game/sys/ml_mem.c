@@ -18,22 +18,22 @@
  *
  * All function names are Xbox ML_MEM.OBJ functions. */
 
-/* ---- OS / heap / MSL ---- */
+#include "game/libc.h"
+
+/* Dolphin OS heap; include/dolphin has no os.h. */
 extern s32 DemoHeap;
-extern void* OSAllocFromHeap(s32 heap, u32 size);
-extern int OSCheckHeap(s32 heap);
-extern void* memset(void* dst, int c, u32 n);
+extern int __OSCurrHeap;
+void* OSAllocFromHeap(s32 heap, u32 size);
+int OSCheckHeap(s32 heap);
 
-/* ---- MSL string ---- */
-extern u32 strlen(const char* s);
-extern char* strcpy(char* d, const char* s);
-extern char* strncpy(char* d, const char* s, u32 n);
-extern char* strcat(char* d, const char* s);
-extern char* strncat(char* d, const char* s, u32 n);
-extern char* strrchr(const char* s, int c);
+/* MSL string functions game/libc.h does not declare. */
+char* strncpy(char* d, const char* s, u32 n);
+char* strcat(char* d, const char* s);
+char* strncat(char* d, const char* s, u32 n);
+char* strrchr(const char* s, int c);
 
-/* ---- zlib ---- */
-extern int uncompress(void* dest, int* destLen, void* src, int srcLen);
+/* zlib (src/zlib/uncompr.c); its header is not on the game include path. */
+int uncompress(void* dest, int* destLen, void* src, int srcLen);
 
 /* ================= allocator state (.sbss) ================= */
 /* Emitted in reverse definition order: alloctot at 0x80344F18 up to
@@ -62,7 +62,6 @@ int mlmLockSave;   /* only copied to and from alloclock; on PS2 LockMem copies
                     * alloctot to alloclock and FreeUnlockedMem copies it back,
                     * here this word stands in for alloctot */
 int alloctot;      /* bytes taken from the high pool */
-extern int __OSCurrHeap;
 
 /* ================= file-system state ================= */
 #include "game/sys/ml_mem.h"

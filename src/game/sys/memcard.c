@@ -27,13 +27,10 @@
 #include "game/crt/vsprintf.h"
 
 /* ---- libc ------------------------------------------------------------- */
-char* strcpy(char* dst, const char* src);
-char* strncpy(char* dst, const char* src, u32 n);
-int strcmp(const char* a, const char* b);
-void* memcpy(void* dst, const void* src, u32 n);
-void* memset(void* dst, int c, u32 n);
+#include "game/libc.h"
+char* strncpy(char* dst, const char* src, u32 n); /* not in game/libc.h */
 
-/* ---- dolphin/os ------------------------------------------------------- */
+/* ---- dolphin/os (include/dolphin has no os.h) -------------------------- */
 void* OSAllocFromHeap(s32 heap, u32 size);
 s32 OSSetCurrentHeap(s32 heap);
 s32 OSCreateHeap(void* start, void* end);
@@ -43,14 +40,14 @@ void OSPanic(const char* file, int line, const char* fmt, ...);
 void OSResetSystem(int reset, u32 resetCode, int forceMenu);
 extern s32 __OSCurrHeap;
 
-/* ---- dolphin/card, dolphin/vi ------------------------------------------ */
+/* ---- dolphin/card (no header under include/dolphin), dolphin/vi -------- */
 int CARDProbe(s32 chan);
 s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize);
 s32 CARDCheck(s32 chan);
 s32 CARDGetStatus(s32 chan, s32 fileNo, void* stat);
 s32 CARDDelete(s32 chan, const char* fileName);
 s32 CARDGetSerialNo(s32 chan, u64* serialNo);
-void VIWaitForRetrace(void);
+#include "dolphin/vi/vifuncs.h"
 
 /* ---- types (CARDStat, CardDirEntry: game/sys/cardutil.h) ---------------- */
 

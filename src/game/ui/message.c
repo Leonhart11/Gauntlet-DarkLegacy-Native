@@ -36,6 +36,7 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
+#include "game/libc.h"
 
 typedef struct Vec3f {
     f32 x, y, z;
@@ -78,9 +79,6 @@ typedef struct NamePair {
 
 
 
-/* MSL */
-int strcmp(const char *a, const char *b);
-char *strcpy(char *dst, const char *src);
 
 
 
