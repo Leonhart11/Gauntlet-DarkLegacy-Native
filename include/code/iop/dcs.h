@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 extern s32 mono_forced;
-extern void* ads;
+extern struct ADSTREAM* ads;
 extern u32 gDcsCommand;
 extern u8 sWorkerThreadCreated;
 

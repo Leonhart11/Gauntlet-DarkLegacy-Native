@@ -69,7 +69,7 @@ static inline u8 sysFlagTest(s32 f) {
     return 0;
 }
 static inline void sysMsgPrint(const char *s) {
-    if (gMsgCallback != 0) {
+    if (gMsgCallback != NULL) {
         gMsgCallback(s);
     }
 }
@@ -81,17 +81,21 @@ static inline void sysPadHold(void) {
     sysFlagClear(0x1000);
     pad = gPadCur;
     for (i = 0; i < 4; i++) {
-        if (pad->err == 0 && gPadStartHoldTimer[i] > 3000) {
+        if (pad->err == PAD_ERR_NONE && gPadStartHoldTimer[i] > 3000) {
             sysFlagSet(0x1000);
         }
     }
 }
 
 void sysResetService(void) {
-    const char *str = (const char *)&gSysCardStrings;
-    char buf[32];
+    /* gSysResetStrings.resetInvoked is read as the bytes right after
+     * gSysCardStrings, through this pointer: naming either string directly
+     * makes MWCC address .rodata from a pooled base instead (changes the
+     * code). */
+    const SysServiceCardStrings *cs = &gSysCardStrings;
+    char unused[32];
 
-    sysMsgPrint(0);
+    sysMsgPrint(NULL);
     if (gLastFrameTicks == 0) {
         gLastFrameTicks = sSeconds;
     }
@@ -104,7 +108,7 @@ void sysResetService(void) {
     case 1:
         if (sysFlagTest(0x20)) {
             if (sysFlagTest(8)) {
-                sysMsgPrint(str + 0x44);
+                sysMsgPrint(cs->resetReleased);
                 sysFlagClear(0x20);
                 sysFlagClear(8);
             }
@@ -116,12 +120,12 @@ void sysResetService(void) {
         if (!sysFlagTest(0x40)) {
             sysPollResetButton();
             if (sysFlagTest(8) || sysFlagTest(2)) {
-                sysMsgPrint(str + 0x58);
+                sysMsgPrint((const char *)(cs + 1));
                 sysFadeToBlack();
                 if (DVDCheckDisk() != 0) {
-                    OSResetSystem(0, 0x80000000, 0);
+                    OSResetSystem(OS_RESET_RESTART, OS_RESETCODE_RESTART, FALSE);
                 } else {
-                    OSResetSystem(1, 0x80000000, 0);
+                    OSResetSystem(OS_RESET_HOTRESET, OS_RESETCODE_RESTART, FALSE);
                 }
             }
         }
@@ -138,7 +142,7 @@ void sysResetService(void) {
     case 2:
         if (sysFlagTest(0x20)) {
             if (sysFlagTest(8)) {
-                sysMsgPrint(str + 0x44);
+                sysMsgPrint(cs->resetReleased);
                 sysFlagClear(0x20);
                 sysFlagClear(8);
             }
@@ -150,12 +154,12 @@ void sysResetService(void) {
         if (!sysFlagTest(0x40)) {
             sysPollResetButton();
             if (sysFlagTest(8) || sysFlagTest(2)) {
-                sysMsgPrint(str + 0x58);
+                sysMsgPrint((const char *)(cs + 1));
                 sysFadeToBlack();
                 if (DVDCheckDisk() != 0) {
-                    OSResetSystem(0, 0x80000000, 0);
+                    OSResetSystem(OS_RESET_RESTART, OS_RESETCODE_RESTART, FALSE);
                 } else {
-                    OSResetSystem(1, 0x80000000, 0);
+                    OSResetSystem(OS_RESET_HOTRESET, OS_RESETCODE_RESTART, FALSE);
                 }
             }
         }
@@ -177,18 +181,15 @@ void sysResetService(void) {
 void sysHandleReset(void) {
     int i;
     unsigned char a, b, c;
-    unsigned char pad[8];
-    if (gSysFlags & 0x40) { a = 1; } else { a = 0; }
+    a = sysFlagTest(0x40);
     if (a == 0) {
         sysPollResetButton();
-        if (gSysFlags & 8) { b = 1; } else { b = 0; }
+        b = sysFlagTest(8);
         if (b == 0) {
-            if (gSysFlags & 2) { c = 1; } else { c = 0; }
+            c = sysFlagTest(2);
             if (c == 0) return;
         }
-        if (gMsgCallback != 0) {
-            gMsgCallback(gSysResetStrings.resetInvoked);
-        }
+        sysMsgPrint(gSysResetStrings.resetInvoked);
         sndTestStopAll();
         vibrators_off();
         i = 3;
@@ -201,10 +202,10 @@ void sysHandleReset(void) {
         } while (--i != 0);
         AISetStreamPlayState(0);
         if (DVDCheckDisk() != 0) {
-            OSResetSystem(0, 0x80000000, 0);
+            OSResetSystem(OS_RESET_RESTART, OS_RESETCODE_RESTART, FALSE);
             return;
         }
-        OSResetSystem(1, 0x80000000, 0);
+        OSResetSystem(OS_RESET_HOTRESET, OS_RESETCODE_RESTART, FALSE);
     }
 }
 
@@ -232,12 +233,14 @@ void padInit(void) {
         gPadTimerB[i] = 0;
         gPadTimerA[i] = 0;
     }
+    /* value and size are swapped, so these fill 0 bytes; memset(p, 0, 0x30)
+     * changes the code */
     memset(gPadCur, 0x30, 0);
     memset(gPadPrev, 0x30, 0);
     for (i = 0; i < 4; i++) {
         gPadResetHoldTimer[i] = 0;
-        gPadCur[i].err = -2;
-        gPadPrev[i].err = -2;
+        gPadCur[i].err = PAD_ERR_NOT_READY;
+        gPadPrev[i].err = PAD_ERR_NOT_READY;
     }
 }
 
@@ -263,7 +266,7 @@ s32 sysPollResetButton(void) {
     }
     sysFlagClear(2);
     for (i = 0; i < 4; i++) {
-        if (gPadCur->err == 0 && gPadResetHoldTimer[i] > 500) {
+        if (gPadCur->err == PAD_ERR_NONE && gPadResetHoldTimer[i] > 500) {
             ret = 1;
             sysFlagSet(2);
         }
@@ -294,22 +297,22 @@ u8 padUpdate(void) {
     G3DReadControlPadStates();
     for (i = 0; i < 4; i++) {
         p = &gPadCur[i];
-        bit = 0x80000000 >> i;
+        bit = PAD_CHAN0_BIT >> i;
         switch (p->err) {
-        case -1:
+        case PAD_ERR_NO_CONTROLLER:
             reset |= bit;
             break;
-        case -3:
+        case PAD_ERR_TRANSFER:
             gPadErrMask |= bit;
             break;
-        case 0:
+        case PAD_ERR_NONE:
             gPadErrMask |= bit;
-            if (p->button == 0x1C00) {
+            if (p->button == (PAD_BUTTON_START | PAD_BUTTON_Y | PAD_BUTTON_X)) {
                 gPadStartHoldTimer[i] += gFrameDeltaTicks;
             } else {
                 gPadStartHoldTimer[i] = 0;
             }
-            if (p->button == 0x1600) {
+            if (p->button == (PAD_BUTTON_START | PAD_BUTTON_X | PAD_BUTTON_B)) {
                 gPadResetHoldTimer[i] += gFrameDeltaTicks;
             } else {
                 gPadResetHoldTimer[i] = 0;
@@ -318,7 +321,7 @@ u8 padUpdate(void) {
         }
     }
     if (sysFlagTest(0x1000)) {
-        PADRecalibrate(0xF0000000);
+        PADRecalibrate(PAD_CHAN0_BIT | PAD_CHAN1_BIT | PAD_CHAN2_BIT | PAD_CHAN3_BIT);
     } else if (reset != 0) {
         PADReset(reset);
     }
@@ -332,7 +335,7 @@ s32 padMenuStickY(u32 mask) {
     s32 i;
 
     for (i = 0; mask != 0 && i < 4; mask >>= 1, i++) {
-        if ((mask & 1) && gPadCur[i].err == 0 && gPadPrev[i].err == 0) {
+        if ((mask & 1) && gPadCur[i].err == PAD_ERR_NONE && gPadPrev[i].err == PAD_ERR_NONE) {
             if (gPadCur[i].stickY > 50 && gPadPrev[i].stickY < 50) {
                 return -1;
             }
@@ -348,7 +351,7 @@ s32 padButtonPressed(u32 mask, u32 buttons) {
     s32 i;
 
     for (i = 0; mask != 0 && i < 4; mask >>= 1, i++) {
-        if ((mask & 1) && gPadCur[i].err == 0 && gPadPrev[i].err == 0) {
+        if ((mask & 1) && gPadCur[i].err == PAD_ERR_NONE && gPadPrev[i].err == PAD_ERR_NONE) {
             if (buttons & (u16)(gPadCur[i].button & (gPadPrev[i].button ^ gPadCur[i].button))) {
                 result = 1;
                 break;
@@ -361,9 +364,11 @@ s32 padButtonReleased(u32 mask, u32 buttons) {
     s32 result = 0;
     s32 i = 0;
 
+    /* mask and i advance only inside the bit-0 test (unlike
+     * padButtonPressed); a for loop like padButtonPressed's changes the code */
     while (mask != 0 && i < 4) {
         if (mask & 1) {
-            if (gPadCur[i].err == 0 && gPadPrev[i].err == 0) {
+            if (gPadCur[i].err == PAD_ERR_NONE && gPadPrev[i].err == PAD_ERR_NONE) {
                 if (buttons & (u16)(gPadPrev[i].button & (gPadPrev[i].button ^ gPadCur[i].button))) {
                     result = 1;
                     break;
@@ -408,7 +413,7 @@ void sysAssertFailed(const char *msg, const char *file, s32 line) {
     if (flag2) {
         return;
     }
-    gSysFlags |= 0x20;
+    sysFlagSet(0x20);
     while (sysFlagTest(0x20) == 1) {
         frame_main++;
         sysResetService();
@@ -417,11 +422,11 @@ void sysAssertFailed(const char *msg, const char *file, s32 line) {
 }
 
 void sysClearFlags(s32 flags) {
-    gSysFlags &= ~flags;
+    sysFlagClear(flags);
 }
 
 void sysSetFlags(s32 flags) {
-    gSysFlags |= flags;
+    sysFlagSet(flags);
 }
 
 s32 sysTestFlags(s32 flags) {

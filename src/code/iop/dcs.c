@@ -53,12 +53,15 @@ static u8 sDcsUnused[0x804];
 static const char sDcsDriverName[] = "dcs_driver";
 /* .sbss (reverse definition order). */
 s32 mono_forced;
-void* ads;
+ADSTREAM* ads;
 u32 gDcsCommand;
 u8 sWorkerThreadCreated;
 
 
-/* the n-th word of a request; base has no single type across the callers */
+/* input[n] of a request, addressed as a byte offset ((n) * 4 from input).
+ * Needed in request 17: input[index + 1] (or *(input + index + 1),
+ * (input + 1)[index]) folds the + 1 into the load displacement and changes
+ * main.dol; each of the six uses does. */
 #define DCS_REQUEST_ARG(base, n) \
     (*(s32*)((u8*)(base) + ((n) * sizeof(s32))))
 
@@ -79,11 +82,13 @@ void IOPInitSound(void)
     bankInfo.padPools = 0;
 }
 
-/* Xbox DCS.OBJ _streamStop(struct ADS *), 0x6C bytes (PDB); no GC symbol,
+/* Xbox DCS.OBJ _streamStop(struct ADS *ads), 0x6C bytes (PDB); no GC symbol,
  * inlined twice in IOPWorkerThread. Both callers drop the int it returns, so
  * the values below are not shown by the code; its result local holds frame
- * space in the caller. */
-static inline s32 _streamStop(void* stream)
+ * space in the caller. AdsClose/AdsDelete take the global ads, not the
+ * parameter: passing the parameter (or naming it ads, as the PDB does)
+ * replaces the two global loads with register copies. */
+static inline s32 _streamStop(ADSTREAM* stream)
 {
     s32 count = 0;
     s32 result;
@@ -250,6 +255,7 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
         break;
 
     case 17:
+        /* one chained assignment: two statements (either order) change the code */
         index = resultIndex = 0;
         output[0] = 0;
         while (index < 32 && (opcode = input[index]) != 0) {
@@ -330,9 +336,8 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
         break;
 
     case 8:
-        value = input[1];
         memcpy(file, (void*)input[0],
-               value < 240 ? value : 240);
+               input[1] < 240 ? input[1] : 240);
         strcpy(path, "/gauntlet/");
         strcat(path, file);
         fileopen.pathname = path;
@@ -388,12 +393,7 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
     case 10:
         value = (input[0] * 0x1FFF) / 256;
         AdsSetVolume(ads, value | (value << 16));
-        result = mono_forced != 0 || input[2] == 0;
-        if (result != 0) {
-            mode = 0x10;
-        } else {
-            mode = 0;
-        }
+        mode = (mono_forced != 0 || input[2] == 0) ? 0x10 : 0;
         value = input[1] != 0 ? 2 : 0;
         AdsSetMode(ads, value | mode);
         output[0] = adsUpdateStream(ads);
@@ -421,6 +421,6 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
 /* 0x800D4BF4  dispatch a numeric request (id,in,out) */
 void IOPHandleAudioRequest(u32 command, s32* Args, s32* Rets)
 {
-    s32* out = Rets;
+    s32* out = Rets; /* needed: passing Rets directly changes the code */
     IOPHandleAudioRequestImpl(command, Args, out);
 }
