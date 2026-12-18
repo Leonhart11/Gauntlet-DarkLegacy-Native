@@ -291,7 +291,7 @@ void shoot_missile(Enemy* e_ptr, f32* to, f32* from);
 void find_closest_player(s32 idx);
 void find_closest_chest(s32 idx);
 void move_logic00(int i);
-void move_logic01(s32 i);
+void move_logic01(int i);
 void move_logic02(int i);
 void move_logic03(s32 i);
 void move_logic04(int i);
@@ -314,7 +314,7 @@ void move_logic23(s32 i);
 void move_logic24(s32 i);
 void move_logic28(int i);
 void move_logic29(int i);
-void move_logic30(s32 i);
+void move_logic30(int i);
 void move_logic31(int i);
 
 /* milestones (the enemy route through the level) */

@@ -1798,39 +1798,21 @@ s32 item_is_powerup(void *item)
 
 s32 player_owns_item(s32 player, void *item)
 {
-    ShopItem *sitem = item;
-    s32 st = sitem->type;
     Player* pl = &players[player];
+    ShopItem *sitem = item;
 
-    if (st == 2) {
-        goto ret;
+    switch (sitem->type) {
+    case 1:
+        if (pl->keys != 0) {
+            return sitem->type;
+        }
+        break;
+    case 3:
+        if (pl->numpotions != 0) {
+            return sitem->type;
+        }
+        break;
     }
-    if (st >= 2) {
-        goto arm_hi;
-    }
-    if (st >= 1) {
-        goto body_lo;
-    }
-    goto ret;
-
-arm_hi:
-    if (st >= 4) {
-        goto ret;
-    }
-    goto body_hi;
-
-body_lo:
-    if (pl->keys != 0) {
-        return st;
-    }
-    goto ret;
-
-body_hi:
-    if (pl->numpotions != 0) {
-        return st;
-    }
-
-ret:
     return -1;
 }
 
