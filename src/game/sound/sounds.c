@@ -1036,15 +1036,15 @@ void AudioEnemyWeaponHit(s32 type, f32 *pos) {
 }
 
 
-void AudioEnemyHurt(s32 *e_ptr, s32 dist) {
+void AudioEnemyHurt(Enemy *e_ptr, s32 dist) {
     s32 idx;
     s32 id;
 
-    idx = enemy_idx[*e_ptr];
+    idx = enemy_idx[e_ptr->type];
     if (idx >= 0) {
         if (dist == 1) {
-            if (((Enemy *)e_ptr)->org_lvl >= 2) {
-                if (((Enemy *)e_ptr)->damage_count <= 1) {
+            if (e_ptr->org_lvl >= 2) {
+                if (e_ptr->damage_count <= 1) {
                     id = monhurt1L3D0[idx];
                 } else {
                     id = monhurt1L3D1[idx];
@@ -1052,10 +1052,10 @@ void AudioEnemyHurt(s32 *e_ptr, s32 dist) {
             } else {
                 id = monhurt1[idx];
             }
-            AudioSFX3(id, ((Enemy *)e_ptr)->objgrp.worldmat[3], 0xE0, 0x23);
+            AudioSFX3(id, e_ptr->objgrp.worldmat[3], 0xE0, 0x23);
         } else {
-            if (((Enemy *)e_ptr)->org_lvl >= 2) {
-                if (((Enemy *)e_ptr)->damage_count <= 1) {
+            if (e_ptr->org_lvl >= 2) {
+                if (e_ptr->damage_count <= 1) {
                     id = monhurt2L3D0[idx];
                 } else {
                     id = monhurt2L3D1[idx];
@@ -1063,49 +1063,49 @@ void AudioEnemyHurt(s32 *e_ptr, s32 dist) {
             } else {
                 id = monhurt2[idx];
             }
-            AudioSFX3(id, ((Enemy *)e_ptr)->objgrp.worldmat[3], 0xE0, 0x5F);
+            AudioSFX3(id, e_ptr->objgrp.worldmat[3], 0xE0, 0x5F);
         }
     }
 }
 
 
-void AudioEnemyDies(s32 *e_ptr, s32 dist) {
+void AudioEnemyDies(Enemy *e_ptr, s32 dist) {
     s32 idx;
     s32 id;
 
-    idx = enemy_idx[*e_ptr];
+    idx = enemy_idx[e_ptr->type];
     if (idx >= 0) {
         if (dist == 1) {
-            id = ((Enemy *)e_ptr)->org_lvl >= 2 ? monkill1L3[idx] : monkill1[idx];
-            AudioSFX3(id, ((Enemy *)e_ptr)->objgrp.worldmat[3], 0xE0, 0x19);
+            id = e_ptr->org_lvl >= 2 ? monkill1L3[idx] : monkill1[idx];
+            AudioSFX3(id, e_ptr->objgrp.worldmat[3], 0xE0, 0x19);
         } else {
-            if (((Enemy *)e_ptr)->org_lvl >= 2) {
+            if (e_ptr->org_lvl >= 2) {
                 id = monkill2L3[idx];
             } else {
                 id = monkill2[idx];
             }
-            AudioSFX3(id, ((Enemy *)e_ptr)->objgrp.worldmat[3], 0xE0, 0x55);
+            AudioSFX3(id, e_ptr->objgrp.worldmat[3], 0xE0, 0x55);
         }
     }
 }
 
-void AudioEnemyWalk(s32 *e_ptr) {
-    switch (e_ptr[0]) {
+void AudioEnemyWalk(Enemy *e_ptr) {
+    switch (e_ptr->type) {
     case 0x1D:
     case 0x20:
-        AudioSFX3(golwalk, ((Enemy *)e_ptr)->objgrp.worldmat[3], 0x7F, 0x1C);
+        AudioSFX3(golwalk, e_ptr->objgrp.worldmat[3], 0x7F, 0x1C);
         break;
     }
 }
 
-void AudioEnemyBite(s32 *e_ptr) {
+void AudioEnemyBite(Enemy *e_ptr) {
     s32 idx;
     s32 id;
 
-    idx = enemy_idx[*e_ptr];
+    idx = enemy_idx[e_ptr->type];
     if (idx >= 0) {
-        id = ((Enemy *)e_ptr)->org_lvl >= 2 ? monbiteL3[idx] : monbite[idx];
-        AudioSFX3(id, ((Enemy *)e_ptr)->objgrp.worldmat[3], 0xB4, 0x4B);
+        id = e_ptr->org_lvl >= 2 ? monbiteL3[idx] : monbite[idx];
+        AudioSFX3(id, e_ptr->objgrp.worldmat[3], 0xB4, 0x4B);
     }
 }
 

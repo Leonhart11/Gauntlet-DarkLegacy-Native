@@ -233,10 +233,10 @@ void DoGoodWizard(void) {
         }
         break;
     case 3:
-        menu->wiz.tree.root = AtreeInit(AtreeMatch((atreelist *)item_anim2, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
+        menu->wiz.tree.root = AtreeInit(AtreeMatch(item_anim2, "WIZARD", 1), &menu->wiz.tree, 0, 0x881880);
         menu->wiz.tree.animinfo.repeat = 1;
         *(obj = &menu->wiz.node) = (void *)MBNewNode(SfxParentNode, unitmat, 1);
-        MBNodeSetParent((mbnode *)menu->wiz.tree.root->node, (mbnode *)menu->wiz.node);
+        MBNodeSetParent(menu->wiz.tree.root->node, menu->wiz.node);
         menu->wiz.flags = 0;
         if (BossType == 0x2A || BossType == 0x2B) {
             tpos[0] = 0.0f;
@@ -249,7 +249,7 @@ void DoGoodWizard(void) {
         (*obj)->mat[3][0] = tpos[0];
         (*obj)->mat[3][1] = tpos[1];
         (*obj)->mat[3][2] = tpos[2];
-        CopyMat4((f32 *)*obj, (f32 *)menu->wiz.worldmat);
+        CopyMat4((f32 *)*obj, menu->wiz.worldmat);
         menu->wiz.attn_pos[0] = (*obj)->mat[3][0];
         menu->wiz.attn_pos[1] = (*obj)->mat[3][1];
         menu->wiz.attn_pos[2] = (*obj)->mat[3][2];

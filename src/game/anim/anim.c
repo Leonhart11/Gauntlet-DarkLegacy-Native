@@ -416,16 +416,16 @@ u32 DoAnimation(int* animdata, animinfo* info, f32* mat, s32* scale,
 /* CalcAnimation @0x8000F534 -- evaluate the node's pose, blend its three
  * channels toward the stored pose by transfrac, then mirror it when the
  * animinfo's flags bit 0 is set. */
-s32 CalcAnimation(register u8* data, register u8* tdata, u32* anim,
-                  register animinfo* info, u32 type, s32 count)
+s32 CalcAnimation(u8* data, u8* tdata, u32* anim,
+                  animinfo* info, u32 type, s32 count)
 {
     s32 res;
-    register u8* poseLocal = tdata;
-    register u8* pyrMtx = data + 48;
-    register f32* pyr = (f32*)(tdata + 16);
-    register u8* xyzMtx = data + 96;
-    register f32* xyz = (f32*)(tdata + 32);
-    register u8* xyzMtx2 = data + 144;
+    u8* poseLocal = tdata;
+    u8* pyrMtx = data + 48;
+    f32* pyr = (f32*)(tdata + 16);
+    u8* xyzMtx = data + 96;
+    f32* xyz = (f32*)(tdata + 32);
+    u8* xyzMtx2 = data + 144;
     f32 transfrac;
 
     transfrac = info->transfrac;

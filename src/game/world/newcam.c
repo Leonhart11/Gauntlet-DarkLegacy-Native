@@ -1023,7 +1023,7 @@ s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
             count++;
             if (flags & 2) {
                 if (flags & 1) {
-                    MBWorldToScreen((f32 *)a, (f32 *)e->pos);
+                    MBWorldToScreen(a, e->pos);
                 } else {
                     a[0] = e->pos[0];
                     a[1] = e->pos[1];
@@ -1036,7 +1036,7 @@ s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
             }
             if (flags & 4) {
                 if (flags & 1) {
-                    MBWorldToScreen((f32 *)b, (f32 *)e->campos);
+                    MBWorldToScreen(b, e->campos);
                 } else {
                     b[0] = e->campos[0];
                     b[1] = e->campos[1];
@@ -1053,7 +1053,7 @@ s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
         pos[j] = 0.5 * (min[j] + max[j]);
     }
     if (flags & 1) {
-        MBScreenToWorld((f32 *)avgpos, (f32 *)pos);
+        MBScreenToWorld(avgpos, pos);
     } else {
         avgpos[0] = pos[0];
         avgpos[1] = pos[1];

@@ -442,7 +442,7 @@ void init_player_select(s32 fromtower)
         }
         if (p->state == 1) {
             p->state = 3;
-            player_store_in_save((Player *)p);
+            player_store_in_save(p);
             remove_player_geo(i);
         }
     }
@@ -492,14 +492,13 @@ void init_player_select(s32 fromtower)
 void update_class_spec(s32 num)
 {
     u8* blitBase = (u8*)sel_bg;
-    Player *pl = (Player *)((u8*)players + num * 0x335C);
+    Player *pl = &players[num];
     s32 boff;
     u8* eWeap;
     u8* eB;
     u8* eC;
     u8* eD;
     u8* eA;
-    s32 state;
     s32 cls;
     s32 spec;
     s32 known;
@@ -534,78 +533,74 @@ void update_class_spec(s32 num)
     MBBlitSetHide(*(void**)(eD += 96), 1);
 
     if (game_mode == MG_PLAYER_SELECT) {
-        state = pl->state;
-        if (state == 3) {
-            return;
-        }
-        if (state < 3) {
-            if (state >= 2) {
-                goto substate;
-            }
-        }
-        hide_select_blits(num, 0);
-    }
-    return;
+        switch (pl->state) {
+        case 3:
+            break;
+        default:
+            hide_select_blits(num, 0);
+            break;
+        case 2:
+            switch (pl->motion_state) {
+            case 2:
+                break;
+            case 1:
+                cls = pl->character;
+                if (cls == 2 && pl->hidden_code == player_sumner_desc) {
+                    setup_tex(num, 8, 0, 0, "SUM_NAME");
+                } else {
+                    setup_tex(num, 8, 0, 0, "%s_NAME",
+                              player_desc_uc[cls]);
+                }
+                break;
+            case 0:
+            case 3:
+                hide_select_blits(num, 0);
+                break;
+            case 4:
+                tmp = *(StrBlock4*)sel_attr_name;
+                MBBlitSetHide(*(void**)eWeap, 1);
+                spec = pl->respawn_char;
+                known = useable_class(pl, spec);
+                if (known != 0) {
+                    texName = tmp.s[0];
+                    extra = player_color_uc[pl->class_id];
+                    qfmt = 0;
+                } else {
+                    qfmt = "selscrn_questmark";
+                    extra = "shadw";
+                    texName = 0;
+                }
+                if (spec == 16) {
+                    setup_tex(num, 3, 0, 0, "S12_SUM");
+                } else {
+                    setup_tex(num, 3, 0, 0, "S12_%s_%s",
+                              player_desc_uc[spec], extra);
+                }
+                if (texName != 0) {
+                    char *name = player_desc_uc[pl->respawn_char];
 
-substate:
-    switch (pl->motion_state) {
-    case 2:
-        break;
-    case 1:
-        cls = pl->character;
-        if (cls == 2 && pl->hidden_code == player_sumner_desc) {
-            setup_tex(num, 8, 0, 0, "SUM_NAME");
-        } else {
-            setup_tex(num, 8, 0, 0, "%s_NAME",
-                      player_desc_uc[cls]);
-        }
-        break;
-    case 0:
-    case 3:
-        hide_select_blits(num, 0);
-        break;
-    case 4:
-        tmp = *(StrBlock4*)sel_attr_name;
-        MBBlitSetHide(*(void**)eWeap, 1);
-        spec = pl->respawn_char;
-        known = useable_class(pl, spec);
-        if (known != 0) {
-            texName = tmp.s[0];
-            extra = player_color_uc[pl->class_id];
-            qfmt = 0;
-        } else {
-            qfmt = "selscrn_questmark";
-            extra = "shadw";
-            texName = 0;
-        }
-        if (spec == 16) {
-            setup_tex(num, 3, 0, 0, "S12_SUM");
-        } else {
-            setup_tex(num, 3, 0, 0, "S12_%s_%s",
-                      player_desc_uc[spec], extra);
-        }
-        if (texName != 0) {
-            char *name = player_desc_uc[pl->respawn_char];
-
-            /* pbLoad is a u32 (60 Hz ticks), so this test is always true; only its (volatile)
-             * read survives in the object code, and dropping the test drops that load. */
-            if (*(volatile u32*)&pbLoad >= 0) {
-                setup_tex(num, 8, 0, 0, "%s_NAME", name);
+                    /* pbLoad is a u32 (60 Hz ticks), so this test is always true; only its (volatile)
+                     * read survives in the object code, and dropping the test drops that load. */
+                    if (*(volatile u32*)&pbLoad >= 0) {
+                        setup_tex(num, 8, 0, 0, "%s_NAME", name);
+                    }
+                } else {
+                    MBBlitSetHide(*(void**)eB, 1);
+                    MBBlitSetHide(*(void**)eC, 1);
+                    MBBlitSetHide(*(void**)eD, 1);
+                }
+                if (qfmt != 0) {
+                    setup_tex(num, 7, 0, 0, qfmt);
+                    ((BlitEntry *)(blitBase + boff))[7].mode = 3;
+                    ((BlitEntry *)(blitBase + boff))[7].timer = 0;
+                } else {
+                    MBBlitSetHide(*(void**)eA, 1);
+                }
+                MBBlitSetHide(*(void**)eWeap, 1);
+                break;
             }
-        } else {
-            MBBlitSetHide(*(void**)eB, 1);
-            MBBlitSetHide(*(void**)eC, 1);
-            MBBlitSetHide(*(void**)eD, 1);
+            break;
         }
-        if (qfmt != 0) {
-            setup_tex(num, 7, 0, 0, qfmt);
-            ((BlitEntry *)(blitBase + boff))[7].mode = 3;
-            ((BlitEntry *)(blitBase + boff))[7].timer = 0;
-        } else {
-            MBBlitSetHide(*(void**)eA, 1);
-        }
-        MBBlitSetHide(*(void**)eWeap, 1);
-        break;
     }
 }
 static inline void draw_white_text(s32 x, s32 y, s32 font, char* text, f32 scale) {
@@ -1781,7 +1776,7 @@ s32 do_player_select(void)
                             Player* q;
                             s32 qoff = 0;
                             s32 n;
-                            for (n = 4; n != 0; n--, qoff += 13148) {
+                            for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
                                 q = (Player*)((u8*)players + qoff);
                                 if (q->state == 2 && pl != q &&
                                     q->sel_card_chan == pl->sel_card_chan &&
@@ -1942,7 +1937,7 @@ s32 do_player_select(void)
                         Player* q;
                         s32 qoff = 0;
                         s32 n;
-                        for (n = 4; n != 0; n--, qoff += 13148) {
+                        for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
                             q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
@@ -1969,7 +1964,7 @@ s32 do_player_select(void)
                         Player* q;
                         s32 qoff = 0;
                         s32 n;
-                        for (n = 4; n != 0; n--, qoff += 13148) {
+                        for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
                             q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
@@ -2021,7 +2016,7 @@ s32 do_player_select(void)
                         Player* q;
                         s32 qoff = 0;
                         s32 n;
-                        for (n = 4; n != 0; n--, qoff += 13148) {
+                        for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
                             q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&

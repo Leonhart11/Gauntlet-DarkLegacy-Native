@@ -182,7 +182,7 @@ void LoadItems(void) {
     }
     if (item_model2 < 0) {
         sprintf(tbuf, "items/level%s", LevelItemDesc());
-        if (FileExists(tbuf, (char *)sObjectsFile) != 0) {
+        if (FileExists(tbuf, sObjectsFile) != 0) {
             item_model2 = LoadModel(tbuf, &item_anim2, 0, -1);
         }
     }
@@ -250,13 +250,13 @@ struct atreeheader * (AtreeMatchAnyHeader)(char *desc, s32 checkene) {
         return NULL;
     }
     if (item_anim != NULL) {
-        res = AtreeMatch((atreelist *)item_anim, desc, 0);
+        res = AtreeMatch(item_anim, desc, 0);
     }
     if (res == NULL && powerup_anim != NULL) {
-        res = AtreeMatch((atreelist *)powerup_anim, desc, 0);
+        res = AtreeMatch(powerup_anim, desc, 0);
     }
     if (res == NULL && item_anim2 != NULL) {
-        res = AtreeMatch((atreelist *)item_anim2, desc, 0);
+        res = AtreeMatch(item_anim2, desc, 0);
     }
     if (res == NULL && checkene != 0) {
         for (i = 0; i < 45; i++) {
@@ -291,9 +291,9 @@ void InitItemInfoData(void) {
             }
         }
         if (item_anim != NULL) {
-            rand_chest_gold_atree = AtreeMatch((atreelist *)item_anim, "CHESTSG", 0);
-            death_icon_atree = AtreeMatch((atreelist *)powerup_anim, "DEATH_ICON", 0);
-            keys_icon_atree = AtreeMatch((atreelist *)powerup_anim, "KEYRING", 0);
+            rand_chest_gold_atree = AtreeMatch(item_anim, "CHESTSG", 0);
+            death_icon_atree = AtreeMatch(powerup_anim, "DEATH_ICON", 0);
+            keys_icon_atree = AtreeMatch(powerup_anim, "KEYRING", 0);
         }
     }
     for (i = 0; i < 4; i++) {
@@ -427,7 +427,7 @@ s32 ShowCameras(s32 show) {
             }
             if (cam_arrows_on != 0) {
                 if (p->node == NULL) {
-                    p->node = add_arrow(type, 1, flag, p->pyr, p->pos, (f32 *)tmat);
+                    p->node = add_arrow(type, 1, flag, p->pyr, p->pos, tmat);
                 }
                 MBTreeClearFlags(p->node, 2, 0);
             } else if (p->node != NULL) {
@@ -1146,11 +1146,10 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 #define DATA_F32(off) (*(f32*)&item->data.raw[(off)])
 #define DATA_S8(off)  (*(s8*)&item->data.raw[(off)])
 #define DATA_U8(off)  (*(u8*)&item->data.raw[(off)])
-#define params (inst->params)
 #define PARAM_S16(off, fallback) \
-    (inst != NULL ? *(s16*)&params[(off)] : (fallback))
+    (inst != NULL ? *(s16*)&inst->params[(off)] : (fallback))
 #define PARAM_S32(off, fallback) \
-    (inst != NULL ? *(s32*)&params[(off)] : (fallback))
+    (inst != NULL ? *(s32*)&inst->params[(off)] : (fallback))
 
     switch (type) {
     case 4:
@@ -1165,7 +1164,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         }
         DATA_S32(8) = 0;
         DATA_F32(12) =
-            inst != NULL ? *(f32*)&params[4] : 0.0;
+            inst != NULL ? *(f32*)&inst->params[4] : 0.0;
         DATA_S16(16) = PARAM_S16(8, 0);
         if (Options.testai != 0 || DATA_S8(3) < 0) {
             DATA_S8(3) = (s8)enemy_logic_num[DATA_S16(0)];
@@ -1266,12 +1265,12 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             case 30:
             case 31:
             default:
-                trigger_flags = *(s16*)&params[2];
+                trigger_flags = *(s16*)&inst->params[2];
                 trigger_flags |= 8;
                 break;
             }
             subtype |= (trigger_flags << 8) & 0xFF00;
-            wobj_index = *(s16*)&params[0];
+            wobj_index = *(s16*)&inst->params[0];
             if (wobj_index >= 0) {
                 if (wobj_index >= WorldInfo.nwobjs) {
                     Errorf("Item has wobjidx > max: %d",
@@ -1294,21 +1293,21 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
                 }
                 AddItemWobj(
                     wobj, (s16)subtype,
-                    *(s16*)&params[8], *(s16*)&params[10],
-                    *(s8*)&params[5]);
+                    *(s16*)&inst->params[8], *(s16*)&inst->params[10],
+                    *(s8*)&inst->params[5]);
                 wobj[0x17] = 0;
                 wobj[0x16] = 0;
                 *(u32*)(wobj + 0x10) |= 0x100000;
             }
-            trigger_flags |= *(s16*)&params[2] & ~0xFF;
+            trigger_flags |= *(s16*)&inst->params[2] & ~0xFF;
             DATA_S16(4) = (s16)trigger_flags;
-            if (params[4] == 0xFF) {
+            if (inst->params[4] == 0xFF) {
                 DATA_F32(12) = 0.01f;
             } else {
-                DATA_F32(12) = (f32)(0.5 * (f64)params[4]);
+                DATA_F32(12) = (f32)(0.5 * (f64)inst->params[4]);
             }
-            DATA_U8(6) = params[6];
-            DATA_U8(7) = params[7];
+            DATA_U8(6) = inst->params[6];
+            DATA_U8(7) = inst->params[7];
         } else {
             DATA_S32(0) = 0;
             DATA_U16(4) = 0;
@@ -1330,7 +1329,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             case 104:
             case 199:
                 for (player = 0; player < 4; player++) {
-                    u8* q = (u8*)players + player * 13148;
+                    u8* q = (u8*)players + player * sizeof(Player);
                     if (((Player*)q)->state != 0) {
                         u8* p = q;
                         s32 player_index;
@@ -1360,17 +1359,17 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     }
 
     case 12:
-        if (inst != NULL && *(s32*)&params[0] >= 0) {
+        if (inst != NULL && *(s32*)&inst->params[0] >= 0) {
             DATA_S32(0) =
                 (s32)((u8*)WorldInfo.wobjs +
-                      *(s32*)&params[0] * 0x3C);
-            DATA_F32(4) = *(f32*)&params[4];
+                      *(s32*)&inst->params[0] * 0x3C);
+            DATA_F32(4) = *(f32*)&inst->params[4];
         } else {
             DATA_S32(0) = 0;
             DATA_F32(4) = 0.0f;
         }
         DATA_F32(8) =
-            inst != NULL ? *(f32*)&params[8] : 0.0;
+            inst != NULL ? *(f32*)&inst->params[8] : 0.0;
         DATA_F32(12) = 0.0f;
         if (item->info->info.subtype != 2) {
             attach_geometry = 0;
@@ -1461,7 +1460,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     {
         s32 scaled;
         DATA_F32(0) = inst != NULL ?
-                      (f32)*(s16*)&params[0] : 0.0f;
+                      (f32)*(s16*)&inst->params[0] : 0.0f;
         if (!DATA_F32(0)) {
             DATA_F32(0) = (f32)item->info->info.value;
         }
@@ -1481,10 +1480,10 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     }
 
     case 9:
-        if (*(s32*)&params[0] != 0) {
+        if (*(s32*)&inst->params[0] != 0) {
             DATA_S16(0) = -1;
         } else {
-            DATA_S16(0) = (s16)FindWave((const s8*)&params[4]);
+            DATA_S16(0) = (s16)FindWave((const s8*)&inst->params[4]);
         }
         DATA_S32(4) = 0;
         item->active &= ~1;
@@ -1499,7 +1498,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 
     case 13:
         DATA_F32(0) =
-            inst != NULL ? *(f32*)&params[0] : 0.0f;
+            inst != NULL ? *(f32*)&inst->params[0] : 0.0f;
         DATA_S16(12) = (s16)PARAM_S32(4, 0);
         if (inst != NULL && DATA_S16(12) == 0) {
             for (i = 0; i < strlen(inst->desc); i++) {
@@ -1565,12 +1564,12 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             break;
         case 14:
             if (inst != NULL) {
-                DATA_S32(4) = *(s16*)&params[0];
+                DATA_S32(4) = *(s16*)&inst->params[0];
             }
             break;
         case 2:
             if (inst != NULL) {
-                DATA_S32(4) = *(s16*)&params[0];
+                DATA_S32(4) = *(s16*)&inst->params[0];
             }
             if (DATA_S32(4) < 1) {
                 DATA_S32(4) = 1;
@@ -1658,12 +1657,10 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 #undef DATA_F32
 #undef DATA_S8
 #undef DATA_U8
-#undef params
 #undef PARAM_S16
 #undef PARAM_S32
 }
 
-#undef params
 
 void MatchTransporters(void) {
     s32 i;
@@ -3083,7 +3080,7 @@ void ProcessItems(void) {
                     rot.y += (o->data.container.timer & 8 ? 3.141592654 / 45 : -3.141592654 / 45);
                     wrapP(&rot.y);
                 }
-                CreateYPRMatrix((f32 *)o->objgrp.worldmat[0], (f32 *)&rot);
+                CreateYPRMatrix(o->objgrp.worldmat[0], (f32 *)&rot);
                 UpdateObjWorldMat(&o->objgrp);
             }
             c = o->data.container.contents;
@@ -3187,7 +3184,7 @@ void ProcessItems(void) {
                     for (k = 0; k < 4; k++) {
                         if (players[k].state == 1 &&
                             (players[k].floor_wobj == (worldobj *)t ||
-                             (players[k].floor_wobj != NULL && players[k].floor_wobj->parent == (worldobj *)t))) {
+                             (players[k].floor_wobj != NULL && players[k].floor_wobj->parent == t))) {
                             bits |= 1 << k;
                         }
                     }
@@ -3496,7 +3493,7 @@ void ProcessItems(void) {
                     } else if (ea != 0) {
                         on = ea;
                     }
-                    DoItemSound(o->data.sound.sound, (f32 *)o->objgrp.worldmat[3], o->data.sound.fade, &off, &on, v);
+                    DoItemSound(o->data.sound.sound, o->objgrp.worldmat[3], o->data.sound.fade, &off, &on, v);
                     if (on != 0) {
                         o->data.sound.active = on;
                     } else if (off != 0) {
@@ -3595,7 +3592,7 @@ void ProcessItems(void) {
                     Vec3f v;
                     s32 unused44[6];
 
-                    ExtractYPR((f32 *)o->objgrp.worldmat[0], (f32 *)&v);
+                    ExtractYPR(o->objgrp.worldmat[0], (f32 *)&v);
                     if (o->info->info.subtype == 0x31) {
                         o->data.obsticle.vel[1] -= 1.0;
                         /* 10 and 20 degrees in radians; the stored doubles are one ulp above
@@ -3611,7 +3608,7 @@ void ProcessItems(void) {
                         v.x += 0.3490658504444445 * sx * SPF;
                         v.z += 0.3490658504444445 * sz * SPF;
                     }
-                    CreateYPRMatrix((f32 *)o->objgrp.worldmat[0], (f32 *)&v);
+                    CreateYPRMatrix(o->objgrp.worldmat[0], (f32 *)&v);
                     o->objgrp.worldmat[3][0] += o->data.obsticle.vel[0] * SPF;
                     o->objgrp.worldmat[3][1] += o->data.obsticle.vel[1] * SPF;
                     o->objgrp.worldmat[3][2] += o->data.obsticle.vel[2] * SPF;
@@ -3869,8 +3866,8 @@ f32 (ItemObjectCol)(Item *item, f32 *startp, f32 *endp, f32 *colpos, f32 *coldir
         maxy = startp[1] + rad;
     }
     NewColStamp(&WorldInfo.checknum, 0);
-    MulBodyVecMat4(startp, TColFirstP, (f32 *)m);
-    MulBodyVecMat4(endp, TColLastP, (f32 *)m);
+    MulBodyVecMat4(startp, TColFirstP, m);
+    MulBodyVecMat4(endp, TColLastP, m);
     ylo = 64.0 * (m[5] * (miny - m[13]));
     yhi = 64.0 * (m[5] * (maxy - m[13]));
     SetColNormalYRange(-0.5f, 2.0f);
@@ -4173,29 +4170,21 @@ f32 (ItemCollSub)(Item* item, f32* startp, f32* endp, f32* colp, f32 rad, f32 hh
 
     /* types 5, 8, 9 and 11 (trigger, damage tile, exit, transporter) hit at pos */
     type = item->info->type;
-    if (type != 10) {
-        if (type < 10) {
-            if (type == 5) {
-                goto accept_at_pos;
-            }
-            if (type < 5) {
-                goto los_check;
-            }
-            if (type >= 8) {
-                goto accept_at_pos;
-            }
-        } else if (type < 0xC) {
-accept_at_pos:
-            if (colp != 0) {
-                colp[0] = endp[0];
-                colp[1] = endp[1];
-                colp[2] = endp[2];
-            }
-            return dist;
+    switch (type) {
+    case 5:
+    case 8:
+    case 9:
+    case 11:
+        if (colp != 0) {
+            colp[0] = endp[0];
+            colp[1] = endp[1];
+            colp[2] = endp[2];
         }
+        return dist;
+    case 10: /* listed: it shapes MWCC's compare tree */
+        break;
     }
 
-los_check:
     /* if `from` is already inside the footprint, no hit when from -> pos moves
      * away from the item centre */
     keep = 0;
@@ -4207,35 +4196,31 @@ los_check:
         f1 = nv[0] * item->objgrp.worldmat[0][0] +
              nv[2] * item->objgrp.worldmat[0][2];
         if (wfabsf_(f1) > (f32)(data->xdim + rad)) {
-            goto los_done;
+            break;
         }
         f2 = nv[0] * item->objgrp.worldmat[2][0] +
              nv[2] * item->objgrp.worldmat[2][2];
         if (wfabsf_(f2) > (f32)(data->zdim + rad)) {
-            goto los_done;
+            break;
         }
         nv[0] = (f32)(endp[0] - c[0]);
         nv[1] = 0.0f;
         nv[2] = (f32)(endp[2] - c[2]);
         f3 = nv[0] * item->objgrp.worldmat[0][0] +
              nv[2] * item->objgrp.worldmat[0][2];
-        if (f1 < 0.0f) {
-            if (f3 > f1) {
-                goto los_done;
-            }
+        if (f1 < 0.0f && f3 > f1) {
+            break;
         }
         if (f1 > 0.0f && f3 < f1) {
-            goto los_done;
+            break;
         }
         f4 = nv[0] * item->objgrp.worldmat[2][0] +
              nv[2] * item->objgrp.worldmat[2][2];
-        if (f2 < 0.0f) {
-            if (f4 > f2) {
-                goto los_done;
-            }
+        if (f2 < 0.0f && f4 > f2) {
+            break;
         }
         if (f2 > 0.0f && f4 < f2) {
-            goto los_done;
+            break;
         }
         keep = 1;
         break;
@@ -4252,7 +4237,6 @@ los_check:
         break;
     }
 
-los_done:
     if (keep != 0) {
         nv[0] = endp[0] - startp[0];
         nv[1] = 0.0f;
@@ -4622,6 +4606,9 @@ void GrabPowerup(Player* pp, Item* item)
     ev = item->info;
     if (ev == 0)
         return;
+    /* needed as written (`bne`, then `b done`): `if (pp == 0) return;`,
+     * wrapping the switch in `if (pp != 0)` or dropping the middle test all
+     * give one instruction less */
     if (pp != 0)
         goto process_item;
     if (pp == 0)
@@ -5446,7 +5433,7 @@ static inline void SetAnim8005C1DC(Item *o, s32 h) {
 }
 
 static inline void PlayAnim8005C1DC(Item *o, void *bank, char *name) {
-    s32 anim = (s32)AtreeMatch((atreelist *)bank, name, 1);
+    s32 anim = (s32)AtreeMatch(bank, name, 1);
 
     SetAnim8005C1DC(o, anim);
 }
@@ -5863,7 +5850,7 @@ static inline void SetAnim(Item *o, s32 h) {
 }
 
 static inline void PlayAnim(Item *o, void *bank, char *name) {
-    s32 anim = (s32)AtreeMatch((atreelist *)bank, name, 1);
+    s32 anim = (s32)AtreeMatch(bank, name, 1);
 
     SetAnim(o, anim);
 }

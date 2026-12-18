@@ -226,13 +226,13 @@ s32 HealthMeterStart(char *desc, s32 npieces, s32 width, s32 xl, s32 xr, s32 bg,
         for (i = 0; i < npieces; i++) {
             sprintf(tbuf, "%s%sMETER_BG%d", desc, *desc ? "_" : "", i + 1);
             HealthMeterBG[idx][i] = (void *)MBOX_NewBlit(tbuf, HealthMeterX + i * 0x100, HealthMeterY);
-            MBBlitSetAlpha((MBBlit *)HealthMeterBG[idx][i], 0x70);
+            MBBlitSetAlpha(HealthMeterBG[idx][i], 0x70);
         }
     }
     for (i = 0; i < npieces; i++) {
         sprintf(tbuf, "%s%sMETER_FG%d", desc, *desc ? "_" : "", i + 1);
         HealthMeterFG[idx][i] = (void *)MBOX_NewBlit(tbuf, HealthMeterX + i * 0x100, HealthMeterY);
-        MBBlitSetAlpha((MBBlit *)HealthMeterFG[idx][i], 0x70);
+        MBBlitSetAlpha(HealthMeterFG[idx][i], 0x70);
     }
     HealthMeterNPieces[idx] = npieces;
     HealthMeterMaxValue[idx] = maxhealth;

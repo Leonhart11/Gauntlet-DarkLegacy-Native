@@ -1044,14 +1044,14 @@ void InitPlayerMissiles(void* pp)
     player_anim_geo = PlayerModelData[idx].anim_buf;
     if (desc->throwLevel[throwLevel] == '0') {
         sprintf(tbuf, "%s_THROW0", charName);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)player_anim_geo, tbuf, 0);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch(player_anim_geo, tbuf, 0);
     } else {
         sprintf(tbuf, "%s_THROW%c", charName, desc->throwLevel[throwLevel]);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)weaponWad, tbuf, 0);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch(weaponWad, tbuf, 0);
     }
     if (PlayerMissileTreeInfo[idx].throwHeader == 0) {
         sprintf(tbuf, "%s_THROW1", charName);
-        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch((atreelist *)player_anim_geo, tbuf, 0);
+        PlayerMissileTreeInfo[idx].throwHeader = AtreeMatch(player_anim_geo, tbuf, 0);
     }
     if (PlayerMissileTreeInfo[idx].throwHeader == 0) {
         Errorf("Player Missile not found: %s", tbuf);
@@ -1063,7 +1063,7 @@ void InitPlayerMissiles(void* pp)
         if (((char(*)[8])(data + 0x2F0))[i][0] != '\0') {
             sprintf(tbuf, "WEAP_HOLD_%s", ((char(*)[8])(data + 0x2F0))[i]);
             tbuf[15] = '\0';
-            WeapHoldFxTree[idx][i] = AtreeMatch((atreelist *)weaponWad, tbuf, 1);
+            WeapHoldFxTree[idx][i] = AtreeMatch(weaponWad, tbuf, 1);
             sprintf(tbuf, "WEAP_TW_%c", ((char(*)[8])(data + 0x2F0))[i][0]);
             tbuf[15] = '\0';
             WeapThrowFx[idx][i] = InitCustomEffect(weaponWad, tbuf, 0, 0);
@@ -1073,16 +1073,16 @@ void InitPlayerMissiles(void* pp)
         }
     }
     WeaponStreakTex = (s32)MBOX_FindTexture("WEP_STREAK", 0);
-    BallistaTree = AtreeMatch((atreelist *)weapon_anim, "SUPERARROW", 1);
-    BossElecTree = AtreeMatch((atreelist *)weapon_anim, "BOSSG_ELEC", 1);
-    BossAcidTree = AtreeMatch((atreelist *)weapon_anim, "BOSSG_ACID", 1);
+    BallistaTree = AtreeMatch(weapon_anim, "SUPERARROW", 1);
+    BossElecTree = AtreeMatch(weapon_anim, "BOSSG_ELEC", 1);
+    BossAcidTree = AtreeMatch(weapon_anim, "BOSSG_ACID", 1);
     if (powerup_anim != 0) {
-        PhoenixTree = AtreeMatch((atreelist *)powerup_anim, "PHOENIX", 1);
-        WingsTree = AtreeMatch((atreelist *)powerup_anim, "WINGS", 1);
-        PojoTree = AtreeMatch((atreelist *)powerup_anim, "POJO", 1);
-        BreatheFireTree = AtreeMatch((atreelist *)powerup_anim, "HEAD_BREATHEF", 1);
-        BreatheElecTree = AtreeMatch((atreelist *)powerup_anim, "HEAD_BREATHEE", 1);
-        BreatheAcidTree = AtreeMatch((atreelist *)powerup_anim, "HEAD_BREATHEA", 1);
+        PhoenixTree = AtreeMatch(powerup_anim, "PHOENIX", 1);
+        WingsTree = AtreeMatch(powerup_anim, "WINGS", 1);
+        PojoTree = AtreeMatch(powerup_anim, "POJO", 1);
+        BreatheFireTree = AtreeMatch(powerup_anim, "HEAD_BREATHEF", 1);
+        BreatheElecTree = AtreeMatch(powerup_anim, "HEAD_BREATHEE", 1);
+        BreatheAcidTree = AtreeMatch(powerup_anim, "HEAD_BREATHEA", 1);
     } else {
         PhoenixTree = 0;
         WingsTree = 0;
@@ -1091,11 +1091,11 @@ void InitPlayerMissiles(void* pp)
         BreatheElecTree = 0;
         BreatheAcidTree = 0;
     }
-    FireShieldTree = AtreeMatch((atreelist *)weapon_anim, "FW_SHLD_ACTIVE", 1);
-    FamiliarTree[idx][0] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR1", 1);
-    FamiliarTree[idx][1] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR2", 1);
-    FamiliarSpit[idx] = AtreeMatch((atreelist *)weaponWad, "FAMILIAR_SPIT", 1);
-    FamiliarSpit[4] = AtreeMatch((atreelist *)weapon_anim, "PHOENIX_FBALL", 1);
+    FireShieldTree = AtreeMatch(weapon_anim, "FW_SHLD_ACTIVE", 1);
+    FamiliarTree[idx][0] = AtreeMatch(weaponWad, "FAMILIAR1", 1);
+    FamiliarTree[idx][1] = AtreeMatch(weaponWad, "FAMILIAR2", 1);
+    FamiliarSpit[idx] = AtreeMatch(weaponWad, "FAMILIAR_SPIT", 1);
+    FamiliarSpit[4] = AtreeMatch(weapon_anim, "PHOENIX_FBALL", 1);
     if (err) {
         FatalErrorC("InitPlayerMissiles failed.", 0x800000);
     }

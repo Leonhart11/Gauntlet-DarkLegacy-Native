@@ -170,7 +170,7 @@ void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 
             break;
         case 4:
             anode->offset = info[0] + off;
-            anode->data = AudioSetListenerPos((mbnode *)anode->node, anode->offset, nodeinfo->audioParams);
+            anode->data = AudioSetListenerPos(anode->node, anode->offset, nodeinfo->audioParams);
             break;
         default:
             anode->offset = 0;
@@ -336,8 +336,7 @@ struct anode *AtreeInitSub(struct atreeheader *atreeheader, struct atree *atree,
         }
     }
 
-    i = 0;
-    while (i < atreeheader->numnodes) {
+    for (i = 0; i < atreeheader->numnodes; i++) {
         node = &newnodes[i];
         nodeDefinition = &atreeheader->nodeinfo[i];
 
@@ -388,8 +387,6 @@ struct anode *AtreeInitSub(struct atreeheader *atreeheader, struct atree *atree,
                 Errorf("ATREE: %s HAS MULTIPLE ROOTS: %d AND %d", namebuf, i, rootidx);
             }
         }
-
-        i++;
     }
 
     atree->nanodes = atreeheader->numnodes;
@@ -838,7 +835,7 @@ void AnimateNode(struct anode *anode, animinfo *info, s32 update) {
         switch (anode->type) {
         case 1:
             if (update != 0) {
-                ret = DoAnimation((int *)anode->data, info, (f32 *)anode->node, (s32 *)((s32)anode->node + 0x40), anode->initpos);
+                ret = DoAnimation(anode->data, info, anode->node, (s32 *)((s32)anode->node + 0x40), anode->initpos);
             } else {
                 ret = DoAnimation(anode->data, info, 0, 0, NULL);
             }
@@ -1050,7 +1047,7 @@ s32 AtreeFindSeq(struct atree *atree, char *desc) {
     off = 0;
     base = (u8 *)p->seqheader;
     for (; i < p->numseqs; i++, off += 0x30) {
-        if (strcmp((char *)(base + off), (char *)desc) == 0) {
+        if (strcmp((char *)(base + off), desc) == 0) {
             return i;
         }
     }

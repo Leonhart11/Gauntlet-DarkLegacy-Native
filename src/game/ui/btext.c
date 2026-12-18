@@ -766,7 +766,7 @@ void StringInitSub(char *prefix, STRINGINFO *sinfo) {
     u32 font;
     u8 swapped;
 
-    register STRINGINFO *list = sinfo;
+    STRINGINFO *list = sinfo;
 
     {
         if (prefix != 0) {

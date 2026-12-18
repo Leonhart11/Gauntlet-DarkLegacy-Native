@@ -158,20 +158,18 @@ void SetupDynGrid(void)
 {
     s32 i, cx;
     u8 unused[24];
-    register DYNGRID (*grid)[DYNGRID_DIM] = DynGrid;
+    DYNGRID (*grid)[DYNGRID_DIM] = DynGrid;
     DYNGRID* row;
     DYNGRID* cell;
-    register s32 cz;
+    s32 cz;
 
-    cz = 0;
-    while (cz < DYNGRID_DIM) {
+    for (cz = 0; cz < DYNGRID_DIM; cz++) {
         row = grid[cz];
         for (cx = 0; cx < DYNGRID_DIM; cx++) {
             cell = &row[cx];
             cell->enemyidx = -1;
             cell->itemidx = -1;
         }
-        cz++;
     }
 
     for (i = 0; i < NumItems; i++) {

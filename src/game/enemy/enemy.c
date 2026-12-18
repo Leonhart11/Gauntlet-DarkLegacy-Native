@@ -3638,7 +3638,7 @@ move:
         }
         if ((e->prev_frame < 10.0 && ai->frame >= 10.0)
             || (e->prev_frame < 25.0 && ai->frame >= 25.0)) {
-            AudioEnemyWalk((s32 *)e);
+            AudioEnemyWalk(e);
         }
     }
     if ((e->action == 12 || e->action == 14 || e->action == 16)
@@ -5252,7 +5252,7 @@ void enemy_attack_control(Enemy* e_ptr)
             if (e_ptr->type == E_DEMON || e_ptr->type == E_MUMMY ||
                 e_ptr->type == E_TREEFOLK) {
             generic_hit_sound:
-                AudioEnemyBite((s32 *)e_ptr);
+                AudioEnemyBite(e_ptr);
                 damageMode = 0;
             } else if (e_ptr->type == E_GRUNT || e_ptr->type == E_KNIGHT ||
                        e_ptr->type == E_LIZARDMAN) {
@@ -5622,7 +5622,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
             if (e->algorithm == 18) {
                 AudioSuicideYellKill();
             }
-            AudioEnemyDies((s32 *)e, play_effects);
+            AudioEnemyDies(e, play_effects);
         }
         enemy_dies(e, player_index);
         if (player != NULL) {
@@ -5658,7 +5658,7 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     }
 
     if (play_effects != 0) {
-        AudioEnemyHurt((s32 *)e, play_effects);
+        AudioEnemyHurt(e, play_effects);
     }
     if ((damage_type & 0x1000000) == 0 && e->type != BossType) {
         if (effect_position != NULL && (f64)e->hht >= 4.0) {

@@ -414,11 +414,9 @@ void do_show_path(void)
     }
     if (show_path_flag != 0) {
         ms = Milestones;
-        i = 0;
-        while (i < NumMilestones) {
+        for (i = 0; i < NumMilestones; i++) {
             MILESTONE* mp = &ms[i];
             MBTreeClearFlags(mp->objgrp.node, 2, 0);
-            i++;
         }
         if (NumMilestones > 0 && show_path_old == 0) {
             NewHelp(29, -1, 0);
@@ -426,11 +424,9 @@ void do_show_path(void)
         show_path_count = show_path_count + 1;
     } else {
         ms = Milestones;
-        i = 0;
-        while (i < NumMilestones) {
+        for (i = 0; i < NumMilestones; i++) {
             MILESTONE* mp = &ms[i];
             MBTreeSetFlags(mp->objgrp.node, 2, 0);
-            i++;
         }
     }
     show_path_old = show_path_flag;
@@ -711,7 +707,7 @@ s32 next_world(void)
     s32 transitioning;
     s32 state = skip_wave;
     s32 t2;
-    register s32 selected;
+    s32 selected;
 
     transitioning = is_level_transition(state);
     if (transitioning != 0) {
@@ -912,7 +908,7 @@ void game_main(void)
             case MA_CREDITS:
             case MA_HSTABLE:
                 do_credits();
-                goto attract_tail;
+                break;
             case MA_SCREEN2D:
             case MA_CONTEST:
                 if (!prefs_initted) {
@@ -920,14 +916,14 @@ void game_main(void)
                     check_prefs_loaded();
                 }
                 do_screen2d();
-                goto attract_tail;
+                break;
             case MA_TITLEMOVIE:
             case MA_MOVIE:
                 do_movie();
-                goto attract_tail;
+                break;
             case MA_TITLESCREEN:
                 do_titlescreen();
-                goto attract_tail;
+                break;
             case MA_INSTRUCT:
             case MA_DEMO:
             case MA_FLYBY:
@@ -936,27 +932,22 @@ void game_main(void)
                 do_enemies();
                 enemy_update();
                 do_flyby();
-            attract_tail:
-        if (game_mode != MA_TITLESCREEN && game_mode != MG_PLAYER_SELECT && screen2d_shown > 1) {
-            v = new_start(-1);
-            if (game_mode & MODE_GROUP_ATTRACT) {
-                if (AuxLevels & 4) {
-                    if (assigned_controller(0)) {
-                        v = 1;
-                    }
-                }
-            }
-            if (v) {
-                start_game = 1;
-            }
-        }
-                if (start_game) {
-                    if (ExitAttract()) {
-                        start_game = 0;
-                        init_titlescreen();
-                    }
-                }
                 break;
+            }
+            if (game_mode != MA_TITLESCREEN && game_mode != MG_PLAYER_SELECT && screen2d_shown > 1) {
+                v = new_start(-1);
+                if ((game_mode & MODE_GROUP_ATTRACT) && (AuxLevels & 4) && assigned_controller(0)) {
+                    v = 1;
+                }
+                if (v) {
+                    start_game = 1;
+                }
+            }
+            if (start_game) {
+                if (ExitAttract()) {
+                    start_game = 0;
+                    init_titlescreen();
+                }
             }
         }
         break;

@@ -7,6 +7,8 @@
 extern "C" {
 #endif
 
+struct Enemy;
+
 typedef struct ElevSound { /* elev_sound[]: sounds per elev_desc material */
     s32 move; /* "S_%sROTATE" (name "*..."), else "S_ELV%s%c", "B" added on boss levels */
     s32 stop; /* "S_%sSTOP", else "S_ELV%sSTP%c", same rules */
@@ -145,10 +147,10 @@ void AudioGolemBorn(f32 *pos);
 void AudioEnemyShootFireball(f32 *pos);
 void AudioEnemyShootArrow(f32 *pos);
 void AudioEnemyWeaponHit(s32 type, f32 *pos);
-void AudioEnemyHurt(s32 *e_ptr, s32 dist);
-void AudioEnemyDies(s32 *e_ptr, s32 dist);
-void AudioEnemyWalk(s32 *e_ptr);
-void AudioEnemyBite(s32 *e_ptr);
+void AudioEnemyHurt(struct Enemy *e_ptr, s32 dist);
+void AudioEnemyDies(struct Enemy *e_ptr, s32 dist);
+void AudioEnemyWalk(struct Enemy *e_ptr);
+void AudioEnemyBite(struct Enemy *e_ptr);
 void SetEnemyAudio(s32 idx, char *name);
 void InitEnemyAudio(void);
 void AudioVolSfx(s32 change);

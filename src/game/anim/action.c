@@ -1392,7 +1392,7 @@ void DoPlayerAction(Player* pp)
         atree->animscale = 1.0f;
     }
 
-    adv = DoAnimateTree((struct atree *)node, seq, frame, interrupt, 1, speed);
+    adv = DoAnimateTree(node, seq, frame, interrupt, 1, speed);
     if (adv != 0) {
         seq = PlayerAttackType(nextaction);
     } else {

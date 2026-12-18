@@ -174,7 +174,7 @@ s32 TriggerCamUpdate(void) {
     MBBlitSetZ((MBBlit *)h, 0.5f);
     if (StopTime != 0) {
         for (i = 0; i < 4; i++) {
-            MBBlitSetHide((MBBlit *)SandglassBlit[i], 1);
+            MBBlitSetHide(SandglassBlit[i], 1);
         }
     }
     trig_cam_delay -= vb_elapsed;
@@ -188,7 +188,7 @@ s32 TriggerCamUpdate(void) {
             trig_cam_active = 0;
             if (StopTime != 0) {
                 for (i = 0; i < 4; i++) {
-                    MBBlitSetHide((MBBlit *)SandglassBlit[i], 0);
+                    MBBlitSetHide(SandglassBlit[i], 0);
                 }
             }
             if (AuxLevels & 2) {

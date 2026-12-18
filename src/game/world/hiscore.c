@@ -166,12 +166,12 @@ s32 get_initials(s32 pnum)
     chr[1] = 0;
     for (i = 0; i < p->world_name_len; i++, x += 18) {
         chr[0] = p->save.name[i];
-        DrawTextScaled((u16)x - 4, 340, 7, flash_pal[pnum], 0.9f, (char *)chr);
+        DrawTextScaled((u16)x - 4, 340, 7, flash_pal[pnum], 0.9f, chr);
     }
     if (i < 6) {
         color = (pbLoad & 0x10) ? white : 0x404040;
         chr[0] = (s8)p->world_name_tail;
-        DrawTextScaled((u16)x - 4, 340, 7, color, 0.9f, (char *)chr);
+        DrawTextScaled((u16)x - 4, 340, 7, color, 0.9f, chr);
         x += 18;
     }
     i++;

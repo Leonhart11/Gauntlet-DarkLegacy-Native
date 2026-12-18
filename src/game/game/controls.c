@@ -1106,7 +1106,7 @@ void PlayerControls(void) {
     PLAYERCONTROL *e;
     int idx;
     s32 *timer;
-    register s32 *state;
+    s32 *state;
     u32 v;
     s32 hi;
     s32 lo;

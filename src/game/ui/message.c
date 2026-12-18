@@ -853,9 +853,9 @@ void end_fullscreen_inventory(void) {
 #pragma dont_inline on
 static void ScreenSaverStartWeap(s32 idx) {
     ssave_weap[idx].node = (void *)MBNewNode(saverroot, 0, 0);
-    ssave_weap[idx].anim.root = AtreeInit(AtreeMatch((atreelist *)powerup_anim, ssave_desc[idx], 0), &ssave_weap[idx].anim, 0, 0);
+    ssave_weap[idx].anim.root = AtreeInit(AtreeMatch(powerup_anim, ssave_desc[idx], 0), &ssave_weap[idx].anim, 0, 0);
     if (ssave_weap[idx].anim.root != NULL && ssave_weap[idx].anim.root->node != NULL) {
-        MBNodeSetParent((mbnode *)ssave_weap[idx].anim.root->node, (mbnode *)ssave_weap[idx].node);
+        MBNodeSetParent(ssave_weap[idx].anim.root->node, ssave_weap[idx].node);
     }
     ssave_weap[idx].pos.x = ssave_initpos[idx].x;
     ssave_weap[idx].pos.y = ssave_initpos[idx].y;
@@ -872,7 +872,7 @@ static void ScreenSaverStartWeap(s32 idx) {
  * node. */
 static inline void ScreenSaverEndWeap(s32 idx) {
     AtreeDelete(&ssave_weap[idx].anim);
-    ssave_weap[idx].node = (void *)MBRemoveNode((mbnode *)ssave_weap[idx].node, 1);
+    ssave_weap[idx].node = (void *)MBRemoveNode(ssave_weap[idx].node, 1);
 }
 
 /* Xbox MESSAGE.OBJ ScreenSaverResetWeap(idx): back to the start position,
@@ -927,7 +927,7 @@ static void ScreenSaverUpdateWeap(s32 idx) {
         ssave_weap[idx].speed = ssave_speed * (0.9 + Random(0.2f));
         ssave_weap[idx].dpitch = ssave_dpitch * (0.9 + Random(0.2f));
         ssave_weap[idx].period = 0;
-        MBTreeClearFlags((mbnode *)ssave_weap[idx].node, 2, 0);
+        MBTreeClearFlags(ssave_weap[idx].node, 2, 0);
     }
     ssave_weap[idx].pos.x = ssave_weap[idx].pos.x + speed * ssave_weap[idx].vel.x;
     ssave_weap[idx].pos.y = ssave_weap[idx].pos.y + speed * ssave_weap[idx].vel.y;
@@ -1009,7 +1009,7 @@ static void ScreenSaverStart(void) {
         }
     }
     saverroot = MBNewNode(0, 0, 0);
-    MBNodeOrder((mbnode *)MBNodeHead, saverroot);
+    MBNodeOrder(MBNodeHead, saverroot);
     a = 0.5;
     b = 60.0;
     for (i = 0; i < 4; i++) {
@@ -1178,7 +1178,8 @@ void EmergencyMessageBox(char *msg) {
                 wmax = w;
             }
         }
-        wmax = FontHeight(gScrollMsgFont, (boxw = wmax + 96, gScrollMsgScale));
+        boxw = wmax + 96;
+        wmax = FontHeight(gScrollMsgFont, gScrollMsgScale);
         boxh = (wmax + 4) * TextMLines(msg) + 60;
         if (boxw < 256) {
             boxw = 256;

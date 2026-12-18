@@ -433,7 +433,7 @@ void init_titlescreen(void) {
     if (titlescreen_model < 0) {
         EndTower();
         new_attract_mode(0x8009, -1);
-        MBOX_NewObject("AAANULLOBJ", (char *)unitmat, 0, 0);
+        MBOX_NewObject("AAANULLOBJ", unitmat, 0, 0);
         bulletproof_printf("Load titlescreen.\n");
         titlescreen_model = LoadModel("title", 0, 1, -1);
     } else {
@@ -600,7 +600,7 @@ void init_credits(void) {
     preload_wave = -1;
     preload_model = -1;
     new_attract_mode(0x8000, -1);
-    MBOX_NewObject("AAANULLOBJ", (char *)unitmat, 0, 0);
+    MBOX_NewObject("AAANULLOBJ", unitmat, 0, 0);
     LoadGauntWorldStart(-1);
     cred_model = LoadModel("credits", 0, 1, -1);
     FontInitSpecial("credits", 8);
@@ -674,7 +674,7 @@ s32 init_screen2d(s32 level, s32 table) {
     preload_wave = -1;
     preload_model = -1;
     new_attract_mode(0x8004, -2);
-    MBOX_NewObject("AAANULLOBJ", (char *)unitmat, 0, 0);
+    MBOX_NewObject("AAANULLOBJ", unitmat, 0, 0);
     if (table == 0) {
         screen2d_shown = 1;
         cur_screen2d_scrolltex = MBOX_NewBlit("Scroll_A", 0, 0);

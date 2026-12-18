@@ -107,13 +107,13 @@ ShopPair shop_powerup_map[64] = { {0,0}, {0,0}, {0x5,0x200000}, {0,0}, {0,0}, {0
 static inline void hide_piles(s32 i) {
     void **spr = shop_misc_blits[i];
     if (spr[0] != NULL) {
-        MBBlitSetHide((MBBlit *)spr[0], 1);
+        MBBlitSetHide(spr[0], 1);
     }
     if (spr[1] != NULL) {
-        MBBlitSetHide((MBBlit *)spr[1], 1);
+        MBBlitSetHide(spr[1], 1);
     }
     if (spr[2] != NULL) {
-        MBBlitSetHide((MBBlit *)spr[2], 1);
+        MBBlitSetHide(spr[2], 1);
     }
 }
 
@@ -133,11 +133,11 @@ static inline void init_show_gold(s32 i) {
 static inline void draw_shop_screen(Player *pp) {
     if (pp->state == 1 || pp->state == 5) {
         s32 k;
-        MBBlitSetHide((MBBlit *)shop_misc_blits[pp->index][3], 0);
-        MBBlitSetHide((MBBlit *)shop_misc_blits[pp->index][4], 0);
+        MBBlitSetHide(shop_misc_blits[pp->index][3], 0);
+        MBBlitSetHide(shop_misc_blits[pp->index][4], 0);
         for (k = 0; k < ITEMTAB_NUM; k++) {
             if (shop_item_blits[pp->index][k] != NULL) {
-                MBBlitSetHide((MBBlit *)shop_item_blits[pp->index][k], 1);
+                MBBlitSetHide(shop_item_blits[pp->index][k], 1);
             }
         }
     }
@@ -997,7 +997,7 @@ void shop_setup(void)
             last_available[i]++;
           }
           shop_item_blits[i][j] = (void *)MBOX_NewBlit(item->blit, x, 0);
-          MBBlitSetHide((MBBlit *)shop_item_blits[i][j], 1);
+          MBBlitSetHide(shop_item_blits[i][j], 1);
         }
 
         shopitem_ypos[i][0] = -1;
@@ -1223,7 +1223,7 @@ s32 do_shopping(s32 player) {
         if (sold) {
             p->gold += shop_itemtab[p->shop_y].price * 3 / 4;
             AudioPickup(player);
-            PlayerProcessPowerups((Player *)p);
+            PlayerProcessPowerups(p);
         } else {
             AudioBuzzer();
         }
@@ -1258,19 +1258,19 @@ s32 do_shopping(s32 player) {
                 PlayerAddPowerup(p, 9, 0x100, 0.0f, 30.0f);
                 break;
             case 5:
-                PlayerIncFight((Player *)p, 10);
+                PlayerIncFight(p, 10);
                 p->shop_dfight += 10.0;
                 break;
             case 6:
-                PlayerIncSpeed((Player *)p, 10);
+                PlayerIncSpeed(p, 10);
                 p->shop_dspeed += 10.0;
                 break;
             case 7:
-                PlayerIncArmor((Player *)p, 10);
+                PlayerIncArmor(p, 10);
                 p->shop_darmor += 10.0;
                 break;
             case 8:
-                PlayerIncMagic((Player *)p, 10);
+                PlayerIncMagic(p, 10);
                 p->shop_dmagic += 10.0;
                 break;
             case 9:
@@ -1371,7 +1371,7 @@ s32 do_shopping(s32 player) {
                 p->gold -= price;
                 if (p->shop_y != 0) {
                     AudioPickup(player);
-                    PlayerProcessPowerups((Player *)p);
+                    PlayerProcessPowerups(p);
                 }
             } else {
                 AudioBuzzer();
@@ -1650,7 +1650,7 @@ void calc_shop_ypos(s32 player) {
     for (i = 0; i < ITEMTAB_NUM; i++) {
         pos[i] = y;
         item = &shop_itemtab[i];
-        if (MBBlitGetTex((MBBlit *)shop_item_blits[player][i]) > 0) {
+        if (MBBlitGetTex(shop_item_blits[player][i]) > 0) {
             y += 0x18;
         }
         if (item->desc[0] != 0) {

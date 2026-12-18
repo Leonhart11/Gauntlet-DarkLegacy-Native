@@ -399,7 +399,7 @@ static inline void update_options_time(void) {
  * scroll blits. */
 static inline void hide_optmenu(OPTMENU *menu) {
     if (menu->icon != NULL) {
-        MBTreeSetFlags((mbnode *)menu->icon, 2, 0);
+        MBTreeSetFlags(menu->icon, 2, 0);
     }
     if (menu->burn != NULL) {
         MBBlitSetHide(menu->burn, 1);
@@ -1385,7 +1385,7 @@ void show_optmenu(OPTMENU *menu) {
     s32 baseZ;
 
     if (menu->icon != NULL) {
-        MBTreeClearFlags((mbnode *)menu->icon, 2, 0);
+        MBTreeClearFlags(menu->icon, 2, 0);
     }
     if (menu->burn != NULL) {
         MBBlitSetHide(menu->burn, 0);
@@ -1394,7 +1394,7 @@ void show_optmenu(OPTMENU *menu) {
         MBBlitSetHide(menu->blit, 0);
     }
     if (menu->flags & 0x40) {
-        alttex = MBOX_FindTexture((char *)sFontParch, 0);
+        alttex = MBOX_FindTexture(sFontParch, 0);
     }
     if (menu->flags & 0x20) {
         if (menu->finish != 0) {
@@ -1694,7 +1694,7 @@ void show_optmenu(OPTMENU *menu) {
 inline void remove_optmenuCopy(OPTMENU *menu) {
     AtreeDelete(&menu->icontree);
     if (menu->icon != NULL) {
-        menu->icon = (void *)MBRemoveNode((mbnode *)menu->icon, 1);
+        menu->icon = (void *)MBRemoveNode(menu->icon, 1);
     }
     if (menu->blit != NULL) {
         menu->blit = MBRemoveBlit(menu->blit);
@@ -1728,7 +1728,7 @@ void end_optmenu(s32 dlevel, s32 now) {
     obj = options_stack[options_level];
     AtreeDelete(&obj->icontree);
     if (obj->icon != NULL) {
-        obj->icon = (void *)MBRemoveNode((mbnode *)obj->icon, 1);
+        obj->icon = (void *)MBRemoveNode(obj->icon, 1);
     }
     if (obj->burn != NULL) {
         obj->burn = MBRemoveBlit(obj->burn);
@@ -1778,7 +1778,7 @@ s32 finish_optmenu(OPTMENU *menu, s32 now) {
     if (menu->finish > OPTMENU_FINISH_FRAMES || now != 0) {
         AtreeDelete(&menu->icontree);
         if (menu->icon != NULL) {
-            menu->icon = (void *)MBRemoveNode((mbnode *)menu->icon, 1);
+            menu->icon = (void *)MBRemoveNode(menu->icon, 1);
         }
         if (menu->blit != NULL) {
             menu->blit = MBRemoveBlit(menu->blit);
@@ -1800,7 +1800,7 @@ s32 finish_optmenu(OPTMENU *menu, s32 now) {
 void remove_optmenu(OPTMENU *menu) {
     AtreeDelete(&menu->icontree);
     if (menu->icon != NULL) {
-        menu->icon = (void *)MBRemoveNode((mbnode *)menu->icon, 1);
+        menu->icon = (void *)MBRemoveNode(menu->icon, 1);
     }
     if (menu->blit != NULL) {
         menu->blit = MBRemoveBlit(menu->blit);
@@ -1868,10 +1868,10 @@ void start_optmenu_nostack(OPTMENU *menu, s32 pidx) {
     }
     if (menu->icondesc != 0) {
         menu->icon = (void *)MBNewNode(0, 0, 0);
-        MBTreeSetFlags((mbnode *)menu->icon, 8, 0);
-        menu->icontree.root = AtreeInit(AtreeMatch((atreelist *)powerup_anim, "ICON_ARROW", 0), &menu->icontree, 0, 0);
+        MBTreeSetFlags(menu->icon, 8, 0);
+        menu->icontree.root = AtreeInit(AtreeMatch(powerup_anim, "ICON_ARROW", 0), &menu->icontree, 0, 0);
         if (menu->icontree.root != NULL && menu->icontree.root->node != NULL) {
-            MBNodeSetParent((mbnode *)menu->icontree.root->node, (mbnode *)menu->icon);
+            MBNodeSetParent(menu->icontree.root->node, menu->icon);
         }
     } else {
         menu->icon = NULL;
