@@ -1,6 +1,7 @@
 #include "types.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/sys/ml_mem.h"
+#include "game/pbwindow.h"
 
 /* pb utilities, .text 0x800C8044..0x800C8294 (Xbox PB_UTILS.OBJ: rand, srand,
  * pbRand, pbGetCPUTime, pbSetTime, pbGetTime, pbPulseTime; Xbox PB_UTILS.OBJ
@@ -32,7 +33,7 @@ static long sCPUTime;
 static long sTime;
 static u32 StartTime;
 static u32 sSeed;
-/* The PBGLOBAL_UTILS block PBGLOBAL.utils_p (+0x44) points to (pb_window.c);
+/* The PBGLOBAL_UTILS block PBGLOBAL.utils_p (+0x44) points to (pbResetUtils, pbInitUtils);
  * the last word of this unit's .sbss, right before pb_window's. */
 u32 pb_global_utils;
 u32 sSeconds;
@@ -125,4 +126,21 @@ u32 pbPulseTime(void)
     }
     /* Non-measure path falls off the end: hands back whatever residue is in
      * r3 (matches retail's uninitialized return). */
+}
+
+/* 0x800C8294 */
+void pbResetUtils(void)
+{
+    PBGLOBAL* g = pbg;
+
+    if (g->utils_p != 0) {
+        return;
+    }
+    g->utils_p = &pb_global_utils;
+}
+
+/* 0x800C82B0 */
+void pbInitUtils(void)
+{
+    pbg->utils_p = &pb_global_utils;
 }

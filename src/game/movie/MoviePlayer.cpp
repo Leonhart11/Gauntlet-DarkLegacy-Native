@@ -1,5 +1,5 @@
 /*
- * game/movie/movieplayer.cpp: the VQ movie player, .text 0x800D860C..0x800DB29C. The next unit,
+ * game/movie/MoviePlayer.cpp: the VQ movie player, .text 0x800D860C..0x800DB29C. The next unit,
  * moviestream.cpp (0x800DB29C..0x800DBE98), holds the MovieStream functions, VQMaskBitCount/VQMaskShift and
  * VQCodec's dtor and ctor. The .data of the pair is [MoviePlayer bases, vt MoviePlayer, vt MoviePlayerBase |
  * VQCodec bases, vt VQCodec] with the seam at 0x801296C0; VQCodec's vtable goes with its key function, the
@@ -35,8 +35,9 @@
 #include "game/ps2/fakelib.h"
 #include "game/sys/ml_mem.h"
 #include "game/sys/sysservice.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_objregs.h"
+#include "game/pb/pb_texture.h"
 #include "game/audio/adstream.h"
 #include "game/audio/dcs_ps2.h"
 #include "game/audio/audio.h"

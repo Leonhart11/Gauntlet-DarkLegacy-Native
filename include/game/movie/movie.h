@@ -1,5 +1,5 @@
-/* game/movie/movie.h: types shared by the VQ movie player (movieplayer.cpp) and its stream/codec half
- * (moviestream.cpp).  Type definitions only: movieplayer.cpp is built with -sym on, where any function body
+/* game/movie/movie.h: types shared by the VQ movie player (MoviePlayer.cpp) and its stream/codec half
+ * (moviestream.cpp).  Type definitions only: MoviePlayer.cpp is built with -sym on, where any function body
  * that comes from an #included file is emitted into its own .text section, so no out-of-line code may live here.
  *
  * The movie files are .avi containers (RIFF 'AVI ', a 'vids' stream with a 'MVDV' VQ codec and an optional 'auds'

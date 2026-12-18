@@ -1,5 +1,5 @@
 /* Texture setup and GX TLUT region allocation: Xbox pb_texture.obj.
- * .text 0x800C6AD4..0x800C79E4 (splits.txt). */
+ * .text 0x800C6A10..0x800C79E4 (splits.txt). */
 #include "common.h"
 #include "game/ps2/ml_error.h"
 #include "game/sys/ml_mem.h"
@@ -71,6 +71,7 @@ void GXInitTexObjUserData(void *obj, s32 arg);
 void GXInitTexObjTlut(void *obj, s32 tlut);
 void GXInitTlutObj(void *tlut, void *lut, s32 fmt, u16 n);
 void GXLoadTlut(void *tlut, s32 region);
+void GXLoadTexObj(u8 *, u8);
 s32 pbAllocTlutRegion(u8 type, u32 id);
 s32 pbLoadTex(u32 texidx);
 void pbDeleteModelTextures(s32 model);
@@ -122,6 +123,49 @@ static u16 sTlutKeys[21];
 static PbSpecialTlut sTlutSpecial[2];
 static PBGLOBAL_TEXTURE pb_global_texture __attribute__((aligned(8)));
 static u8 sTextureCacheEntries[0x28]; /* Xbox int[3][3] (0x24, cleared by pbRemoveAllTextures) */
+
+/* needs auto_inline off: sSetTexture and pbTextureFormatTextureCache are otherwise inlined into
+ * their callers in this file (pbSetTexture, pbInitTexture); no pragma-free source found */
+#pragma push
+#pragma auto_inline off
+
+/* sSetTexture (0x800C6A10) */
+
+/* The headers are read through the field's address: a plain tbl->info[hi].header adds the +4
+ * after the index (add + lwz 4) instead of before it (addi + lwzx). texinfo holds 0x30-byte GX
+ * texture entries (pb_texture.c's PbTextureObject) whose start goes to GXLoadTexObj. */
+void sSetTexture(s32 TexIndex, s32 Stage) {
+    PBGLOBAL_MODEL *tbl = pbg->model_p;
+    s16 hi = (u32)TexIndex >> 16;
+    s16 lo = TexIndex & 0xFFFF;
+    MODELHEADER *grp = *(MODELHEADER **)&tbl->info[hi].header;
+    MBRomTexture *e = &grp->romtexs[lo];
+    u8 *obj;
+    MODELHEADER *owner;
+    s16 idx;
+
+    idx = e->index;
+    if (idx != -1) {
+        owner = *(MODELHEADER **)&tbl->info[e->model].header;
+        obj = (u8 *)owner->texinfo;
+        obj += idx * 0x30;
+        pbLoadTex(TexIndex);
+        GXLoadTexObj(obj, Stage);
+        sCurrentWidth = e->width;
+        sCurrentHeight = e->height;
+    }
+}
+
+/* pbTextureFormatTextureCache (0x800C6AB4) */
+
+void pbTextureFormatTextureCache(s32 Mode) {
+    if ((s8) sTexCacheFormatted == 0) {
+        sTexCacheLast = -1;
+        sTexCacheFormatted = 1;
+    }
+}
+
+#pragma pop
 
 void pbInitTlutRegions(void) {
     s32 i;

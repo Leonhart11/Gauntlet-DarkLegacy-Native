@@ -7,7 +7,7 @@
 #include "game/sys/ml_mem.h"
 #include "game/sys/staticdata.h"
 #include "game/mb/mb_font.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/crt/vsprintf.h"
 #include "game/libc.h"
 #include "__va_arg.h"

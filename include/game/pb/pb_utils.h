@@ -1,5 +1,5 @@
-#ifndef GAME_PB_PBUTILS_H
-#define GAME_PB_PBUTILS_H
+#ifndef GAME_PB_PB_UTILS_H
+#define GAME_PB_PB_UTILS_H
 
 #include "types.h"
 
@@ -19,6 +19,8 @@ u32 pbGetCPUTime(void);
 void pbSetTime(long Time);
 u32 pbGetTime(void);
 u32 pbPulseTime(void);
+void pbResetUtils(void);
+void pbInitUtils(void);
 
 #ifdef __cplusplus
 }

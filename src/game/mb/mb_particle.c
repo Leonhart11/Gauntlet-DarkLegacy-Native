@@ -41,7 +41,7 @@
 #include "game/mb/mb_particle.h"
 #include "game/mbobject.h"
 #include "game/mb/mb_blit.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
 #include "game/pb/pb_objregs.h"

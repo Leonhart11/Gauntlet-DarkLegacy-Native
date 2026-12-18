@@ -1,6 +1,6 @@
 /*
  * game/mb/mb_lights.c: MB scene lighting (Xbox mb_lights.obj), .text
- * 0x800B6CDC-0x800B6ED8, between mb_font.c and mb_main.c.
+ * 0x800B6CDC-0x800B6ED8, between mb_font.c and mb_main.cpp.
  *
  * Directional lights and ambient colour live in pbg->attribute_p, the
  * clear colour in pbg->frame_p.  MBInitLights zeroes the light count

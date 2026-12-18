@@ -304,8 +304,9 @@ cflags_game_noauto_deferred = [*cflags_demo, "-inline noauto,deferred"]
 # Default auto leaves two calls.
 cflags_enemy = [*cflags_demo, "-inline auto,level=2"]
 
-# .c files compiled as C++. As C, mb_main.c orders .sbss/.bss differently and
-# mb_stats.c's MBInitStats compiles differently.
+# .c files compiled as C++: mb_blit.c (its static initializer's name,
+# __sinit_mb_blit_c, shows the original was a .c file) and mb_stats.c (as C,
+# MBInitStats compiles differently).
 cflags_game_cpp = [*cflags_demo, "-lang=c++"]
 
 # Movie player classes: RTTI on (without it the vtable/typeinfo data differs).
@@ -422,7 +423,7 @@ config.libs = [
             Object(Matching, "game/mb/mb_blit.c", cflags=[*cflags_game_cpp, "-sym on"]),  # original carries .line/.debug; without -sym on the data differs
             Object(Matching, "game/mb/mb_font.c", cflags=cflags_demo),
             Object(Matching, "game/mb/mb_lights.c", cflags=cflags_demo),
-            Object(Matching, "game/mb/mb_main.c", cflags=cflags_game_cpp),
+            Object(Matching, "game/mb/mb_main.cpp", cflags=cflags_demo),
             Object(Matching, "game/mb/mb_model.c", cflags=cflags_game_deferred),
             Object(Matching, "game/mb/mb_objects.c", cflags=cflags_demo),
             Object(Matching, "game/mb/mb_stats.c", cflags=cflags_game_cpp),
@@ -434,16 +435,24 @@ config.libs = [
             Object(Matching, "game/ps2/ml_text.c", cflags=cflags_demo),
             Object(Matching, "game/ps2/ml_timer.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_attribute.c", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_blit.c", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_diag.c", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_dma.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_error.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_frame.c", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_geom.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_global.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_irqhandle.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_mem.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_model.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_objects.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_objregs.cpp", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_render.c", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_screen.c", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_stats.c", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_text.c", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_texture.c", cflags=cflags_demo),
-            Object(Matching, "game/pb/pbutils.c", mw_version="GC/1.2.5n", cflags=cflags_demo),
+            Object(Matching, "game/pb/pb_utils.c", mw_version="GC/1.2.5n", cflags=cflags_demo),
             Object(Matching, "game/pb/pb_window.c", cflags=cflags_demo),
             Object(Matching, "game/crt/vsprintf.c", cflags=cflags_demo),
             Object(Matching, "zlib/adler32.c", mw_version="GC/1.2.5", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-Cpp_exceptions", "on", "-str", "reuse,readonly", "-lang=c"]),
@@ -455,7 +464,7 @@ config.libs = [
             Object(Matching, "game/audio/mempool.c", cflags=cflags_game_noauto),
             Object(Matching, "game/audio/adstream.c", cflags=cflags_demo),
             Object(Matching, "game/g3d/g3dpad.c", cflags=cflags_demo),
-            Object(Matching, "game/movie/movieplayer.cpp", cflags=[*cflags_game_rtti, "-sym on"]),  # original carries .line/.debug; without -sym on the code differs
+            Object(Matching, "game/movie/MoviePlayer.cpp", cflags=[*cflags_game_rtti, "-sym on"]),  # original carries .line/.debug; without -sym on the code differs
             Object(Matching, "game/movie/moviestream.cpp", cflags=cflags_game_rtti),
             Object(Matching, "game/movie/codec.cpp", cflags=[*cflags_game_rtti, "-inline auto,deferred"]),  # deferred: data order differs without it
             Object(Matching, "game/sys/cardutil.c", cflags=cflags_demo),

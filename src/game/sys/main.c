@@ -17,7 +17,7 @@
 #include "game/mb/mb_blit.h"
 #include "game/pb/view.h"
 #include "game/pb/pb_error.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_attribute.h"
 #include "game/pb/pb_texture.h"
 #include "game/g3d/sndvoice.h"

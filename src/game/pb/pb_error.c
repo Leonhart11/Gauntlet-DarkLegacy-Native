@@ -5,6 +5,7 @@
 #include "game/sys/rfont.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_attribute.h"
+#include "game/pb/pb_dma.h"
 #include "game/pbwindow.h"
 
 /* Laid out as the PS2 sceGsDispEnv (Xbox ps2.h, 0x28: pmode, smode2, dispfb,

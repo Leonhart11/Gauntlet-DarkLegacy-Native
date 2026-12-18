@@ -1,7 +1,5 @@
-/* game/pb/pb_attribute.c: .text 0x800C0ADC-0x800C1174.  The Xbox modules
- * pb_attribute.obj (positional lights, pbResetLights, pbInit/ResetAttribute),
- * PB_BLIT.OBJ (pbInit/ResetBlit), PB_DIAG.OBJ (pbDiagMenu, pbResetDiag) and
- * PB_DMA.OBJ (pbNextTexPage .. pbDmaSchedule), in Xbox link order.
+/* game/pb/pb_attribute.c: .text 0x800C0ADC-0x800C0F70 (Xbox pb_attribute.obj,
+ * PS2 pb_attribute.c): positional lights, pbResetLights, pbInit/ResetAttribute.
  *
  * The positional-light pool: 12 PBPOSLIGHTs in pbg->attribute_p
  * (PBGLOBAL+0x1C; default pb_global_attribute), with a free list
@@ -10,27 +8,17 @@
 
 #include "types.h"
 #include "game/pb/pb_attribute.h"
-#include "game/ps2/fakelib.h"
-#include "game/mb/mb_blit.h"
-#include "game/mb/mb_model.h"
-#include "game/pb/pb_frame.h"
-#include "game/pb/pb_texture.h"
-#include "game/pb/pb_objregs.h"
 #include "game/pbwindow.h"
 #include "game/g3d/g3dMath3D.h"
 
 
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default attribute_p block (0x650) */
-PBGLOBAL_BLIT pb_global_blit;         /* default blit_p block */
 
 s32 seq = 1;          /* Xbox/PS2: MBPosLightNew static `seq`; light id generation: counts down, wraps 0 -> 0xFFF1 */
-
-u32 pb_global_diag[2];           /* default diag_p block (PBGLOBAL+0x28) */
 
 s32 MBPosLightDelete(u32 id);
 void MBPosLightDeleteAll(void);
 void pbResetLights(void);
-void pbNextTexPage(void);
 
 /* Take a light from plight_free (deleting the oldest active one if none is
  * free), give it id (seq << 16) + slot, push it on plight_list and
@@ -161,21 +149,12 @@ void MBLightmapMod(f32 scale, f32 ambient_add)
     g->attribute_p->lmod_lmap.ambient_add = ambient_add;
 }
 
-/* 8-byte .sdata2 objects (value, 4 zero bytes); plain -2048.0f / 1.0f literals
- * do not reproduce them. */
-const struct Neg2048 {
-    f32 v;
-    f32 pad;
-} sPbLightZFar = { -2048.0f, 0.0f };
-
-const struct Neg2048 sPbBlitOne = { 1.0f, 0.0f };
-
 /* Reset the attribute block: lights, ambient and the lighting modifiers. */
 void pbResetLights(void)
 {
     PBGLOBAL* g = pbg;
 
-    g->attribute_p->zmod_multiplier = sPbLightZFar.v;
+    g->attribute_p->zmod_multiplier = -2048.0f;
     g->attribute_p->ndlights = 0;
     g->attribute_p->amb.color[0] = 1.0f;
     g->attribute_p->amb.color[1] = 1.0f;
@@ -215,107 +194,4 @@ void pbInitAttribute(void)
 {
     pbg->attribute_p = &pb_global_attribute;
     pbResetLights();
-}
-
-/* Install pb_global_blit if blit_p is unset. */
-void pbResetBlit(void)
-{
-    PBGLOBAL* g = pbg;
-    if (g->blit_p) {
-        return;
-    }
-    g->blit_p = &pb_global_blit;
-}
-
-/* Install pb_global_blit and set its defaults. */
-void pbInitBlit(void)
-{
-    PBGLOBAL* g = pbg;
-    f32 one;
-    g->blit_p = &pb_global_blit;
-    one = sPbBlitOne.v;
-    g->blit_p->scale_x = one;
-    g->blit_p->scale_y = one;
-    g->blit_p->screen_left = 0x800;
-    g->blit_p->screen_top = 0x800;
-    g->blit_p->screen_width = pb_screen_width;
-    g->blit_p->screen_height = pb_screen_height;
-}
-
-void pbDiagMenu(void)
-{
-}
-
-/* Install pb_global_diag if diag_p is unset. */
-void pbResetDiag(void)
-{
-    PBGLOBAL* g = pbg;
-    if (g->diag_p) {
-        return;
-    }
-    g->diag_p = pb_global_diag;
-}
-
-/* Flip tex_load_page between 0 and 1 and clear its bit in every loaded model's
- * texbits bytes (eight at a time, as u64). */
-void pbNextTexPage(void)
-{
-    PBGLOBAL* pbg_p = pbg;
-    s32 t;
-    s32 i;
-
-    t = tex_load_page + 1;
-    tex_draw_page = tex_load_page;
-    tex_load_page = t;
-    if (t >= 2) {
-        tex_load_page = 0;
-    }
-    if (tex_load_page >= 0) {
-        u32 b = 1 << tex_load_page;
-        u32 m;
-        u32 mm[2];
-        u64 mk;
-
-        m = ~(((b & 0xFF) << 24) | ((b & 0xFF) << 16) |
-              ((b & 0xFF) << 8) | (b & 0xFF));
-        mm[0] = m;
-        mm[1] = mm[0];
-        mk = *(u64*)mm;
-        for (i = 0; i < pbg_p->model_p->count; i++) {
-            PBMODELINFO* ref = &pbg_p->model_p->info[i];
-            if (pbg_p->model_p->info[i].unready == 0) {
-                MODELHEADER* bank = ref->header;
-                if (bank->romtex_cnt != 0) {
-                    u64* stamps = (u64*)bank->texbits;
-                    s32 nwords = (bank->romtex_cnt + 7) >> 3;
-                    s32 k;
-                    for (k = 0; k < nwords; k++) {
-                        stamps[k] &= mk;
-                    }
-                }
-            }
-        }
-    }
-    tex_page_addr[tex_load_page] = tex_page_start[tex_load_page];
-}
-
-/* End of a render page (pb_objects.c): reset the DO registers, flip the tex page. */
-void pbPageEnd(s32 framedone)
-{
-    pbBlitNewPage();
-    pbResetDORegs();
-    pbNextTexPage();
-}
-
-s32 pbGsSyncPath(s32 no_block, s32 timeout, const char *from)
-{
-    return Deci2Call(no_block, (u16)timeout, (void *)from);
-}
-
-void pbPathWait(s32 units, const char *from)
-{
-}
-
-void pbDmaSchedule(s32 mode, void *addr, s32 qwc)
-{
 }

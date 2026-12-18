@@ -25,7 +25,7 @@
 #include "game/mb/mb_objects.h"
 #include "game/mb/mb_model.h"
 #include "game/mb/mb_tree.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/g3d/auxanim.h"
 #include "game/anim/atree.h"
 #include "game/audio/audio.h"

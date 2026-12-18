@@ -9,13 +9,14 @@
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_attribute.h"
+#include "game/pb/pb_dma.h"
 #include "game/pb/pb_texture.h"
 #include "game/pbwindow.h"
 #include "game/g3d/g3dMath3D.h"
 /*
  * pb_tree.cpp - scene-tree traversal + per-node render dispatch (Xbox PB_TREE.OBJ).
  *
- * .text 0x800C79E4-0x800C8044, between pb_texture and pbutils (Xbox
+ * .text 0x800C79E4-0x800C8044, between pb_texture and pb_utils (Xbox
  * PB_UTILS), the same neighbours PB_TREE.OBJ has in the Xbox link order.
  * Walks the MB tree from the root (MBNodeHead), maintaining a 64-level
  * matrix stack, and dispatches each node by type to the MB draw subsystems

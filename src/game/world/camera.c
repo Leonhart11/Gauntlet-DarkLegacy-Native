@@ -28,7 +28,7 @@
 #include "game/mb/mb_camera.h"
 #include "game/mb/mb_window.h"
 #include "game/mb/mb_blit.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_frame.h"
 #include "game/anim/atree.h"
 #include "game/sound/sounds.h"

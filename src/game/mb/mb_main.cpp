@@ -1,5 +1,6 @@
-/* Compiled as C++ (-lang=c++, the Xbox name is MB_MAIN.CPP): its .bss and
- * .sbss objects are laid out in definition order. C linkage throughout. */
+/* A C++ unit (GC __FILE__ "MB_MAIN.CPP", Xbox code\mb\mb_main.cpp); compiled
+ * as C, its .bss and .sbss objects are laid out differently. C linkage
+ * throughout. */
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -23,9 +24,11 @@ extern "C" {
 #include "game/mb/mb_particle.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_irqhandle.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_attribute.h"
+#include "game/pb/pb_diag.h"
+#include "game/pb/pb_dma.h"
 #include "game/pb/pb_global.h"
 #include "game/pb/pb_tree.h"
 #include "game/pb/pb_texture.h"

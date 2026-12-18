@@ -5,14 +5,22 @@
 #include "game/pb/pb_mem.h"
 #include "game/pb/pb_error.h"
 #include "game/pb/pb_frame.h"
+#include "game/pb/pb_geom.h"
 #include "game/pb/pb_attribute.h"
+#include "game/pb/pb_blit.h"
+#include "game/pb/pb_diag.h"
 #include "game/pb/pb_texture.h"
 #include "game/pb/pb_window.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_objregs.h"
+#include "game/pb/pb_render.h"
+#include "game/pb/pb_screen.h"
+#include "game/pb/pb_stats.h"
+#include "game/pb/pb_text.h"
 
 /* game/pb/pb_global.c: pb library start-up and reset (Xbox pb_global.obj),
  * .text 0x800C33FC..0x800C3674. Xbox has 4 functions; pbResetGlobal is not in
- * the GC binary. Called from MBInit (mb_main.c).
+ * the GC binary. Called from MBInit (mb_main.cpp).
  *
  * pbInitGlobal runs every pb module's init, copies the 15 module pointers into
  * the second table and publishes them as pbg_err..pbg_utils (pbSetupPBGPtrs).

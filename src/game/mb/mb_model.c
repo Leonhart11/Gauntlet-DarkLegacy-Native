@@ -11,7 +11,7 @@
 #include "game/mb/mb_tree.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_particle.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_texture.h"
 #include "game/game/clock.h"
 #include "game/pbwindow.h"

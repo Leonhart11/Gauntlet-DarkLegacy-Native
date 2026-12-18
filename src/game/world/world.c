@@ -53,7 +53,7 @@ WORLDINFO WorldInfo;                   /* 0x8028CA8C */
 
 /* .sbss, laid out in reverse definition order (world_load_state lowest). */
 /* The first three are not used here; their addresses lie in world.o's .sbss
- * (splits.txt). Users: pb_window.c; main.c and mb_main.c. */
+ * (splits.txt). Users: pb_window.c; main.c and mb_main.cpp. */
 s32    gWinPacketBase;
 s32    gWinPacketEnd;
 char   gDmaNullPacket[4];

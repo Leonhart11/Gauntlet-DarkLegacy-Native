@@ -125,8 +125,6 @@ extern f32 gLightDirMtx[4][4];
 extern f32 gLightColorMtx[4][4];
 extern PBWINDOW window_list[1];
 
-void pbResetUtils(void);
-void pbInitUtils(void);
 void pbUpdateMatricies(void);
 void pbProjCalc(void);
 void pbWinSetup(void);

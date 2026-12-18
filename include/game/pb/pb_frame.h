@@ -101,7 +101,6 @@ typedef struct PBFRAMEBUF {
 } PBFRAMEBUF;
 
 
-extern u32 pb_global_geom;
 extern u8 pb_colclamp_on;
 extern u32 pb_scrn_adjust_y;
 extern u32 pb_scrn_adjust_x;
@@ -133,8 +132,6 @@ s32 MBScreenHeight(void);
 s32 MBScreenWidth(void);
 void pbResetFrame(void);
 void pbInitFrame(void);
-void pbResetGeom(void);
-void pbInitGeom(void);
 
 #ifdef __cplusplus
 }

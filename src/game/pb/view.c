@@ -38,7 +38,7 @@
  * their own; DisplayMenu is the inline MainMenu calls), and
  * the "MenuSelect = %s"/"MenuActive = %s" strings name VIEW's data. Xbox
  * PB_DIAG's pbInitDiag/pbInitDiagMenu/pbDiagMenu are stubs; only pbDiagMenu
- * has a GC copy (pb_attribute.c). */
+ * has a GC copy (pb_diag.c). */
 
 
 typedef struct DiagBgColor {

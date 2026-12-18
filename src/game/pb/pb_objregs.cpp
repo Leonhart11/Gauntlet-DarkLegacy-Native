@@ -1,4 +1,4 @@
-/* game/pb/pb_objregs.cpp, .text 0x800C3F58-0x800C6AD4: per-object render state (Xbox OBJECTINFO
+/* game/pb/pb_objregs.cpp, .text 0x800C3F58-0x800C6960: per-object render state (Xbox OBJECTINFO
  * registers) and immediate-mode GX drawing of the PS2-style geometry. */
 #include "common.h"
 #include "game/pb/pb_objregs.h"
@@ -76,7 +76,6 @@ void GXSetTevColorOp(s32, s32, s32, s32, s32, s32);
 void GXSetTevAlphaOp(s32, s32, s32, s32, s32, s32);
 void GXSetTevOrder(s32, s32, s32, s32);
 void GXSetNumTevStages(s32);
-void GXLoadTexObj(u8 *, u8);
 /* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 s32 __cvt_fp2unsigned(f32);
 
@@ -312,10 +311,6 @@ s32 sPerspMode;
 s8 sPerspModeInit;
 f32 CurPercentage;
 s8 CurPercentageInit;
-s32 pb_global_render[2];
-s32 pb_global_screen[2];
-s32 pb_global_stats[2];
-s32 pb_global_text[2];
 
 
 /* C library call game/libc.h lacks (float, as atan2 there) */
@@ -1500,8 +1495,7 @@ void setTexInfo(DoRegs *oi, u32 texidx) {
     }
 }
 
-/* setLmapInfo (0x800C68F4), then the pbResetX/pbInitX setters of pbg' render, screen, stats and text
- * pointers */
+/* setLmapInfo (0x800C68F4) */
 
 void setLmapInfo(DoRegs *oi, s32 model, s32 lmidx) {
     ObjRegsWork *p = (ObjRegsWork *)rdb;
@@ -1519,85 +1513,6 @@ void setLmapInfo(DoRegs *oi, s32 model, s32 lmidx) {
     p->defState2.zFunc = 6;
     p->defState.srcFactor = 4;
     p->defState.dstFactor = 5;
-}
-void pbResetRender(void) {
-    PBGLOBAL *p = pbg;
-    if (p->render_p == NULL) {
-        p->render_p = &pb_global_render;
-    }
-}
-
-void pbInitRender(void) {
-    pbg->render_p = &pb_global_render;
-}
-
-void pbResetScreen(void) {
-    PBGLOBAL *p = pbg;
-    if (p->screen_p == NULL) {
-        p->screen_p = &pb_global_screen;
-    }
-}
-
-void pbInitScreen(void) {
-    pbg->screen_p = &pb_global_screen;
-}
-
-void pbResetStats(void) {
-    PBGLOBAL *p = pbg;
-    if (p->stats_p == NULL) {
-        p->stats_p = &pb_global_stats;
-    }
-}
-
-void pbInitStats(void) {
-    pbg->stats_p = &pb_global_stats;
-}
-
-void pbResetText(void) {
-    PBGLOBAL *p = pbg;
-    if (p->text_p == NULL) {
-        p->text_p = &pb_global_text;
-    }
-}
-
-void pbInitText(void) {
-    pbg->text_p = &pb_global_text;
-}
-
-/* sSetTexture (0x800C6A10) */
-
-/* The headers are read through the field's address: a plain tbl->info[hi].header adds the +4
- * after the index (add + lwz 4) instead of before it (addi + lwzx). texinfo holds 0x30-byte GX
- * texture entries (pb_texture.c's PbTextureObject) whose start goes to GXLoadTexObj. */
-void sSetTexture(s32 TexIndex, s32 Stage) {
-    PBGLOBAL_MODEL *tbl = pbg->model_p;
-    s16 hi = (u32)TexIndex >> 16;
-    s16 lo = TexIndex & 0xFFFF;
-    MODELHEADER *grp = *(MODELHEADER **)&tbl->info[hi].header;
-    MBRomTexture *e = &grp->romtexs[lo];
-    u8 *obj;
-    MODELHEADER *owner;
-    s16 idx;
-
-    idx = e->index;
-    if (idx != -1) {
-        owner = *(MODELHEADER **)&tbl->info[e->model].header;
-        obj = (u8 *)owner->texinfo;
-        obj += idx * 0x30;
-        pbLoadTex(TexIndex);
-        GXLoadTexObj(obj, Stage);
-        sCurrentWidth = e->width;
-        sCurrentHeight = e->height;
-    }
-}
-
-/* pbTextureFormatTextureCache (0x800C6AB4) */
-
-void pbTextureFormatTextureCache(s32 Mode) {
-    if ((s8) sTexCacheFormatted == 0) {
-        sTexCacheLast = -1;
-        sTexCacheFormatted = 1;
-    }
 }
 
 }

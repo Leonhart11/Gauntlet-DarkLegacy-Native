@@ -587,7 +587,7 @@ game/mb/mb_lights.c:
 	.text       start:0x800B6CDC end:0x800B6ED8
 	.rodata     start:0x80115D70 end:0x80115D90
 
-game/mb/mb_main.c:
+game/mb/mb_main.cpp:
 	extab       start:0x800077D0 end:0x800077E0
 	extabindex  start:0x8000BC08 end:0x8000BC20
 	.text       start:0x800B6ED8 end:0x800B7758
@@ -704,13 +704,26 @@ game/ps2/ml_timer.c:
 	.sdata2     start:0x80348EF0 end:0x80348EF8
 
 game/pb/pb_attribute.c:
-	extab       start:0x80007BA8 end:0x80007BD8
-	extabindex  start:0x8000C1CC end:0x8000C214
-	.text       start:0x800C0ADC end:0x800C1174
-	.bss        start:0x802C4750 end:0x802C4DB8
-	.sdata      start:0x80343EE0 end:0x80343EE8
+	extab       start:0x80007BA8 end:0x80007BC8
+	extabindex  start:0x8000C1CC end:0x8000C1FC
+	.text       start:0x800C0ADC end:0x800C0F70
+	.bss        start:0x802C4750 end:0x802C4DA0
+	.sdata      start:0x80343EE0 end:0x80343EE4
+	.sdata2     start:0x80348EF8 end:0x80348F04
+
+game/pb/pb_blit.c:
+	.text       start:0x800C0F70 end:0x800C0FE4
+	.bss        start:0x802C4DA0 end:0x802C4DB8
+	.sdata2     start:0x80348F08 end:0x80348F0C
+
+game/pb/pb_diag.c:
+	.text       start:0x800C0FE4 end:0x800C1004
 	.sbss       start:0x80344F88 end:0x80344F90
-	.sdata2     start:0x80348EF8 end:0x80348F10
+
+game/pb/pb_dma.c:
+	extab       start:0x80007BC8 end:0x80007BD8
+	extabindex  start:0x8000C1FC end:0x8000C214
+	.text       start:0x800C1004 end:0x800C1174
 
 game/pb/pb_error.c:
 	extab       start:0x80007BD8 end:0x80007BF0
@@ -724,13 +737,17 @@ game/pb/pb_error.c:
 game/pb/pb_frame.c:
 	extab       start:0x80007BF0 end:0x80007C20
 	extabindex  start:0x8000C238 end:0x8000C280
-	.text       start:0x800C151C end:0x800C33FC
+	.text       start:0x800C151C end:0x800C33D0
 	.rodata     start:0x801164D8 end:0x80116580
 	.data       start:0x80128088 end:0x80128174
 	.bss        start:0x802C4DE0 end:0x802C5230
 	.sdata      start:0x80343EF8 end:0x80343F28
-	.sbss       start:0x80344F98 end:0x80344FC0
+	.sbss       start:0x80344F98 end:0x80344FB5
 	.sdata2     start:0x80348F10 end:0x80348F38
+
+game/pb/pb_geom.c:
+	.text       start:0x800C33D0 end:0x800C33FC
+	.sbss       start:0x80344FB8 end:0x80344FBC
 
 game/pb/pb_global.c:
 	extab       start:0x80007C20 end:0x80007C30
@@ -767,20 +784,36 @@ game/pb/pb_objects.c:
 	.sdata2     start:0x80348F38 end:0x80348F50
 
 game/pb/pb_objregs.cpp:
-	extab       start:0x80007C68 end:0x80007CE0
-	extabindex  start:0x8000C2EC end:0x8000C3A0
-	.text       start:0x800C3F58 end:0x800C6AD4
+	extab       start:0x80007C68 end:0x80007CD8
+	extabindex  start:0x8000C2EC end:0x8000C394
+	.text       start:0x800C3F58 end:0x800C6960
 	.rodata     start:0x801168D8 end:0x80116AB0
 	.data       start:0x80128290 end:0x801283C0
 	.bss        start:0x802C5430 end:0x802C7438
 	.sdata      start:0x80343F48 end:0x80343F6C
-	.sbss       start:0x80345030 end:0x803450D8
+	.sbss       start:0x80345030 end:0x803450B8
 	.sdata2     start:0x80348F50 end:0x80348FC8
 
+game/pb/pb_render.c:
+	.text       start:0x800C6960 end:0x800C698C
+	.sbss       start:0x803450B8 end:0x803450C0
+
+game/pb/pb_screen.c:
+	.text       start:0x800C698C end:0x800C69B8
+	.sbss       start:0x803450C0 end:0x803450C8
+
+game/pb/pb_stats.c:
+	.text       start:0x800C69B8 end:0x800C69E4
+	.sbss       start:0x803450C8 end:0x803450D0
+
+game/pb/pb_text.c:
+	.text       start:0x800C69E4 end:0x800C6A10
+	.sbss       start:0x803450D0 end:0x803450D8
+
 game/pb/pb_texture.c:
-	extab       start:0x80007CE0 end:0x80007D40
-	extabindex  start:0x8000C3A0 end:0x8000C430
-	.text       start:0x800C6AD4 end:0x800C79E4
+	extab       start:0x80007CD8 end:0x80007D40
+	extabindex  start:0x8000C394 end:0x8000C430
+	.text       start:0x800C6A10 end:0x800C79E4
 	.rodata     start:0x80116AB0 end:0x80116AE0
 	.data       start:0x801283C0 end:0x80128428
 	.bss        start:0x802C7438 end:0x802C7CF8
@@ -799,17 +832,17 @@ game/pb/pb_tree.cpp:
 	.sbss       start:0x80345120 end:0x80345134
 	.sdata2     start:0x80348FE8 end:0x80349018
 
-game/pb/pbutils.c:
+game/pb/pb_utils.c:
 	extab       start:0x80007D60 end:0x80007D80
 	extabindex  start:0x8000C460 end:0x8000C490
-	.text       start:0x800C8044 end:0x800C8294
+	.text       start:0x800C8044 end:0x800C82C0
 	.sdata      start:0x80343FB0 end:0x80343FB8
 	.sbss       start:0x80345138 end:0x80345158
 
 game/pb/pb_window.c:
 	extab       start:0x80007D80 end:0x80007DC0
 	extabindex  start:0x8000C490 end:0x8000C4F0
-	.text       start:0x800C8294 end:0x800C9B08
+	.text       start:0x800C82C0 end:0x800C9B08
 	.rodata     start:0x80116B28 end:0x80116B70
 	.data       start:0x801284A8 end:0x80128508
 	.bss        start:0x802C93F8 end:0x802C9C08
@@ -931,7 +964,7 @@ game/g3d/g3dpad.c:
 	.sbss       start:0x80345298 end:0x803452A8
 	.sdata2     start:0x80349350 end:0x80349390
 
-game/movie/movieplayer.cpp:
+game/movie/MoviePlayer.cpp:
 	extab       start:0x800081B8 end:0x80008420
 	extabindex  start:0x8000CAE4 end:0x8000CC34
 	.text       start:0x800D860C end:0x800DB29C

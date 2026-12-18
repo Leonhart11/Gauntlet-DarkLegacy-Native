@@ -8,7 +8,7 @@
 #include "game/ps2/ml_fmath.h"
 #include "game/ps2/ml_ffsincos.h"
 #include "game/ps2/mathfunc.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/g3d/g3dMath3D.h"
 #include "game/libc.h"
 

@@ -27,7 +27,7 @@ extern s32 loading_lightmaps;
 extern s32 sNum256EntryPalettes;
 extern s32 sNum16EntryPalettes;
 extern u8 sBlitTexChanged;
-/* u32[2] in pb_texture.c. Unsized on purpose: pb_attribute.c addresses them
+/* u32[2] in pb_texture.c. Unsized on purpose: pb_dma.c addresses them
  * as non-small data, and a sized declaration moves them to r13 there. */
 extern u32 tex_page_addr[];
 extern u32 tex_page_start[];
@@ -38,6 +38,8 @@ extern u64 sTlutRegionsLocked;
 extern u64 sTlutRegionsUsed;
 extern s32 texfmt[26];
 
+void sSetTexture(s32 TexIndex, s32 Stage);
+void pbTextureFormatTextureCache(s32 Mode);
 s32 pbAllocTlutRegion(u8 type, u32 id);
 s32 pbLoadTex(u32 texidx);
 void pbDeleteModelTextures(s32 model);

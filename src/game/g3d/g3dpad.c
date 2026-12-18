@@ -1,6 +1,6 @@
 /*
  * game/g3d/g3dpad.c: G3D GameCube control-pad hardware layer, .text
- * 0x800D7CFC-0x800D860C (between adstream.c and movieplayer.cpp).
+ * 0x800D7CFC-0x800D860C (between adstream.c and MoviePlayer.cpp).
  *
  * The raw PAD library side (PADRead/PADClamp/PADReset, analog -> stick
  * response curve) under gcontrolpads.c: G3DGetControlPadAnalogStick calls

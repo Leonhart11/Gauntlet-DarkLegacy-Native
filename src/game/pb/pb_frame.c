@@ -1,9 +1,10 @@
-/* game/pb/pb_frame.c: pb frame buffers and display modes, .text 0x800C151C..0x800C33FC. */
+/* game/pb/pb_frame.c: pb frame buffers and display modes, .text 0x800C151C..0x800C33D0. */
 #include "game/ps2/fakelib.h"
 #include "game/pb/pb_frame.h"
 #include "game/mb/mb_font.h"
 #include "game/mb/mb_blit.h"
 #include "game/pb/pb_attribute.h"
+#include "game/pb/pb_dma.h"
 #include "game/pb/pb_global.h"
 #include "game/pbwindow.h"
 /* Xbox PB_FRAME.OBJ, whose assert string "PB_FRAME.C:__LINE__" (0x8011656C)
@@ -11,16 +12,13 @@
  * functions, named by the Xbox names; pbSetScreenSize is inlined into
  * pbFrameMode, and pbCloseFrame, MBInitFrameMode, MB{Open,Close}Display,
  * MBSetFrameMode, MBIncFrameMode, pbFrameClear*, pbRedLineTest and the
- * ishow/ipbDebugShowBuffer helpers are absent. The last two functions,
- * pbResetGeom and pbInitGeom (0x800C33D0..0x800C33FC), are Xbox PB_GEOM.OBJ.
- * The frame packets are PS2 GS register lists; on GC nothing sends them to
+ * ishow/ipbDebugShowBuffer helpers are absent. The frame packets are PS2 GS register lists; on GC nothing sends them to
  * hardware (fakelib's fake_GS_* and fake_D* pointers all point at
  * fake_reg_dummy). */
 
 
 
 /* .sbss, laid out in reverse definition order (pb_swapping lowest). */
-u32 pb_global_geom;
 u8 pb_colclamp_on;
 u32 pb_scrn_adjust_y;
 u32 pb_scrn_adjust_x;
@@ -882,21 +880,4 @@ void pbInitFrame(void)
     g->frame_p->default_mode = 4;
     pb_frame_debug->frminfo.buf = fb;
     pb_frame_debug->frminfo.buf_u = (u8*)fb;
-}
-
-/* pbResetGeom: point geom_p at pb_global_geom (Xbox PBGLOBAL_GEOM, one dummy
- * int) if unset. */
-void pbResetGeom(void)
-{
-    PBGLOBAL* g = pbg;
-    if (g->geom_p) {
-        return;
-    }
-    g->geom_p = &pb_global_geom;
-}
-
-/* pbInitGeom: point geom_p at pb_global_geom. */
-void pbInitGeom(void)
-{
-    pbg->geom_p = &pb_global_geom;
 }

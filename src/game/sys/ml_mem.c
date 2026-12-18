@@ -42,7 +42,7 @@ int MEM_BYTES;   /* high boundary; hi-alloc decrements it */
 int mem_reserved; /* nonzero prohibits allocation */
 int last_allocfile_read_size;
 int curr_finfo;
-/* 60 Hz tick count, written by pbPulseTime (pbutils.c), reset by
+/* 60 Hz tick count, written by pbPulseTime (pb_utils.c), reset by
  * InitMemHandler */
 u32 pbLoad;
 /* These two fill the place of Xbox ML_MEM.OBJ io_res (8 bytes), but as one

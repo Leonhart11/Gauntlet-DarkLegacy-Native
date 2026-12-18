@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* The VQ movie player (movieplayer.cpp).  MoviePlayer and VQCodec are classes in game/movie/movie.h;
+/* The VQ movie player (MoviePlayer.cpp).  MoviePlayer and VQCodec are classes in game/movie/movie.h;
  * the struct tags keep this header usable from C. */
 struct BmpHeader;
 struct RingBuf;

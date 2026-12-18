@@ -1,9 +1,5 @@
 /* pb_window.c -- window/camera/projection layer (Xbox pb_window.obj: 26
- * functions; GC has 15). PBWINDOW: see game/pb/pb_window.h. The first two
- * functions of this split, pbResetUtils and pbInitUtils, are Xbox PB_UTILS.OBJ
- * functions (they set utils_p, and pbCloseGlobal/pbInitGlobal call them last,
- * where the utils module comes in the module order); they stay in this unit's
- * split.
+ * functions; GC has 13). PBWINDOW: see game/pb/pb_window.h.
  */
 
 #include "types.h"
@@ -13,7 +9,7 @@
 #include "game/ps2/ml_error.h"
 #include "game/sys/main.h"
 #include "game/pb/pb_mem.h"
-#include "game/pb/pbutils.h"
+#include "game/pb/pb_utils.h"
 #include "game/pb/pb_objects.h"
 #include "game/pb/pb_frame.h"
 #include "game/pb/pb_objregs.h"
@@ -65,8 +61,6 @@ int cnt;
 int pb_print_cam_ang;
 
 
-void pbResetUtils(void);
-void pbInitUtils(void);
 void pbUpdateMatricies(void);
 static void debugScissor(u32* vinit);
 void pbProjCalc(void);
@@ -101,23 +95,6 @@ static void pbWindowDefaults(void)
     g->cwin_p->near_z = 1.0f;
     g->cwin_p->far_z = 65536.0f;
     g->cwin_p->clip_width = w;
-}
-
-/* 0x800C8294 */
-void pbResetUtils(void)
-{
-    PBGLOBAL* g = pbg;
-
-    if (g->utils_p != 0) {
-        return;
-    }
-    g->utils_p = &pb_global_utils;
-}
-
-/* 0x800C82B0 */
-void pbInitUtils(void)
-{
-    pbg->utils_p = &pb_global_utils;
 }
 
 /* 0x800C82C0 */

@@ -23,7 +23,7 @@ u32 MboxTimers[12];
 s32 MboxCounts[12];           /* frame counters (incremented in mb_blit.c, mb_objects.c) */
 
 /* .sbss */
-s32 pixelsDrawn;               /* cleared each MBInit (mb_main.c) */
+s32 pixelsDrawn;               /* cleared each MBInit (mb_main.cpp) */
 
 /* 0x800B9E4C */
 void MBInitStats(void)

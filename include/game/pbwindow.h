@@ -141,7 +141,7 @@ typedef struct PBGLOBAL {
     /* 0x3C */ void* geom_p;
     /* 0x40 */ PBGLOBAL_TEXTURE* texture_p;
     /* 0x44 */ void* utils_p;       /* Xbox: PBGLOBAL_UTILS * (one int, dummy);
-                                     * GC points it at pb_global_utils (pbutils.c) */
+                                     * GC points it at pb_global_utils (pb_utils.c) */
 } PBGLOBAL;
 
 
