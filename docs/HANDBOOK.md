@@ -162,11 +162,11 @@ The table summarises the issues; each is described in detail below.
 
 | # | Issue | How much | Fix effort |
 |---|---|---|---|
-| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes (313 `extern` lines left) | Large (section 4) |
+| R1 | Declarations pasted into `.c` files | 4987 `extern` lines and 2980 bare prototypes (68 `extern` lines left) | Large (section 4) |
 | R2 | Partial "view" structs | 176 types named `*View*`, 411 address-suffixed identifiers (done) | Large |
 | R3 | Inline helpers with address names | 243 `fn_XXXXXXXX_…` names (done) | Medium |
 | R4 | Raw byte-offset access | 151 casts like `*(s32 *)((u8 *)p + 0x40)`, 147 `M2C_FIELD` macros (done) | Medium |
-| R5 | Leftover unknown names | 210 unknown field uses, 66 data labels (5 labels left) | Small, open-ended |
+| R5 | Leftover unknown names | 210 unknown field uses, 66 data labels (2 labels left) | Small, open-ended |
 | R6 | Decompilation-history comments and banners | 528 process notes, 976 `/* ===== auto/… ===== */` banners (both now removed) | Small |
 | R7 | Macro aliases and dead macros | 31 `#define` name aliases, `#define ASM asm` in 14 files (done) | Small |
 | R8 | Padding arrays | 1119 `pad` arrays in structs and locals | Medium (overlaps F3) |
@@ -183,9 +183,13 @@ The table summarises the issues; each is described in detail below.
   other files that declared it differently; they keep calling it the old way. Readers have to scroll past
   hundreds of declarations to reach the code, and cannot jump to a single authoritative declaration.
 - **Fix:** section 4.
-- **Status:** the module headers exist. Of the 313 `extern` lines left, most name SDK or standard library
-  functions. Those that name another game file, or one of the file's own globals, have a comment saying
-  why.
+- **Status:** the module headers exist, and the C library, math and compiler intrinsics the game calls
+  are declared once in `include/game/libc.h`. The Dolphin SDK, MSL, runtime, MetroTRK and zlib headers
+  are real files under `include/` again (the library sources used to carry them pasted in, 73,000
+  lines), `include/dolphin` declares every SDK function and global, and game code takes its SDK
+  declarations from there. 68 `extern` lines are left; each has a comment saying why (C/C++ linkage
+  blocks, globals used before their definition, linker symbols, one array whose size must stay
+  unknown).
 
 ### R2. Partial "view" structs
 
@@ -433,7 +437,7 @@ on the original team might actually have written, with the compiler settings the
   left has a comment saying which function changes without it and how. Most are `optimize_for_size`,
   which decides whether a function saves registers with `stmw` or with separate stores, something
   source code cannot control. When checking an object by hand, ignore the `.line`/`.debug` sections
-  (only `mb_blit.o` and `movieplayer.o` have them) and the numbering of anonymous `@N` labels: neither
+  (only `mb_blit.o` and `MoviePlayer.o` have them) and the numbering of anonymous `@N` labels: neither
   reaches `main.dol`.
 
 ### F2. Per-file compiler flags
@@ -497,8 +501,12 @@ on the original team might actually have written, with the compiler settings the
   number of subtler cases that only reading finds.
 - **Why it matters:** same as F3 and F4: they stand in for original code we have not recovered.
 - **Fix:** case by case, usually together with F1, F3 and F4 in the same function.
-- **Status:** 34 `(void)` statements are left, each with a comment on what changes without it. The
-  `do { } while (0)` blocks left are all macro bodies. Other cases still need reading.
+- **Status:** 33 `(void)` statements are left, each with a comment on what changes without it. The
+  `do { } while (0)` blocks left are all macro bodies. A reading pass over all game code turned goto
+  webs into switches, else-if chains and loops, and removed `register` keywords, alias variables,
+  about 400 redundant casts and self-retyping macros, with every object identical. About 100 gotos
+  remain: some are natural (retry and exit paths), the rest only compile to the original code that
+  way so far.
 
 ### F6. `GUESS` items
 
@@ -524,7 +532,14 @@ on the original team might actually have written, with the compiler settings the
   Matching each GameCube unit's functions against it gives most file names directly.
 - **Status:** done as far as the evidence goes. One `src/auto` unit was the tail of `options.c` and
   the head of `player.c` and has been merged; the other is `game/stats.c`. `staticdata.c` and
-  `codec.cpp` have no Xbox counterpart, so their names stay descriptive.
+  `codec.cpp` have no Xbox counterpart, so their names stay descriptive. A second pass used the Xbox
+  PDB's original source paths, file names the compiler left in the DOL (`MB_MAIN.CPP`,
+  `MoviePlayer.cpp`, `__sinit_trigf_c`) and the alphabetical link order: `pb_attribute.c`,
+  `pb_frame.c` and `pb_objregs.cpp` were split into the original `pb_*` modules, `pbutils.c` is
+  `pb_utils.c`, a few functions and globals moved to the module that defined them, a data-only
+  `ui/menu.c` was added, and the SDK's debugger units carry their SDK library names. The
+  subdirectories of `src/game/` are this project's own; the original kept the game in one flat
+  directory (`code\game`), the sound driver in `code\iop` and the render layers in `code\mb`.
 
 ### F8. The `ExceptionPPC` padding bytes
 
@@ -589,7 +604,7 @@ Each pass of the loop in `main()` is one frame:
 | 11 | `MBEndFrame` | Show the previous frame, wait for the frame time, draw this frame (below) |
 | 12 | `serve_io` | Read the next chunk of any file being loaded in the background |
 
-`MBEndFrame()` (`mb/mb_main.c`) first presents the frame drawn last time, then waits until 34 ms have
+`MBEndFrame()` (`mb/mb_main.cpp`) first presents the frame drawn last time, then waits until 34 ms have
 passed since the previous frame. The game therefore runs at just under 30 frames per second. It then
 walks the scene graph (`pbTreeTraverse` in `pb/pb_tree.cpp`) and sends drawing commands straight to the
 GPU, which draws them while the CPU runs the next frame's game logic.
@@ -699,7 +714,7 @@ speech are streamed from `streams/<name>.ads` through a 256 KB ring buffer (`aud
 `sound/sounds.c` decides what plays when (level music, boss music, menu sounds).
 
 **Movies** are AVI files in `vqmovies/`, compressed with a vector-quantisation codec. `PlayVQMovie`
-(`movie/movieplayer.cpp`) plays one full-screen and returns when it ends or a button is pressed.
+(`movie/MoviePlayer.cpp`) plays one full-screen and returns when it ends or a button is pressed.
 
 **Saves** go to one memory-card file holding a checksummed record marked `OKAY`: options, a directory of
 eight save slots and the slots themselves (`sys/memcard.c`). Card access runs on a separate thread
@@ -725,7 +740,7 @@ relative to the file or chunk start and are turned into pointers on load.
 | `audio/audatps2.rom` | Sound groups, banks and sounds | `LoadAudioData` (`audio/audio.c`) |
 | `audio/*.vbk` | DCS sound bank (`VBNK`): call list, then samples, each with a `VAGp` header and GameCube ADPCM data | `audio/bank.c` |
 | `streams/*.ads` | Stream header `SShd` and data `SSbd`, GameCube ADPCM per channel | `audio/adstream.c` |
-| `vqmovies/*.avi` | AVI with 512-pixel-wide VQ-compressed video | `movie/movieplayer.cpp` |
+| `vqmovies/*.avi` | AVI with 512-pixel-wide VQ-compressed video | `movie/MoviePlayer.cpp` |
 | `fonts/*.fnt` | Font name and height, then 16-byte letter records `{letter, width, x, y}` | `font_init_desc` (`ui/btext.c`) |
 | Memory-card file | `SaveRecord`: checksum, `OKAY`, options, 8 player saves and a directory | `sys/memcard.c` |
 
@@ -744,17 +759,16 @@ and tool leftovers in `audio/`.
 
 ## 7. Suggested order of work
 
-Done so far: the history cleanups (R6, R7), module headers (section 4), views and offsets (R2, R4),
+Done so far: the history cleanups (R6, R7), module headers (section 4) and the SDK headers, views and offsets (R2, R4),
 address-named helpers (R3), the pragma passes (F1), file names (F7), the `ExceptionPPC` question (F8)
 and a check of every comment. What is left, roughly in order:
 
 1. **Set up CI** so every change is checked against the hash. The build needs the original `main.dol`,
    which must never be public, so CI has to get it from a private source.
-2. **The remaining padding locals** (F3), together with the pragmas whose functions also have a pad.
-3. **Per-file compiler flags** (F2).
-4. **Leftover declarations** (R1: standard-library `extern`s into proper headers, a header for
-   `g3dMath3D.cpp`) and the last unknown names (R5).
-5. **The rest of faithfulness** (F4 file-scope `volatile`, F5 by reading) and the name audit's leftovers.
+2. **The remaining padding locals** (F3), together with the pragmas whose functions also have a pad,
+   and the near misses of F1 and F5.
+3. **The original directory layout** (F7), if wanted: it renames every game path and header.
+4. **The last unknown names** (R5) and the name audit's leftovers.
 
 Each step is independent enough to be done by different people at the same time, as long as two
 people are not editing the same file.
