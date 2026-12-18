@@ -639,9 +639,9 @@ config.libs = [
         "progress_category": "sdk",
         "objects": [
             Object(Matching, "dolphin/db/db.c", mw_version="GC/1.2.5n", cflags=cflags_base),
-            Object(Matching, "dolphin/db/odenotstub.c", mw_version="GC/1.2.5", cflags=cflags_base),
-            Object(Matching, "dolphin/db/AmcExi2Stubs.c", mw_version="GC/1.2.5", cflags=cflags_base),
-            Object(Matching, "dolphin/db/odemustubs.c", mw_version="GC/1.2.5", cflags=cflags_base),
+            Object(Matching, "dolphin/OdemuExi2/DebuggerDriver.c", mw_version="GC/1.2.5", cflags=cflags_base),
+            Object(Matching, "dolphin/amcstubs/AmcExi2Stubs.c", mw_version="GC/1.2.5", cflags=cflags_base),
+            Object(Matching, "dolphin/odenotstub/odenotstub.c", mw_version="GC/1.2.5", cflags=cflags_base),
         ],
     },
     {
@@ -751,6 +751,7 @@ config.libs = [
             Object(Matching, "dolphin/os/OSSync.c", mw_version="GC/1.2.5n", cflags=cflags_base),
             Object(Matching, "dolphin/os/OSThread.c", mw_version="GC/1.2.5n", cflags=cflags_base),
             Object(Matching, "dolphin/os/OSTime.c", mw_version="GC/1.2.5n", cflags=cflags_base),
+            Object(Matching, "dolphin/os/__ppc_eabi_init.c", mw_version="GC/1.2.5", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4,p", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-use_lmw_stmw", "on", "-str", "reuse,pool,readonly", "-common", "off", "-inline", "auto", "-lang=c"]),
         ],
     },
     {
@@ -760,7 +761,6 @@ config.libs = [
         "progress_category": "sdk",
         "objects": [
             Object(Matching, "Runtime/__mem.c", mw_version="GC/1.2.5", cflags=cflags_base),
-            Object(Matching, "Runtime.PPCEABI.H/__ppc_eabi_init.c", mw_version="GC/1.2.5", cflags=["-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int", "-fp", "hardware", "-Cpp_exceptions", "off", "-O4,p", "-inline", "auto", "-pragma \"cats off\"", "-pragma \"warn_notinlined off\"", "-maxerrors", "1", "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse", "-multibyte", "-i", "include", "-i", "build/GUNE5D/include", "-DBUILD_VERSION=0", "-DVERSION_GUNE5D", "-DNDEBUG=1", "-use_lmw_stmw", "on", "-str", "reuse,pool,readonly", "-common", "off", "-inline", "auto", "-lang=c"]),
         ],
     },
     {

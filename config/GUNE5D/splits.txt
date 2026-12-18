@@ -1601,7 +1601,7 @@ dolphin/os/OSThread.c:
 dolphin/os/OSTime.c:
 	.text       start:0x80109DDC end:0x80109E60
 
-Runtime.PPCEABI.H/__ppc_eabi_init.c:
+dolphin/os/__ppc_eabi_init.c:
 	.text       start:0x80109E60 end:0x80109EF4
 
 dolphin/pad/PADClamp.c:
@@ -1626,15 +1626,15 @@ dolphin/ai/ai.c:
 	.text       start:0x8010C074 end:0x8010C91C
 	.sbss       start:0x80345698 end:0x803456D8
 
-dolphin/db/odenotstub.c:
+dolphin/OdemuExi2/DebuggerDriver.c:
 	.text       start:0x8010C91C end:0x8010D39C
 	.sdata      start:0x80344158 end:0x80344159
 	.sbss       start:0x803456D8 end:0x803456F0
 
-dolphin/db/AmcExi2Stubs.c:
+dolphin/amcstubs/AmcExi2Stubs.c:
 	.text       start:0x8010D39C end:0x8010D3CC
 
-dolphin/db/odemustubs.c:
+dolphin/odenotstub/odenotstub.c:
 	.text       start:0x8010D3CC end:0x8010D3D4
 
 dolphin/si/SIBios.c:

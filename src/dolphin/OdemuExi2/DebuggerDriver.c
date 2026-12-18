@@ -1,6 +1,6 @@
-/* dolphin/db/odenotstub.c: 0x8010C91C-0x8010D39C. From sabishii-bit's Gauntlet decomp (dolphin/db/odenotstub.c), names mapped to this project's symbols. */
+/* dolphin/OdemuExi2/DebuggerDriver.c: 0x8010C91C-0x8010D39C. From sabishii-bit's Gauntlet decomp (dolphin/db/odenotstub.c), names mapped to this project's symbols. */
 /*
- * odenotstub.c - real ODEMU debugger EXI driver (Dolphin SDK).
+ * DebuggerDriver.c (SDK library OdemuExi2) - real ODEMU debugger EXI driver (Dolphin SDK).
  * Reference: melee extern/dolphin/src/dolphin/odenotstub/odenotstub.c
  */
 #include <dolphin/os.h>

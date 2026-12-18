@@ -1,4 +1,4 @@
-/* dolphin/db/AmcExi2Stubs.c: 0x8010D39C-0x8010D3CC. From sabishii-bit's Gauntlet decomp (dolphin/db/AmcExi2Stubs.c), names mapped to this project's symbols. */
+/* dolphin/amcstubs/AmcExi2Stubs.c: 0x8010D39C-0x8010D3CC. From sabishii-bit's Gauntlet decomp (dolphin/db/AmcExi2Stubs.c), names mapped to this project's symbols. */
 /*
  * AmcExi2Stubs.c - AMC EXI2 stub library (Dolphin SDK).
  * Reference: melee extern/dolphin/src/dolphin/amcstubs/AmcExi2Stubs.c

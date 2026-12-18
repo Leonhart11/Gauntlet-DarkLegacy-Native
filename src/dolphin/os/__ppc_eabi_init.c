@@ -1,4 +1,4 @@
-/* Runtime.PPCEABI.H/__ppc_eabi_init.c: 0x80109E60-0x80109EF4. From sabishii-bit's Gauntlet decomp (Runtime.PPCEABI.H/__ppc_eabi_init.c), names mapped to this project's symbols. */
+/* dolphin/os/__ppc_eabi_init.c: 0x80109E60-0x80109EF4. From sabishii-bit's Gauntlet decomp (Runtime.PPCEABI.H/__ppc_eabi_init.c), names mapped to this project's symbols. */
 #include <types.h>
 
 #pragma peephole off
