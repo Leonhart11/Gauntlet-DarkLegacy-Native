@@ -2631,7 +2631,8 @@ BOOL IsGoldActive(void) {
 }
 
 
-static inline s32 isGate800606FC(Item *o, s32 type) {
+/* type 1, subtype 2: Xbox enum item_type ITEM_POWERUP, item_subtype ITEM_KEY. */
+static inline s32 ItemIsKey(Item *o, s32 type) {
     s32 r = FALSE;
 
     if (type == 1 && o->info->info.subtype == 2) {
@@ -2640,8 +2641,8 @@ static inline s32 isGate800606FC(Item *o, s32 type) {
     return r;
 }
 
-static inline s32 isForced800606FC(Item *o, s32 type) {
-    if (isGate800606FC(o, type)) {
+static inline s32 ItemForceShown(Item *o, s32 type) {
+    if (ItemIsKey(o, type)) {
         return TRUE;
     }
     return FALSE;
@@ -2670,11 +2671,13 @@ static inline void ActivateNearestEnemy(Item *pos) {
     }
 }
 
-static inline void genTick800606FC(Item *o, s32 cnt) {
-    gendata *g = &o->data.gen;
+/* PS2/Xbox items.c static did_generate(item, max) (the PS2 ProcessItems
+ * calls it after generate_enemy). */
+static inline void did_generate(Item *item, s32 max) {
+    gendata *g = &item->data.gen;
 
     g->counter = (s16)(s32)(6.0f * g->interval * (1.0f + g->genratio));
-    g->genratio += 1.0f / (2.0f * cnt);
+    g->genratio += 1.0f / (2.0f * max);
     if (g->genratio > 1.0f) {
         g->genratio = 0.0f;
     }
@@ -2802,7 +2805,7 @@ void ProcessItems(void) {
                 o->active &= ~0x4000;
             }
         }
-        force = isForced800606FC(o, type);
+        force = ItemForceShown(o, type);
 
         if (o->minoff == 1 || (o->minoff == 2 && (force || Options.items || Options.players))) {
             if (!vis || force || Options.items || Options.players) {
@@ -3022,7 +3025,7 @@ void ProcessItems(void) {
                 break;
             }
             e = &enemies[idx];
-            genTick800606FC(o, cnt);
+            did_generate(o, cnt);
             e->birth_style = 0;
             e->ang = s->ang + e->genang_offset;
             e->ang = wrapAngle(e->ang);
@@ -5425,32 +5428,47 @@ void DoEnemyPickupItems(void) {
 }
 
 
-static inline void SetAnim8005C1DC(Item *o, s32 h) {
-    if (o->atree.root != NULL) {
-        AtreeDelete(&o->atree);
+/* PS2/Xbox items.c statics ReplaceItemAtreeHeader(item, header) and
+ * ReplaceItemAtree(item, list, desc) (Xbox PDB signatures; the PS2
+ * DamageItem calls both). */
+static inline void ReplaceItemAtreeHeader(Item *item, s32 header) {
+    if (item->atree.root != NULL) {
+        AtreeDelete(&item->atree);
     }
-    o->atree.root = AtreeInit(h, &o->atree, 0, 0x800);
-    MBNodeSetParent(o->atree.root->node, o->objgrp.node);
+    item->atree.root = AtreeInit(header, &item->atree, 0, 0x800);
+    MBNodeSetParent(item->atree.root->node, item->objgrp.node);
 }
 
-static inline void PlayAnim8005C1DC(Item *o, void *bank, char *name) {
-    s32 anim = (s32)AtreeMatch(bank, name, 1);
+static inline void ReplaceItemAtree(Item *item, void *list, char *desc) {
+    s32 header = (s32)AtreeMatch(list, desc, 1);
 
-    SetAnim8005C1DC(o, anim);
+    ReplaceItemAtreeHeader(item, header);
 }
 
-static inline void Free8005C1DC(Item *o) {
-    if (o->atree.root != NULL) {
-        AtreeDelete(&o->atree);
-        o->atree.root = NULL;
+/* DeleteItem as the PS2 build writes it (DeleteItem(item, delchest) deletes a
+ * powerup's container or a container's contents through DeleteItem(x, 0),
+ * then calls RemoveItemGeo), inlined into DamageItem; RemoveItemGeo is
+ * written out here because an inline nested one level deeper stays a call. */
+static inline void DeleteItemCopy(Item *item, s32 delchest) {
+    if (delchest != 0) {
+        if (item->info->type == 1 && item->data.powerup.container != NULL) {
+            DeleteItem(item->data.powerup.container, 0);
+        }
+        if (item->info->type == 2 && item->data.container.contents != NULL) {
+            DeleteItem(item->data.container.contents, 0);
+        }
     }
-    if (o->objgrp.node != NULL) {
-        MBRemoveNode(o->objgrp.node, 0);
-        o->objgrp.node = NULL;
+    if (item->atree.root != NULL) {
+        AtreeDelete(&item->atree);
+        item->atree.root = NULL;
     }
-    o->active = -1;
+    if (item->objgrp.node != NULL) {
+        MBRemoveNode(item->objgrp.node, 0);
+        item->objgrp.node = NULL;
+    }
+    item->active = -1;
     {
-        s32 idx = o - Items;
+        s32 idx = item - Items;
 
         if (idx < FirstEmptyItem) {
             FirstEmptyItem = idx;
@@ -5458,32 +5476,7 @@ static inline void Free8005C1DC(Item *o) {
     }
 }
 
-static inline void Remove8005C1DC(Item *o) {
-    if (o->info->type == 1 && o->data.powerup.container != NULL) {
-        DeleteItem(o->data.powerup.container, 0);
-    }
-    if (o->info->type == 2 && o->data.container.contents != NULL) {
-        DeleteItem(o->data.container.contents, 0);
-    }
-    if (o->atree.root != NULL) {
-        AtreeDelete(&o->atree);
-        o->atree.root = NULL;
-    }
-    if (o->objgrp.node != NULL) {
-        MBRemoveNode(o->objgrp.node, 0);
-        o->objgrp.node = NULL;
-    }
-    o->active = -1;
-    {
-        s32 idx = o - Items;
-
-        if (idx < FirstEmptyItem) {
-            FirstEmptyItem = idx;
-        }
-    }
-}
-
-static inline iteminfo *GetDef8005C1DC(s16 idx) {
+static inline iteminfo *GetDefChecked(s16 idx) {
     iteminfo *def = NULL;
 
     if (idx >= 0) {
@@ -5492,20 +5485,7 @@ static inline iteminfo *GetDef8005C1DC(s16 idx) {
     return def;
 }
 
-static inline s32 FindDef8005C1DC(char *name, s32 sub) {
-    iteminfo *d = WorldInfo.iteminfo;
-    s32 i;
-
-    for (i = 0; i < WorldInfo.niteminfos; i++, d++) {
-        iteminfodata *s = &d->info;
-        if (strcmp(name, s->desc) == 0 && d->type == 1 && s->subtype == sub) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-static inline s32 Damage8005C1DC(Item *o, f32 d) {
+static inline s32 DamageItemHealth(Item *o, f32 d) {
     o->health -= Round(d);
     if (o->health < 0) {
         o->health = 0;
@@ -5513,7 +5493,10 @@ static inline s32 Damage8005C1DC(Item *o, f32 d) {
     return o->health == 0 ? 1 : 0;
 }
 
-static inline s32 LookupModel8005C1DC(char *buf, s32 *out) {
+/* ItemFindMBObjectL1's body (PS2 DamageItem calls ItemFindMBObjectL1) with
+ * the object id stored through out: with ItemFindMBObjectL1Copy, which returns
+ * it, DamageItem's frame is 8 bytes larger. */
+static inline s32 ItemFindMBObjectL1Out(char *buf, s32 *out) {
     s32 n = MBOX_FindObject_Sub(buf, -1, -1, -1);
 
     if (n < 0) {
@@ -5575,7 +5558,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
             if (damage <= 0.0f) {
                 damage = 1.0f;
             }
-            broke = Damage8005C1DC(item, damage);
+            broke = DamageItemHealth(item, damage);
         }
         if (item->armor == -1) {
             hp = -1;
@@ -5597,16 +5580,16 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
         case 4:
             if (hp == 0) {
                 start_magic(0.8f, -1, item->objgrp.attn_pos, item->info->info.properties, 0);
-                Remove8005C1DC(item);
+                DeleteItemCopy(item, 1);
             }
             break;
         case 3:
             if (hp == -2) {
                 if (item->health == 2) {
-                    PlayAnim8005C1DC(item, powerup_anim, "BADMEAT");
+                    ReplaceItemAtree(item, powerup_anim, "BADMEAT");
                     item->data.powerup.value = -100;
                 } else {
-                    PlayAnim8005C1DC(item, powerup_anim, "GAPPLE");
+                    ReplaceItemAtree(item, powerup_anim, "GAPPLE");
                     item->data.powerup.value = -50;
                 }
                 broke = 1;
@@ -5617,7 +5600,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                 StartFXMat(0x20, (u8 *)item->objgrp.worldmat);
                 StartFXMat(0x21, (u8 *)item->objgrp.worldmat);
                 MBOX_NewObject("ITEMEXP0", item->objgrp.node, item->objgrp.node->parent, 0x80800);
-                Remove8005C1DC(item);
+                DeleteItemCopy(item, 1);
                 NewHelp(0x87, -1, 0);
             }
             break;
@@ -5625,7 +5608,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
             if ((dmgtype & 0x400) && damage >= 5.0f) {
                 StartFXMat(0x20, (u8 *)item->objgrp.worldmat);
                 StartFXMat(0x21, (u8 *)item->objgrp.worldmat);
-                PlayAnim8005C1DC(item, powerup_anim, "TREAS_JUNK");
+                ReplaceItemAtree(item, powerup_anim, "TREAS_JUNK");
                 item->data.powerup.value = 10;
             }
             break;
@@ -5641,11 +5624,11 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
         }
         break;
     case 2: {
-        iteminfo *def = GetDef8005C1DC(item->data.container.index);
+        iteminfo *def = GetDefChecked(item->data.container.index);
 
         if (def != NULL && (dmgtype & 0x200) && EnemyDescType(def->info.desc) == 0x1E && data->subtype != 0x2B) {
             data->subtype = 1;
-            item->data.container.index = (s16)FindDef8005C1DC("APPLE", 3);
+            item->data.container.index = (s16)FindInfoIndex(1, 3, "APPLE");
             AudioDeathDies(ipos);
             show = 1;
             item->data.container.timer = (s32)(3.0f * damage);
@@ -5674,7 +5657,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                 } else {
                     MBOX_NewObject("CHESTGEXP0", item->objgrp.node, item->objgrp.node->parent, 0x80800);
                 }
-                Remove8005C1DC(item);
+                DeleteItemCopy(item, 1);
             }
         }
         break;
@@ -5718,12 +5701,12 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                 }
                 anim = (s32)AtreeMatchAnyHeader(tname, 1);
                 if (anim != 0) {
-                    SetAnim8005C1DC(item, anim);
+                    ReplaceItemAtreeHeader(item, anim);
                 } else {
                     s32 n;
 
-                    if (LookupModel8005C1DC(tname, &n)) {
-                        Free8005C1DC(item);
+                    if (ItemFindMBObjectL1Out(tname, &n)) {
+                        RemoveItemGeo(item);
                     } else {
                         MBSetObject(item->objgrp.node, n);
                     }
@@ -5810,7 +5793,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                 break;
             }
             if (broke) {
-                Free8005C1DC(item);
+                RemoveItemGeo(item);
             }
         }
         break;
@@ -5842,33 +5825,8 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
 }
 
 
-static inline void SetAnim(Item *o, s32 h) {
-    if (o->atree.root != NULL) {
-        AtreeDelete(&o->atree);
-    }
-    o->atree.root = AtreeInit(h, &o->atree, 0, 0x800);
-    MBNodeSetParent(o->atree.root->node, o->objgrp.node);
-}
-
-static inline void PlayAnim(Item *o, void *bank, char *name) {
-    s32 anim = (s32)AtreeMatch(bank, name, 1);
-
-    SetAnim(o, anim);
-}
-
-static inline void ClearAnim(Item *o) {
-    if (o->atree.root != NULL) {
-        AtreeDelete(&o->atree);
-        o->atree.root = NULL;
-    }
-    if (o->objgrp.node != NULL) {
-        MBRemoveNode(o->objgrp.node, 0);
-        o->objgrp.node = NULL;
-    }
-}
-
 static inline void RestoreObj(Item *o, s32 anim) {
-    SetAnim(o, anim);
+    ReplaceItemAtreeHeader(o, anim);
     o->action = 0;
     o->daction = 0;
     o->active = 0;
@@ -5886,36 +5844,8 @@ static inline iteminfo *GetInfo(Item *o) {
     return o->info;
 }
 
-static inline s32 ObjIndex(Item *o) {
-    return o - Items;
-}
-
-static inline void RemoveObj(Item *o) {
-    s32 idx;
-
-    ClearAnim(o);
-    o->active = -1;
-    idx = ObjIndex(o);
-    if (idx < FirstEmptyItem) {
-        FirstEmptyItem = idx;
-    }
-}
-
 static inline iteminfo *GetDef(s32 idx) {
     return &WorldInfo.iteminfo[idx];
-}
-
-static inline s32 FindDef(char *name, s32 sub) {
-    iteminfo *d = WorldInfo.iteminfo;
-    s32 i;
-
-    for (i = 0; i < WorldInfo.niteminfos; i++, d++) {
-        iteminfodata *s = &d->info;
-        if (strcmp(name, s->desc) == 0 && d->type == 1 && s->subtype == sub) {
-            return i;
-        }
-    }
-    return -1;
 }
 
 /* `unused` is never read, but the parameter is real: the only caller,
@@ -5937,14 +5867,14 @@ void HealItem(Item *item, Player *pp, f32 frac) {
             if (m == 2) {
                 if (item->data.powerup.value <= -100) {
                     if (cnt >= 50) {
-                        PlayAnim(item, powerup_anim, "CHICKEN");
+                        ReplaceItemAtree(item, powerup_anim, "CHICKEN");
                         item->data.powerup.value = 100;
                         a = 0x2F;
                         b = 0x90;
                     }
                 } else if (item->data.powerup.value < 0) {
                     if (cnt >= 25) {
-                        PlayAnim(item, powerup_anim, "APPLE");
+                        ReplaceItemAtree(item, powerup_anim, "APPLE");
                         item->data.powerup.value = 50;
                         a = 0x2F;
                         b = 0x8F;
@@ -5956,12 +5886,12 @@ void HealItem(Item *item, Player *pp, f32 frac) {
             if (m == 0) {
                 if (item->data.powerup.value <= 10) {
                     if (cnt >= 50) {
-                        PlayAnim(item, powerup_anim, "TREAS_GOLD");
+                        ReplaceItemAtree(item, powerup_anim, "TREAS_GOLD");
                         item->data.powerup.value = 200;
                         a = 0x30;
                         b = 0x8C;
                     } else if (cnt >= 25) {
-                        PlayAnim(item, powerup_anim, "TREAS_SILVER");
+                        ReplaceItemAtree(item, powerup_anim, "TREAS_SILVER");
                         item->data.powerup.value = 100;
                         a = 0x30;
                         b = 0x8B;
@@ -5984,13 +5914,13 @@ void HealItem(Item *item, Player *pp, f32 frac) {
                     if (item->action <= 0 && m == 2) {
                         if (e->info.value <= -100) {
                             if (cnt >= 50) {
-                                item->data.container.index = (s16)FindDef("CHICKEN", 3);
+                                item->data.container.index = (s16)FindInfoIndex(1, 3, "CHICKEN");
                                 a = 0x2F;
                                 b = 0x90;
                             }
                         } else if (e->info.value < 0) {
                             if (cnt >= 25) {
-                                item->data.container.index = (s16)FindDef("APPLE", 3);
+                                item->data.container.index = (s16)FindInfoIndex(1, 3, "APPLE");
                                 a = 0x2F;
                                 b = 0x8F;
                             }
@@ -6002,12 +5932,12 @@ void HealItem(Item *item, Player *pp, f32 frac) {
                         if (e->info.value <= 10) {
                             if (cnt >= 50) {
                                 if (s->subtype != 0x2B) {
-                                    PlayAnim(item, item_anim, "CHESTG3");
+                                    ReplaceItemAtree(item, item_anim, "CHESTG3");
                                 }
                                 item->data.container.value = 200;
                                 if (item->action == 0) {
                                     item->data.container.value = 200;
-                                    item->data.container.index = (s16)FindDef("TREAS_GOLD", 1);
+                                    item->data.container.index = (s16)FindInfoIndex(1, 1, "TREAS_GOLD");
                                 } else {
                                     item->data.powerup.value = 200;
                                 }
@@ -6015,11 +5945,11 @@ void HealItem(Item *item, Player *pp, f32 frac) {
                                 b = 0x8C;
                             } else if (cnt >= 25) {
                                 if (s->subtype != 0x2B) {
-                                    PlayAnim(item, item_anim, "CHESTG1");
+                                    ReplaceItemAtree(item, item_anim, "CHESTG1");
                                 }
                                 if (item->action == 0) {
                                     item->data.container.value = 100;
-                                    item->data.container.index = (s16)FindDef("TREAS_SILVER", 1);
+                                    item->data.container.index = (s16)FindInfoIndex(1, 1, "TREAS_SILVER");
                                 } else {
                                     item->data.powerup.value = 100;
                                 }
@@ -6066,7 +5996,7 @@ void HealItem(Item *item, Player *pp, f32 frac) {
                     if (r != 0) {
                         RestoreObj(item, r);
                     } else {
-                        RemoveObj(item);
+                        RemoveItemGeo(item);
                     }
                     b = 0x8E;
                     a = 0x31;

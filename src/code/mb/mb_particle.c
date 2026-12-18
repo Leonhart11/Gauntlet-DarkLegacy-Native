@@ -327,10 +327,14 @@ typedef struct PsysList {
     Psys* list;
 } PsysList;
 
-static inline void psysListAdd(PsysList* l, Psys* p) {
-    l->cnt++;
-    p->next = l->list;
-    l->list = p;
+/* PS2/Xbox mb_particle.c static listAddPsys(psys, plist). MBDrawPsys carries
+ * activeToRmq written out (listDelPsys + listAddPsys + flag 0x8000) where the
+ * PS2 build calls queuePsysRemove; as inlines of listDelPsys, activeToRmq and
+ * queuePsysRemove the listFindHandle arguments are set up in the other order. */
+static inline void listAddPsys(Psys *psys, PsysList *plist) {
+    plist->cnt++;
+    psys->next = plist->list;
+    plist->list = psys;
 }
 
 
@@ -409,7 +413,7 @@ s32 MBDrawPsys(mbnode* node, void* mtx) {
                 *h = p->next;
                 p->next = NULL;
             }
-            psysListAdd((PsysList*)&pi->psi.removed, p);
+            listAddPsys(p, (PsysList*)&pi->psi.removed);
             p->flags |= 0x8000;
             p->e_phase = 8;
             p->e_phase = 8;
@@ -470,7 +474,7 @@ s32 MBDrawPsys(mbnode* node, void* mtx) {
                 *h = p->next;
                 p->next = NULL;
             }
-            psysListAdd((PsysList*)&pi->psi.removed, p);
+            listAddPsys(p, (PsysList*)&pi->psi.removed);
             p->flags |= 0x8000;
             p->e_phase = 8;
             p->e_phase = 8;
@@ -964,55 +968,78 @@ typedef struct PsysVec3 {
 } PsysVec3;
 
 
-static inline s32 Emitter_PopIndex(Psys* e) {
-    s32 idx = e->pos_next;
-    s32 end = e->pos_last;
-    s32 count = e->pos_max;
+/* PS2 mb_particle.c staticproc getUniqueIdx(max, nextp, last) (Xbox PDB:
+ * int max, unsigned short *nextp, int last): the next slot of a ring that
+ * counts down from *nextp, wrapping to max - 1; -1 once it reaches last.
+ * Inlined into getNewPosFrame, getNewDirConeUnique and getNewDirFrame (the
+ * PS2 build calls it from those and from getNewPosRectUnique). */
+static inline s32 getUniqueIdx(s32 max, u16 *nextp, s32 last) {
+    s32 idx = *nextp;
+
+    if (idx == last) {
+        return -1;
+    }
+    if (idx == 0) {
+        *nextp = max - 1;
+    } else {
+        *nextp = idx - 1;
+    }
+    return idx;
+}
+
+/* getUniqueIdx again, with a result local: getNewPosRectUnique keeps that
+ * local's frame slot (frame 0x60; 8 bytes short with getUniqueIdx), while
+ * getNewDirConeUnique has no such slot (8 bytes too large with this form). */
+static inline s32 getUniqueIdxCopy(s32 max, u16 *nextp, s32 last) {
+    s32 idx = *nextp;
     s32 ret;
-    if (idx == end) {
+
+    if (idx == last) {
         ret = -1;
     } else {
         if (idx == 0) {
-            e->pos_next = count - 1;
+            *nextp = max - 1;
         } else {
-            e->pos_next = idx - 1;
+            *nextp = idx - 1;
         }
         ret = idx;
     }
     return ret;
 }
 
-static inline void Emitter_InitPoint(Psys* e, PsysVec3* p, f32 (*m)[4]) {
+/* PS2 mb_particle.c staticproc getPosRect(pos, mmtx, vol): a random point in
+ * the emitter box vol, transformed by mmtx. */
+static inline void getPosRect(f32 *p, f32 (*mmtx)[4], f32 *vol) {
     f32 x, y, z;
 
-    x = e->e_vol[0] * ((f32)(pbRand() & 0x7FFF) * (1.0 / 32767.0) - 0.5);
-    y = e->e_vol[1] * ((f32)(pbRand() & 0x7FFF) * (1.0 / 32767.0) - 0.5);
-    z = e->e_vol[2] * ((f32)(pbRand() & 0x7FFF) * (1.0 / 32767.0) - 0.5);
-    p->x = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-    p->y = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-    p->z = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
+    x = vol[0] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    y = vol[1] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    z = vol[2] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    p[0] = x * mmtx[0][0] + y * mmtx[1][0] + z * mmtx[2][0] + mmtx[3][0];
+    p[1] = x * mmtx[0][1] + y * mmtx[1][1] + z * mmtx[2][1] + mmtx[3][1];
+    p[2] = x * mmtx[0][2] + y * mmtx[1][2] + z * mmtx[2][2] + mmtx[3][2];
 }
 
-static inline PsysVec3* Emitter_GetPoint(Psys* e, s32 idx) {
-    return (PsysVec3*)e->init_pos_lst[idx];
-}
-
-s32 getNewPosRectShare(Psys* psys, f32 (*mmtx)[4]) {
+/* The pos/dir generators take Xbox's (psys, mmtx, p_idx); MBDrawPsys passes
+ * p_idx = 0 and none reads it. Unread, it still changes the frame:
+ * getNewPosRectUnique and getNewDirConeUnique need it, getNewDirConeShare and
+ * getNewDirSphere match only without it, the rest build the same either way. */
+s32 getNewPosRectUnique(Psys *psys, f32 (*mmtx)[4], s32 p_idx) {
     s32 idx;
 
-    idx = Emitter_PopIndex(psys);
+    idx = getUniqueIdxCopy(psys->pos_max, &psys->pos_next, psys->pos_last);
     if (idx < 0) {
         return idx;
     }
-    Emitter_InitPoint(psys, Emitter_GetPoint(psys, idx), mmtx);
+    getPosRect(psys->init_pos_lst[idx], mmtx, psys->e_vol);
     return idx;
 }
 
 
 /* PS2 mb_particle.c staticproc getRandomIdx(max, list): a random slot whose use
  * count is below 0xFF (searching down from the random one), its count
- * incremented; 0 when every slot is full. Inlined here into getNewPosRectUnique,
- * getNewDirConeUnique and getNewDirSphere; its result local holds the frame
+ * incremented; 0 when every slot is full. Inlined here into getNewPosRectShare,
+ * getNewDirConeShare and getNewDirSphere; its result local holds the frame
  * slot those three keep. */
 static inline s32 getRandomIdx(s32 count, u8 *used) {
     s32 idx;
@@ -1043,20 +1070,7 @@ static inline s32 getRandomIdx(s32 count, u8 *used) {
     return ret;
 }
 
-/* PS2 mb_particle.c staticproc getPosRect(pos, mmtx, vol): a random point in
- * the emitter box vol, transformed by mmtx. */
-static inline void getPosRect(f32 *p, f32 (*mmtx)[4], f32 *vol) {
-    f32 x, y, z;
-
-    x = vol[0] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    y = vol[1] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    z = vol[2] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    p[0] = x * mmtx[0][0] + y * mmtx[1][0] + z * mmtx[2][0] + mmtx[3][0];
-    p[1] = x * mmtx[0][1] + y * mmtx[1][1] + z * mmtx[2][1] + mmtx[3][1];
-    p[2] = x * mmtx[0][2] + y * mmtx[1][2] + z * mmtx[2][2] + mmtx[3][2];
-}
-
-s32 getNewPosRectUnique(Psys *psys, f32 (*mmtx)[4]) {
+s32 getNewPosRectShare(Psys *psys, f32 (*mmtx)[4], s32 p_idx) {
     s32 idx;
 
     idx = getRandomIdx(psys->pos_max, psys->pos_use_lst);
@@ -1071,23 +1085,7 @@ s32 getNewPosRectUnique(Psys *psys, f32 (*mmtx)[4]) {
 }
 
 
-static inline s32 prevPosSlot(Psys *e) {
-    s32 idx = e->pos_next;
-    s32 start = e->pos_last;
-    s32 count = e->pos_max;
-
-    if (idx == start) {
-        return -1;
-    }
-    if (idx == 0) {
-        e->pos_next = count - 1;
-    } else {
-        e->pos_next = idx - 1;
-    }
-    return idx;
-}
-
-s32 getNewPosFrame(Psys *psys, f32 (*mmtx)[4]) {
+s32 getNewPosFrame(Psys *psys, f32 (*mmtx)[4], s32 p_idx) {
     PsysModuleGlobals *s = &psi;
     s32 idx;
     f32 *v;
@@ -1095,7 +1093,7 @@ s32 getNewPosFrame(Psys *psys, f32 (*mmtx)[4]) {
     if (s->posSlot >= 0) {
         return s->posSlot;
     }
-    idx = prevPosSlot(psys);
+    idx = getUniqueIdx(psys->pos_max, &psys->pos_next, psys->pos_last);
     if (idx < 0) {
         return idx;
     }
@@ -1111,7 +1109,7 @@ s32 getNewPosSingle2(void) {
     return 0;
 }
 
-s32 getNewPosSingle1(Psys *psys, f32 (*mmtx)[4]) {
+s32 getNewPosSingle1(Psys *psys, f32 (*mmtx)[4], s32 p_idx) {
     f32 *v;
 
     psys->pos_func = (PsysPosFunc)getNewPosSingle2;
@@ -1123,49 +1121,16 @@ s32 getNewPosSingle1(Psys *psys, f32 (*mmtx)[4]) {
     return 0;
 }
 
-static inline s32 prevDirSlotCopy(Psys *e) {
-    s32 count = e->dir_max;
-    s32 idx = e->dir_next;
 
-    if (idx == e->dir_last) {
-        return -1;
-    }
-    if (idx == 0) {
-        e->dir_next = count - 1;
-    } else {
-        e->dir_next = idx - 1;
-    }
-    return idx;
-}
+/* PS2/Xbox static getConeDir (defined further down, where the GC linker
+ * drops it): a random direction inside the cone of half-angle a around dir,
+ * o1/o2 being dir's orthogonal vectors. The PS2 getNewDirConeShare and
+ * getNewDirConeUnique call it with a = e_angle; inlined here into
+ * getNewDirConeUnique. */
+static inline void getConeDirCopy(f32 *newvec, f32 (*mmtx)[4], f32 a, f32 *dir, f32 *o1, f32 *o2) {
+    f32 pitch_cos, pitch_sin, yaw_cos, yaw_sin;
 
-static inline PsysVec3 *dirSlotPoint(Psys *e, s32 idx) {
-    return (PsysVec3 *)e->init_dir_lst[idx];
-}
-
-
-s32 getNewDirConeShare(Psys *psys, s32 mmtx) {
-    s32 idx;
-    f32 o1[3];
-    f32 o2[3];
-    f32 dir[3];
-    f32 unused;
-    f32 yaw_cos;
-    f32 pitch_cos;
-    PsysVec3 *p;
-    f32 scale;
-    f32 a;
-    f32 pitch_sin;
-    f32 yaw_sin;
-
-    idx = prevDirSlotCopy(psys);
-    if (idx < 0) {
-        return idx;
-    }
-    getCurrentDir(psys, (f32 *)mmtx, dir);
-    getOrthoVecs(o1, o2, dir);
-    scale = psys->e_angle;
-    p = dirSlotPoint(psys, idx);
-    a = (1.0 / 32767.0) * scale * (f32)(pbRand() & 0x7FFF);
+    a = (1.0 / 32767.0) * a * (f32)(pbRand() & 0x7FFF);
     pitch_sin = getSinCos(&pitch_cos, a);
     a = (3.1415927f / 32767.0) * (f32)(pbRand() & 0x7FFF);
     yaw_sin = getSinCos(&yaw_cos, a);
@@ -1174,14 +1139,29 @@ s32 getNewDirConeShare(Psys *psys, s32 mmtx) {
     }
     yaw_sin *= pitch_sin;
     yaw_cos *= pitch_sin;
-    p->x = pitch_cos * dir[0] + yaw_cos * o1[0] + yaw_sin * o2[0];
-    p->y = pitch_cos * dir[1] + yaw_cos * o1[1] + yaw_sin * o2[1];
-    p->z = pitch_cos * dir[2] + yaw_cos * o1[2] + yaw_sin * o2[2];
+    newvec[0] = pitch_cos * dir[0] + yaw_cos * o1[0] + yaw_sin * o2[0];
+    newvec[1] = pitch_cos * dir[1] + yaw_cos * o1[1] + yaw_sin * o2[1];
+    newvec[2] = pitch_cos * dir[2] + yaw_cos * o1[2] + yaw_sin * o2[2];
+}
+
+s32 getNewDirConeUnique(Psys *psys, s32 mmtx, s32 p_idx) {
+    s32 idx;
+    f32 o1[3];
+    f32 o2[3];
+    f32 dir[3];
+
+    idx = getUniqueIdx(psys->dir_max, &psys->dir_next, psys->dir_last);
+    if (idx < 0) {
+        return idx;
+    }
+    getCurrentDir(psys, (f32 *)mmtx, dir);
+    getOrthoVecs(o1, o2, dir);
+    getConeDirCopy(psys->init_dir_lst[idx], (f32 (*)[4])mmtx, psys->e_angle, dir, o1, o2);
     return idx;
 }
 
 
-s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
+s32 getNewDirConeShare(Psys *psys, s32 mmtx)
 {
   s32 idx;
   f32 o1[4];
@@ -1226,19 +1206,20 @@ s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
   return idx;
 }
 
-/* Xbox PDB places static getConeDir here (between getNewDirSphere and
- * getNewDirConeUnique; void(float *newvec, float (*mmtx)[4], float a,
+/* Static getConeDir (PS2 mb_particle.c staticproc between getNewDirConeShare
+ * and getNewDirConeUnique; Xbox PDB between getNewDirSphere and
+ * getNewDirConeUnique, void(float *newvec, float (*mmtx)[4], float a,
  * float *dir, float *o1, float *o2), 0xDE bytes, locals pitch_cos/pitch_sin/
  * yaw_cos/yaw_sin). The GC DOL has no function here: an unreferenced static
  * was compiled and stripped by the linker, leaving getSinCos's constants (pi/2,
  * pi, the sine polynomial) in .sdata2 ahead of getNewDirSphere's; without it
  * those two groups swap and main.dol differs. Recovered: its position, the
- * constants, and the PDB signature. The body below is the cone math both
- * getNewDirCone* carry written out, with getSinCos inlined (a call would emit
- * no constants); a bare copy of getSinCos also matches, so the DOL does not
- * fix the body. A shared getConeDir inline does not match both callers
- * (tested: Share needs a frame slot between yaw_cos and the vectors that Unique
- * lacks, and Unique's e/mtx registers swap). */
+ * constants, and the PDB signature. getNewDirConeUnique inlines it
+ * (getConeDirCopy above); getNewDirConeShare carries the same math written
+ * out (as getConeDirCopy its frame or registers differ, with or without the
+ * p_idx parameter).
+ * Here getSinCos is inlined (a call would emit no constants); a bare copy of
+ * getSinCos also matches, so the DOL does not fix the body. */
 static inline f32 getSinCosCopy(f32 *out, f32 x) {
     f32 c = 1.570796327 - x;
     f32 c2, x2;
@@ -1262,6 +1243,7 @@ static inline f32 getSinCosCopy(f32 *out, f32 x) {
 static void getConeDir(f32 *newvec, f32 (*mmtx)[4], f32 a, f32 *dir, f32 *o1, f32 *o2) {
     f32 pitch_cos, pitch_sin, yaw_cos, yaw_sin;
 
+    a = (1.0 / 32767.0) * a * (f32)(pbRand() & 0x7FFF);
     pitch_sin = getSinCosCopy(&pitch_cos, a);
     a = (3.1415927f / 32767.0) * (f32)(pbRand() & 0x7FFF);
     yaw_sin = getSinCosCopy(&yaw_cos, a);
@@ -1311,30 +1293,14 @@ s32 getNewDirSphere(Psys *psys) {
     return idx;
 }
 
-static inline s32 prevDirSlot(Psys *e) {
-    s32 idx = e->dir_next;
-    s32 start = e->dir_last;
-    s32 count = e->dir_max;
-
-    if (idx == start) {
-        return -1;
-    }
-    if (idx == 0) {
-        e->dir_next = count - 1;
-    } else {
-        e->dir_next = idx - 1;
-    }
-    return idx;
-}
-
-s32 getNewDirFrame(Psys *psys, s32 mmtx) {
+s32 getNewDirFrame(Psys *psys, s32 mmtx, s32 p_idx) {
     PsysModuleGlobals *s = &psi;
     s32 idx;
 
     if (s->dirSlot >= 0) {
         return s->dirSlot;
     }
-    idx = prevDirSlot(psys);
+    idx = getUniqueIdx(psys->dir_max, &psys->dir_next, psys->dir_last);
     if (idx < 0) {
         return idx;
     }
@@ -1348,7 +1314,7 @@ s32 getNewDirSingle2(void) {
     return 0;
 }
 
-s32 getNewDirSingle1(Psys *psys, s32 mmtx) {
+s32 getNewDirSingle1(Psys *psys, s32 mmtx, s32 p_idx) {
     psys->dir_func = (PsysDirFunc)getNewDirSingle2;
     psys->flags &= ~8;
     getCurrentDir(psys, (f32 *)mmtx, psys->init_dir_lst[0]);
@@ -1753,7 +1719,7 @@ static void setupNewPMode(Psys* psys) {
             nPos = pm;
         }
     }
-        { void* tt = (void*)getNewPosRectUnique;
+        { void* tt = (void*)getNewPosRectShare;
         psys->flags |= 4;
         posFn = tt; }
         posUse = 1;
@@ -1761,7 +1727,7 @@ static void setupNewPMode(Psys* psys) {
     case 3:
     case 5:
     default:
-        { void* tt = (void*)getNewPosRectShare;
+        { void* tt = (void*)getNewPosRectUnique;
         psys->flags |= 4;
         posFn = tt; }
         nPos = n;
@@ -1826,14 +1792,14 @@ static void setupNewPMode(Psys* psys) {
         if (dm != 0) {
             nDir = psys->dir_max;
         }
-        { void* tt = (void*)getNewDirConeUnique;
+        { void* tt = (void*)getNewDirConeShare;
         psys->flags |= 8;
         dirFn = tt; }
         dirUse = 1;
         break;
     case 5:
     default:
-        dirFn = (void*)getNewDirConeShare;
+        dirFn = (void*)getNewDirConeUnique;
         psys->flags |= 8;
         nDir = n;
         break;
@@ -2145,6 +2111,20 @@ static inline void MBPsysSetPParmCopy(PsysDataView *defs, mbnode *obj, s32 type,
 }
 
 
+static inline void MBPsysSetPTexCopy(mbnode *obj, u32 id) {
+    PBGLOBAL *mgr = pbg;
+    Psys *s = obj->data.psys;
+
+    s->p_texidx = id;
+    s->p_tex = &mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
+}
+
+static inline void MBPsysSetPTexName(mbnode *obj, char *name) {
+    u32 id = MBOX_FindTexture(name, 0);
+
+    MBPsysSetPTexCopy(obj, id);
+}
+
 void setWorldParms(mbnode *node, Psys *psys, WORLDPSYS *wpsys, f32 *e_dir) {
     mbnode *obj = (mbnode *)node;
     Psys *emit = (Psys *)psys;
@@ -2268,14 +2248,7 @@ void setWorldParms(mbnode *node, Psys *psys, WORLDPSYS *wpsys, f32 *e_dir) {
                           param->p_width[3]);
     }
     if (param->enables & 0x4000) {
-        u32 tex = MBOX_FindTexture(param->p_texname, 0);
-        Psys *mat;
-        PBGLOBAL *mgr;
-
-        mgr = pbg;
-        mat = obj->data.psys;
-        mat->p_texidx = tex;
-        mat->p_tex = &mgr->model_p->info[tex >> 16].header->romtexs[tex & 0xFFFF];
+        MBPsysSetPTexName(obj, param->p_texname);
     }
     if (param->enables & 0x8000) {
         emit->texcnt = param->p_texcnt;
@@ -2418,7 +2391,9 @@ mbnode *MBPsysFirework(s32 mtx, s32 parent, f32 radius, f32 delay, s32 count, s3
 
 #define PSYS_ERRORS() Errorf("Setting PSYS attribute after draw begins")
 
-static inline void psysSetLifeS(Psys *s, f32 a, f32 b) {
+static inline void MBPsysSetETimeCopy(mbnode *node, f32 a, f32 b) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2435,7 +2410,9 @@ static inline void psysSetLifeS(Psys *s, f32 a, f32 b) {
     }
 }
 
-static inline void psysSetRateS(Psys *s, f32 a, f32 b) {
+static inline void MBPsysSetPTimeCopy(mbnode *node, f32 a, f32 b) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2444,7 +2421,9 @@ static inline void psysSetRateS(Psys *s, f32 a, f32 b) {
     }
 }
 
-static inline void psysSetVec44S(Psys *s, f32 x, f32 y, f32 z) {
+static inline void MBPsysSetEDirection(mbnode *node, f32 x, f32 y, f32 z) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2454,7 +2433,9 @@ static inline void psysSetVec44S(Psys *s, f32 x, f32 y, f32 z) {
     }
 }
 
-static inline void psysSetUnk40S(Psys *s, f32 v) {
+static inline void MBPsysSetEAngleCopy(mbnode *node, f32 v) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2462,7 +2443,9 @@ static inline void psysSetUnk40S(Psys *s, f32 v) {
     }
 }
 
-static inline void psysSetVec50S(Psys *s, f32 x, f32 y, f32 z) {
+static inline void MBPsysSetEVolume(mbnode *node, f32 x, f32 y, f32 z) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2472,7 +2455,9 @@ static inline void psysSetVec50S(Psys *s, f32 x, f32 y, f32 z) {
     }
 }
 
-static inline void psysSetTimesS(Psys *s, f32 a, f32 b, f32 c, f32 d) {
+static inline void MBPsysSetERate4Copy(mbnode *node, f32 a, f32 b, f32 c, f32 d) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2483,7 +2468,9 @@ static inline void psysSetTimesS(Psys *s, f32 a, f32 b, f32 c, f32 d) {
     }
 }
 
-static inline void psysSetUnk84S(Psys *s, f32 v) {
+static inline void MBPsysSetPSpeedCopy(mbnode *node, f32 v) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2491,27 +2478,9 @@ static inline void psysSetUnk84S(Psys *s, f32 v) {
     }
 }
 
-static inline void psysSetColorS(Psys *s, PsysDataView *g, s32 i, f32 a, f32 b, f32 c, f32 d) {
-    f32 scale;
-    f32 min;
+static inline void MBPsysSetEOneshot(mbnode *node, u16 v) {
+    Psys *s = node->data.psys;
 
-    if (s->e_phase > 1) {
-        PSYS_ERRORS();
-    } else {
-        f32 max;
-
-        scale = g->psi.ranges[i].scale;
-        min = g->psi.ranges[i].min;
-        max = g->psi.ranges[i].max;
-
-        s->p_parms[i].v[0] = PSYS_CLAMP(a * scale, min, max);
-        s->p_parms[i].v[1] = PSYS_CLAMP(b * scale, min, max);
-        s->p_parms[i].v[2] = PSYS_CLAMP(c * scale, min, max);
-        s->p_parms[i].v[3] = PSYS_CLAMP(d * scale, min, max);
-    }
-}
-
-static inline void psysSetEmitS(Psys *s, u16 v) {
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2520,7 +2489,9 @@ static inline void psysSetEmitS(Psys *s, u16 v) {
     }
 }
 
-static inline void psysSetForeverS(Psys *s) {
+static inline void MBPsysSetEForever(mbnode *node) {
+    Psys *s = node->data.psys;
+
     if (s->e_phase > 1) {
         PSYS_ERRORS();
     } else {
@@ -2528,19 +2499,6 @@ static inline void psysSetForeverS(Psys *s) {
     }
 }
 
-static inline void psysSetTexObj(mbnode *obj, u32 id) {
-    PBGLOBAL *mgr = pbg;
-    Psys *s = obj->data.psys;
-
-    s->p_texidx = id;
-    s->p_tex = &mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
-}
-
-static inline void psysSetTexName(mbnode *obj, char *name) {
-    u32 id = MBOX_FindTexture(name, 0);
-
-    psysSetTexObj(obj, id);
-}
 
 mbnode *MBNewPsysDescrip(s32 mtx, u32 parent, s32 flags, void *descr) {
     PsysDataView *g = (PsysDataView *)psyspreset_list;
@@ -2569,22 +2527,22 @@ mbnode *MBNewPsysDescrip(s32 mtx, u32 parent, s32 flags, void *descr) {
         psys->pos_max = p->max_positions;
     }
     if (p->fields_used & 0x20) {
-        psysSetLifeS(obj->data.psys, p->e_lifefade[0], p->e_lifefade[1]);
+        MBPsysSetETimeCopy(obj, p->e_lifefade[0], p->e_lifefade[1]);
     }
     if (p->fields_used & 0x40) {
-        psysSetRateS(obj->data.psys, p->p_lifefade[0], p->p_lifefade[1]);
+        MBPsysSetPTimeCopy(obj, p->p_lifefade[0], p->p_lifefade[1]);
     }
     if (p->fields_used & 0x100) {
-        psysSetVec44S(obj->data.psys, p->e_dir[0], p->e_dir[1], p->e_dir[2]);
+        MBPsysSetEDirection(obj, p->e_dir[0], p->e_dir[1], p->e_dir[2]);
     }
     if (p->fields_used & 0x200) {
-        psysSetUnk40S(obj->data.psys, p->e_angle);
+        MBPsysSetEAngleCopy(obj, p->e_angle);
     }
     if (p->fields_used & 0x400) {
-        psysSetVec50S(obj->data.psys, p->e_vol[0], p->e_vol[1], p->e_vol[2]);
+        MBPsysSetEVolume(obj, p->e_vol[0], p->e_vol[1], p->e_vol[2]);
     }
     if (p->fields_used & 0x800) {
-        psysSetTimesS(obj->data.psys, p->e_rate[0], p->e_rate[1], p->e_rate[2], p->e_rate[3]);
+        MBPsysSetERate4Copy(obj, p->e_rate[0], p->e_rate[1], p->e_rate[2], p->e_rate[3]);
     }
     if (p->fields_used & 0x1000) {
         psys->p_gravity = (-32.0 / 900.0) * p->p_gravity;
@@ -2593,33 +2551,33 @@ mbnode *MBNewPsysDescrip(s32 mtx, u32 parent, s32 flags, void *descr) {
         psys->p_drag = -1.0 * p->p_drag;
     }
     if (p->fields_used & 0x4000) {
-        psysSetUnk84S(obj->data.psys, p->p_speed);
+        MBPsysSetPSpeedCopy(obj, p->p_speed);
     }
     if (p->fields_used & 0x8000) {
-        psysSetTexName(obj, p->p_texname1);
+        MBPsysSetPTexName(obj, p->p_texname1);
     }
     if (p->fields_used & 0x10000) {
-        psysSetTexName(obj, p->p_texname2);
+        MBPsysSetPTexName(obj, p->p_texname2);
     }
     if (p->fields_used & 0x20000) {
-        psysSetTexObj(obj, p->p_texidx);
+        MBPsysSetPTexCopy(obj, p->p_texidx);
     }
     if (p->fields_used & 0x40000) {
         obj->data.psys->p_texidx = p->p_texidx;
         obj->data.psys->p_tex = p->p_romtex;
     }
     if (p->fields_used & 0x80000) {
-        psysSetColorS(obj->data.psys, g, 3, (1.0f / 255.0f) * (p->p_rgba[0] >> 24), (1.0f / 255.0f) * (p->p_rgba[1] >> 24),
+        MBPsysSetPParmCopy(g, obj, 3, (1.0f / 255.0f) * (p->p_rgba[0] >> 24), (1.0f / 255.0f) * (p->p_rgba[1] >> 24),
                       (1.0f / 255.0f) * (p->p_rgba[2] >> 24), (1.0f / 255.0f) * (p->p_rgba[3] >> 24));
-        psysSetColorS(obj->data.psys, g, 2, (1.0f / 255.0f) * ((p->p_rgba[0] >> 16) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 16) & 0xFF),
+        MBPsysSetPParmCopy(g, obj, 2, (1.0f / 255.0f) * ((p->p_rgba[0] >> 16) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 16) & 0xFF),
                       (1.0f / 255.0f) * ((p->p_rgba[2] >> 16) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[3] >> 16) & 0xFF));
-        psysSetColorS(obj->data.psys, g, 1, (1.0f / 255.0f) * ((p->p_rgba[0] >> 8) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 8) & 0xFF),
+        MBPsysSetPParmCopy(g, obj, 1, (1.0f / 255.0f) * ((p->p_rgba[0] >> 8) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[1] >> 8) & 0xFF),
                       (1.0f / 255.0f) * ((p->p_rgba[2] >> 8) & 0xFF), (1.0f / 255.0f) * ((p->p_rgba[3] >> 8) & 0xFF));
-        psysSetColorS(obj->data.psys, g, 0, (1.0f / 255.0f) * (p->p_rgba[0] & 0xFF), (1.0f / 255.0f) * (p->p_rgba[1] & 0xFF),
+        MBPsysSetPParmCopy(g, obj, 0, (1.0f / 255.0f) * (p->p_rgba[0] & 0xFF), (1.0f / 255.0f) * (p->p_rgba[1] & 0xFF),
                       (1.0f / 255.0f) * (p->p_rgba[2] & 0xFF), (1.0f / 255.0f) * (p->p_rgba[3] & 0xFF));
     }
     if (p->fields_used & 0x100000) {
-        psysSetColorS(obj->data.psys, g, 4, p->p_width[0], p->p_width[1], p->p_width[2], p->p_width[3]);
+        MBPsysSetPParmCopy(g, obj, 4, p->p_width[0], p->p_width[1], p->p_width[2], p->p_width[3]);
     }
     if (p->dynamic != 0) {
         switch (p->dynamic) {
@@ -2639,10 +2597,10 @@ mbnode *MBNewPsysDescrip(s32 mtx, u32 parent, s32 flags, void *descr) {
         }
     }
     if (p->oneshot > 0) {
-        psysSetEmitS(obj->data.psys, psys->p_max);
+        MBPsysSetEOneshot(obj, psys->p_max);
     }
     if (p->forever > 0) {
-        psysSetForeverS(obj->data.psys);
+        MBPsysSetEForever(obj);
     }
     if (p->notex_rgb > 0) {
         psys->flags |= 0x10;
@@ -2967,19 +2925,21 @@ static inline void freeQueuedPsys(PsysDataView *b) {
     x->removed = 0;
 }
 
-static inline void startDebugPsys(PsysDataView *b, void *p) {
+/* PS2/Xbox mb_particle.c static newDebugPsys(descr) (PS2 MBPsysStartFrame
+ * calls it); b is the module base GC addresses psi from. */
+static inline void newDebugPsys(PsysDataView *b, void *descr) {
     PsysModuleGlobals *x = &b->psi;
     void *r = x->ndebug;
     if (r == NULL) {
         r = (void *)MBPsysSetDebugNode(0, 0);
     }
-    x->debug_node = MBNewPsysDescrip(0, (s32)r, 0, p);
+    x->debug_node = MBNewPsysDescrip(0, (s32)r, 0, descr);
 }
 
 static inline void flushPendingDebugPsys(PsysDataView *b, PsysModuleGlobals *s) {
     void *p = s->ddebug;
     if (p != NULL) {
-        startDebugPsys(b, p);
+        newDebugPsys(b, p);
         s->ddebug = NULL;
     }
 }

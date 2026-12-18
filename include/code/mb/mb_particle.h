@@ -235,8 +235,7 @@ typedef struct PSYSPRESETDEF { s32 id; char* name; } PSYSPRESETDEF;
 
 /* Not declared here: psi and preset_list (their types are local to
  * mb_particle.c), the getNewPos and getNewDir generators other than the two
- * Single2 stubs (used only in mb_particle.c; getNewPosFrame and
- * getNewPosSingle1 take a matrix view local to it), and createPsysNode, which
+ * Single2 stubs (used only in mb_particle.c), and createPsysNode, which
  * mb_particle.c calls with three and with four arguments. */
 
 extern s32 psys_clip_left;

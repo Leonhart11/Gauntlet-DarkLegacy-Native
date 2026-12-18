@@ -508,14 +508,20 @@ s32 BankUnload(s32 bank) {
 }
 
 /* 0x800D285C */
-static inline s32 findFreeSlot(DcsBankEntry* banks) {
+/* DCS.IRX bank.c / Xbox BANK.OBJ static bankNew(): the first free bank slot,
+ * raising bank_z past it. */
+static inline DcsBankEntry* bankNew(void) {
     s32 i;
+
     for (i = 0; i < 16; i++) {
-        if (banks[i].start == 0 && banks[i].count == 0) {
+        if (gBank[i].start == 0 && gBank[i].count == 0) {
             break;
         }
     }
-    return i;
+    if (bank_z <= i) {
+        bank_z = i + 1;
+    }
+    return &gBank[i];
 }
 
 s32 BankLoad(FILEBUF_OPEN* fileopen) {
@@ -524,7 +530,8 @@ s32 BankLoad(FILEBUF_OPEN* fileopen) {
     s32 err = 0;
     FileBuf* h;
     s32 start = sNumChains;
-    s32 i;
+    s32 i; /* unread since bankNew holds the slot loop; without it the frame
+            * grows by 8 and the stack slots move (tested) */
     DcsBankEntry* e;
 
     h = FileBufStart(fileopen);
@@ -535,11 +542,7 @@ s32 BankLoad(FILEBUF_OPEN* fileopen) {
             err = readCalls(h, &hd);
         }
         if (err == 0) {
-            i = findFreeSlot(gBank);
-            if (bank_z <= i) {
-                bank_z = i + 1;
-            }
-            e = &gBank[i];
+            e = bankNew();
             e->count = sNumChains - start;
             if (e->count == 0) {
                 err = 1;
