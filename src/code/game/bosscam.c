@@ -950,13 +950,12 @@ void BossCameraStart(void) {
 }
 
 f32 GetPlayerViewDist(f32 *cammat) {
-    f32 r;
+    f32 npos[3];
+    f32 unused;
     f32 d;
     f32 mindist;
     s32 i;
     Player *p;
-    f32 npos[3];
-    f32 pos[3];
 
     mindist = 1.0e20f;
     for (i = 0; i < 4; i++) {
@@ -965,10 +964,7 @@ f32 GetPlayerViewDist(f32 *cammat) {
             npos[0] = p->col_pos[0] + p->dpos[0];
             npos[1] = p->col_pos[1] + p->dpos[1];
             npos[2] = p->col_pos[2] + p->dpos[2];
-            r = p->col_height;
-            /* PS2 calls PointInView here; written as that inline the object changes */
-            MulBodyVecMat4(npos, piv_xpt, cammat);
-            d = PointViewDist(piv_xpt, r);
+            d = PointInView(npos, p->col_height, cammat);
             if (d < mindist) {
                 mindist = d;
             }

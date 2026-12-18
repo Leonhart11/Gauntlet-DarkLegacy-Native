@@ -257,6 +257,16 @@ void CopyCam(void *c1, void *c2);
 void init_stage_info(void);
 void att_rotate_camera(s32 num);
 
+/* sinf/cosf: the PS2 build calls libm sinf/cosf where GC inlines a call to
+ * sin/cos (as MSL's math.h inline sinf does). */
+static inline f32 sinf(f32 x) {
+    return sin(x);
+}
+
+static inline f32 cosf(f32 x) {
+    return cos(x);
+}
+
 /* PS2 static function; MoveCam_startstage and StandardCamera call it there. */
 static inline void del_msgs_at_start(void) {
     if (stageinst_blit != NULL) {
@@ -386,23 +396,27 @@ static inline void updateCams(Camera *cam) {
     }
 }
 
+/* Inlined copy of get_screen_pos that takes the camera array as a parameter
+ * (PS2 do_camera and StandardCamera call get_screen_pos). */
+static inline void get_screen_posCopy(Camera* cameras, s32 camIdx, f32* x, f32* y, f32* worldPos) {
+    s16 pos[2];
+
+    MBWindowProject(worldPos, (MBCamNode *)&cameras[camIdx].mat[0][0], 0, pos);
+    *x = pos[0];
+    *y = pos[1];
+}
+
 void do_camera(void) {
     CameraStateView *mgr = (CameraStateView *)gCameraStateRaw;
-    f32 *view;
-    f32 unused[2];
+    f32 unused[1];
 
     LockCamEnable = PlayerOnMovingObject() ? 0 : 1;
-    view = mgr->cameras[0].mat[0];
     {
         s32 i;
         CameraTarget *ent;
         for (ent = mgr->targets, i = 0; i < 15; i++, ent++) {
             if (__abs(ent->active) == 1) {
-                s16 a[2];
-                s16 b[2];
-                MBWindowProject(ent->object->attn_pos, (MBCamNode *)view, 0, a);
-                ent->projectedTop[0] = a[0];
-                ent->projectedTop[1] = a[1];
+                get_screen_posCopy(mgr->cameras, 0, &ent->projectedTop[0], &ent->projectedTop[1], ent->object->attn_pos);
                 if (ent->projectedTop[0] < -2000.0) {
                     ent->projectedTop[0] = -2000.0f;
                 } else if (ent->projectedTop[0] > 2000.0) {
@@ -413,9 +427,7 @@ void do_camera(void) {
                 } else if (ent->projectedTop[1] > 2000.0) {
                     ent->projectedTop[1] = 2000.0f;
                 }
-                MBWindowProject(ent->object->worldmat[3], (MBCamNode *)view, 0, b);
-                ent->projectedBottom[0] = b[0];
-                ent->projectedBottom[1] = b[1];
+                get_screen_posCopy(mgr->cameras, 0, &ent->projectedBottom[0], &ent->projectedBottom[1], ent->object->worldmat[3]);
                 if (ent->projectedBottom[0] < -2000.0) {
                     ent->projectedBottom[0] = -2000.0f;
                 } else if (ent->projectedBottom[0] > 2000.0) {
@@ -439,11 +451,7 @@ void do_camera(void) {
         s32 i;
         for (ent = mgr->targets, i = 0; i < 15; i++, ent++) {
             if (__abs(ent->active) == 1) {
-                s16 c[2];
-                s16 d[2];
-                MBWindowProject(ent->object->attn_pos, (MBCamNode *)view, 0, c);
-                ent->limitedTop[0] = c[0];
-                ent->limitedTop[1] = c[1];
+                get_screen_posCopy(mgr->cameras, 0, &ent->limitedTop[0], &ent->limitedTop[1], ent->object->attn_pos);
                 if (ent->limitedTop[0] < -2000.0) {
                     ent->limitedTop[0] = -2000.0f;
                 } else if (ent->limitedTop[0] > 2000.0) {
@@ -454,9 +462,7 @@ void do_camera(void) {
                 } else if (ent->limitedTop[1] > 2000.0) {
                     ent->limitedTop[1] = 2000.0f;
                 }
-                MBWindowProject(ent->object->worldmat[3], (MBCamNode *)view, 0, d);
-                ent->limitedBottom[0] = d[0];
-                ent->limitedBottom[1] = d[1];
+                get_screen_posCopy(mgr->cameras, 0, &ent->limitedBottom[0], &ent->limitedBottom[1], ent->object->worldmat[3]);
                 if (ent->limitedBottom[0] < -2000.0) {
                     ent->limitedBottom[0] = -2000.0f;
                 } else if (ent->limitedBottom[0] > 2000.0) {
@@ -1163,14 +1169,6 @@ static inline void fix_radiusCopy(Camera* cam) {
     cam->wpos[2] = cam->attn[2] + offset[2] * radius;
 }
 
-/* Inlined copy of get_screen_pos that takes the camera array as a parameter. */
-static inline void get_screen_posCopy(Camera* cameras, s32 camIdx, f32* x, f32* y, f32* worldPos) {
-    s16 pos[2];
-
-    MBWindowProject(worldPos, (MBCamNode *)&cameras[camIdx].mat[0][0], 0, pos);
-    *x = pos[0];
-    *y = pos[1];
-}
 
 #define backup                   (&((CameraStateView*)state)->cameras[5])
 #define followPositions          ((f32 (*)[3])(state + offsetof(CameraStateView, reticle_pos[0])))
@@ -1784,16 +1782,18 @@ static inline void calc_cam_speed(void) {
     }
 }
 
-static inline void fix_radius(Camera *b) {
+/* PS2 fix_radius (no GC symbol: always inlined): puts pos2 at distance rad
+ * from pos1, along pos2 - pos1. */
+static inline void fix_radius(f32 *pos1, f32 *pos2, f32 rad) {
     f32 tmpvec[3];
-    f32 rad = b->radius;
-    tmpvec[0] = b->wpos[0] - b->attn[0];
-    tmpvec[1] = b->wpos[1] - b->attn[1];
-    tmpvec[2] = b->wpos[2] - b->attn[2];
+
+    tmpvec[0] = pos2[0] - pos1[0];
+    tmpvec[1] = pos2[1] - pos1[1];
+    tmpvec[2] = pos2[2] - pos1[2];
     SlowNormalVector(tmpvec);
-    b->wpos[0] = tmpvec[0] * rad + b->attn[0];
-    b->wpos[1] = tmpvec[1] * rad + b->attn[1];
-    b->wpos[2] = tmpvec[2] * rad + b->attn[2];
+    pos2[0] = tmpvec[0] * rad + pos1[0];
+    pos2[1] = tmpvec[1] * rad + pos1[1];
+    pos2[2] = tmpvec[2] * rad + pos1[2];
 }
 
 static inline void resetView(void) {
@@ -1896,7 +1896,7 @@ s32 someone_will_be_off_screen(s32 me) {
     b->avel[1] = 0.0f;
     b->avel[2] = 0.0f;
     if (radius_changed != 0) {
-        fix_radius(b);
+        fix_radius(b->attn, b->wpos, b->radius);
     }
     cam_orient_to(b);
     ProcCamera(5, 0);
@@ -3015,7 +3015,6 @@ void ChangeWindow(void);
 
 
 
-#pragma push
 
 
 static inline f32 sqrtfCopy2(f32 x) {
@@ -3033,25 +3032,23 @@ static inline f32 sqrtfCopy2(f32 x) {
 }
 
 static inline void MoveCamBy(Camera *e, f32 x, f32 y, f32 z) {
-    f32 v[2];
-
-    v[0] = x;
-    e->wpos[0] += v[0];
+    e->wpos[0] += x;
     e->wpos[1] += y;
     e->wpos[2] += z;
-    e->attn[0] += v[0];
+    e->attn[0] += x;
     e->attn[1] += y;
     e->attn[2] += z;
 }
 
-/* needs #pragma opt_propagation off: without it pitch_step multiplies into f0 and rounds into f1 instead of working in f1, and MoveCam_worldsel grows its frame from 72 to 80 bytes. Closest pragma-free form: pitch_step as `diff = 0.02 * diff` (needs a 4-byte pad on each side of get_rotation_for_multiplayer's diff) and MoveCamBy without v[2]; then only MoveCam_worldsel's sqrt temporary is 4 bytes low (sp+16, not sp+20) ; no pragma-free source found */
-#pragma opt_propagation off
+/* No caller (get_rotation_for_multiplayer computes the step itself, as the PS2
+ * build does). The function stays: camera.o has its out-of-line copy (the link
+ * drops it from main.dol), and without it its 0.02 moves in .sdata2. */
 static f32 pitch_step(f32 diff, f32 rate) {
-    f32 step = 0.02 * diff;
-    if (step < rate) {
-        step = rate;
+    diff = 0.02 * diff;
+    if (diff < rate) {
+        diff = rate;
     }
-    return step;
+    return diff;
 }
 
 void MoveCam_worldsel(s32 num) {
@@ -3060,14 +3057,13 @@ void MoveCam_worldsel(s32 num) {
     f32 ang;
     f32 s, c;
     f32 d[3];
-    f32 v[3];
 
     if (num == 0 && (game_mode == 0x400D || game_mode == 0x4013 || game_mode == 0x4017)) {
         e->pyr[1] = turn_wsel_cam(e, e->num1);
         e = &w->cameras[0];
         ang = w->cameras[0].pyr[1];
-        s = sin(ang);
-        c = cos(ang);
+        s = sinf(ang);
+        c = cosf(ang);
         w->cameras[0].wpos[0] = s * w->start_wpos[0];
         w->cameras[0].wpos[1] = w->start_wpos[1];
         w->cameras[0].wpos[2] = c * w->start_wpos[2];
@@ -3078,12 +3074,12 @@ void MoveCam_worldsel(s32 num) {
         d[1] = w->cameras[0].wpos[1] - w->cameras[0].attn[1];
         d[2] = w->cameras[0].wpos[2] - w->cameras[0].attn[2];
         e->radius = sqrtfCopy2(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-        v[2] = c * e->num2;
-        v[0] = s * e->num2;
-        MoveCamBy(e, v[0], 0.0f, v[2]);
+        d[0] = s * e->num2;
+        d[1] = 0.0f;
+        d[2] = c * e->num2;
+        MoveCamBy(e, d[0], d[1], d[2]);
     }
 }
-#pragma pop
 
 #pragma push
 
@@ -4094,8 +4090,7 @@ void get_rotation_for_multiplayer(s32 num, s32 directly) {
     f32 scale;
     f32 len_z;
     f32 rate;
-    f32 unused0[1];
-    f32 diff;
+    f32 unused[2];
 
     cam->pyr[2] = 0.0f;
     if (directly != 0) {
@@ -4110,10 +4105,11 @@ void get_rotation_for_multiplayer(s32 num, s32 directly) {
     } else {
         if (found_transmitter != 0) {
             target = dest_pitch;
-            diff = target - default_pitch;
-            *(u32*)&diff &= 0x7FFFFFFF;
             rate = 0.0020943951026666666 * vb_elapsed;
-            step = pitch_step(diff, rate);
+            step = 0.02 * cam_fabsf(target - default_pitch);
+            if (step < rate) {
+                step = rate;
+            }
             if (target > default_pitch) {
                 default_pitch += step;
                 if (target <= default_pitch) {
@@ -4983,13 +4979,6 @@ f32 get_pitch(f32 *to, f32 *from) {
 
 
 
-static inline f32 CamSin(f32 a) {
-    return cos(a);
-}
-
-static inline f32 CamCos(f32 a) {
-    return sin(a);
-}
 
 static inline void CopyVec(f32 *dst, f32 *src) {
     dst[0] = src[0];
@@ -5131,12 +5120,12 @@ void get_attn_pos(s32 num, f32 *pos)
   {
     if (found_transmitter == 0)
     {
-      pos[2] += 0.5 * ((0.5 * (maxz - minz)) * cos(c_ptr->pyr[0]));
+      pos[2] += 0.5 * ((0.5 * (maxz - minz)) * cosf(c_ptr->pyr[0]));
     }
     else
     {
-      pos[0] += (((f32) (0.75 * (0.5 * (maxx - minx)))) * CamSin(c_ptr->pyr[0])) * CamCos(c_ptr->pyr[1]);
-      pos[2] += (((f32) (0.75 * (0.5 * (maxz - minz)))) * CamSin(c_ptr->pyr[0])) * CamSin(c_ptr->pyr[1]);
+      pos[0] += (((f32) (0.75 * (0.5 * (maxx - minx)))) * cosf(c_ptr->pyr[0])) * sinf(c_ptr->pyr[1]);
+      pos[2] += (((f32) (0.75 * (0.5 * (maxz - minz)))) * cosf(c_ptr->pyr[0])) * cosf(c_ptr->pyr[1]);
     }
   }
   CopyVec(c_ptr->attn_dest, pos);
