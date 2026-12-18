@@ -4945,13 +4945,13 @@ process_item:
         s32 i;
         s32 mask;
         s32 count;
-        if (PlayerHasShard(pp->index, ev->info.value) != 0) {
+        if (PlayerHasRune(pp->index, ev->info.value) != 0) {
             NewHelp(90, pp->index, (char*)pp->col_pos);
             ret = 0;
             break;
         }
         for (i = 0; i < 4; i++)
-            PlayerGiveShard(i, item->info->info.value);
+            PlayerGiveRune(i, item->info->info.value);
         AudioPickupRune(pp->index);
         add_got_it(pp->index, it->subtype, item->data.powerup.value);
         RuneDispTimer = 300;
@@ -6307,7 +6307,7 @@ void HideExits(void) {
                 if (WorldOpen(hi) == 0) {
                     doit = 1;
                 } else if (lo == 3) {
-                    if (PlayerHasShard(-1, 0x1FFF) == 0) {
+                    if (PlayerHasRune(-1, 0x1FFF) == 0) {
                         doit = 1;
                     }
                 } else if (lo - 1 >= 0 && !((1 << (lo - 1)) & waves[hi])) {

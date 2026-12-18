@@ -679,7 +679,7 @@ s32 draw_inventory_panel(s32 plr) {
             quest_blits[plr][j] = disp_piece(&Quest_Pieces[j], xoff, has ? NULL : "_empty");
         }
         for (j = 0; j < 9; j++) {
-            if (PlayerHasRune(plr, j)) {
+            if (PlayerHasShard(plr, j)) {
                 shard_blits[plr][j] = disp_piece(&Shard_Pieces[j], xoff, NULL);
             } else {
                 shard_blits[plr][j] = 0;

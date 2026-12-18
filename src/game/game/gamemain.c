@@ -459,7 +459,7 @@ void init_thermometer(void)
         player = 0;
         do {
             Player* playerData = &players[player];
-            if (PlayerHasShard(player, RuneItem->info->info.value) != 0) {
+            if (PlayerHasRune(player, RuneItem->info->info.value) != 0) {
                 enabled = 1;
                 break;
             }
@@ -468,7 +468,7 @@ void init_thermometer(void)
                 if ((playerData->save.waves[charIdx][BATTLE] & 4) != 0) {
                     enabled = 0;
                 }
-            } else if (PlayerHasRune(player, GetWorldOrder(5)) != 0) {
+            } else if (PlayerHasShard(player, GetWorldOrder(5)) != 0) {
                 enabled = 0;
             }
             player++;

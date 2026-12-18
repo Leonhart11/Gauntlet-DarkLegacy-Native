@@ -86,8 +86,8 @@ typedef struct TowerStaticsView {
     /* 0xA4 */ atree sumner_atree;
 } TowerStaticsView; /* 0xEC */
 
-s32 PlayerHasRune(s32 pidx, s32 runeidx);
 s32 PlayerHasShard(s32 pidx, s32 wldidx);
+s32 PlayerHasRune(s32 pidx, s32 runeidx);
 s32 PlayerHasAllCrystals(s32 pidx, s32 idx);
 s32 SumnerLevelSpeechStart(void);
 void SumnerDoSpeech(void);
@@ -153,7 +153,7 @@ void DoWaveEndAudio(void) {
         }
     } else if (RuneItem != NULL) {
         obj = *(s32 **)RuneItem;
-        if (obj[0] == 1 && obj[1] == 0xA && PlayerHasShard(-1, ((iteminfo *)obj)->info.value) == 0) {
+        if (obj[0] == 1 && obj[1] == 0xA && PlayerHasRune(-1, ((iteminfo *)obj)->info.value) == 0) {
             AudioMissedRune();
         }
     }
@@ -188,17 +188,17 @@ s32 WorldOpen(s32 wld) {
         result = 1;
         break;
     case 5:
-        if (PlayerHasRune(-1, 0x1FE) != 0) {
+        if (PlayerHasShard(-1, 0x1FE) != 0) {
             result = 1;
         }
         break;
     case 6:
-        if (PlayerHasRune(-1, 0x3FE) != 0 && PlayerHasShard(-1, 0xFFF) != 0) {
+        if (PlayerHasShard(-1, 0x3FE) != 0 && PlayerHasRune(-1, 0xFFF) != 0) {
             result = 1;
         }
         break;
     case 8:
-        if (PlayerHasRune(-1, 0x7FE) != 0) {
+        if (PlayerHasShard(-1, 0x7FE) != 0) {
             result = 1;
         }
         break;
@@ -523,61 +523,11 @@ s32 PlayerHasLegendItem(s32 pidx, s32 wldidx) {
     return 0;
 }
 
-/* The next four carry each other's names (to be swapped with symbols.txt and
- * their callers): PS2 PlayerGiveShard sets the first halfword (shards) for
- * state 1 and PlayerHasShard tests idx > 14; PS2 PlayerGiveRune sets the
- * second (runes) for state 1 or 4 and PlayerHasRune tests idx > 13. PS2
- * BossDeath calls PlayerGiveShard, GrabPowerup PlayerGiveRune. */
-void PlayerGiveRune(s32 pidx, s32 runeidx) {
-    s32 i;
-    s32 end;
-    Player *p;
-    if (pidx < 0) {
-        pidx = 0;
-        end = 3;
-    } else {
-        end = pidx;
-    }
-    for (i = pidx; i <= end; i++) {
-        p = &players[i];
-        if (p->state == 1) {
-            p->shards |= 1 << runeidx;
-        }
-    }
-}
-
-s32 PlayerHasRune(s32 pidx, s32 runeidx) {
-    s32 i;
-    s32 end;
-    Player *p;
-    s32 mask = 0;
-    u16 bit;
-    if (pidx < 0) {
-        pidx = 0;
-        end = 3;
-    } else {
-        end = pidx;
-    }
-    for (i = pidx; i <= end; i++) {
-        p = &players[i];
-        if (p->state != 0) {
-            mask |= p->save.stuff[p->character].shards | p->shards;
-        }
-    }
-    if (runeidx < 0) {
-        return (u16)mask;
-    }
-    if (runeidx > 14) {
-        bit = runeidx;
-    } else {
-        bit = 1 << runeidx;
-    }
-    if (bit == (bit & (u16)mask)) {
-        return 1;
-    }
-    return 0;
-}
-
+/* Shards (first halfword, bit per world, boss kills) and runes (second, bit
+ * per rune stone, pickups); PS2 order Has/GiveRune, Has/GiveShard, GC emits
+ * them reversed. As on PS2: GiveShard needs state 1, GiveRune state 1 or 4;
+ * HasShard takes a mask above index 14, HasRune above 13; PS2 BossDeath calls
+ * PlayerGiveShard, GrabPowerup PlayerHasRune/PlayerGiveRune. */
 void PlayerGiveShard(s32 pidx, s32 wldidx) {
     s32 i;
     s32 end;
@@ -590,8 +540,8 @@ void PlayerGiveShard(s32 pidx, s32 wldidx) {
     }
     for (i = pidx; i <= end; i++) {
         p = &players[i];
-        if (p->state == 1 || p->state == 4) {
-            p->runes |= 1 << wldidx;
+        if (p->state == 1) {
+            p->shards |= 1 << wldidx;
         }
     }
 }
@@ -611,16 +561,66 @@ s32 PlayerHasShard(s32 pidx, s32 wldidx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state != 0) {
-            mask |= p->save.stuff[p->character].runes | p->runes;
+            mask |= p->save.stuff[p->character].shards | p->shards;
         }
     }
     if (wldidx < 0) {
         return (u16)mask;
     }
-    if (wldidx > 13) {
+    if (wldidx > 14) {
         bit = wldidx;
     } else {
         bit = 1 << wldidx;
+    }
+    if (bit == (bit & (u16)mask)) {
+        return 1;
+    }
+    return 0;
+}
+
+void PlayerGiveRune(s32 pidx, s32 runeidx) {
+    s32 i;
+    s32 end;
+    Player *p;
+    if (pidx < 0) {
+        pidx = 0;
+        end = 3;
+    } else {
+        end = pidx;
+    }
+    for (i = pidx; i <= end; i++) {
+        p = &players[i];
+        if (p->state == 1 || p->state == 4) {
+            p->runes |= 1 << runeidx;
+        }
+    }
+}
+
+s32 PlayerHasRune(s32 pidx, s32 runeidx) {
+    s32 i;
+    s32 end;
+    Player *p;
+    s32 mask = 0;
+    u16 bit;
+    if (pidx < 0) {
+        pidx = 0;
+        end = 3;
+    } else {
+        end = pidx;
+    }
+    for (i = pidx; i <= end; i++) {
+        p = &players[i];
+        if (p->state != 0) {
+            mask |= p->save.stuff[p->character].runes | p->runes;
+        }
+    }
+    if (runeidx < 0) {
+        return (u16)mask;
+    }
+    if (runeidx > 13) {
+        bit = runeidx;
+    } else {
+        bit = 1 << runeidx;
     }
     if (bit == (bit & (u16)mask)) {
         return 1;
@@ -1457,7 +1457,7 @@ void SumnerSpeechEnd(void) {
             }
             RuneCamActivate(1);
             MBTreeSetAlpha(((Item *)FindExit(0x803))->objgrp.node, 0xFF, 1);
-            if (PlayerHasShard(-1, 0x1FFF)) {
+            if (PlayerHasRune(-1, 0x1FFF)) {
                 sumner_event_flag = 0x1E;
             } else {
                 sumner_event_flag = 0x20;
@@ -1478,15 +1478,15 @@ void SumnerSpeechEnd(void) {
                 RuneCamActivate(0);
                 AudioTowerFX(0x15);
             }
-            if (PlayerHasRune(-1, 0x3FE) && PlayerHasShard(-1, 0xFFF)) {
+            if (PlayerHasShard(-1, 0x3FE) && PlayerHasRune(-1, 0xFFF)) {
                 if (n < 0xD) {
                     sumner_event_flag = 0x14;
-                } else if (!PlayerHasRune(-1, 0x7FE)) {
+                } else if (!PlayerHasShard(-1, 0x7FE)) {
                     sumner_event_flag = 0x15;
                 } else {
                     sumner_event_flag = 0;
                 }
-            } else if (PlayerHasShard(-1, 0xFFF)) {
+            } else if (PlayerHasRune(-1, 0xFFF)) {
                 sumner_event_flag = 0x18;
             } else {
                 sumner_event_flag = 0x16;
@@ -1509,7 +1509,7 @@ void SumnerSpeechEnd(void) {
             if ((obj = (worldobj *)FindWorldObject("L1XPLIGHTRAY01")) != NULL) {
                 MBTreeSetFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
             }
-            if (PlayerHasRune(-1, 0x1FE)) {
+            if (PlayerHasShard(-1, 0x1FE)) {
                 MBTreeSetAlpha(((Item *)FindExit(0x500))->objgrp.node, 0xFF, 1);
                 sumner_event_flag = 0xA;
                 AudioTowerFX(0xA);

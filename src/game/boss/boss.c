@@ -166,7 +166,7 @@ void BossDeath(void) {
     for (i = 0; i < 4; i++) {
         s32 state = players[i].state;
         if (state == 1 || state == 8) {
-            PlayerGiveRune(i, GetWorldOrder(CurWorld));
+            PlayerGiveShard(i, GetWorldOrder(CurWorld));
         }
     }
     tpos.x = BossCritInst->initpos[0];

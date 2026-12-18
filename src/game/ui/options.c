@@ -1966,7 +1966,7 @@ void next_rune_hint(s32 arg)
     for (i = k; i < 13; i++)
     {
       id = rune_idx_table[i] - 1;
-      if ((rune_hint_num != 0) || (PlayerHasShard(-1, id) == 0))
+      if ((rune_hint_num != 0) || (PlayerHasRune(-1, id) == 0))
       {
         break;
       }
@@ -2084,7 +2084,7 @@ retry:
     }
     for (i = next; i < 11; i++) {
         id = WorldOrder[i];
-        if (WorldOpen(id) != 0 && (boss_hint_num != 0 || PlayerHasRune(-1, id) == 0)) {
+        if (WorldOpen(id) != 0 && (boss_hint_num != 0 || PlayerHasShard(-1, id) == 0)) {
             break;
         }
     }
