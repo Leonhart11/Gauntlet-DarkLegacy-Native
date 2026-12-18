@@ -156,8 +156,6 @@ void AudioUnloadPart(const char *pname);
 void PlayStreamDone(void);
 void PlayStreamComplete(void);
 s32 AudioSetMode(const char *s);
-/* InitPsysData(mbnode *, s32, f32 *) is left out: atree.c stores a
- * result the definition does not return, and keeps its own declaration. */
 s32 AudioEnabled(void);
 void update_chinfo(s32 channel, s32 idx, s32 vol, s32 pan, s32 pri);
 s32 AudioFindSound(char *name, s32 len, s32 warn);

@@ -1,4 +1,4 @@
-/* code/game/auxanim.c: 0x800183FC-0x80019090 (Xbox AUXANIM.OBJ). */
+/* code/game/auxanim.c: 0x80018350-0x80019090 (Xbox AUXANIM.OBJ). */
 #include "types.h"
 #include "code/game/auxanim.h"
 #include "code/mb/ml_error.h"
@@ -7,6 +7,7 @@
 #include "code/mb/mb_model.h"
 #include "code/mb/mb_tree.h"
 #include "code/game/clock.h"
+#include "code/mb/mb_particle.h"
 
 /* Texture-mod and object-animation subsystem: animates special (scrolling,
  * cycling, fading) textures and object animation lists. Function and data names
@@ -21,6 +22,52 @@ static int texmod_scrollidx;
 
 
 float CalcTexScroll(float fframe, float mframe, float nframes, int iframe, float* scalep);
+
+/* Byte-swap helpers: InitPsysData and InitOAnimList swap little-endian file
+ * data, like the other loaders. The names are descriptive (inlined; no symbol). */
+static inline u16 OAnimSwapHalf(u16 value)
+{
+    u8* bytes = (u8*)&value;
+
+    return (u16)(bytes[0] | (bytes[1] << 8));
+}
+
+static inline u32 OAnimSwapWord(u32 value)
+{
+    u32 result;
+    u8* source = (u8*)&value;
+    u8* destination = (u8*)&result;
+
+    destination[0] = source[3];
+    destination[1] = source[2];
+    destination[2] = source[1];
+    destination[3] = source[0];
+    return result;
+}
+
+static inline float PsysSwapFloat(float value)
+{
+    u32 result = OAnimSwapWord(*(u32*)&value);
+
+    return *(float*)&result;
+}
+
+/* Xbox signature and parameter/local names (PDB). The result is
+ * MBNewWorldPsys's, still in r3 (PS2 v0) after the flag store; AtreeNodeInit
+ * stores it in anode->data. The local holding it is not in the PDB. */
+struct mbnode* InitPsysData(struct mbnode* parent, struct WORLDPSYS* wpsys, float* e_dir)
+{
+    float Tmp_e_dir[3];
+    int i;
+    struct mbnode* node;
+
+    for (i = 0; i < 3; i++) {
+        Tmp_e_dir[i] = PsysSwapFloat(e_dir[i]);
+    }
+    node = MBNewWorldPsys(0, parent, wpsys, 1, 0, Tmp_e_dir);
+    parent->flags |= 1;
+    return node;
+}
 
 void DoSpecialTexmods(void)
 {
@@ -398,28 +445,6 @@ void DoObjAnimation(OANIM* oanim, mbnode *node, int seq, int frame)
         }
         MBSetObject((void*)node, tex);
     }
-}
-
-/* Byte-swap helpers: InitOAnimList swaps the little-endian file data in place,
- * like the other loaders. The names are descriptive (inlined; no symbol). */
-static inline u16 OAnimSwapHalf(u16 value)
-{
-    u8* bytes = (u8*)&value;
-
-    return (u16)(bytes[0] | (bytes[1] << 8));
-}
-
-static inline u32 OAnimSwapWord(u32 value)
-{
-    u32 result;
-    u8* source = (u8*)&value;
-    u8* destination = (u8*)&result;
-
-    destination[0] = source[3];
-    destination[1] = source[2];
-    destination[2] = source[1];
-    destination[3] = source[0];
-    return result;
 }
 
 void InitOAnimList(OANIMHDR* header, int model)

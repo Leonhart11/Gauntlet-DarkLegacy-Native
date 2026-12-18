@@ -36,6 +36,9 @@ typedef struct OANIMHDR {
     /* 0x04 */ int numoanims;
 } OANIMHDR;
 
+struct WORLDPSYS;
+
+struct mbnode *InitPsysData(struct mbnode *parent, struct WORLDPSYS *wpsys, float *e_dir);
 float CalcTexScroll(float fframe, float mframe, float nframes, int iframe, float* scalep);
 void DoSpecialTexmods(void);
 void DelSpecialTexmod(int idx);

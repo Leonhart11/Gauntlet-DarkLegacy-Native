@@ -60,9 +60,9 @@ code/game/attract.c:
 	.sdata2     start:0x80345860 end:0x80345930
 
 code/game/audio.c:
-	extab       start:0x800056F0 end:0x80005838
-	extabindex  start:0x80008AB8 end:0x80008CA4
-	.text       start:0x8001516C end:0x800183FC
+	extab       start:0x800056F0 end:0x80005830
+	extabindex  start:0x80008AB8 end:0x80008C98
+	.text       start:0x8001516C end:0x80018350
 	.rodata     start:0x801112C8 end:0x80111640
 	.bss        start:0x8023D200 end:0x8023DE18
 	.sdata      start:0x80343B48 end:0x80343B50
@@ -70,9 +70,9 @@ code/game/audio.c:
 	.sdata2     start:0x80345930 end:0x803459B8
 
 code/game/auxanim.c:
-	extab       start:0x80005838 end:0x80005878
-	extabindex  start:0x80008CA4 end:0x80008D04
-	.text       start:0x800183FC end:0x80019090
+	extab       start:0x80005830 end:0x80005878
+	extabindex  start:0x80008C98 end:0x80008D04
+	.text       start:0x80018350 end:0x80019090
 	.rodata     start:0x80111640 end:0x801116F0
 	.bss        start:0x8023DE18 end:0x8023DFD0
 	.sbss       start:0x80344310 end:0x80344318

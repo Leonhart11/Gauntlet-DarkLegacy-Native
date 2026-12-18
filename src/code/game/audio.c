@@ -1,5 +1,5 @@
 /* code/game/audio.c: audio engine, sound-effect/voice front end and bank/stream loader
- * (0x8001516C-0x800183FC).  Xbox AUDIO.OBJ / PS2 audio.c: every function named after
+ * (0x8001516C-0x80018350).  Xbox AUDIO.OBJ / PS2 audio.c: every function named after
  * the PS2 mdebug list (same order, reversed here) and the Xbox PDB signatures; the
  * globals after PS2 audio.c's data in definition order.
  *
@@ -80,7 +80,6 @@ DcsResp streamresp;
 
 
 /* Definitions that audio.h leaves out (see the notes there). */
-void InitPsysData(mbnode *parent, s32 wpsys, f32 *e_dir);
 static void DispChannelInfo(void);
 s32 AudioTrackPan(u32 trackmask, u16 pan);
 u16 AudioSFX(s32 idx, f32 *pos, s32 svol, s32 pri);
@@ -135,7 +134,7 @@ static inline s32 EmptyTempTrack(void) {
     return -1;
 }
 
-/* ---- Audio* functions, 0x800160F0-0x800183FC ---- */
+/* ---- Audio* functions, 0x800160F0-0x80018350 ---- */
 /* Xbox AUDIO.OBJ names: this range is that list in reverse (AudioStreamPlay,
  * PlayStreamDone, PlayStreamComplete, AudioStreamStop; ...; AudioSetStereo,
  * AudioSetVolSfx, AudioSetVolMusic, AudioAttractVolume, AudioGameVolume (both
@@ -309,19 +308,6 @@ static inline void TrackSetIndex(s32 idx, s32 num, s32 vol, s32 pan, s32 pri) {
     } else {
         p->endframe = -1;
     }
-}
-
-/* PS2/Xbox auxanim.c InitPsysData (body, size, its one caller AtreeNodeInit; Xbox
- * parameter and local names). GC places it before auxanim.c's first function. */
-void InitPsysData(mbnode *parent, s32 wpsys, f32 *e_dir) {
-    f32 Tmp_e_dir[3];
-    s32 i;
-
-    for (i = 0; i < 3; i++) {
-        Tmp_e_dir[i] = swapF32(e_dir[i]);
-    }
-    MBNewWorldPsys(0, parent, (struct WORLDPSYS *)wpsys, 1, 0, Tmp_e_dir);
-    parent->flags |= 1;
 }
 
 s32 AudioEnabled(void) {

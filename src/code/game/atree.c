@@ -55,11 +55,6 @@ static inline f32 swapF32(f32 value) {
     return *(f32 *) &result;
 }
 
-/* ---- external functions ---- */
-/* code/game/audio.c defines it returning void and code/game/audio.h leaves it
- * out; AtreeNodeInit stores a result (r3) from it. */
-extern void *InitPsysData(mbnode *, s32, void *);
-
 /* ---- data ---- */
 /* Per-lock-level saves of NumAtreeList, AtreeNodeList and AnimDataList: Xbox ATREE.OBJ
  * atree_count, AtreeNodeListLock, AtreeDataListLock (consecutive, 0x20 apart). static:
@@ -170,7 +165,7 @@ void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 
             break;
         case 4:
             anode->offset = info[0] + off;
-            anode->data = InitPsysData(anode->node, anode->offset, nodeinfo->e_dir);
+            anode->data = InitPsysData(anode->node, (struct WORLDPSYS *)anode->offset, (float *)nodeinfo->e_dir);
             break;
         default:
             anode->offset = 0;
