@@ -2666,8 +2666,8 @@ void CritterDoDamage(Critter *critter, s32 dmgidx, s32 action, s32 dofx)
     s32 node;
     /* float[4] though only xyz is used: [3] fails the build. */
     f32 vel[4];
-    u8 unused1[8];
-    f32 dir[3];
+    u8 unused1[4];
+    f32 dir[4]; /* CritterReleasePlayer's dpos, float[4] in the Xbox PDB */
 
     desc = &critter->hdr->header->damage[dmgidx];
     type = desc->type;
@@ -3759,7 +3759,7 @@ static inline void GetVectorNormalXZ(f32 *v, f32 *x, f32 *z) {
 
 s32 CritterTranslate(Critter *critter, CritterMove *move) {
     CritterMove *mv = (CritterMove *)((u8 *)move);
-    f32 newpos[3];
+    f32 newpos[4]; /* float[4] in the Xbox PDB, as dpos */
     f32 dpos[4];
     f32 zdir;
     f32 xdir;
@@ -3776,8 +3776,8 @@ s32 CritterTranslate(Critter *critter, CritterMove *move) {
     s32 tt;
     f32 rad;
     f32 *cpos;
-    f32 vel[3];
-    u8 pad24[12];
+    f32 vel[4];
+    u8 pad24[8];
     s32 res = 0;
 
     moverad = critter->hdr->moverad;
@@ -5268,7 +5268,7 @@ s32 CritterExpNodeColSub(Critter *critter, f32 *pos, f32 *zuv,
     s32 i;
     CritterHitNode *node;
     f32 distance;
-    u8 unused[16];
+    u8 unused[12];
 
     for (i = 0; i < critter->hdr->ncolnodes; i++) {
         node = &critter->colnodes[i];
@@ -5424,7 +5424,9 @@ s32 CritterMoveNodeCol(Critter *critter, f32 tgtrad, f32 tgthht,
                           s32 any)
 {
     f32 nodenpos[3];
-    u8 positionPad[16];
+    /* tpos and tcol are float[4] in the Xbox PDB; as [4] they give the
+     * original frame. PS2 also stores tpos[1]; here that changes the code. */
+    f32 tpos[4];
     f32 tcol[4];
     f32 mindist;
     f32 distance;
@@ -5465,8 +5467,9 @@ s32 CritterMoveNodeCol(Critter *critter, f32 tgtrad, f32 tgthht,
                 colp[2] = tcol[2];
                 return i + 1;
             }
-            distance = fqdist(tgtpos[0] - nodenpos[0],
-                              tgtpos[2] - nodenpos[2]);
+            tpos[0] = tgtpos[0] - nodenpos[0];
+            tpos[2] = tgtpos[2] - nodenpos[2];
+            distance = fqdist(tpos[0], tpos[2]);
             if (mini < 0 || distance < mindist) {
                 mindist = distance;
                 mini = i;

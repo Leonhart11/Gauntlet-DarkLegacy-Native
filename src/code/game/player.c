@@ -4500,7 +4500,7 @@ void setup_player_models(void) {
 void GetMaxPlayerModelSize(void) {
     PlayerModelSlot *s;
     s32 i;
-    u8 unused[16];
+    u8 unused[12];
 
     if (got_max_player_sizes != 0) {
         return;

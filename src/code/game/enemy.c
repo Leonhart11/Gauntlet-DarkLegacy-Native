@@ -1463,14 +1463,19 @@ int EnemyCollideEnemy(int idx, f32* ppos, f32* npos, f32* colp, f32 erad, f32 eh
     void* nodeCol;
     u8 stack_top[8];
     f32 scratch[3];
-    u8 stack_gap[12];
-    f32 delta[3];
-    u8 stack_bottom[28];
+    u8 stack_gap[8];
+    f32 delta[4];
+    f32 edir[4];
 
     startNode = enemies[idx].coll_enenum;
     if (slide == NULL && startNode < 0x10000) {
         hint = startNode;
     }
+    /* Never read: the PS2 build also copies this row to the stack and drops
+     * it. MWCC removes the stores but keeps the array's frame slot. */
+    edir[0] = enemies[idx].objgrp.worldmat[2][0];
+    edir[1] = enemies[idx].objgrp.worldmat[2][1];
+    edir[2] = enemies[idx].objgrp.worldmat[2][2];
     CritterCollideStart(npos, erad, 0);
     nodeCol = CritterLineCollide(erad, 0.0f, ppos, npos, scratch, -1, 2);
     if (nodeCol != NULL) {
@@ -2458,58 +2463,36 @@ static inline int is_chest(Item* ip)
     return -1;
 }
 
+/* get_face_ang(e_ptr, 1) without its result local (with it the frame grows);
+ * PS2 move_logic08 and move_logic22 call get_face_ang where GC has this. */
+static inline f32 get_face_angCopy(Enemy* e_ptr) {
+    s16 t = e_ptr->closest;
+
+    if (t >= 0) {
+        if (players[t].mikey_dropped_flag > 2) {
+            return get_yaw(players[t].mikey_objgrp.worldmat[3], &e_ptr->objgrp.worldmat[3][0]);
+        }
+        return get_yaw(players[t].pos, &e_ptr->objgrp.worldmat[3][0]);
+    }
+    return e_ptr->ang;
+}
+
 /* move_logic08 @0x80048408 (algorithm 8): move_logic07 with a guard target.
  * find_closest_chest sets guard_closest, whose bearing replaces the player's;
  * a collided item counts only if it is a chest (is_chest: item type 2). Uses
- * angoff08. */
-/* needs #pragma opt_propagation off: without it move_logic08 grows its frame from 112 to 128 bytes, keeps e in r30 instead of r6, and recomputes the player pointer from e->628 for each position access ; no pragma-free source found */
-#pragma opt_propagation off
+ * angoff08. Calls as in the PS2 build (FoundSuicideBomber, get_chest_ang,
+ * get_face_ang twice, is_chest); the first get_face_ang is the copy without
+ * a result local: with two result locals the frame is 4 bytes larger. */
 void move_logic08(int i)
 {
-    Enemy* e;
-    Enemy* e0;
-    s32 it = SuicideBomberIndex;
-    s32 type;
+    Enemy* e = &enemies[i];
     f32 spd;
-    s32 flee;
     s32 halt = 0;
     f32 ang;
     f32 dest[3];
-    /* frame space; removing either array changes the code */
-    u8 unusedA[20];
-    f32 d1;
-    f32 d2;
-    u8 unusedB[16];
 
-    e0 = &enemies[i];
-    type = e0->type;
-    e = e0;
-    spd = FWRDVAL[type];
-    /* FoundSuicideBomber written out (the PS2 build calls it here). The
-     * inline, as in move_logic00/01/22/30, swaps two registers in the
-     * prologue and moves the fabsf slots by 16 bytes; no spelling found. */
-    if (it < 0) {
-        flee = 0;
-    } else {
-        if (enemies[it].state != ACTIVE) {
-            flee = 0;
-        } else if (enemies[it].actual_dist > e0->sight) {
-            flee = 0;
-        } else if (i == it || e0->birth_style != 0 || e0->dead_end > 0) {
-            goto flee_zero08;
-        } else {
-            f32 dx = enemies[it].objgrp.worldmat[3][0] - e0->objgrp.worldmat[3][0];
-            f32 dy = enemies[it].objgrp.worldmat[3][1] - e0->objgrp.worldmat[3][1];
-            f32 dz = enemies[it].objgrp.worldmat[3][2] - e0->objgrp.worldmat[3][2];
-            if (dx * dx + dy * dy + dz * dz < 100.0) {
-                flee = -1;
-            } else {
-            flee_zero08:
-                flee = 0;
-            }
-        }
-    }
-    if (flee != 0) {
+    spd = FWRDVAL[e->type];
+    if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
         do_ai(i);
         return;
@@ -2526,16 +2509,15 @@ void move_logic08(int i)
     if (e->guard_closest >= 0) {
         faceang = get_chest_ang(e);
     } else {
-        faceang = get_face_ang(e, 1);
+        faceang = get_face_angCopy(e);
     }
     if (e->dead_end > 0) {
         e->dead_end -= vb_elapsed;
     }
     if (e->dead_end <= 0) {
         if (e->coll_pnum >= 0) {
-            f32 f = get_face_ang(e, 1);
-            ang = f;
-            faceang = f;
+            faceang = get_face_ang(e, 1);
+            ang = faceang;
         } else {
             Item* ip = e->coll_ip;
             if (is_chest(ip)) {
@@ -2582,11 +2564,8 @@ void move_logic08(int i)
         dest[1] += 0.1 + e->rad;
         dest[0] += spd * sin(ang);
         dest[2] += spd * cos(ang);
-        d1 = e->ang - e->angbak;
-        *(u32*)&d1 &= 0x7FFFFFFF;
-        if ((d1 > 0.034906585044444445
-             && ((d2 = ang - e->angbak), (*(u32*)&d2 &= 0x7FFFFFFF),
-                 d2 <= 0.034906585044444445))
+        if ((fabsf_(e->ang - e->angbak) > 0.034906585044444445
+             && fabsf_(ang - e->angbak) <= 0.034906585044444445)
             || move_blocked(dest, i) == 0) {
             halt = 1;
             e->stuck_count++;
@@ -2610,7 +2589,6 @@ void move_logic08(int i)
     }
     do_enemy_move(i);
 }
-#pragma opt_propagation reset
 
 /* Xbox ENEMY.OBJ has set_turn_to_ms; inlined into move_logic10. Like
  * set_turn_dir, but toward milestone plr_ms: -1 if turning -pi/6 gets nearer
@@ -3766,20 +3744,6 @@ static inline f32 get_milestone_angCopy(Enemy* e_ptr, int ms) {
     return get_yaw(mpos, &e_ptr->objgrp.worldmat[3][0]);
 }
 
-/* get_face_ang(e_ptr, 1) without its result local (with it the frame grows);
- * PS2 move_logic22 calls get_face_ang here. */
-static inline f32 get_face_angCopy(Enemy* e_ptr) {
-    s16 t = e_ptr->closest;
-
-    if (t >= 0) {
-        if (players[t].mikey_dropped_flag > 2) {
-            return get_yaw(players[t].mikey_objgrp.worldmat[3], &e_ptr->objgrp.worldmat[3][0]);
-        }
-        return get_yaw(players[t].pos, &e_ptr->objgrp.worldmat[3][0]);
-    }
-    return e_ptr->ang;
-}
-
 /* move_logic22 @0x8004B788 (algorithm 22). Bomber flee / recognized gates.
  * Mode 0 picks the nearest milestone; each node reached (within 1.5) asks
  * find_next_milestone for the next; when it returns the same node, mode -1:
@@ -4071,7 +4035,7 @@ void move_logic29(int i)
 void move_logic30(int i)
 {
     Enemy* e = &enemies[i];
-    u8 pad[8];
+    u8 pad[4];
 
     if (FoundSuicideBomber(i) != 0) {
         e->algorithm = 24;
@@ -6513,7 +6477,7 @@ void SetupEnemyTexMods(void)
 {
     s32 i;
     s32 idx;
-    u8 unused[8];
+    u8 unused[4];
 
     for (i = 0; i < num_etypes; i++) {
         idx = enemy_type[i];

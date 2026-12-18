@@ -2755,8 +2755,8 @@ void ProcessItems(void) {
     f32 dpos[3];
     f32 ipos[4];
     f32 idir[4];
-    f32 camdelta[3];
-    s32 unused8C[6];
+    f32 camdelta[4];
+    s32 unused8C[5];
 
     if (game_mode == 0x8008) {
         mode = 0;
@@ -4603,7 +4603,7 @@ void GrabPowerup(Player* pp, Item* item)
     iteminfodata* it;
     s32 ret;
     s32 flag;
-    u8 unused[8];
+    u8 unused[4];
     ret = 0;
     if (item == 0)
         return;
@@ -4976,8 +4976,8 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
     iteminfodata *info = &cmd->info;
     f32 center[3];
     f32 pos[3];
-    u8 unused[0x20];
-    f32 d[3];
+    u8 unused[28];
+    f32 d[4];
 
     GetPlayerPos(pp->index, center);
     pos[0] = item->objgrp.coll_pos[0];
