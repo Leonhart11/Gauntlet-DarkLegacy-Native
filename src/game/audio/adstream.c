@@ -11,17 +11,15 @@
 #include "game/audio/intq.h"
 #include "game/audio/buffile.h"
 #include "game/audio/bank.h"
+#include "dolphin/os.h"
+#include "dolphin/arq.h"
 #include "dolphin/ax.h"
 #include "game/audio/dcs_ps2.h"
 #include "game/g3d/sndvoice.h"
 #include "game/libc.h"
 
-typedef struct ARQRequest {
-    u8 data[0x20];
-} ARQRequest;
-
 /* .sbss (reverse definition order) */
-void *gAdsArqCallback;
+ARQCallback gAdsArqCallback;
 s32 sShortenedHalfVoiceLoop;
 s32 sShortenedSizeVoiceLoop;
 u32 flagGOD;
@@ -37,16 +35,10 @@ volatile u8 gAdsArqDone;      /* set by the ARQ callback adsArqDone; spun on */
 ADSTREAM gADS[1];
 ARQRequest gAdsArqRequest[2];
 
-/* Dolphin SDK; no header in include/dolphin declares these */
-void DCFlushRange(void *addr, u32 nBytes);
-void ARQPostRequest(void *req, u32 a, u32 b, u32 c, u32 src, u32 dst, u32 len, void *cb);
-void AXSetVoiceAdpcmLoop(AXVPB *voice, void *p);
-void AXSetVoiceType(AXVPB *, s32);
-
 s32 _AdsThread(void);
 s32 AdsStart(ADSTREAM *ads);
 s32 adsFeed(ADSTREAM *ads);
-void adsArqDone(void);
+void adsArqDone(u32 request);
 s32 adsLockCallback(s32 voiceId);
 void AdsSetVolumeDirect(ADSTREAM *ads, u32 vol);
 s32 adsMoveCookedToSpu(ADSTREAM *ads);
@@ -87,7 +79,7 @@ s32 adsMoveCookedToSpu(ADSTREAM *ads) {
     u8 *src;
     u32 dst;
     u8 pad[8];
-    u16 loop[3];
+    AXPBADPCMLOOP loop;
 
     if (ads->ringWrite < halfVoiceLoop && (ads->fileRemaining > 0 || ads->ringRead > 0)) {
         if (ads->status != 0) {
@@ -111,10 +103,10 @@ s32 adsMoveCookedToSpu(ADSTREAM *ads) {
         len = ads->ringWrite;
         for (i = 0; i < ads->hd.channels; i++) {
             if (ads->refillState == 0) {
-                loop[0] = *src;
-                loop[1] = 0;
-                loop[2] = 0;
-                AXSetVoiceAdpcmLoop(sVoice[ads->voice[i]], loop);
+                loop.loop_pred_scale = *src;
+                loop.loop_yn1 = 0;
+                loop.loop_yn2 = 0;
+                AXSetVoiceAdpcmLoop(sVoice[ads->voice[i]], &loop);
             }
             DCFlushRange(src, len);
             gAdsArqCallback = NULL;
@@ -148,7 +140,7 @@ s32 adsMoveCookedToSpu(ADSTREAM *ads) {
 }
 
 /* 0x800D657C */
-void adsArqDone(void) {
+void adsArqDone(u32 request) {
     gAdsArqDone = 1;
 }
 

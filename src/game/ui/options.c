@@ -25,6 +25,7 @@
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
 #include "game/pbwindow.h"
+#include "dolphin/os.h"
 
 /* Xbox struct AUDIO_SLIDER; win[] is left, bar_gray, bar_pink, marker, right */
 typedef struct AUDIO_SLIDER {
@@ -66,9 +67,6 @@ typedef struct CTLLABEL {
 /* ------------------------------------------------------------------ */
 /* functions                                                           */
 /* ------------------------------------------------------------------ */
-
-/* Dolphin OS; include/dolphin has no OS header to take it from. */
-void OSSetSoundMode(u32);
 
 
 s32 OptionsStart(s32);

@@ -1,5 +1,6 @@
 /* game/sys/texPalette.c: 0x8010BDE0-0x8010C074. */
 #include "types.h"
+#include "dolphin/os.h"
 #include "dolphin/dvd.h"
 #include "game/sys/registry.h"
 #include "game/sys/texPalette.h"
@@ -12,19 +13,6 @@
  * is not on this machine). */
 
 typedef char* Ptr;
-
-/* Dolphin OS heap; include/dolphin has no os.h. volatile as the SDK's
- * OSAlloc.h declares it (this is SDK source); the object is the same
- * without it. */
-typedef s32 OSHeapHandle;
-extern volatile OSHeapHandle __OSCurrHeap;
-void* OSAllocFromHeap(OSHeapHandle heap, u32 size);
-void OSFreeToHeap(OSHeapHandle heap, void* ptr);
-void OSPanic(char* file, int line, char* msg, ...);
-
-#define OSRoundUp32B(x) (((u32) (x) + 31) & ~31)
-
-
 
 static void LoadTexPalette(TEXPalettePtr* pal, char* name);
 static void UnpackTexPalette(TEXPalettePtr pal);

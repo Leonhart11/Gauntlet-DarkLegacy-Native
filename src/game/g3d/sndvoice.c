@@ -1,13 +1,9 @@
 /* AX voice mixer: .text 0x80102198..0x80103BE4. No Xbox counterpart. */
 #include "types.h"
 #include "game/g3d/sndvoice.h"
+#include "dolphin/os.h"
+#include "dolphin/ai.h"
 #include "dolphin/ax.h"
-
-/* Dolphin SDK; no header in include/dolphin declares these */
-int OSDisableInterrupts(void);
-void OSRestoreInterrupts(int level);
-void AISetStreamVolLeft(u8 vol);
-void AISetStreamVolRight(u8 vol);
 
 /* Entry i = round(0xFF64 * 10 ** (-(964 - i) / 200)) to within 1 LSB for
  * i = 0..964 (0.1 dB steps up to 0 dB), then 0. sndDbToMix reads entries

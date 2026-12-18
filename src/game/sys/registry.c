@@ -3,11 +3,7 @@
 #include "dolphin/hw_regs.h"
 #include "game/sys/gutil.h"
 #include "game/sys/registry.h"
-
-/* Dolphin OS heap; include/dolphin has no os.h. */
-extern s32 __OSCurrHeap;
-void *OSAllocFromHeap(s32 heap, s32 size);
-void OSFreeToHeap(s32 heap, void *ptr);
+#include "dolphin/os.h"
 
 REGLIST gFileCacheRegistry;
 u8 gFileCacheEnabled;

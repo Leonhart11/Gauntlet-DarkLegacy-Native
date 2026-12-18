@@ -13,6 +13,8 @@
  * FileBufAsync and the dcsAram* functions have no Xbox counterpart. */
 #include "types.h"
 #include "game/audio/bank.h"
+#include "dolphin/os.h"
+#include "dolphin/arq.h"
 #include "dolphin/ax.h"
 #include "game/g3d/sndvoice.h"
 #include "game/sys/ml_mem.h"
@@ -22,19 +24,6 @@
 #include "game/audio/buffile.h"
 #include "game/audio/dcs_ps2.h"
 #include "game/libc.h"
-
-
-
-typedef struct ARQRequest {
-    struct ARQRequest* next;
-    u32 owner;
-    u32 type;
-    u32 priority;
-    u32 source;
-    u32 destination;
-    u32 length;
-    void* callback;
-} ARQRequest;
 
 typedef struct DcsBankEntry {
     s32 start; /* first call index of the bank */
@@ -123,12 +112,6 @@ s32 sNumChains;
 s32 sample_z;
 s32 bank_z;
 
-/* Dolphin SDK; no header in include/dolphin declares these */
-void DCFlushRange(void* addr, u32 nBytes);
-void DCInvalidateRange(void* addr, u32 nBytes);
-void ARQPostRequest(ARQRequest* req, u32 owner, u32 type, u32 priority, u32 src, u32 dst, u32 len, void* cb);
-
-
 
 s32 BankPlay(s32, s32, s32);
 s32 voiceFind(s32);
@@ -149,8 +132,8 @@ s32 BankReadHeader(FileBuf*, BankHeader*);
 s32 BankParseHeader(BankHeader*, s32*, s32*);
 s32 VagParseHeader(FileBuf*, VagHeader*, DcsSample*);
 void FileBufAsync(void*, s32);
-void dcsSampleCallback(void);
-void dcsAramCallback(void);
+void dcsSampleCallback(u32 request);
+void dcsAramCallback(u32 request);
 
 #define SWAP32(x) (((x) << 24) | (((x) << 8) & 0xFF0000) | ((x) >> 24) | (((x) >> 8) & 0xFF00))
 
@@ -1117,11 +1100,11 @@ void dcsAramRead(u32 src, void* dst, u32 len) {
 }
 
 /* 0x800D3A70 */
-void dcsAramCallback(void) {
+void dcsAramCallback(u32 request) {
     dcsAramBusy = 0;
 }
 
-void dcsSampleCallback(void) {
+void dcsSampleCallback(u32 request) {
     dcsSampleBusy = 0;
 }
 

@@ -2,6 +2,7 @@
 #define GAME_AUDIO_ADSTREAM_H
 
 #include "types.h"
+#include "dolphin/arq.h"
 #include "game/audio/buffile.h"
 
 #ifdef __cplusplus
@@ -70,8 +71,7 @@ typedef struct ADSTREAM {
     /* 0x7C */ NGCADPCMHeader ADPCMInfo[2];
 } ADSTREAM;
 
-/* gAdsArqRequest is typed with adstream.c's local ARQRequest view and stays out. */
-extern void * gAdsArqCallback;
+extern ARQCallback gAdsArqCallback;
 extern s32 sShortenedHalfVoiceLoop;
 extern s32 sShortenedSizeVoiceLoop;
 extern u32 flagGOD;
@@ -84,9 +84,10 @@ extern s32 gBuf_z;
 extern void * gBuf;
 extern volatile u8 gAdsArqDone;
 extern ADSTREAM gADS[1];
+extern ARQRequest gAdsArqRequest[2];
 
 s32 _AdsThread(void);
-void adsArqDone(void);
+void adsArqDone(u32 request);
 void AdsSetVolumeDirect(ADSTREAM *ads, u32 vol);
 s32 adsMoveCookedToSpu(ADSTREAM *ads);
 s32 adsMoveRawToCooked(ADSTREAM *ads);

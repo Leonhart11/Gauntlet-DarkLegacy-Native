@@ -135,8 +135,7 @@ BOOL DVDReadAbsAsyncForBS(DVDCommandBlock* block, void* addr, s32 length, s32 of
 BOOL DVDReadDiskID(DVDCommandBlock* block, DVDDiskID* diskID, DVDCBCallback callback);
 void DVDReset(void);
 BOOL DVDResetRequired(void);
-/* s32 DVDGetCommandBlockStatus(DVDCommandBlock* block): left out until game/ps2/fakelib.c,
- * which declares it with a void* parameter, uses this header. */
+s32 DVDGetCommandBlockStatus(DVDCommandBlock* block);
 s32 DVDGetDriveStatus(void);
 BOOL DVDSetAutoInvalidation(BOOL autoInval);
 void DVDPause(void);

@@ -20,11 +20,8 @@
 
 #include "game/libc.h"
 
-/* Dolphin OS heap; include/dolphin has no os.h. */
-extern s32 DemoHeap;
-extern int __OSCurrHeap;
-void* OSAllocFromHeap(s32 heap, u32 size);
-int OSCheckHeap(s32 heap);
+#include "dolphin/os.h"
+#include "dolphin/demo.h"
 
 
 /* zlib (src/zlib/uncompr.c); its header is not on the game include path. */

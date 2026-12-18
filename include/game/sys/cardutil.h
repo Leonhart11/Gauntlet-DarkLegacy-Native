@@ -2,30 +2,11 @@
 #define GAME_SYS_CARDUTIL_H
 
 #include "types.h"
+#include "dolphin/card.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/* dolphin/card CARDStat (0x6C) */
-typedef struct CARDStat {
-    char fileName[0x20];   /* 0x00 */
-    u32 length;            /* 0x20 */
-    u32 time;              /* 0x24 */
-    u8 gameName[4];        /* 0x28 */
-    u8 company[2];         /* 0x2c */
-    u8 bannerFormat;       /* 0x2e */
-    u8 __padding;          /* 0x2f alignment */
-    u32 iconAddr;          /* 0x30 */
-    u16 iconFormat;        /* 0x34 */
-    u16 iconSpeed;         /* 0x36 */
-    u32 commentAddr;       /* 0x38 */
-    u32 offsetBanner;      /* 0x3c */
-    u32 offsetBannerTlut;  /* 0x40 */
-    u32 offsetIcon[8];     /* 0x44 */
-    u32 offsetIconTlut;    /* 0x64 */
-    u32 offsetData;        /* 0x68 */
-} CARDStat;
 
 /* One in-RAM savegame-directory entry (0x5B40 bytes). The dir table that
  * memcard.c hands to cardDoLoad is an array of these. The first 0x5A00 bytes

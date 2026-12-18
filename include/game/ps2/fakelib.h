@@ -6,6 +6,7 @@
  * ignore them. */
 
 #include "types.h"
+#include "dolphin/dvd.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -49,7 +50,7 @@ s32 sceSifLoadElfPart(s32 name, s32 secname, s32* data);
 s32 sceFsReset(void);
 u8 sceFileExists(const char* FileName);
 s32 sceFileSize(char* FileName);
-s32 sDvdReadSync(void* fileInfo, void* addr, s32 length, s32 offset);
+s32 sDvdReadSync(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset);
 s32 sceOpen(char* path, u32 flags, ...);
 s32 sceLseek(s32 fd, s32 offset, s32 whence);
 s32 sceRead(s32 fd, u8* buf, s32 nbyte);

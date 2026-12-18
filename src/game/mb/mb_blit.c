@@ -21,13 +21,22 @@
 #include "game/g3d/g3dpad.h"
 #include "game/pbwindow.h"
 #include "game/libc.h"
+#include "dolphin/os.h"
+#include "dolphin/mtx.h"
+/* Not dolphin/gx.h: its GXLighting.h declares GXSetChanMatColor with the
+ * colour by value, and DrawBlit's by-value copy then lands 0x20 bytes lower
+ * in the frame than the copy the original passes by address (see below). */
+#include "dolphin/gx/GXStruct.h"
+#include "dolphin/gx/GXVert.h"
+#include "dolphin/gx/GXGeometry.h"
+#include "dolphin/gx/GXPixel.h"
+#include "dolphin/gx/GXTev.h"
+#include "dolphin/gx/GXTransform.h"
 
 #undef NULL
 #define NULL 0
 
 extern "C" {
-/* Dolphin SDK; no header in include/dolphin declares it */
-s64 OSGetTime(void);
 void mbInitControlPads(void);
 }
 
@@ -50,7 +59,6 @@ static const char str_BlitOrderDiffNodes[] = "Attempt to order blits in differen
 static const char str_TooManyBlits[] = "Attempt to add too many blits";
 static const char str_DrawBlitNoTex[] = "DRAWBLIT COULD NOT LOAD TEX";
 }
-u32 __OSBusClock : 0x800000F8;
 #define GetMs() ((u32)(OSGetTime() / (__OSBusClock / 4 / 1000)))
 
 /* needs #pragma dont_inline on: without it mbInitControlPads inlines both gcontrolpadmanager::Initialize calls (no out-of-line Initialize__18gcontrolpadmanagerFv) and the gcontrolpad/gcontrolpadmanager_c destructors are generated differently ; no pragma-free source found */
@@ -114,9 +122,6 @@ typedef struct BlitGsAlpha {
     /* 0x5 */ u8 pad40[3];
 } BlitGsAlpha;
 
-typedef struct _GXColor {
-    u8 r, g, b, a;
-} GXColor;
 /* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
 s32 __cvt_fp2unsigned(f32 x);
 s32 pbTexLoaded(u32 model, u16 index, s32 mask); /* see pb_texture.h */
@@ -762,26 +767,12 @@ void MBStartBlits(void) {
     blit_lastzflags = -1;
 }
 
-typedef union {
-    u8 u8;
-    u16 u16;
-    u32 u32;
-    u64 u64;
-    s8 s8;
-    s16 s16;
-    s32 s32;
-    s64 s64;
-    f32 f32;
-    f64 f64;
-} PPCWGPipe;
-
-volatile PPCWGPipe GXWGFifo : 0xCC008000;
+/* Dolphin SDK GXSetChanMatColor(GXChannelID, GXColor) takes the colour by
+ * value; the callers here pass the address of their own copy (see the
+ * include block above). */
+void GXSetChanMatColor(GXChannelID chan, GXColor *mat_color);
 
 void DrawBlitFlatQuad(void *quad) {
-    void PSMTXIdentity(void *);
-    void GXLoadPosMtxImm(void *, s32);
-    void GXSetChanMatColor(s32, GXColor *);
-    void GXBegin(s32, s32, s32);
     MBBlit *o = (MBBlit *)quad;
     PBGLOBAL *g = pbg;
     f32 TopRight[4];
@@ -832,8 +823,8 @@ void DrawBlitFlatQuad(void *quad) {
     c.b = b;
     c.a = a;
     matColor = c;
-    GXSetChanMatColor(4, &matColor);
-    GXBegin(0x98, 0, 4);
+    GXSetChanMatColor(GX_COLOR0A0, &matColor);
+    GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
     GXWGFifo.f32 = x0;
     GXWGFifo.f32 = y0;
     GXWGFifo.f32 = z;
@@ -852,10 +843,6 @@ void DrawBlitFlatQuad(void *quad) {
 void DrawBlit(MBBlit* blit) {
     void pbBlitSetTexture(u32);
     s32 corner_hilite(s32, s32);
-    void PSMTXIdentity(void *);
-    void GXLoadPosMtxImm(void *, s32);
-    void GXSetChanMatColor(s32, void *);
-    void GXBegin(s32, s32, u16);
     PBGLOBAL* pbg_p;
     f32 TopRight[4];
     f32 BotRight[4];
@@ -945,7 +932,7 @@ void DrawBlit(MBBlit* blit) {
     if ((flags & 0x10) != 0) {
         light = 0;
         SetVertexFormat(0);
-        GXBegin(0x98, 0, 4);
+        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
 
         flags &= 0x4000;
         if (flags != 0) {
@@ -1086,10 +1073,10 @@ void DrawBlit(MBBlit* blit) {
             channelColor.b = blue;
             channelColor.a = a;
             materialColor = channelColor;
-            GXSetChanMatColor(4, &materialColor);
+            GXSetChanMatColor(GX_COLOR0A0, &materialColor);
         }
 
-        GXBegin(0x98, 0, 4);
+        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
         GXWGFifo.f32 = x0;
         GXWGFifo.f32 = y0;
         GXWGFifo.f32 = z;
@@ -1157,11 +1144,6 @@ s32 corner_hilite(s32 x, s32 y) {
     return (f32)(v < 0.0 ? 0.0 : (v > 127.0 ? 127.0 : v));
 }
 
-/* Dolphin SDK; no header in include/dolphin declares these */
-void GXSetBlendMode(s32 type, s32 src_factor, s32 dst_factor, s32 op);
-void GXSetAlphaCompare(u32 comp0, u8 ref0, u32 op, u32 comp1, u8 ref1);
-void GXSetZMode(u8 compare_enable, s32 func, u8 update_enable);
-void GXSetZCompLoc(u8 before_tex);
 void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
     BlitGsAlpha unused0;
     BlitGsAlpha blend;
@@ -1169,10 +1151,10 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
     u8 update;
 
     if (flags != blit_lastflags || zflags != blit_lastzflags) {
-        GXSetBlendMode(1, 4, 5, 0);
+        GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
         GXSetZCompLoc(0);
-        GXSetAlphaCompare(4, 2, 1, 4, 2);
-        GXSetZMode(1, 6, 1);
+        GXSetAlphaCompare(GX_GREATER, 2, GX_AOP_OR, GX_GREATER, 2);
+        GXSetZMode(1, GX_GEQUAL, 1);
         memset(&blend, 0, sizeof(blend));
         blit_lastflags = flags;
         blit_lastzflags = zflags;
@@ -1180,37 +1162,37 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
             blend.A = 0;
             blend.B = 1;
             blend.D = 1;
-            GXSetAlphaCompare(2, 0, 1, 2, 0);
-            GXSetBlendMode(1, 4, 5, 0);
+            GXSetAlphaCompare(GX_EQUAL, 0, GX_AOP_OR, GX_EQUAL, 0);
+            GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
         } else if (flags & 0x20000) {
             blend.A = 0;
             blend.B = 1;
             blend.D = 1;
-            GXSetAlphaCompare(2, 0xFF, 1, 2, 0xFF);
-            GXSetBlendMode(1, 4, 5, 0);
+            GXSetAlphaCompare(GX_EQUAL, 0xFF, GX_AOP_OR, GX_EQUAL, 0xFF);
+            GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
         } else if (flags & 0x40000) {
             blend.A = 0;
             blend.B = 2;
             blend.D = 2;
-            GXSetAlphaCompare(7, 0, 1, 7, 0);
-            GXSetBlendMode(1, 4, 0, 0);
+            GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+            GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ZERO, GX_LO_CLEAR);
         } else {
-            GXSetAlphaCompare(4, 2, 1, 4, 2);
+            GXSetAlphaCompare(GX_GREATER, 2, GX_AOP_OR, GX_GREATER, 2);
             if (zflags & 0x800000) {
                 blend.A = 0;
                 blend.B = 2;
                 blend.D = 1;
-                GXSetBlendMode(1, 4, 1, 0);
+                GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
             } else if (flags & 0x200000) {
                 blend.A = 1;
                 blend.B = 2;
                 blend.D = 2;
-                GXSetBlendMode(1, 0, 4, 0);
+                GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCALPHA, GX_LO_CLEAR);
             } else {
                 blend.A = 0;
                 blend.B = 1;
                 blend.D = 1;
-                GXSetBlendMode(1, 4, 5, 0);
+                GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
             }
             if (flags & 0x100000) {
                 switch (blend.A) {
@@ -1219,20 +1201,20 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
                     case 1:
                         switch (blend.D) {
                         case 1:
-                            GXSetBlendMode(1, 1, 0, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
                             break;
                         case 2:
-                            GXSetBlendMode(1, 1, 3, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_INVSRCCLR, GX_LO_CLEAR);
                             break;
                         }
                         break;
                     case 2:
                         switch (blend.D) {
                         case 1:
-                            GXSetBlendMode(1, 1, 1, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
                             break;
                         case 2:
-                            GXSetBlendMode(1, 1, 0, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
                             break;
                         }
                         break;
@@ -1243,20 +1225,20 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
                     case 1:
                         switch (blend.D) {
                         case 1:
-                            GXSetBlendMode(1, 0, 1, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_ONE, GX_LO_CLEAR);
                             break;
                         case 2:
-                            GXSetBlendMode(1, 0, 0, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
                             break;
                         }
                         break;
                     case 2:
                         switch (blend.D) {
                         case 1:
-                            GXSetBlendMode(1, 2, 1, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_DSTCLR, GX_BL_ONE, GX_LO_CLEAR);
                             break;
                         case 2:
-                            GXSetBlendMode(1, 0, 1, 0);
+                            GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_ONE, GX_LO_CLEAR);
                             break;
                         }
                         break;
@@ -1271,9 +1253,9 @@ void pbBlitSetDrawRegs(u32 flags, u32 zflags, u32 k) {
             update = 1;
         }
         if ((zflags & 0x40) || (flags & 0x2000)) {
-            GXSetZMode(1, 7, update);
+            GXSetZMode(1, GX_ALWAYS, update);
         } else {
-            GXSetZMode(1, 6, update);
+            GXSetZMode(1, GX_GEQUAL, update);
         }
     }
 }

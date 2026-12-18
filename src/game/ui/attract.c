@@ -32,6 +32,7 @@
 #include "game/ui/select.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "dolphin/os.h"
 
 typedef struct Attract {
     s32 mode;
@@ -57,8 +58,6 @@ s32 init_screen2d(s32, s32);
 s32 init_movie(s32, s32);
 void attract_start_screen2d(void);
 void new_attract_mode(s32, s32);
-/* Dolphin OS; include/dolphin has no OS header to take it from. */
-s64 OSGetTime(void);
 
 
 /* ---- .data: attract screen sequence, movie names, blit offsets, level screens ---- */
@@ -713,8 +712,6 @@ s32 init_screen2d(s32 level, s32 table) {
 }
 
 
-/* Dolphin OS bus clock in the OS globals page (no include/dolphin OS header). */
-extern u32 __OSBusClock : 0x800000F8;
 void do_flyby(void) {
     s32 frozen = 0;
     s32 v;

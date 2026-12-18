@@ -5,6 +5,8 @@
 #include "game/audio/adstream.h"
 #include "game/game/controls.h"
 #include "game/libc.h"
+#include "dolphin/ar.h"
+#include "dolphin/ax.h"
 
 /*
  * game/audio/dcs_ps2.c: .text 0x8004239C-0x800433EC (27 functions).
@@ -29,11 +31,6 @@
  * static aux_update are in the PDB (see below).
  */
 
-
-/* Dolphin SDK AX / AR; no header in include/dolphin declares these */
-s32 AXAcquireVoice(s32 prio, s32 cb, s32 ctx);
-void AXRegisterCallback(void* cb);
-void* ARGetBaseAddress(void);
 
 /* module .bss (0x8024C0E0..0x8024CE00); MWCC addresses these through one
  * pool base once a function touches several of them */
@@ -492,7 +489,7 @@ s32 aud_init(s32 arg)
         sSndActive = 1;
         ARGetBaseAddress();
         for (i = 0; i < 14; i++) {
-            AXVPB* voice = (AXVPB*)AXAcquireVoice(0x1f, 0, 0);
+            AXVPB* voice = AXAcquireVoice(0x1f, NULL, 0);
 
             sVoice[i] = voice;
             sndVoiceSetParams(sVoice[i], 0, 0, -0x3e8, -0x3e8,

@@ -3,6 +3,10 @@
 
 #include "types.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct _AXPBMIX {
     /* 0x00 */ u16 vL;
     /* 0x02 */ u16 vDeltaL;
@@ -231,12 +235,16 @@ AXVPB* AXAcquireVoice(u32 priority, AXVoiceCallback callback, u32 userContext);
 void AXRegisterCallback(AXUserCallback callback);
 
 /* AXVPB.c */
-/* AXSetVoiceType(AXVPB*, u16) and AXSetVoiceAdpcmLoop(AXVPB*, AXPBADPCMLOOP*) are left out until
- * game/audio/adstream.c, which declares them with other parameter types, uses this header alone. */
+void AXSetVoiceType(AXVPB* voice, u16 type);
+void AXSetVoiceAdpcmLoop(AXVPB* voice, AXPBADPCMLOOP* adpcmloop);
 void AXSetVoiceSrcType(AXVPB* voice, u32 type);
 void AXSetVoiceState(AXVPB* voice, u16 state);
 void AXSetVoiceAddr(AXVPB* voice, AXPBADDR* addr);
 void AXSetVoiceAdpcm(AXVPB* voice, AXPBADPCM* adpcm);
 void AXSetVoiceSrc(AXVPB* voice, AXPBSRC* src);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

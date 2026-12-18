@@ -2,6 +2,7 @@
 #define GAME_G3D_SNDVOICE_H
 
 #include "types.h"
+#include "dolphin/ax.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,8 +43,6 @@ typedef struct SndVoice {
                                      /*   [12/13] mix.vAuxAS [14/15] mix.vAuxBL    */
                                      /*   [16/17] mix.vAuxBR [18/19] mix.vAuxBS    */
 } SndVoice; /* sizeof == 0x58 */
-
-typedef struct _AXVPB AXVPB;
 
 extern u16 sndDbTable[966];
 extern SndVoice sndVoice[64];

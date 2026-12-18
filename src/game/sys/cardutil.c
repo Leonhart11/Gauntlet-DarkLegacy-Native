@@ -13,56 +13,12 @@
 #include "types.h"
 #include "game/sys/cardutil.h"
 
-/* --- dolphin/os --- */
-typedef struct OSMutex { u8 _[0x18]; } OSMutex;
-typedef struct OSCond { u8 _[0x08]; } OSCond;
-typedef struct OSThread { u8 _[0x310]; } OSThread; /* size as in src/dolphin/os/OSThread.c */
-
-void OSInitMutex(OSMutex* m);
-void OSLockMutex(OSMutex* m);
-void OSUnlockMutex(OSMutex* m);
-void OSInitCond(OSCond* c);
-void OSWaitCond(OSCond* c, OSMutex* m);
-void OSSignalCond(OSCond* c);
-BOOL OSCreateThread(OSThread* t, void* (*func)(void*), void* param,
-                    void* stack, u32 stackSize, s32 prio, u16 flags);
-s32 OSResumeThread(OSThread* t);
+#include "dolphin/os.h"
+#include "dolphin/card.h"
+#include "dolphin/dvd.h"
 #include "dolphin/vi/vifuncs.h"
 
-/* --- dolphin/card (CARDStat: game/sys/cardutil.h) --- */
-typedef struct CARDFileInfo {
-    s32 chan;              /* 0x00 */
-    s32 fileNo;            /* 0x04 */
-    s32 offset;            /* 0x08 */
-    s32 length;            /* 0x0c */
-    u16 iBlock;            /* 0x10 */
-} CARDFileInfo;            /* 0x14 */
-
-s32 CARDInit(void);
-s32 CARDMount(s32 chan, void* workArea, void* detachCallback);
-s32 CARDUnmount(s32 chan);
-s32 CARDGetSectorSize(s32 chan, u32* size);
-s32 CARDCheck(s32 chan);
-s32 CARDFreeBlocks(s32 chan, s32* byteNotUsed, s32* filesNotUsed);
-s32 CARDFormat(s32 chan);
-s32 CARDGetStatus(s32 chan, s32 fileNo, CARDStat* stat);
-s32 CARDSetStatus(s32 chan, s32 fileNo, CARDStat* stat);
-s32 CARDCreate(s32 chan, const char* name, u32 size, CARDFileInfo* info);
-s32 CARDOpen(s32 chan, const char* name, CARDFileInfo* info);
-s32 CARDFastOpen(s32 chan, s32 fileNo, CARDFileInfo* info);
-s32 CARDClose(CARDFileInfo* info);
-s32 CARDRead(CARDFileInfo* info, void* buf, s32 len, s32 offset);
-s32 CARDWrite(CARDFileInfo* info, const void* buf, s32 len, s32 offset);
-s32 CARDRename(s32 chan, const char* old, const char* new_);
-s32 CARDFastDelete(s32 chan, s32 fileNo);
-u32 CARDGetXferredBytes(s32 chan);
-
-#include "dolphin/dvd.h"
-
 #include "game/libc.h"
-/* MSL functions game/libc.h does not declare */
-void DCFlushRange(void* p, u32 n);
-void DCStoreRange(void* p, u32 n);
 
 /* card commands (cardThreadMain's switch; its jump table is jumptable_80129710, 9 entries) */
 enum {
@@ -98,7 +54,10 @@ typedef struct CardMgr {
     s32 dirCount;         /* +0x64 live entries in dir[]; also read by cardLock */
 } CardMgr;
 
-static u8 gCardBuf[0x310]; /* 0x80321760: the worker thread's OSThread (cardStart) */
+/* 0x80321760: the worker thread's OSThread (cardStart). Declared as OSThread
+ * it would be 8-byte aligned (u64 members) instead of 4 in the object's
+ * alignment table (.comment); the code is the same. */
+static u8 gCardBuf[0x310];
 static CardMgr gCardMgr;   /* 0x80321A70 */
 
 static inline u32 off(CardDirEntry* e) { return e->dataOffset; }
@@ -113,7 +72,9 @@ static s32 cardSubmitCommand(s32 chan, s32 cmdType, s32 param1, void* param2, s3
 
 /* 0x800DC180 */
 s32 cardInit(void) {
-    return CARDInit();
+    /* CARDInit is void: the result is whatever it leaves in r3 (no return
+     * value is computed here). */
+    CARDInit();
 }
 
 /* 0x800DC1A0 - post the quit command and wait for the worker to acknowledge */

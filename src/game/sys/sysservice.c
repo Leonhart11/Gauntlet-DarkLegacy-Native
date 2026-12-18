@@ -11,16 +11,12 @@
 #include "game/game/gamemain.h"
 
 #include "game/libc.h"
+#include "dolphin/os.h"
+#include "dolphin/dvd.h"
+#include "dolphin/demo.h"
+#include "dolphin/ai.h"
 #include "dolphin/vi/vifuncs.h"
 
-/* Dolphin OS, DVD, DEMO and AI functions; include/dolphin has no header
- * declaring them. */
-s32 OSGetResetButtonState(void);
-void OSResetSystem(int reset, unsigned resetCode, int forceMenu);
-int DVDCheckDisk(void);
-void DEMOSwapBuffers(void);
-void DEMODoneRender(void);
-void AISetStreamPlayState(int state);
 /* crt/vsprintf.c; unprototyped on purpose, not via game/crt/vsprintf.h: the
  * original sets no float-argument flag at these calls (the variadic prototype
  * adds two crclr). */

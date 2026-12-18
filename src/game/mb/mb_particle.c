@@ -50,11 +50,7 @@
 #include "game/mb/mb_struct.h"
 #include "game/g3d/g3dMath3D.h"
 #include "game/libc.h"
-
-
-
-/* Dolphin SDK; no header in include/dolphin declares these */
-void  GXBegin(s32 prim, s32 fmt, s32 count);
+#include "dolphin/gx.h"
 
 /* Module .bss, in address order: descr1 (PS2 mb_particle.c static, 0xE8 =
  * PSYSDESCRIP, between `list` and psd in the PS2 .bss; no GC code reads it;
@@ -827,35 +823,11 @@ struct TexPageEnt {
 };
 
 
-typedef struct { u8 r, g, b, a; } GXColor;
-
-typedef union {
-    u8 u8;
-    s32 s32;
-    f32 f32;
-} PPCWGPipe;
-
-volatile PPCWGPipe GXWGFifo : 0xCC008000;
-
-static inline void GXPosition3f32(f32 x, f32 y, f32 z) {
-    GXWGFifo.f32 = x;
-    GXWGFifo.f32 = y;
-    GXWGFifo.f32 = z;
-}
-
-static inline void GXTexCoord2f32(f32 s, f32 t) {
-    GXWGFifo.f32 = s;
-    GXWGFifo.f32 = t;
-}
-
 static inline void VecScaleAdd(f32 *out, f32 *axis, f32 s, f32 *base) {
     out[0] = axis[0] * s + base[0];
     out[1] = axis[1] * s + base[1];
     out[2] = axis[2] * s + base[2];
 }
-
-/* Dolphin SDK; no header in include/dolphin declares it */
-void GXSetChanMatColor(s32, GXColor);
 
 void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width) {
     unsigned int a;

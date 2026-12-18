@@ -41,48 +41,17 @@
 #include "game/ui/attract.h"
 #include "game/game/gamemain.h"
 #include "game/crt/vsprintf.h"
+#include "dolphin/os.h"
 #include "dolphin/dvd.h"
+#include "dolphin/demo.h"
+#include "dolphin/gx.h"
+#include "dolphin/ar.h"
+#include "dolphin/ai.h"
+#include "dolphin/ax.h"
+#include "dolphin/mtx.h"
 
-/* Dolphin SDK functions (DEMO, AR, AX, GX, AI, MTX, OS) that no header under
- * include/dolphin declares. */
-void DEMOInit(s32);
-void ARInit(s32, s32);
-void ARQInit(void);
-void AXInit(void);
-void GXSetVtxDesc(s32, s32);
-void GXClearVtxDesc(void);
-void GXSetVtxAttrFmt(s32, s32, s32, s32, s32);
-void GXSetTexCoordGen2(s32, s32, s32, s32, s32, s32);
-void GXSetNumTexGens(s32);
-void GXSetCullMode(s32);
-struct GXColor;
-void GXSetCopyClear(struct GXColor *, s32);
-void GXSetNumChans(s32);
-void GXSetChanCtrl(s32, s32, s32, s32, s32, s32, s32);
-void GXInvalidateTexAll(void);
-void GXSetTevOp(s32, s32);
-void GXSetTevColorIn(s32, s32, s32, s32, s32);
-void GXSetTevAlphaIn(s32, s32, s32, s32, s32);
-void GXSetTevColorOp(s32, s32, s32, s32, s32, s32);
-void GXSetTevAlphaOp(s32, s32, s32, s32, s32, s32);
-void GXSetTevKColor(s32, struct GXColor *);
-void GXSetTevKAlphaSel(s32, s32);
-void GXSetTevOrder(s32, s32, s32, s32);
-void GXSetNumTevStages(s32);
-void GXSetZMode(s32, s32, s32);
-void GXSetProjection(void *, s32);
-void GXLoadPosMtxImm(void *, s32);
-void GXGetViewportv(void *);
-void AIInit(s32);
-void PSMTXIdentity(void *);
-void C_MTXOrtho(void *, f32, f32, f32, f32, f32, f32);
-s64 OSGetTime(void);
 void InitDolphinHardware(void);
 void test_movies(void);
-
-typedef struct GXColor {
-    u8 r, g, b, a;
-} GXColor;
 
 /* .sdata */
 s32 dbg_test_movies = 1;
@@ -116,21 +85,18 @@ char* movie_list2[] = {
 
 static const GXColor sBootKColor = {0, 0, 0, 2};
 
-u8 gDvdScratchFileInfo[0x3C];
-u8 orthoProjMtx[0x40];
+DVDFileInfo gDvdScratchFileInfo;
+Mtx44 orthoProjMtx;
 f32 gScreenData[7];
 /* GC-only hardware init (DEMOInit, DVD, GX, AR/AX); no PS2 or Xbox counterpart.
  * PS2 main_init is the next stage, main_init below. */
 void InitDolphinHardware(void) {
-    u8 mtx[0x30];
-    GXColor clear;
-    GXColor amb;
+    Mtx mtx;
 
     DEMOInit(0);
-    while (!DVDOpen("check.txt", (DVDFileInfo *)gDvdScratchFileInfo)) {
+    while (!DVDOpen("check.txt", &gDvdScratchFileInfo)) {
     }
-    clear = sBootClearColor;
-    GXSetCopyClear(&clear, 0);
+    GXSetCopyClear(sBootClearColor, 0);
     GXSetZMode(1, 6, 1);
     GXSetVtxAttrFmt(0, 9, 1, 4, 0);
     GXSetVtxAttrFmt(0, 0xB, 1, 5, 0);
@@ -146,8 +112,7 @@ void InitDolphinHardware(void) {
     GXSetVtxDesc(9, 1);
     GXSetVtxDesc(0xB, 1);
     GXSetTexCoordGen2(1, 1, 5, 0x3C, 0, 0x7D);
-    amb = sBootKColor;
-    GXSetTevKColor(0, &amb);
+    GXSetTevKColor(0, sBootKColor);
     GXSetTevKAlphaSel(1, 0x1C);
     GXSetTevOrder(2, 0xFF, 0xFF, 4);
     GXSetTevOp(2, 4);

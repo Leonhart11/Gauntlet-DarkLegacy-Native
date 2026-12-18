@@ -58,8 +58,8 @@ extern s32 bank_z;
 s32 sampleEEToSpu(MemListNode* blkEE, s32 data);
 s32 sampleSpuToEE(DcsSample* blkSPU, s32 data);
 s32 BankParseHeader(BankHeader* bank, s32* swap, s32* version);
-void dcsSampleCallback(void);
-void dcsAramCallback(void);
+void dcsSampleCallback(u32 request);
+void dcsAramCallback(u32 request);
 s32 VoiceStop(s32 voice_mask);
 s32 VoicePan(s32 voice_mask, s16 pan);
 /* dcs.c passes three words of its reply (output + 5, + 4, + 3); only the

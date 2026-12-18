@@ -24,8 +24,6 @@ typedef struct {
     /* 0x1C */ DVDFileInfo fileInfo;
 } StreamEntry;
 
-/* Dolphin SDK; dolphin/dvd.h does not declare it */
-s32 DVDGetCommandBlockStatus(void *block);
 u8 sDvdBusy;                     /* .sbss */
 /* g3d/gcontrolpads.c functions as these PS2 shims call them: pointer pads,
  * u8 results and float rumble arguments, unlike the definitions in
@@ -99,7 +97,7 @@ s32 sceFileSize(char *FileName) {
         do {
             r = DVDOpen(FileName, &info);
             if (r == 0) {
-                sDvdReadSync(gDvdScratchFileInfo, buf + off, 0x20, 0);
+                sDvdReadSync(&gDvdScratchFileInfo, buf + off, 0x20, 0);
             }
         } while (r == 0);
     }
@@ -111,7 +109,7 @@ s32 sceFileSize(char *FileName) {
         do {
             r = DVDClose(&info);
             if (r == 0) {
-                sDvdReadSync(gDvdScratchFileInfo, buf + off, 0x20, 0);
+                sDvdReadSync(&gDvdScratchFileInfo, buf + off, 0x20, 0);
             }
         } while (r == 0);
     }
@@ -173,17 +171,17 @@ static inline void sDiskError(s32 status) {
     }
 }
 
-s32 sDvdReadSync(void *fileInfo, void *addr, s32 length, s32 offset) {
+s32 sDvdReadSync(DVDFileInfo *fileInfo, void *addr, s32 length, s32 offset) {
     s32 status;
 
     gDiskErrorShown = 0;
     sDvdBusy = 0;
     if (DVDReadAsyncPrio(fileInfo, addr, length, offset, NULL, 2) == 0) {
         sDvdBusy = 1;
-        sDiskError(DVDGetCommandBlockStatus(fileInfo));
+        sDiskError(DVDGetCommandBlockStatus(&fileInfo->cb));
     }
     do {
-        status = DVDGetCommandBlockStatus(fileInfo);
+        status = DVDGetCommandBlockStatus(&fileInfo->cb);
         switch (status) {
         case 0:
         case 1:
@@ -303,7 +301,7 @@ s32 sceClose(s32 fd) {
     do {
         p = DVDClose(&((StreamEntry *)n)->fileInfo);
         if (p == 0) {
-            sDvdReadSync(gDvdScratchFileInfo, buf + off, 0x20, 0);
+            sDvdReadSync(&gDvdScratchFileInfo, buf + off, 0x20, 0);
         }
     } while (p == 0);
     ((StreamEntry *)n)->used = 0;
@@ -370,7 +368,7 @@ s32 sceOpen(char *path, u32 flags, ...) {
         do {
             r = DVDOpen(path, info);
             if (r == 0) {
-                sDvdReadSync(gDvdScratchFileInfo, buf + off, 0x20, 0);
+                sDvdReadSync(&gDvdScratchFileInfo, buf + off, 0x20, 0);
             }
         } while (r == 0);
     }

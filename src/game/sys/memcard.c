@@ -29,23 +29,9 @@
 /* ---- libc ------------------------------------------------------------- */
 #include "game/libc.h"
 
-/* ---- dolphin/os (include/dolphin has no os.h) -------------------------- */
-void* OSAllocFromHeap(s32 heap, u32 size);
-s32 OSSetCurrentHeap(s32 heap);
-s32 OSCreateHeap(void* start, void* end);
-void OSDestroyHeap(s32 heap);
-u32 OSGetSoundMode(void);
-void OSPanic(const char* file, int line, const char* fmt, ...);
-void OSResetSystem(int reset, u32 resetCode, int forceMenu);
-extern s32 __OSCurrHeap;
-
-/* ---- dolphin/card (no header under include/dolphin), dolphin/vi -------- */
-int CARDProbe(s32 chan);
-s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize);
-s32 CARDCheck(s32 chan);
-s32 CARDGetStatus(s32 chan, s32 fileNo, void* stat);
-s32 CARDDelete(s32 chan, const char* fileName);
-s32 CARDGetSerialNo(s32 chan, u64* serialNo);
+/* ---- dolphin ---------------------------------------------------------- */
+#include "dolphin/os.h"
+#include "dolphin/card.h"
 #include "dolphin/vi/vifuncs.h"
 
 /* ---- types (CARDStat, CardDirEntry: game/sys/cardutil.h) ---------------- */
@@ -899,7 +885,7 @@ u8 loadGauntletSave(void) {
     u64 serial;
     s32 memSize;
     s32 sectorSize;
-    char stat[0x70];
+    char stat[0x70]; /* a CARDStat (0x6C) here moves the locals 4 bytes */
     u8 ok;
     u8 needFormat;
     s32 result;
@@ -1050,7 +1036,7 @@ retry:
         n = cardLock();
         while (n != 0) {
             n--;
-            CARDGetStatus(0, gCardDirBuf[n].fileNo, stat);
+            CARDGetStatus(0, gCardDirBuf[n].fileNo, (CARDStat *)stat);
             if (strcmp(stat, msgs + 0x770) == 0) {
                 found = 1;
                 fileNo = gCardDirBuf[n].fileNo;
@@ -1280,7 +1266,7 @@ u8 vmu_exists(s32 chan, const char *name, s32 *out) {
     CardDirEntry *ents;
     s32 n;
     u8 unused[8];
-    char stat[0x6C];
+    CARDStat stat;
     u8 unused2[8];
 
     GetHiMemCacheTop();
@@ -1298,8 +1284,8 @@ u8 vmu_exists(s32 chan, const char *name, s32 *out) {
         n = cardLock();
         while (n != 0) {
             n--;
-            CARDGetStatus(chan, ents[n].fileNo, stat);
-            if (strcmp(stat, name) == 0) {
+            CARDGetStatus(chan, ents[n].fileNo, &stat);
+            if (strcmp(stat.fileName, name) == 0) {
                 found = 1;
                 *out = ents[n].fileNo;
                 break;

@@ -2,13 +2,15 @@
 #define GAME_SYS_MAIN_H
 
 #include "types.h"
+#include "dolphin/dvd.h"
+#include "dolphin/mtx.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Not declared here: main() itself, and sBootClearColor (a GXColor only
- * main.c uses; main.c has its own GXColor typedef). */
+ * main.c uses). */
 extern s32 sMovieIdx1;
 extern s32 DemoMode;
 extern u32 sMainFrames;
@@ -22,8 +24,8 @@ extern s32 new_camera_switch;
 extern s32 sMovieIdx2;
 extern char* movie_list1[];
 extern char* movie_list2[];
-extern u8 gDvdScratchFileInfo[0x3C];
-extern u8 orthoProjMtx[0x40];
+extern DVDFileInfo gDvdScratchFileInfo;
+extern Mtx44 orthoProjMtx;
 extern f32 gScreenData[7];
 extern void* sBootModelHandle;
 extern char* sDbgPrintPtr;
