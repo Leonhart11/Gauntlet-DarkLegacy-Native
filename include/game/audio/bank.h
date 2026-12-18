@@ -91,7 +91,6 @@ void SetChannelVolume(s32 voice, u32 VolL, u32 VolR);
 void voiceSetVolPan(s32 idx);
 BOOL voiceInUse(s32 voice);
 s32 VagParseHeader(FileBuf* file, VagHeader* vag, DcsSample* sample);
-void FileBufAsync(void* file, s32 async);
 void skew_correct(u32 arg);
 s32 VoiceVolume(s32 voice_mask, s32 vol);
 s32 BankReadHeader(FileBuf* file, BankHeader* bank);

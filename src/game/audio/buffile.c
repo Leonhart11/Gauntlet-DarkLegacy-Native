@@ -16,6 +16,20 @@
 FileBuf gFileBuf[1];
 
 
+/* 0x800D42E4  Xbox BUFFILE.OBJ */
+void FileBufAsync(FileBuf* file, s32 async) {
+    s32 flag;
+
+    if (file != NULL) {
+        if (async != 0) {
+            flag = 0;
+        } else {
+            flag = 1;
+        }
+        file->async = flag;
+    }
+}
+
 /* 0x800D4308  close handle, sceClose */
 s32 FileBufClose(FileBuf* file)
 {

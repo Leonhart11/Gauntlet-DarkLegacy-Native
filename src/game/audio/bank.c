@@ -9,8 +9,8 @@
  * pool_garbage_collect move callback), samplePlayOnVoice, voiceSetVolPan,
  * voiceInUse, SetChannelVolume (linear level -> hundredths of a dB, called with
  * left/right levels by adstream.c; Xbox order puts it next to voiceInUse after
- * the three header parsers, which is this file's tail reversed). skew_correct,
- * FileBufAsync and the dcsAram* functions have no Xbox counterpart. */
+ * the three header parsers, which is this file's tail reversed). skew_correct
+ * and the dcsAram* functions have no Xbox counterpart. */
 #include "types.h"
 #include "game/audio/bank.h"
 #include "dolphin/os.h"
@@ -131,7 +131,6 @@ s32 readCalls(FileBuf*, BankHeader*);
 s32 BankReadHeader(FileBuf*, BankHeader*);
 s32 BankParseHeader(BankHeader*, s32*, s32*);
 s32 VagParseHeader(FileBuf*, VagHeader*, DcsSample*);
-void FileBufAsync(void*, s32);
 void dcsSampleCallback(u32 request);
 void dcsAramCallback(u32 request);
 
@@ -1367,18 +1366,4 @@ s32 VagParseHeader(FileBuf* file, VagHeader* vag, DcsSample* sample) {
         sample->predScale = 1;
     }
     return ret;
-}
-
-/* 0x800D42E4 */
-void FileBufAsync(void* file, s32 async) {
-    s32 flag;
-
-    if (file != NULL) {
-        if (async != 0) {
-            flag = 0;
-        } else {
-            flag = 1;
-        }
-        ((FileBuf*)file)->async = flag; /* adstream.c passes s->file */
-    }
 }

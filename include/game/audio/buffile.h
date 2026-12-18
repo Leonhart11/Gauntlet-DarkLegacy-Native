@@ -36,6 +36,7 @@ s32 FileBufSeek(FileBuf* file, s32 pos, s32 seek);
 s32 FileBufGet(FileBuf* file, void* dst0, s32 size);
 s32 FileBufReopen(FileBuf* file);
 s32 FileBufOpen(FileBuf* file, FILEBUF_OPEN* fo);
+void FileBufAsync(FileBuf* file, s32 async);
 FileBuf* FileBufStart(FILEBUF_OPEN* desc);
 
 #ifdef __cplusplus
