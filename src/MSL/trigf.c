@@ -1,6 +1,6 @@
-/* MSL/sincos.c: 0x800EAAC4-0x800EAE2C. From sabishii-bit's Gauntlet decomp (MSL/sincos.c), names mapped to this project's symbols. */
+/* MSL/trigf.c: 0x800EAAC4-0x800EAE2C. From sabishii-bit's Gauntlet decomp (MSL/sincos.c), names mapped to this project's symbols. */
 /*
- * sincos.c - MSL float sin/cos (quadrant-table algorithm), named sin/cos
+ * trigf.c - MSL float sin/cos (quadrant-table algorithm), named sin/cos
  * in this SDK vintage. Reference: melee MSL trigf.c.
  */
 #include <types.h>
