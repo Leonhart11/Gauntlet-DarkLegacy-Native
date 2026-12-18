@@ -438,7 +438,8 @@ s32 ScrollTextListMax(s32 scroll, s32 list) {
     return ScrollText[scroll].Lists[list].num;
 }
 
-static inline s32 GetScrollListMsg(BTextPoolView *base, s32 sidx, s32 list, s32 idx1) {
+static inline s32 GetScrollListMsg(s32 sidx, s32 list, s32 idx1) {
+    BTextPoolView *base = (BTextPoolView *)font_info;
     u8 *e = (u8 *)&base->stringList;
     STRINGLIST *r;
     s32 idx;
@@ -459,7 +460,7 @@ static inline s32 GetScrollListMsg(BTextPoolView *base, s32 sidx, s32 list, s32 
 /* Three parameters: Xbox PDB ScrollTextListNum(int sidx, int list, int msg). */
 s32 ScrollTextListNum(s32 sidx, s32 list, s32 msg) {
     BTextPoolView *base = (BTextPoolView *)font_info;
-    s32 idx = GetScrollListMsg(base, sidx, list, msg);
+    s32 idx = GetScrollListMsg(sidx, list, msg);
     return base->scrollLists[sidx].Messages[idx].num;
 }
 
@@ -469,7 +470,7 @@ static inline BTextPoolView *getSlot(BTextPoolView *base, s32 i) {
 
 void DrawScrollListText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s32 list, s32 msg, s32 idx) {
     BTextPoolView *base = (BTextPoolView *)font_info;
-    s32 smsg = GetScrollListMsg(base, sidx, list, msg);
+    s32 smsg = GetScrollListMsg(sidx, list, msg);
     s32 pad[2];
 
     if (y < 0) {
