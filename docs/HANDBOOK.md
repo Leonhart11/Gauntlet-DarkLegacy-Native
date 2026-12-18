@@ -86,9 +86,12 @@ Two habits save a lot of time:
 
 | Path | What it is |
 |---|---|
-| `src/game/` | The game itself, one file per original source file, grouped by subsystem (see section 6) |
+| `src/code/game/`, `src/code/iop/`, `src/code/mb/`, `src/code/fakeps2/`, `src/bigape/`, `src/shell3d/` | The game itself, one file per original source file, in the original source tree as the Xbox PDB records it: the game flat in `code/game`, the sound driver in `code/iop`, the model, blit and render layers in `code/mb` |
+| `src/gc/` | GameCube-only files with no Xbox or PS2 counterpart (pads, sound voices, memory card, movies, embedded assets) |
 | `src/dolphin/`, `src/MSL/`, `src/Runtime*`, `src/TRK_MINNOW_DOLPHIN/`, `src/zlib/` | Nintendo SDK, C library, C++ runtime, debugger stub, zlib |
-| `include/game/` | Headers for the game, one per source file in subdirectories (see section 4), plus a few shared record headers at the top level (`atree.h`, `gamemode.h`, `worlddata.h`, ...) |
+| `include/code/...`, `include/gc/`, ... | One header per game source file, at the same path (see section 4) |
+| `include/game/` | Record types shared by several game files (`atree.h`, `gamemode.h`, `worlddata.h`, ...) and `libc.h` |
+| `include/dolphin/`, `include/*.h` | SDK, C library, runtime, debugger stub and zlib headers |
 | `config/GUNE5D/symbols.txt` | Every symbol's name, address, size and type. The source of truth for names |
 | `config/GUNE5D/splits.txt` | Which address ranges belong to which source file |
 | `config/GUNE5D/config.yml` | Build tool settings, including assets extracted from the DOL and the `force_active` list |
@@ -277,7 +280,7 @@ The table summarises the issues; each is described in detail below.
 - **What:** `#define` lines that give a second name to an existing symbol (`#define oldname newname`),
   left over from renames, and `#define ASM asm`, which nothing uses.
 - **How much:** 31 alias defines (8 in `pmotion.c`, 8 in `dyngrid.c`) and 14 unused `ASM` defines. The
-  `va_*` defines in `crt/vsprintf.c` map to compiler built-ins and are legitimate.
+  `va_*` defines in `code/mb/vsprintf.c` map to compiler built-ins and are legitimate.
 - **Why it matters:** an alias means a reader sees one name and the debugger another; searches miss it.
 - **Fix:** replace each alias's uses with the real name and delete the define.
 - **Status:** done. Five defines stay on purpose: three in `pb_window.c` that map C names to mangled
@@ -299,7 +302,7 @@ The table summarises the issues; each is described in detail below.
 
 ### 4.1 Goal
 
-Every game source file `src/game/<dir>/<name>.c` gets a header `include/game/<dir>/<name>.h` that
+Every game source file `src/<dir>/<name>.c` gets a header `include/<dir>/<name>.h` that
 declares, once, everything other files may use from it: its non-static functions and global variables,
 with their real types. Struct types shared by several modules get one definition, in the header of the
 module that owns them. Source files include the headers they need and stop declaring things themselves.
@@ -314,19 +317,18 @@ When it is done:
 ### 4.2 Layout
 
 ```
-include/game/
-  types.h            shared basic types, vectors, matrices (Vec3, Mat4, ...)
-  anim/   action.h  anim.h  anim_play.h  atree.h
-  audio/  adstream.h  audio.h  bank.h  buffile.h  dcs.h  dcs_ps2.h  err.h  intq.h  mempool.h
-  game/   clock.h  combat.h  controls.h  gamedefs.h  gamemain.h  player.h  pmotion.h  timing.h
-  world/  camera.h  items.h  world.h  worldcol.h  ...
-  mb/ pb/ ps2/ sys/ ui/ sfx/ sound/ shop/ boss/ enemy/ g3d/ movie/ crt/
+include/
+  types.h              shared basic types
+  code/game/           action.h  anim.h  atree.h  camera.h  player.h  world.h  ...  (one per file in src/code/game)
+  code/iop/            adstream.h  bank.h  buffile.h  dcs.h  err.h  intq.h  mempool.h
+  code/mb/             mb_*.h  pb_*.h  ml_*.h  vsprintf.h
+  code/fakeps2/  bigape/  shell3d/  gc/
+  game/                records shared by several files (atree.h, gamemode.h, leveldata.h, worlddata.h, ...), libc.h
+  dolphin/ ...         SDK headers
 ```
 
-Headers that used to sit directly in `include/game/` (for example `player.h`, `critter.h`, `camera.h`)
-have moved into the matching subdirectory, and the forwarding headers left at the old paths are gone.
-What stays at the top level are record types shared by several modules (`atree.h`, `gamemode.h`,
-`leveldata.h`, `worlddata.h`, ...).
+The headers first sat in subsystem directories of this project's own (`include/game/world/camera.h`)
+and moved with the sources when the source tree took the original layout.
 
 ### 4.3 What goes in a module header
 
@@ -339,8 +341,8 @@ What stays at the top level are record types shared by several modules (`atree.h
 ### 4.4 Which module owns a struct
 
 The module that creates and frees the objects of that type, or the module whose Xbox source file the
-struct is declared with. For example, `Player` belongs to `game/player.h`, `Critter` to
-`enemy/critter.h`, `Camera` to `world/camera.h`, `Effect` to `sfx/sfx.h`. Basic types used everywhere
+struct is declared with. For example, `Player` belongs to `code/game/player.h`, `Critter` to
+`code/game/critter.h`, `Camera` to `code/game/camera.h`, `Effect` to `code/game/sfx.h`. Basic types used everywhere
 (vectors, matrices, `mbnode`) go in `include/game/types.h` or the layer's header (`mb/mbnode.h`).
 
 ### 4.5 Why this can break the match, and how to avoid it
@@ -384,7 +386,7 @@ Declarations change code generation in a few specific ways. Each step must be bu
 Leaf modules first (those used by many, using few): `ps2/ml_*`, `sys/ml_mem`, `mb/*`, `pb/*`; then
 `anim`, `audio`, `world`, `enemy`, `game`; `ui` and `gamemain` last.
 
-**Status:** every module has been through this, except `g3d/g3dMath3D.cpp`, which still has no header.
+**Status:** every module has been through this, except `bigape/g3dMath3D.cpp`, which still has no header.
 `AGENTS.md` (task H) lists what is left.
 
 ---
@@ -403,7 +405,7 @@ on the original team might actually have written, with the compiler settings the
 | F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts (97 uses left) |
 | F5 | Code shaped for the compiler | for example 28 `(void)` discards, 11 `do { } while (0)` blocks (34 discards left, all explained) |
 | F6 | `GUESS` items | 17 lines in 13 files at the start, 80 at most; 0 now, settled with the Xbox PDB |
-| F7 | Unknown file names and boundaries | done: `src/auto/` resolved (one merged, one is `game/stats.c`) |
+| F7 | Unknown file names and boundaries | done: `src/auto/` resolved (one merged, one is `code/game/stats.c`) |
 | F8 | The `ExceptionPPC` padding bytes | 1 build option (settled) |
 
 ### F1. Compiler pragmas
@@ -531,15 +533,16 @@ on the original team might actually have written, with the compiler settings the
 - **Fix:** the Xbox `functions_by_module.txt` lists every original object file and its functions.
   Matching each GameCube unit's functions against it gives most file names directly.
 - **Status:** done as far as the evidence goes. One `src/auto` unit was the tail of `options.c` and
-  the head of `player.c` and has been merged; the other is `game/stats.c`. `staticdata.c` and
+  the head of `player.c` and has been merged; the other is `code/game/stats.c`. `staticdata.c` and
   `codec.cpp` have no Xbox counterpart, so their names stay descriptive. A second pass used the Xbox
   PDB's original source paths, file names the compiler left in the DOL (`MB_MAIN.CPP`,
   `MoviePlayer.cpp`, `__sinit_trigf_c`) and the alphabetical link order: `pb_attribute.c`,
   `pb_frame.c` and `pb_objregs.cpp` were split into the original `pb_*` modules, `pbutils.c` is
   `pb_utils.c`, a few functions and globals moved to the module that defined them, a data-only
-  `ui/menu.c` was added, and the SDK's debugger units carry their SDK library names. The
-  subdirectories of `src/game/` are this project's own; the original kept the game in one flat
-  directory (`code\game`), the sound driver in `code\iop` and the render layers in `code\mb`.
+  `code/game/menu.c` was added, and the SDK's debugger units carry their SDK library names. The
+  source tree now has the original layout from the PDB's paths: the game in one flat `code/game`, the
+  sound driver in `code/iop`, the render layers in `code/mb`; earlier commits use this project's old
+  subsystem directories (`src/game/world/camera.c`).
 
 ### F8. The `ExceptionPPC` padding bytes
 
@@ -565,13 +568,13 @@ Prefixes you will see everywhere:
 | `MB*`, `mb_*` | The model/blit layer: models, the scene graph, 2D sprites, particles, text |
 | `MBOX_*` | The table of loaded models (in `mb_model.c`) |
 | `pb*` | The render backend under MB, the only layer that talks to the GameCube GPU |
-| `sce*` | PS2 SDK calls, emulated by `ps2/fakelib.c` |
+| `sce*` | PS2 SDK calls, emulated by `code/fakeps2/fakelib.c` |
 | `G3D*`, `g3d*` | GameCube-side helpers: controllers, vector/matrix classes, audio voices |
 | `dcs*` | The DCS sound driver, originally a PS2 I/O-processor module |
 
 ### 6.1 Start-up
 
-`main()` in `sys/main.c` does, in order:
+`main()` in `code/game/main.c` does, in order:
 
 1. `InitDolphinHardware()`: Nintendo's demo library sets up video, the GPU and one memory heap covering all of
    RAM; the game waits until it can open `check.txt` on the disc; audio hardware is initialised.
@@ -604,9 +607,9 @@ Each pass of the loop in `main()` is one frame:
 | 11 | `MBEndFrame` | Show the previous frame, wait for the frame time, draw this frame (below) |
 | 12 | `serve_io` | Read the next chunk of any file being loaded in the background |
 
-`MBEndFrame()` (`mb/mb_main.cpp`) first presents the frame drawn last time, then waits until 34 ms have
+`MBEndFrame()` (`code/mb/mb_main.cpp`) first presents the frame drawn last time, then waits until 34 ms have
 passed since the previous frame. The game therefore runs at just under 30 frames per second. It then
-walks the scene graph (`pbTreeTraverse` in `pb/pb_tree.cpp`) and sends drawing commands straight to the
+walks the scene graph (`pbTreeTraverse` in `code/mb/pb_tree.cpp`) and sends drawing commands straight to the
 GPU, which draws them while the CPU runs the next frame's game logic.
 
 ### 6.3 Game modes
@@ -616,7 +619,7 @@ Attract modes have bit `0x8000` set (`MA_TITLESCREEN`, `MA_MOVIE`, `MA_CREDITS`,
 …), in-game modes bit `0x4000` (`MG_PLAYER_SELECT`, `MG_MAPSCREEN`, `MG_GAMEMOVIE`, `MG_PLAY`,
 `MG_SHOP`, `MG_OVER`, `MG_STATS`, …).
 
-`game_main()` (`game/gamemain.c`) handles the current mode, and functions named `init_*` switch to the
+`game_main()` (`code/game/gamemain.c`) handles the current mode, and functions named `init_*` switch to the
 next one by setting `game_mode` and preparing it. A typical session flows:
 
 ```
@@ -628,7 +631,7 @@ attract (title movie, movies, title screen, flyby demos, credits)
   -> no players left -> game over -> attract
 ```
 
-The fourteen worlds are listed in `worlddatas` (`world/gauntworld.c`): Castle, Mountain, Desert,
+The fourteen worlds are listed in `worlddatas` (`code/game/gauntworld.c`): Castle, Mountain, Desert,
 Forest, Temple, Hell, Town, Battle, Ice, Dream, Sky, Tower (the hub), Secret and a test world. A level is
 identified by `(world << 8) | level`.
 
@@ -648,23 +651,23 @@ identified by `(world << 8) | level`.
 ```
 
 Only nine game files call the GPU directly: mostly `pb_objregs.cpp` (geometry), `pb_texture.c`,
-`mb_blit.c` (2D sprites), `sys/main.c` (start-up) and the movie player. Everything else goes through MB.
+`mb_blit.c` (2D sprites), `code/game/main.c` (start-up) and the movie player. Everything else goes through MB.
 
 Underneath the game sit the PS2 compatibility pieces:
 
-- **`ps2/fakelib.c`** implements the PS2 SDK calls the game still makes. File reads (`sceOpen`,
+- **`code/fakeps2/fakelib.c`** implements the PS2 SDK calls the game still makes. File reads (`sceOpen`,
   `sceRead`) go to the DVD drive, one open file at a time; controller reads (`scePadRead`) build a PS2
   DualShock report from GameCube controller state; graphics-synchronisation and I/O-processor calls
   are empty stubs.
-- **The DCS sound driver** ran on the PS2's I/O processor. On GameCube, `audio/dcs_ps2.c` calls it
+- **The DCS sound driver** ran on the PS2's I/O processor. On GameCube, `code/game/dcs_ps2.c` calls it
   directly (`IOPHandleAudioRequest`), and it streams samples into the GameCube's audio RAM and plays them on
   hardware voices.
-- **Model geometry** is still in the PS2's packet format. `sDrawGeom` in `pb/pb_objregs.cpp` decodes it
+- **Model geometry** is still in the PS2's packet format. `sDrawGeom` in `code/mb/pb_objregs.cpp` decodes it
   on the CPU, lights it, and sends triangle strips to the GPU one vertex at a time.
 
 ### 6.5 Memory
 
-The game manages memory itself (`sys/ml_mem.c`):
+The game manages memory itself (`code/mb/ml_mem.c`):
 
 - **Main allocator:** a simple "bump" allocator. `AllocMem` hands out memory from the bottom of one
   large block; nothing is freed individually.
@@ -674,7 +677,7 @@ The game manages memory itself (`sys/ml_mem.c`):
   the same slots, so changing levels is "rewind to slot 1 and load".
 - **Temporary memory:** `AllocHiMem` takes memory from the top of the block for short-lived buffers
   (sound samples on their way to audio RAM, movie frames), all released together.
-- **Audio RAM** (16 MB) holds sound samples, managed by `audio/mempool.c`. Its top 3 MB doubles as a
+- **Audio RAM** (16 MB) holds sound samples, managed by `code/iop/mempool.c`. Its top 3 MB doubles as a
   place to park game memory while saving to the memory card.
 
 ### 6.6 Files and loading
@@ -687,7 +690,7 @@ background (`StartFileRead`), in which case `serve_io` reads one 32 KB chunk per
 **Levels.** At start-up the game loads all fourteen `wdata/<world>.wad` files, which describe every level
 (names, enemy types, music, cameras, difficulty). Loading a level then:
 
-1. `LoadGauntWorldStart` (`world/gauntworld.c`) reserves memory for the level's model and data and for its
+1. `LoadGauntWorldStart` (`code/game/gauntworld.c`) reserves memory for the level's model and data and for its
    enemy types.
 2. `LoadGauntWorldDone` is a small state machine advanced one step per frame by whichever screen is
    showing (map screen, title, player select, screensaver): load the level model, then `worlds.ps2`
@@ -699,7 +702,7 @@ So the next level usually loads while the map screen is up.
 
 **Models.** A model is a directory holding `objects.ngc` (geometry and object tables) and `textures.ngc`
 (texture pixels and palettes), plus `anim.ps2` if it is animated. `LoadModel` reads them, byte-swaps and
-relocates them in place (`SetupModel` in `mb/mb_model.c`) and creates GPU texture objects. Up to 21 models
+relocates them in place (`SetupModel` in `code/mb/mb_model.c`) and creates GPU texture objects. Up to 21 models
 can be loaded. Objects are created by name: `MBOX_NewObject("NAME", …)` looks the name up in each model's
 sorted object table and creates a scene-graph node that refers to it, so many nodes can share one model.
 `MBOX_BGLoadModelStart`/`Done` do the same in the background, one model at a time.
@@ -710,15 +713,15 @@ GPU is handed out per draw.
 
 **Sounds.** `audio/audatps2.rom` lists sound groups, banks and sounds. Banks (`audio/<name>.vbk`) are
 loaded through the DCS driver, which parses them and uploads each sample to audio RAM. Music and long
-speech are streamed from `streams/<name>.ads` through a 256 KB ring buffer (`audio/adstream.c`).
-`sound/sounds.c` decides what plays when (level music, boss music, menu sounds).
+speech are streamed from `streams/<name>.ads` through a 256 KB ring buffer (`code/iop/adstream.c`).
+`code/game/sounds.c` decides what plays when (level music, boss music, menu sounds).
 
 **Movies** are AVI files in `vqmovies/`, compressed with a vector-quantisation codec. `PlayVQMovie`
-(`movie/MoviePlayer.cpp`) plays one full-screen and returns when it ends or a button is pressed.
+(`gc/MoviePlayer.cpp`) plays one full-screen and returns when it ends or a button is pressed.
 
 **Saves** go to one memory-card file holding a checksummed record marked `OKAY`: options, a directory of
-eight save slots and the slots themselves (`sys/memcard.c`). Card access runs on a separate thread
-(`sys/cardutil.c`).
+eight save slots and the slots themselves (`code/game/memcard.c`). Card access runs on a separate thread
+(`gc/cardutil.c`).
 
 ### 6.7 File formats
 
@@ -727,25 +730,25 @@ relative to the file or chunk start and are turned into pointers on load.
 
 | File | Format | Code |
 |---|---|---|
-| `*.wad` and text `*.rom` | Container: offset and count of a table of contents, then 16-byte entries `{tag, offset, size, pad}` with four-letter tags | `MBSetupWad`, `MBGetFromWad` (`sys/ml_mem.c`) |
-| `wdata/<world>.wad` | Chunks `WRLD`, `LEVL` (one 0x10C-byte `level_data` per level), `ENMY`, `CAMS`, `AUDS`, `SNDS`, `MAPS`, `BCAM` | `LoadWorldData` (`world/gauntworld.c`) |
-| `pdata/<char>.wad` | Player data: `PDAT`, `SFXX`, `DAMG` | `LoadPdataFile` (`sfx/psfx.c`) |
+| `*.wad` and text `*.rom` | Container: offset and count of a table of contents, then 16-byte entries `{tag, offset, size, pad}` with four-letter tags | `MBSetupWad`, `MBGetFromWad` (`code/mb/ml_mem.c`) |
+| `wdata/<world>.wad` | Chunks `WRLD`, `LEVL` (one 0x10C-byte `level_data` per level), `ENMY`, `CAMS`, `AUDS`, `SNDS`, `MAPS`, `BCAM` | `LoadWorldData` (`code/game/gauntworld.c`) |
+| `pdata/<char>.wad` | Player data: `PDAT`, `SFXX`, `DAMG` | `LoadPdataFile` (`code/game/psfx.c`) |
 | `critter/<name>.wad` | Scripted monsters: `SFXX`, `DAMG`, `MOVE`, `PTRN`, `NODE`, `DESC`, `TYPE`, `ADDA` | `critter.c` |
-| `shpdata/shop.wad` | Shop items: `ITEM` | `ShopLoadData` (`shop/shop.c`) |
-| `text/*.rom` | Strings, string lists and font settings: `FONT`, `TEXT`, `TOFF`, `STRS`, `LOFF`, `LIST`, `DEFS`, `SDEF`, `LDEF` | `ui/btext.c` |
-| `objects.ngc` | 0xA0-byte model header (version `0xF00B000D`), then object (`ROMOBJECT`), texture (`ROMTEX`), name tables (`OBJDEF`, `TEXDEF`) and PS2 geometry packets | `mb/mb_model.c` |
-| `textures.ngc` | Texture pixels, palettes before pixels | `pb/pb_texture.c` |
-| `anim.ps2` | Animation trees, sequences, compressed keyframes, texture animations, particle templates | `anim/atree.c`, `anim/anim.c` |
-| `worlds.ps2` | 0x78-byte header, world objects, collision triangles, a collision grid, items, locators, world animations | `world/world.c`, `world/worldcol.c` |
-| `audio/audatps2.rom` | Sound groups, banks and sounds | `LoadAudioData` (`audio/audio.c`) |
-| `audio/*.vbk` | DCS sound bank (`VBNK`): call list, then samples, each with a `VAGp` header and GameCube ADPCM data | `audio/bank.c` |
-| `streams/*.ads` | Stream header `SShd` and data `SSbd`, GameCube ADPCM per channel | `audio/adstream.c` |
-| `vqmovies/*.avi` | AVI with 512-pixel-wide VQ-compressed video | `movie/MoviePlayer.cpp` |
-| `fonts/*.fnt` | Font name and height, then 16-byte letter records `{letter, width, x, y}` | `font_init_desc` (`ui/btext.c`) |
-| Memory-card file | `SaveRecord`: checksum, `OKAY`, options, 8 player saves and a directory | `sys/memcard.c` |
+| `shpdata/shop.wad` | Shop items: `ITEM` | `ShopLoadData` (`code/game/shop.c`) |
+| `text/*.rom` | Strings, string lists and font settings: `FONT`, `TEXT`, `TOFF`, `STRS`, `LOFF`, `LIST`, `DEFS`, `SDEF`, `LDEF` | `code/game/btext.c` |
+| `objects.ngc` | 0xA0-byte model header (version `0xF00B000D`), then object (`ROMOBJECT`), texture (`ROMTEX`), name tables (`OBJDEF`, `TEXDEF`) and PS2 geometry packets | `code/mb/mb_model.c` |
+| `textures.ngc` | Texture pixels, palettes before pixels | `code/mb/pb_texture.c` |
+| `anim.ps2` | Animation trees, sequences, compressed keyframes, texture animations, particle templates | `code/game/atree.c`, `code/game/anim.c` |
+| `worlds.ps2` | 0x78-byte header, world objects, collision triangles, a collision grid, items, locators, world animations | `code/game/world.c`, `code/game/worldcol.c` |
+| `audio/audatps2.rom` | Sound groups, banks and sounds | `LoadAudioData` (`code/game/audio.c`) |
+| `audio/*.vbk` | DCS sound bank (`VBNK`): call list, then samples, each with a `VAGp` header and GameCube ADPCM data | `code/iop/bank.c` |
+| `streams/*.ads` | Stream header `SShd` and data `SSbd`, GameCube ADPCM per channel | `code/iop/adstream.c` |
+| `vqmovies/*.avi` | AVI with 512-pixel-wide VQ-compressed video | `gc/MoviePlayer.cpp` |
+| `fonts/*.fnt` | Font name and height, then 16-byte letter records `{letter, width, x, y}` | `font_init_desc` (`code/game/btext.c`) |
+| Memory-card file | `SaveRecord`: checksum, `OKAY`, options, 8 player saves and a directory | `code/game/memcard.c` |
 
 Three assets are built into `main.dol` and extracted from your copy at build time (`extract:` in
-`config/GUNE5D/config.yml`, used by `sys/staticdata.c`):
+`config/GUNE5D/config.yml`, used by `gc/staticdata.c`):
 
 - `gStaticModelData` (1.1 MB): the **static** model (`objects.ngc` and `textures.ngc` together), always
   loaded, with common art such as the plain white texture.
@@ -767,8 +770,7 @@ and a check of every comment. What is left, roughly in order:
    which must never be public, so CI has to get it from a private source.
 2. **The remaining padding locals** (F3), together with the pragmas whose functions also have a pad,
    and the near misses of F1 and F5.
-3. **The original directory layout** (F7), if wanted: it renames every game path and header.
-4. **The last unknown names** (R5) and the name audit's leftovers.
+3. **The last unknown names** (R5) and the name audit's leftovers.
 
 Each step is independent enough to be done by different people at the same time, as long as two
 people are not editing the same file.
