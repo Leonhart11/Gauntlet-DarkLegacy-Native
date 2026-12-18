@@ -79,7 +79,8 @@ typedef struct PlayerPowerup {
  * Xbox counterpart: P_SAVE_STUFF (0x254). Its fields up to gold sit at the same
  * offsets (potions, keys, shards, runes, legend_items, npowerups,
  * rune/legend_attempt1/2, boss_attempt1/2, garg_items[3], crystals[8],
- * gold @0x30); GC then holds 11 powerups (0xB0) where Xbox holds 32.
+ * gold @0x30) and the names up to boss_attempt2 are the Xbox ones; GC then
+ * holds 11 powerups (0xB0) where Xbox holds 32.
  *
  * completion1 (Xbox garg_items) has 3 entries, matching max_garg_items[3]
  * (tower.c); completion2 (Xbox crystals plus its alignment halfword) has 9,
@@ -88,11 +89,14 @@ typedef struct PlayerPowerup {
 typedef struct PlayerCharSave {
     /* 0x00 */ s16 potions;          /* saved item_body_hi [player_store_in_save] */
     /* 0x02 */ s16 keys;             /* saved item_body_lo [player_store_in_save] */
-    /* 0x04 */ u16 rune_stones;      /* absolute Player+0xDD4, GC rune bitmask */
-    /* 0x06 */ u16 rune_stones2;     /* absolute Player+0xDD6, GC shard bitmask */
-    /* 0x08 */ u16 rune_near;        /* absolute Player+0xDD8 */
+    /* 0x04 */ u16 shards;           /* bit per world, set for a boss kill (PS2 BossDeath -> PlayerGiveShard) */
+    /* 0x06 */ u16 runes;            /* bit per rune stone (13), set on pickup (PS2 GrabPowerup -> PlayerGiveRune) */
+    /* 0x08 */ u16 legend_items;     /* bit per world [tower.c PlayerGiveLegendItem] */
     /* 0x0A */ s16 npowerups;        /* absolute Player+0xDDA, saved active count */
-    /* 0x0C */ u16 level_masks[4];   /* absolute Player+0xDDC..0xDE2 */
+    /* 0x0C */ u16 rune_attempt1;    /* rune's level finished once [PlayersSetWaveFinished; next_rune_hint] */
+    /* 0x0E */ u16 rune_attempt2;    /* rune's level finished again */
+    /* 0x10 */ u16 legend_attempt1;  /* legend item's level finished once [PlayersSetWaveFinished; next_legend_hint] */
+    /* 0x12 */ u16 legend_attempt2;  /* legend item's level finished again */
     /* 0x14 */ u16 boss_attempt1;    /* pass-1 tier [options.c next_boss_hint] */
     /* 0x16 */ u16 boss_attempt2;    /* pass-2 tier [options.c next_boss_hint] */
     /* 0x18 */ s16 completion1[3];   /* absolute Player+0xDE8; signed lha/lhax */
@@ -630,8 +634,8 @@ typedef struct Player {
     /* 0x1EBC */ s32 numpotions;     /* potions carried; potion_type[numpotions - 1] is the top one */
     /* 0x1EC0 */ s32 exp;            /* experience points [player.c ModifyExp] */
     /* 0x1EC4 */ s32 gold;           /* gold, 99999 cap [player.c PlayerGiveGold] */
-    /* 0x1EC8 */ u16 runes;          /* OR-ed into save.stuff[].rune_stones (Xbox: shards) */
-    /* 0x1ECA */ u16 shards;         /* OR-ed into save.stuff[].rune_stones2 (Xbox: runes) */
+    /* 0x1EC8 */ u16 shards;         /* this run's shards, OR-ed into save.stuff[].shards */
+    /* 0x1ECA */ u16 runes;          /* this run's runes, OR-ed into save.stuff[].runes */
     /* 0x1ECC */ PlayerSave save_backup; /* checkpoint copy of save */
     /* 0x3300 */ s32 potion_type[9];   /* icon index per carried potion, 1-based by item_body_hi [player.c] */
     /* 0x3324 */ s32 level;          /* character level 1..99 [player.c] */

@@ -268,7 +268,7 @@ typedef union itemdata {
 typedef struct item {
     /* 0x00 */ iteminfo* info;
     /* 0x04 */ OBJGRP objgrp;
-    /* 0x6C */ u8 atree[0x48];
+    /* 0x6C */ struct atree atree;
     /* 0xB4 */ f32 coll_offset[3];
     /* 0xC0 */ s16 ctriidx;
     /* 0xC2 */ s16 nctris;

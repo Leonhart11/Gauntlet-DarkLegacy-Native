@@ -2,13 +2,15 @@
 #define GAME_UI_OPTIONS_H
 
 #include "types.h"
+#include "game/atree.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Options, title and hint menus (OPTIONS.OBJ).  The per-menu OPTMENU/OPTMENU_ENTRY tables and the
- * control-label tables are only used inside options.c and are not declared here. */
+ * control-label tables are only used inside options.c and are not declared here; select.c builds
+ * its own menus of the same types and runs them through do_optmenu/show_optmenu. */
 /* The options block saved to the memory card (SaveRecord.opts): Xbox struct PREFS (misc.h, 0x20,
  * same fields). Field meanings from options.c's menus (difficulty, multiplayer mode, compass). */
 typedef struct PREFS {
@@ -22,7 +24,64 @@ typedef struct PREFS {
     s32 multiplayer;  /* 0x1C: player-vs-player damage mode (combat.c, pmotion.c, psfx.c) */
 } PREFS;
 
-struct OPTMENU;
+/* One menu line. */
+typedef struct OPTMENU_ENTRY {
+    char *desc;  /* 0x00 item label (NULL terminates the array) */
+    s32 arg;     /* 0x04 selection code returned by do_optmenu */
+    s32 dy;      /* 0x08 extra line spacing */
+    char *desc1; /* 0x0C second label part (drawn after " ~ ") */
+    u32 color;   /* 0x10 per-item color (flags & 0x200) */
+    s32 y;       /* 0x14 last drawn y */
+    s32 xend;    /* 0x18 last drawn end x */
+    s32 set;     /* 0x1C radio/checked state */
+    s32 sel;     /* 0x20 item value; < 0 = disabled (greyed) */
+} OPTMENU_ENTRY;         /* 0x24 */
+
+/* One menu (title, layout, colours, icon, backdrop blits, run state). */
+typedef struct OPTMENU {
+    s32 mode;               /* 0x00 menu state id, copied to optmenu_active */
+    f32 titlescale;         /* 0x04 */
+    char *title;            /* 0x08 */
+    s32 x;                  /* 0x0C */
+    s32 y;                  /* 0x10 */
+    s32 width;              /* 0x14 */
+    s32 height;             /* 0x18 */
+    OPTMENU_ENTRY *entries; /* 0x1C */
+    s32 flags;              /* 0x20 1=Back 2=Select 4=Change 8=Center ... */
+    s32 msgy;               /* 0x24 */
+    s32 *rgb_off;           /* 0x28 */
+    s32 *rgb_on;            /* 0x2C */
+    s32 *rgb_hi;            /* 0x30 */
+    f32 scale;              /* 0x34 */
+    char *icondesc;         /* 0x38 */
+    f32 iconscale;          /* 0x3C */
+    s32 icondx;             /* 0x40 */
+    char *blitdesc;         /* 0x44 */
+    s32 blitx;              /* 0x48 */
+    s32 blity;              /* 0x4C */
+    s32 blitw;              /* 0x50 */
+    s32 blith;              /* 0x54 */
+    char *burndesc;         /* 0x58 */
+    s32 burnx;              /* 0x5C */
+    s32 burny;              /* 0x60 */
+    s32 burnw;              /* 0x64 */
+    s32 burnh;              /* 0x68 */
+    s32 active;             /* 0x6C */
+    s32 finish;             /* 0x70 */
+    s32 choice;             /* 0x74 */
+    s32 pidx;               /* 0x78 */
+    s32 timer;              /* 0x7C */
+    s32 texidx;             /* 0x80 */
+    s32 nentries;           /* 0x84 */
+    struct mbnode *icon;    /* 0x88 */
+    struct atree icontree;  /* 0x8C */
+    s32 icony;              /* 0xD4 */
+    s32 icont;              /* 0xD8 */
+    void *blit;             /* 0xDC */
+    void *burn;             /* 0xE0 */
+    s32 burntex;            /* 0xE4 */
+} OPTMENU;             /* 0xE8 */
+
 struct AUDIO_SLIDER;
 
 extern PREFS GamePrefs;   /* the options block saved to the memory card */

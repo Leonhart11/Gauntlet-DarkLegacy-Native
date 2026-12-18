@@ -1026,14 +1026,14 @@ static inline int FindSound(char *name) {
 
 static inline void LoadItemModel(Item *obj, void *model, char *name, u32 flags, s32 mode) {
     obj->action = 0;
-    ((atree *)obj->atree)->root = AtreeInit(model, obj->atree, name, flags);
-    ((atree *)obj->atree)->animinfo.repeat = 1;
+    obj->atree.root = AtreeInit(model, &obj->atree, name, flags);
+    obj->atree.animinfo.repeat = 1;
     InitSnd(obj, mode);
-    MBNodeSetParent(((atree *)obj->atree)->root->node, obj->objgrp.node);
+    MBNodeSetParent(obj->atree.root->node, obj->objgrp.node);
     if (obj->active & 1) {
         obj->daction = (obj->active & 4) ? 0 : 1;
     }
-    AnimateATree((atree *)obj->atree, obj->daction, 2);
+    AnimateATree(&obj->atree, obj->daction, 2);
 }
 
 void (SetItemGeo)(Item *item, void *header, char *name, u32 mbflags) {
@@ -1068,7 +1068,7 @@ void (SetItemGeo)(Item *item, void *header, char *name, u32 mbflags) {
             item->objgrp.node->type = 2;
             MBTreeSetFlags(item->objgrp.node, allFlags, 0);
         }
-        ((atree *)item->atree)->root = NULL;
+        item->atree.root = NULL;
     }
 }
 
@@ -1407,7 +1407,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
                         flags |= PlayerWaves((Player *)p, 8);
                         player_index = ((Player*)p)->character;
                         player_flags |=
-                            ((Player*)p)->save_backup.stuff[player_index].rune_stones2;
+                            ((Player*)p)->save_backup.stuff[player_index].runes;
                     }
                 }
                 if (flags & 1) {
@@ -1661,9 +1661,9 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         break;
     }
 
-    if (*(void**)item->atree != NULL) {
-        AtreeDelete((atree *)item->atree);
-        *(void**)item->atree = NULL;
+    if (item->atree.root != NULL) {
+        AtreeDelete(&item->atree);
+        item->atree.root = NULL;
     }
 
     if (attach_geometry &&
@@ -1692,12 +1692,12 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 
     switch (type) {
     case 2:
-        if (*(void**)item->atree != NULL) {
+        if (item->atree.root != NULL) {
             s32 mbidx;
             sprintf(child_name, "%sNULL1", name);
             if ((mbidx = MBOX_ReallyFindObject(child_name, item_model,
                                                item_model, -1)) >= 0) {
-                void* node = AtreeFindMbidxNode(*(void**)item->atree, mbidx);
+                void* node = AtreeFindMbidxNode(item->atree.root, mbidx);
                 if (node != NULL) {
                     DATA_S32(8) = *(s32*)node;
                     MBTreeSetFlags(*(void**)node, 1, 0);
@@ -2081,9 +2081,9 @@ struct mbnode* (ItemGetNode)(s32 idx) {
 static inline void RemoveItemGeo(Item *item) {
     s32 idx;
 
-    if (((atree *)item->atree)->root != NULL) {
-        AtreeDelete((atree *)item->atree);
-        ((atree *)item->atree)->root = NULL;
+    if (item->atree.root != NULL) {
+        AtreeDelete(&item->atree);
+        item->atree.root = NULL;
     }
     if (item->objgrp.node != NULL) {
         MBRemoveNode(item->objgrp.node, 0);
@@ -2909,7 +2909,7 @@ void ProcessItems(void) {
         if ((o->active & 0x100) && o->activetime <= 0) {
             RemoveItemGeo(o);
         } else if (!(o->active & 1)) {
-            if (((atree *)o->atree)->root != NULL) {
+            if (o->atree.root != NULL) {
                 s32 mode;
                 s32 act;
                 s32 dact;
@@ -2925,12 +2925,12 @@ void ProcessItems(void) {
                     }
                     mode = 1;
                 }
-                if (AnimateATree((atree *)o->atree, dact, mode) & 3) {
+                if (AnimateATree(&o->atree, dact, mode) & 3) {
                     o->action = o->daction;
                 }
             }
-        } else if (((atree *)o->atree)->root != NULL) {
-            animinfo *a = &((atree *)o->atree)->animinfo;
+        } else if (o->atree.root != NULL) {
+            animinfo *a = &o->atree.animinfo;
             s32 m = 2;
 
             if (o->activetime <= 0) {
@@ -2950,7 +2950,7 @@ void ProcessItems(void) {
             if (o->action == o->daction) {
                 m = 0;
             }
-            if (AnimateATree((atree *)o->atree, o->daction, m) & 3) {
+            if (AnimateATree(&o->atree, o->daction, m) & 3) {
                 if (!(o->active & 0x400)) {
                     s32 t;
                     s32 d;
@@ -3122,7 +3122,7 @@ void ProcessItems(void) {
             if (StopTime != 0) {
                 o->action = 0;
                 o->daction = 0;
-                ((atree *)o->atree)->animinfo.animseq = 0;
+                o->atree.animinfo.animseq = 0;
                 o->activetime = 30;
             } else if (o->paction == 0 && o->action == 1 && o->info->info.subtype == 4) {
                 dpos[0] = Cam[0].attn[0] - o->objgrp.worldmat[3][0];
@@ -3157,11 +3157,11 @@ void ProcessItems(void) {
                 UpdateObjWorldMat(&o->objgrp);
             }
             c = o->data.container.contents;
-            if (c != NULL && ((atree *)o->atree)->root != NULL && o->info->info.subtype != 0x2C) {
+            if (c != NULL && o->atree.root != NULL && o->info->info.subtype != 0x2C) {
                 struct mbnode *m = c->objgrp.node;
 
                 if (o->action < 2) {
-                    animinfo *a = &((atree *)o->atree)->animinfo;
+                    animinfo *a = &o->atree.animinfo;
                     f32 sc;
 
                     if (o->action == 0) {
@@ -3362,7 +3362,7 @@ void ProcessItems(void) {
                     TriggerCameraActivate((u8 *)t, p->pos, p->pyr, pc, 30, 0);
                 }
             }
-            ((atree *)o->atree)->animinfo.repeat = 0;
+            o->atree.animinfo.repeat = 0;
             if (trig_cam_active != 0) {
                 break;
             }
@@ -3526,9 +3526,9 @@ void ProcessItems(void) {
                     o->active |= 0x400;
                 }
                 if (o->daction == 3 || o->daction <= 1) {
-                    ((atree *)o->atree)->animinfo.repeat = 1;
+                    o->atree.animinfo.repeat = 1;
                 } else {
-                    ((atree *)o->atree)->animinfo.repeat = 0;
+                    o->atree.animinfo.repeat = 0;
                 }
                 o->paction = o->action;
             }
@@ -3746,9 +3746,9 @@ static inline void initEnt(s32 idx, f32 *dir, enemydata *sub, f32 (*m)[4]) {
 
 static inline void freeItem(Item *p) {
     s32 idx;
-    if (((atree *)p->atree)->root != NULL) {
-        AtreeDelete((atree *)p->atree);
-        ((atree *)p->atree)->root = NULL;
+    if (p->atree.root != NULL) {
+        AtreeDelete(&p->atree);
+        p->atree.root = NULL;
     }
     if (p->objgrp.node != NULL) {
         MBRemoveNode(p->objgrp.node, 0);
@@ -4595,13 +4595,13 @@ void (OpenChest)(Item *item, s32 *pp) {
     if (info->info.subtype == 0x30 && entry->type == 1 && entry->info.subtype == 1) {
         flags = 0;
         if (rand_chest_gold_atree != NULL) {
-            if (((atree *)item->atree)->root != NULL) {
-                AtreeDelete((atree *)item->atree);
+            if (item->atree.root != NULL) {
+                AtreeDelete(&item->atree);
             }
             flags |= 0x800;
             flags |= info->info.mbflags;
-            ((atree *)item->atree)->root = AtreeInit(rand_chest_gold_atree, item->atree, NULL, flags);
-            MBNodeSetParent(((atree *)item->atree)->root->node, item->objgrp.node);
+            item->atree.root = AtreeInit(rand_chest_gold_atree, &item->atree, NULL, flags);
+            MBNodeSetParent(item->atree.root->node, item->objgrp.node);
         }
         item->info = chest_gold_info;
         item->data.powerup.value = entry->info.value;
@@ -4664,7 +4664,7 @@ void (OpenChest)(Item *item, s32 *pp) {
     case 4:
         child->data.enemy.flags |= 1;
         if (child->data.enemy.etype == 0x1E && enemy_anim[0x1E] != 0) {
-            MBTreeSetFlags(((atree *)child->atree)->root->node, 2, 0);
+            MBTreeSetFlags(child->atree.root->node, 2, 0);
             if (item->data.container.value != 0) {
                 child->data.enemy.strength = 2;
                 child->data.enemy.ai = enemy_logic_num[0x1E];
@@ -4961,7 +4961,7 @@ process_item:
         mask = 0;
         for (i = 0; i < 4; i++) {
             if (players[i].state != 0)
-                mask |= players[i].shards;
+                mask |= players[i].runes;
         }
         for (i = 0; i < 13; i++) {
             if (mask & (1 << i))
@@ -5508,11 +5508,11 @@ void DoEnemyPickupItems(void) {
 
 
 static inline void SetAnim8005C1DC(Item *o, s32 h) {
-    if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete((atree *)o->atree);
+    if (o->atree.root != NULL) {
+        AtreeDelete(&o->atree);
     }
-    ((atree *)o->atree)->root = AtreeInit(h, o->atree, 0, 0x800);
-    MBNodeSetParent(((atree *)o->atree)->root->node, o->objgrp.node);
+    o->atree.root = AtreeInit(h, &o->atree, 0, 0x800);
+    MBNodeSetParent(o->atree.root->node, o->objgrp.node);
 }
 
 static inline void PlayAnim8005C1DC(Item *o, void *bank, char *name) {
@@ -5522,9 +5522,9 @@ static inline void PlayAnim8005C1DC(Item *o, void *bank, char *name) {
 }
 
 static inline void Free8005C1DC(Item *o) {
-    if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete((atree *)o->atree);
-        ((atree *)o->atree)->root = NULL;
+    if (o->atree.root != NULL) {
+        AtreeDelete(&o->atree);
+        o->atree.root = NULL;
     }
     if (o->objgrp.node != NULL) {
         MBRemoveNode(o->objgrp.node, 0);
@@ -5547,9 +5547,9 @@ static inline void Remove8005C1DC(Item *o) {
     if (o->info->type == 2 && o->data.container.contents != NULL) {
         DeleteItem(o->data.container.contents, 0);
     }
-    if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete((atree *)o->atree);
-        ((atree *)o->atree)->root = NULL;
+    if (o->atree.root != NULL) {
+        AtreeDelete(&o->atree);
+        o->atree.root = NULL;
     }
     if (o->objgrp.node != NULL) {
         MBRemoveNode(o->objgrp.node, 0);
@@ -5925,11 +5925,11 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
 
 
 static inline void SetAnim(Item *o, s32 h) {
-    if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete((atree *)o->atree);
+    if (o->atree.root != NULL) {
+        AtreeDelete(&o->atree);
     }
-    ((atree *)o->atree)->root = AtreeInit(h, o->atree, 0, 0x800);
-    MBNodeSetParent(((atree *)o->atree)->root->node, o->objgrp.node);
+    o->atree.root = AtreeInit(h, &o->atree, 0, 0x800);
+    MBNodeSetParent(o->atree.root->node, o->objgrp.node);
 }
 
 static inline void PlayAnim(Item *o, void *bank, char *name) {
@@ -5939,9 +5939,9 @@ static inline void PlayAnim(Item *o, void *bank, char *name) {
 }
 
 static inline void ClearAnim(Item *o) {
-    if (((atree *)o->atree)->root != NULL) {
-        AtreeDelete((atree *)o->atree);
-        ((atree *)o->atree)->root = NULL;
+    if (o->atree.root != NULL) {
+        AtreeDelete(&o->atree);
+        o->atree.root = NULL;
     }
     if (o->objgrp.node != NULL) {
         MBRemoveNode(o->objgrp.node, 0);
@@ -6160,7 +6160,7 @@ void HealItem(Item *item, Player *pp, f32 frac) {
                 item->action = 0;
                 item->daction = 0;
                 item->activetime = 0x258;
-                AnimateATree((atree *)item->atree, item->daction, 3);
+                AnimateATree(&item->atree, item->daction, 3);
                 b = 0x8D;
             }
         }
@@ -6319,9 +6319,9 @@ void HideExits(void) {
         if (doit) {
             val = (s32)obj->objgrp.node->parent;
             CopyMat4((f32 *)obj->objgrp.node, (f32 *)tmat);
-            if (((atree *)obj->atree)->root != NULL) {
-                AtreeDelete((atree *)obj->atree);
-                ((atree *)obj->atree)->root = NULL;
+            if (obj->atree.root != NULL) {
+                AtreeDelete(&obj->atree);
+                obj->atree.root = NULL;
             }
             if (obj->objgrp.node != NULL) {
                 MBRemoveNode(obj->objgrp.node, 0);

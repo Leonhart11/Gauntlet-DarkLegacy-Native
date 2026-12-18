@@ -204,8 +204,8 @@ void DoGoodWizard(void) {
     mask = 0;
     for (i = 0; i < 4; i++) {
         if (players[i].state == 1) {
-            mask |= players[i].save.stuff[players[i].character].rune_stones2;
-            mask2 |= players[i].save.stuff[players[i].character].rune_stones;
+            mask |= players[i].save.stuff[players[i].character].runes;
+            mask2 |= players[i].save.stuff[players[i].character].shards;
         }
     }
     bits = GetBossRunes(CurWorld);
@@ -470,7 +470,7 @@ s32 hide_rune_stones(void *atree) {
     for (i = 0; i < 4; i++) {
         p = &players[i];
         if (p->state == 1) {
-            mask |= p->save.stuff[p->character].rune_stones2;
+            mask |= p->save.stuff[p->character].runes;
         }
     }
     for (i = 0; i < 4; i++) {

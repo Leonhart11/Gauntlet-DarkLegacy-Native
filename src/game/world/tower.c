@@ -135,7 +135,7 @@ static inline s32 anyPlayerRuneNear(s32 n) {
     Player *p;
     for (i = 0; i < 4; i++) {
         p = players + i;
-        if (p->state != 0 && (p->save.stuff[p->character].rune_near & (1 << n))) {
+        if (p->state != 0 && (p->save.stuff[p->character].legend_items & (1 << n))) {
             return 1;
         }
     }
@@ -264,9 +264,9 @@ void PlayersSetWaveFinished(s32 wld, s32 lvl) {
             if (level_data->rune > 0) {
                 s32 n = level_data->rune;
                 Player *c = (Player *)((u8 *)p + p->character * sizeof(PlayerCharSave));
-                u16 *flags = c->save.stuff[0].level_masks;
+                u16 *flags = &c->save.stuff[0].rune_attempt1;
                 if (*flags & (1 << (n - 1))) {
-                    c->save.stuff[0].level_masks[1] |= 1 << (n - 1);
+                    c->save.stuff[0].rune_attempt2 |= 1 << (n - 1);
                 } else {
                     *flags |= 1 << (n - 1);
                 }
@@ -275,10 +275,10 @@ void PlayersSetWaveFinished(s32 wld, s32 lvl) {
                 Player *c = (Player *)((u8 *)p + p->character * sizeof(PlayerCharSave));
                 s32 n = level_data->legend;
                 s32 m = 1 << n;
-                if (c->save.stuff[0].level_masks[2] & m) {
-                    c->save.stuff[0].level_masks[3] |= m;
+                if (c->save.stuff[0].legend_attempt1 & m) {
+                    c->save.stuff[0].legend_attempt2 |= m;
                 } else {
-                    ((Player *)((u8 *)p + p->character * sizeof(PlayerCharSave)))->save.stuff[0].level_masks[2] |= (1 << n);
+                    ((Player *)((u8 *)p + p->character * sizeof(PlayerCharSave)))->save.stuff[0].legend_attempt1 |= (1 << n);
                 }
             }
             p->save.waves[p->character][wld] |= 1 << lvl;
@@ -482,7 +482,7 @@ void PlayerUseLegendItem(s32 pidx, s32 wldidx) {
     }
     for (i = pidx; i <= end; i++) {
         p = &players[i];
-        p->save.stuff[p->character].rune_near &= ~(1 << wldidx);
+        p->save.stuff[p->character].legend_items &= ~(1 << wldidx);
     }
 }
 
@@ -499,7 +499,7 @@ void PlayerGiveLegendItem(s32 pidx, s32 wldidx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state == 1 || p->state == 4) {
-            p->save.stuff[p->character].rune_near |= 1 << wldidx;
+            p->save.stuff[p->character].legend_items |= 1 << wldidx;
         }
     }
 }
@@ -516,13 +516,18 @@ s32 PlayerHasLegendItem(s32 pidx, s32 wldidx) {
     }
     for (i = pidx; i <= end; i++) {
         p = &players[i];
-        if (p->state != 0 && (p->save.stuff[p->character].rune_near & (1 << wldidx))) {
+        if (p->state != 0 && (p->save.stuff[p->character].legend_items & (1 << wldidx))) {
             return 1;
         }
     }
     return 0;
 }
 
+/* The next four carry each other's names (to be swapped with symbols.txt and
+ * their callers): PS2 PlayerGiveShard sets the first halfword (shards) for
+ * state 1 and PlayerHasShard tests idx > 14; PS2 PlayerGiveRune sets the
+ * second (runes) for state 1 or 4 and PlayerHasRune tests idx > 13. PS2
+ * BossDeath calls PlayerGiveShard, GrabPowerup PlayerGiveRune. */
 void PlayerGiveRune(s32 pidx, s32 runeidx) {
     s32 i;
     s32 end;
@@ -536,7 +541,7 @@ void PlayerGiveRune(s32 pidx, s32 runeidx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state == 1) {
-            p->runes |= 1 << runeidx;
+            p->shards |= 1 << runeidx;
         }
     }
 }
@@ -556,7 +561,7 @@ s32 PlayerHasRune(s32 pidx, s32 runeidx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state != 0) {
-            mask |= p->save.stuff[p->character].rune_stones | p->runes;
+            mask |= p->save.stuff[p->character].shards | p->shards;
         }
     }
     if (runeidx < 0) {
@@ -586,7 +591,7 @@ void PlayerGiveShard(s32 pidx, s32 wldidx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state == 1 || p->state == 4) {
-            p->shards |= 1 << wldidx;
+            p->runes |= 1 << wldidx;
         }
     }
 }
@@ -606,7 +611,7 @@ s32 PlayerHasShard(s32 pidx, s32 wldidx) {
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state != 0) {
-            mask |= p->save.stuff[p->character].rune_stones2 | p->shards;
+            mask |= p->save.stuff[p->character].runes | p->runes;
         }
     }
     if (wldidx < 0) {
@@ -813,10 +818,10 @@ void TowerCheckMessages(s32 start) {
         for (i = 0; i < 4; i++) {
             Player *p = &players[i];
             if (p->state != 0 && p->hidden_code != player_sumner_desc) {
-                held |= p->runes;
-                prev |= p->save_backup.stuff[p->character].rune_stones;
-                p->save.stuff[p->character].rune_stones |= p->runes;
-                p->save_backup.stuff[p->character].rune_stones |= p->runes;
+                held |= p->shards;
+                prev |= p->save_backup.stuff[p->character].shards;
+                p->save.stuff[p->character].shards |= p->shards;
+                p->save_backup.stuff[p->character].shards |= p->shards;
             }
         }
         trig = held & (held ^ prev);
@@ -835,10 +840,10 @@ void TowerCheckMessages(s32 start) {
         for (j = 0; j < 4; j++) {
             Player *p = &players[j];
             if (p->state != 0 && p->hidden_code != player_sumner_desc) {
-                held2 |= p->shards;
-                prev2 |= p->save_backup.stuff[p->character].rune_stones2;
-                p->save.stuff[p->character].rune_stones2 |= p->shards;
-                p->save_backup.stuff[p->character].rune_stones2 |= p->shards;
+                held2 |= p->runes;
+                prev2 |= p->save_backup.stuff[p->character].runes;
+                p->save.stuff[p->character].runes |= p->runes;
+                p->save_backup.stuff[p->character].runes |= p->runes;
             }
         }
         trig2 = held2 & (held2 ^ prev2);
@@ -1121,7 +1126,7 @@ void EnterTower(void) {
                 if (p->hidden_code == player_sumner_desc) {
                     m = 0x7FE;
                 } else {
-                    m |= p->save_backup.stuff[p->character].rune_stones;
+                    m |= p->save_backup.stuff[p->character].shards;
                 }
             }
         }
@@ -1152,7 +1157,7 @@ void EnterTower(void) {
             if (p->hidden_code == player_sumner_desc) {
                 m = 0x1FFF;
             } else {
-                m |= p->save_backup.stuff[p->character].rune_stones2;
+                m |= p->save_backup.stuff[p->character].runes;
             }
         }
     }

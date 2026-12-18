@@ -912,7 +912,7 @@ void ShowRuneStones(void) {
                 if (s == 1 || s == 2 || s == 4 || s == 5) {
                     for (j = 0; j < 8; j++) {
                         if (bkg_key[i][j] != NULL) {
-                            s32 on = BitIsClear(p->save.stuff[p->character].rune_stones, j);
+                            s32 on = BitIsClear(p->save.stuff[p->character].shards, j);
                             MBBlitSetHide(bkg_key[i][j], on);
                         }
                     }
@@ -922,7 +922,7 @@ void ShowRuneStones(void) {
                 if (!(game_mode & 0x8000) && (s == 1 || s == 5)) {
                     for (j = 0; j < 12; j++) {
                         if (bkg_rune[i][j] != NULL) {
-                            s32 on = BitIsClear(p->shards, j);
+                            s32 on = BitIsClear(p->runes, j);
                             MBBlitSetHide(bkg_rune[i][j], on);
                         }
                     }
@@ -1054,7 +1054,7 @@ void write_health_and_items(s32 num) {
         } else {
             MBBlitSetHide((void *)quest_blit[num], 1);
         }
-        if ((game_mode == 0x400F || game_mode == 0x4010) && (p->shards & 0x1000)) {
+        if ((game_mode == 0x400F || game_mode == 0x4010) && (p->runes & 0x1000)) {
             MBBlitSetHide((void *)rune13_blit[num], 0);
         } else {
             MBBlitSetHide((void *)rune13_blit[num], 1);
@@ -1328,7 +1328,7 @@ void setup_player_display(s32 num) {
         MBBlitSetTex((void *)bkg_blit[num][1], getStr(desc), 0);
         if (!(game_mode & 0x8000)) {
             for (i = 0; i < 12; i++) {
-                s32 hide = (p->shards & (1 << i)) ? 0 : 1;
+                s32 hide = (p->runes & (1 << i)) ? 0 : 1;
                 MBBlitSetHide((void *)bkg_rune[num][i], hide);
             }
         }
@@ -3258,8 +3258,8 @@ void clear_player(s32 num, s32 clearsave) {
         p->gold = 0;
     }
     p->health = 500.0f;
-    p->runes = 0;
     p->shards = 0;
+    p->runes = 0;
     p->sel_card_chan = 0;
     p->sel_card_slot = 0;
     p->sel_save_file = 0;
@@ -3629,8 +3629,8 @@ static inline void setupSumnerMaxStats(Player *p) {
     p->gold = 5000;
     p->numpotions = 9;
     p->keys = 9;
-    p->runes = 0x7FE;
-    p->shards = 0x1FFF;
+    p->shards = 0x7FE;
+    p->runes = 0x1FFF;
     for (i = 0; i < 11; i++) {
         memset(&p->powerup[i], 0, 0x10);
     }
@@ -3655,8 +3655,8 @@ void player_get_from_save(Player *pp, s32 alttype) {
     pp->gold = pp->save.stuff[alttype].gold;
     pp->numpotions = pp->save.stuff[alttype].potions;
     pp->keys = pp->save.stuff[alttype].keys;
-    pp->runes = pp->save.stuff[alttype].rune_stones;
-    pp->shards = pp->save.stuff[alttype].rune_stones2;
+    pp->shards = pp->save.stuff[alttype].shards;
+    pp->runes = pp->save.stuff[alttype].runes;
     if (0.0f == pp->save.atts[alttype].health) {
         clear_player(pp->index, 0);
     }
@@ -3721,8 +3721,8 @@ void player_store_in_save(Player *pp) {
     pp->save.stuff[type].gold = pp->gold;
     pp->save.stuff[type].potions = pp->numpotions;
     pp->save.stuff[type].keys = pp->keys;
-    pp->save.stuff[type].rune_stones |= pp->runes;
-    pp->save.stuff[type].rune_stones2 |= pp->shards;
+    pp->save.stuff[type].shards |= pp->shards;
+    pp->save.stuff[type].runes |= pp->runes;
     pp->save.last_alttype = pp->character;
     pp->save.last_color = pp->class_id;
 
@@ -4057,10 +4057,10 @@ s32 set_hidden_player(Player *pp) {
                 ((s32 *)&Options)[0] = 1;
             }
             if (UserYes("Shards?")) {
-                pp->runes = 0xFFFF;
+                pp->shards = 0xFFFF;
             }
             if (UserYes("Runes?")) {
-                pp->shards = 0xFFFF;
+                pp->runes = 0xFFFF;
             }
             if (UserYes("Cheats?")) {
                 cheat_mask = -1;
@@ -4091,7 +4091,7 @@ s32 set_hidden_player(Player *pp) {
                         pp->save.stuff[i].completion2[j] = -1;
                     }
                     m = -1;
-                    pp->save.stuff[pp->character].rune_near = 0xFFFF;
+                    pp->save.stuff[pp->character].legend_items = 0xFFFF;
                     for (j = 0; j < 3; j++) {
                         pp->save.stuff[pp->character].completion1[j] = m & 0xFFFFFFFFFFFFFFFFu;
                     }
@@ -4125,10 +4125,10 @@ s32 set_hidden_player(Player *pp) {
                 ((s32 *)&Options)[0] = 1;
             }
             if (UserYes("Shards?")) {
-                pp->runes = 0xFFFF;
+                pp->shards = 0xFFFF;
             }
             if (UserYes("Runes?")) {
-                pp->shards = 0xFFFF;
+                pp->runes = 0xFFFF;
             }
             if (UserYes("Cheats?")) {
                 cheat_mask = -1;
@@ -4143,7 +4143,7 @@ s32 set_hidden_player(Player *pp) {
                 for (j = 0; j < 3; j++) {
                     pp->save.stuff[pp->character].completion1[j] = -1;
                 }
-                pp->save.stuff[pp->character].rune_near = 0xFFFF;
+                pp->save.stuff[pp->character].legend_items = 0xFFFF;
             }
         }
         if (strncmp(pp->save.name, "SAHARA", 6) == 0) {
