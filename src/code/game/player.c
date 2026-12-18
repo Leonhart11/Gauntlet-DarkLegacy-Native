@@ -5882,30 +5882,23 @@ void mini_inventory_update(s32 plyr) {
     }
 }
 
-#pragma push
-
-
-/* needs #pragma opt_propagation off: without it mini_inventory_draw_label loads label_string into r4 and copies it to r7 instead of loading it into r7 ; no pragma-free source found */
-#pragma opt_propagation off
 void mini_inventory_draw_label(s32 plyr) {
     MiniInvState *e = &mini_inv[plyr];
-    char *str = mini_inv[plyr].label_string;
-    if (str != NULL) {
+    if (mini_inv[plyr].label_string != NULL) {
         s32 x = mini_inv[plyr].center_x[0] + 0xC;
         s32 y = mini_inv[plyr].center_y[0] - 0x19;
         y += 0x80 - e->transition_counter;
         switch (players[plyr].powerup_state[e->selection]) {
         case 1:
         case 3:
-            DrawTextScaled(x, y, 6, 0xFFFFFF, 0.45f, str);
+            DrawTextScaled(x, y, 6, 0xFFFFFF, 0.45f, mini_inv[plyr].label_string);
             break;
         case 2:
-            DrawGlowText(0.45f, x, y, str);
+            DrawGlowText(0.45f, x, y, mini_inv[plyr].label_string);
             break;
         }
     }
 }
-#pragma pop
 
 
 s32 mini_inventory_find_previous_selectable_item(s32 plyr) {

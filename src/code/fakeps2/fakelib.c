@@ -81,10 +81,7 @@ u8 sceFileExists(const char* FileName) {
     return DVDConvertPathToEntrynum(FileName) >= 0;
 }
 
-#pragma push
 
-/* needs optimize_for_size on: without it sceFileSize saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 s32 sceFileSize(char *FileName) {
     DVDFileInfo info;
     s32 off;
@@ -115,7 +112,6 @@ s32 sceFileSize(char *FileName) {
     }
     return length;
 }
-#pragma pop
 
 
 s32 sceLseek(s32 fd, s32 offset, s32 whence) {
@@ -287,9 +283,6 @@ s32 sceIoctl(s32 fd, s32 req, void *p) {
     return -1;
 }
 
-/* needs optimize_for_size on: without it sceClose saves/restores r28-r31 with 4 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
-#pragma push
-#pragma optimize_for_size on
 s32 sceClose(s32 fd) {
     u8 buf[0x4C];
     s32 off;
@@ -307,7 +300,6 @@ s32 sceClose(s32 fd) {
     ((StreamEntry *)n)->used = 0;
     return 0;
 }
-#pragma pop
 
 /* DMAChannel: 0x5A0 bytes no code references, ahead of sStreams; without it
  * main.dol changes. Name from Xbox fakelib.obj, whose DMAChannel is 0x5A0 apart
@@ -467,10 +459,7 @@ s32 scePadInfoAct(s32 port, s32 slot, s32 actno, s32 term) {
     return 0;
 }
 
-#pragma push
 
-/* needs opt_strength_reduction off: without it scePadRead walks sce_button_bits/sce_pressure_ids with a pointer instead of base + i*4 offset registers ; no pragma-free source found */
-#pragma opt_strength_reduction off
 s32 scePadRead(s32 port, s32 *slot, u8 *rdata) {
     f32 StickX;
     f32 StickY;
@@ -499,11 +488,7 @@ s32 scePadRead(s32 port, s32 *slot, u8 *rdata) {
     }
     return 0x20;
 }
-#pragma pop
 
-#pragma push
-/* needs optimize_for_size on: without it scePadPortOpen saves/restores r30-r31 with 2 stw/lwz pairs instead of stmw/lmw ; no pragma-free source found */
-#pragma optimize_for_size on
 BOOL scePadPortOpen(s32 port, s32 slot, void* addr) {
     s32 offset = slot + port * 4;
     s32 size = G3DGetActivePadCount();
@@ -513,7 +498,6 @@ BOOL scePadPortOpen(s32 port, s32 slot, void* addr) {
     }
     return FALSE;
 }
-#pragma pop
 
 
 s32 scePadPortClose(s32 port) {
