@@ -62,7 +62,7 @@ void MBBlitSetAlpha(MBBlit *blit, u32 alpha);
 void MBBlitSetColor(MBBlit *blit, u32 color);
 void MBBlitSetColor4(MBBlit *blit, u32 color0, u32 color1, u32 color2, u32 color3);
 void MBBlitUpdateWindow(f32 scalex, f32 scaley);
-MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h);
+MBBlit *MBNewBlit(mbnode *node, s32 texidx, s32 x, s32 y, s32 width, s32 height);
 s32 MBDrawBlits(mbnode *node);
 void MBInitBlits(s32 create);
 MBBlit *MBOX_NewBlit(const char *name, s32 x, s32 y);

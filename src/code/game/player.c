@@ -4359,25 +4359,25 @@ static void reset_players_sub(s32 num) {
     s32 box_cy;
     MiniInvState* tb;
 
-    bkg_blit[num][0] = MBCreateBlit(0, 0, bxat(box_lx, num), 0x130, 0x80, -1);
-    bkg_blit[num][1] = MBCreateBlit(0, 0, bxat(box_lx, num), 0x140, 0x80, -1);
-    bkg_blit[num][2] = MBCreateBlit(0, 0, bxat(box_lx, num), 0x140, 0x80, -1);
-    bkg_blit[num][3] = MBCreateBlit(0, 0, bxat(box_lx, num), 0x158, 0x94, -1);
-    bkg_blit[num][4] = MBCreateBlit(0, 0, box_lx[num] + 8, 0x148, 0x14, 0x14);
-    bkg_blit[num][5] = MBCreateBlit(0, 0, box_lx[num], 0x148, 0x14, 0x14);
+    bkg_blit[num][0] = MBNewBlit(0, 0, bxat(box_lx, num), 0x130, 0x80, -1);
+    bkg_blit[num][1] = MBNewBlit(0, 0, bxat(box_lx, num), 0x140, 0x80, -1);
+    bkg_blit[num][2] = MBNewBlit(0, 0, bxat(box_lx, num), 0x140, 0x80, -1);
+    bkg_blit[num][3] = MBNewBlit(0, 0, bxat(box_lx, num), 0x158, 0x94, -1);
+    bkg_blit[num][4] = MBNewBlit(0, 0, box_lx[num] + 8, 0x148, 0x14, 0x14);
+    bkg_blit[num][5] = MBNewBlit(0, 0, box_lx[num], 0x148, 0x14, 0x14);
     for (j = 0; j < 6; j++) {
         MBBlitSetHide(bkg_blit[num][j], 1);
         MBBlitSetZ(bkg_blit[num][j], 64000.0f);
     }
     for (j = 0; j < 12; j++) {
         sprintf(tbuf, "SM_RUNE_%s_%02d", rune_color[j / 3], j % 3 + 1);
-        bkg_rune[num][j] = MBCreateBlit(0, (u32)MBOX_FindTexture_Err(tbuf, NULL, 1), box_lx[num] + 0xF + j * 8 + j / 3, 0x132, -1, -1);
+        bkg_rune[num][j] = MBNewBlit(0, (u32)MBOX_FindTexture_Err(tbuf, NULL, 1), box_lx[num] + 0xF + j * 8 + j / 3, 0x132, -1, -1);
         MBBlitSetHide(bkg_rune[num][j], 1);
         MBBlitSetZ(bkg_rune[num][j], 64000.0f);
     }
     for (j = 0; j < 8; j++) {
         sprintf(tbuf, "SM_KEY_%s", key_color[j]);
-        bkg_key[num][j] = MBCreateBlit(0, (u32)MBOX_FindTexture_Err(tbuf, NULL, 1), box_lx[num] + 0xC + j * 12, 300, -1, -1);
+        bkg_key[num][j] = MBNewBlit(0, (u32)MBOX_FindTexture_Err(tbuf, NULL, 1), box_lx[num] + 0xC + j * 12, 300, -1, -1);
         MBBlitSetHide(bkg_key[num][j], 1);
         MBBlitSetZ(bkg_key[num][j], 64000.0f);
     }
@@ -4387,7 +4387,7 @@ static void reset_players_sub(s32 num) {
      * constant arguments as in the target. */
     frame_y = 0x140;
     for (j = 0; j < 4; j++) {
-        ability_blit[num][j] = MBCreateBlit(0, 0, box_lx[num] + 0x1A, frame_y + 2 + j * 3, -1, -1);
+        ability_blit[num][j] = MBNewBlit(0, 0, box_lx[num] + 0x1A, frame_y + 2 + j * 3, -1, -1);
         MBBlitSetHide(ability_blit[num][j], 1);
         MBBlitSetZ(ability_blit[num][j], 64000.0f);
     }
@@ -4412,7 +4412,7 @@ static void reset_players_sub(s32 num) {
     mini_inv[num].depth_z[0] = 0xF9F1;
     mini_inv[num].depth_z[1] = 0xF9F2;
     mini_inv[num].label_string = NULL;
-    level_blit[num] = MBCreateBlit(0, 0, box_cx[num] - 0xE, -box_cy, -1, -1);
+    level_blit[num] = MBNewBlit(0, 0, box_cx[num] - 0xE, -box_cy, -1, -1);
     MBBlitSetTex(level_blit[num], (u32)MBOX_FindTexture_Err("BTMBK_LEVL", NULL, 1), 0);
     MBBlitSetHide(level_blit[num], 1);
     MBBlitSetZ(level_blit[num], 64000.0f);
@@ -4420,11 +4420,11 @@ static void reset_players_sub(s32 num) {
         MBBlitSetFlags(level_blit[num], -1, 0x100);
     }
     players[num].is_it = 0;
-    rune13_blit[num] = MBCreateBlit(0, 0, box_lx[num] + 8, 0x154, 0x10, 0x10);
+    rune13_blit[num] = MBNewBlit(0, 0, box_lx[num] + 8, 0x154, 0x10, 0x10);
     MBBlitSetTex(rune13_blit[num], (u32)MBOX_FindTexture_Err("RUNE13", NULL, 1), 0);
     MBBlitSetHide(rune13_blit[num], 1);
     MBBlitSetZ(rune13_blit[num], 64000.0f);
-    quest_blit[num] = MBCreateBlit(0, 0, box_lx[num] + 0x68, 0x152, 0x10, 0x10);
+    quest_blit[num] = MBNewBlit(0, 0, box_lx[num] + 0x68, 0x152, 0x10, 0x10);
     MBBlitSetHide(quest_blit[num], 1);
     MBBlitSetZ(quest_blit[num], 64000.0f);
     players[num].node = NULL;

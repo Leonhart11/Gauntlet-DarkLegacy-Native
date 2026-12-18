@@ -460,7 +460,7 @@ void init_titlescreen(void) {
         MBBlitSetZ(titleblit[i], titleblit_z);
     }
     titleglow_texidx = MBOX_FindTexture("GLOWCROP_00", 0);
-    titleglow = MBCreateBlit(0, titleglow_texidx, 0xC0, 0, 0x80, 0x80);
+    titleglow = MBNewBlit(0, titleglow_texidx, 0xC0, 0, 0x80, 0x80);
     bulletproof_printf("Load select.\n");
     SelectLoadStart();
     bulletproof_printf("Alloc mem.\n");

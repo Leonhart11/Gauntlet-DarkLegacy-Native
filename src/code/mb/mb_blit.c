@@ -538,13 +538,13 @@ void *MBNewTempQuad(void) {
 
 
 MBBlit *MBOX_NewBlitSized(const char *name, s32 x, s32 y, s32 w, s32 h) {
-    return MBCreateBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, w, h);
+    return MBNewBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, w, h);
 }
 
 /* Xbox MBOX_NewBlit (0x28; MBOX_NewBlitSized 0x2E, same ratio as here), next to MBOX_NewBlitSized in
- * MB_BLIT order. Xbox MBNewBlit (0x9D) has no GC copy; MBNewFont's "MBNewBlit failed" call is inlined. */
+ * MB_BLIT order. PS2 MBOX_NewBlit and MBOX_NewBlitSized call MBNewBlit. */
 MBBlit *MBOX_NewBlit(const char *name, s32 x, s32 y) {
-    return MBCreateBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, -1, -1);
+    return MBNewBlit(0, MBOX_FindTexture_Err(name, 0, 1), x, y, -1, -1);
 }
 
 void MBInitBlits(s32 create) {
@@ -570,7 +570,9 @@ void MBInitBlits(s32 create) {
     MBKeepTempBlits = 0;
 }
 
-static inline MBBlit *AllocBlit(void) {
+/* PS2/Xbox MB_BLIT static MBCreateBlit (no parameters; PS2 body: free-slot search,
+ * FatalErrorC, MBInitBlit); no GC symbol, inlined into MBNewBlit. */
+static inline MBBlit *MBCreateBlit(void) {
     MBBlit *blit;
     s32 n = NumBlitInsts;
     s32 i;
@@ -615,7 +617,9 @@ void MBBlitOrder(MBBlit *first, MBBlit *second) {
     first->next = second;
 }
 
-MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h) {
+/* PS2/Xbox MBNewBlit (PDB parameters node, texidx, x, y, width, height); the PS2
+ * body calls MBCreateBlit, MBBlitSetTex, MBBlitSetPos, MBBlitSetSize, MBBlitSetCrop. */
+MBBlit *MBNewBlit(mbnode *node, s32 texidx, s32 x, s32 y, s32 width, s32 height) {
     MBBlit *q;
     MBBlit *blit;
     f32 f = 1.0f;
@@ -623,7 +627,7 @@ MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h) {
     if (node == NULL) {
         node = MBBlitDefaultNode;
     }
-    blit = AllocBlit();
+    blit = MBCreateBlit();
     if (blit == NULL) {
         return NULL;
     }
@@ -639,9 +643,9 @@ MBBlit *MBCreateBlit(mbnode *node, s32 tex, s32 x, s32 y, s32 w, s32 h) {
         blit->prev = NULL;
     }
     blit->node = node;
-    MBBlitSetTex(blit, tex, 0);
+    MBBlitSetTex(blit, texidx, 0);
     MBBlitSetPosCopy(blit, x, y, f);
-    MBBlitSetSize(blit, w, h);
+    MBBlitSetSize(blit, width, height);
     MBBlitSetCrop(blit, 0.0f, 1.0f, 0.0f, 1.0f);
     return blit;
 }

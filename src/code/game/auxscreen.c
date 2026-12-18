@@ -807,7 +807,7 @@ s32 do_mapscreen(s32 comeback) {
                 }
                 sprintf(tbuf, "dash_%s_%d", level_data->name, i + 1);
                 tex = MBOX_FindTexture_Sub(tbuf, 0, mapmodel, mapmodel, 1);
-                map_dash_blit[i] = MBCreateBlit(0, tex, pos->x, pos->y, -1, -1);
+                map_dash_blit[i] = MBNewBlit(0, tex, pos->x, pos->y, -1, -1);
                 MBBlitSetZ(map_dash_blit[i], 64060.0f);
                 AudioMapDot();
             }
@@ -885,7 +885,7 @@ s32 init_mapscreen(s32 time, s32 comeback) {
             MBBlitSetAlpha(mapblit2[i], 0xFF);
         }
     } else {
-        mapblit[0] = MBCreateBlit(0, MBOX_FindTexture("TRANSITION_SCREEN", 0), 0, 0, 0x200, 0x140);
+        mapblit[0] = MBNewBlit(0, MBOX_FindTexture("TRANSITION_SCREEN", 0), 0, 0, 0x200, 0x140);
         MBBlitSetZ(mapblit[0], 64100.0f);
         mapblit[3] = 0;
         mapblit[2] = 0;

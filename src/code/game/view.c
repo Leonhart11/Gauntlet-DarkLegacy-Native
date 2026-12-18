@@ -705,7 +705,7 @@ s32 AnimMenu(void)
   if (view_bgblit == 0)
   {
     s32 tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    view_bgblit = (u32)MBCreateBlit(MBBlitFirstNode, tex, 0, 0, 0x200, 0x180);
+    view_bgblit = (u32)MBNewBlit(MBBlitFirstNode, tex, 0, 0, 0x200, 0x180);
     MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
   }
   if (view_bgblit != 0)
@@ -1045,7 +1045,7 @@ s32 TextureMenu(void)
   if (view_bgblit == 0)
   {
     tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    view_bgblit = (u32)MBCreateBlit(MBBlitFirstNode, tex, 0, 0, 512, 384);
+    view_bgblit = (u32)MBNewBlit(MBBlitFirstNode, tex, 0, 0, 512, 384);
     MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
   }
   if (view_bgblit != 0)
@@ -1066,7 +1066,7 @@ s32 TextureMenu(void)
         u32 *bp;
         tw = ((s16 *)gd)[2 * i + 164];
         th = ((s16 *)gd)[2 * i + 165];
-        blit = (u32)MBCreateBlit(MBBlitLastNode, 0, ((s16 *)gd)[8 * i + 108], ((s16 *)gd)[8 * i + 109], tw, th);
+        blit = (u32)MBNewBlit(MBBlitLastNode, 0, ((s16 *)gd)[8 * i + 108], ((s16 *)gd)[8 * i + 109], tw, th);
         bp = &b[i];
         bp[98] = blit;
         MBBlitSetFlags((MBBlit *)bp[98], -1, 0x01000200);
@@ -1083,7 +1083,7 @@ s32 TextureMenu(void)
   {
     if (view_blit == 0)
     {
-      view_blit = (u32)MBCreateBlit(MBBlitLastNode, 0, 256, 64, -2, -2);
+      view_blit = (u32)MBNewBlit(MBBlitLastNode, 0, 256, 64, -2, -2);
       MBBlitSetFlags((MBBlit *)view_blit, -1, 0x01000000);
       bgcolor = 0;
     }
@@ -1325,7 +1325,7 @@ s32 ObjectMenu(void) {
         bgcolor = 1;
         gDiag_D0C = 0;
         tex = (char *)MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-        view_bgblit = (u32)MBCreateBlit(MBBlitFirstNode, (s32)tex, 0, 0, 0x200, 0x180);
+        view_bgblit = (u32)MBNewBlit(MBBlitFirstNode, (s32)tex, 0, 0, 0x200, 0x180);
         MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
     }
     MBSetBGColor(bg_colors[bgcolor].r, bg_colors[bgcolor].g,

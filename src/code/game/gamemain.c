@@ -469,8 +469,8 @@ void init_thermometer(void)
         } while (player < 4);
     }
 
-    ThermoBlit[0] = MBCreateBlit(0, 0, 392, -1, -1, -1);
-    *(blits = &ThermoBlit[1]) = MBCreateBlit(0, 0, 392, -1, -1, -1);
+    ThermoBlit[0] = MBNewBlit(0, 0, 392, -1, -1, -1);
+    *(blits = &ThermoBlit[1]) = MBNewBlit(0, 0, 392, -1, -1, -1);
     MBBlitSetZ(ThermoBlit[0], 63912.0f);
     MBBlitSetZ(*blits, 63911.0f);
     MBBlitSetHide(ThermoBlit[0], enabled);
@@ -548,10 +548,10 @@ void init_wave_timer(void)
     }
 
     WaveComplete = 0;
-    SandglassBlit[0] = MBCreateBlit(0, 0, 1, 1, -1, -1);
-    SandglassBlit[1] = MBCreateBlit(0, 0, 1, 24, -1, -1);
-    SandglassBlit[2] = MBCreateBlit(0, 0, 1, 106, -1, -1);
-    SandglassBlit[3] = MBCreateBlit(0, 0, 63, 58, -1, -1);
+    SandglassBlit[0] = MBNewBlit(0, 0, 1, 1, -1, -1);
+    SandglassBlit[1] = MBNewBlit(0, 0, 1, 24, -1, -1);
+    SandglassBlit[2] = MBNewBlit(0, 0, 1, 106, -1, -1);
+    SandglassBlit[3] = MBNewBlit(0, 0, 63, 58, -1, -1);
 
     MBBlitSetZ(SandglassBlit[0], 63913.0f);
     MBBlitSetZ(SandglassBlit[1], 63911.0f);
@@ -1433,7 +1433,7 @@ void TransitionBlitShow(s32 fullscreen)
     }
     if (TransitionBlit == 0) {
         void* tex = (void *)MBOX_FindTexture("TRANSITION_SCREEN", 0);
-        TransitionBlit = MBCreateBlit(0, (s32)tex, 0, 0, 512, sz);
+        TransitionBlit = MBNewBlit(0, (s32)tex, 0, 0, 512, sz);
     }
     MBBlitSetSize(TransitionBlit, 0, sz);
     MBBlitSetZ(TransitionBlit, z);

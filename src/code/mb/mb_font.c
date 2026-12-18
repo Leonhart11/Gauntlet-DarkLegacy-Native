@@ -505,7 +505,7 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
     invwidth = 0.125f;
     tex = NULL;
     invheight = invwidth;
-    blit = MBCreateBlit(0, MBOX_FindTexture_Err(font_info->texname, &tex, 1), 0, 0, -1, -1);
+    blit = MBNewBlit(0, MBOX_FindTexture_Err(font_info->texname, &tex, 1), 0, 0, -1, -1);
     if (blit == NULL) {
         FatalErrorC("MBNewFont: MBNewBlit failed", 0x800000);
     }

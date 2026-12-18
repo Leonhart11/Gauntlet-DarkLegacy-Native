@@ -286,7 +286,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
     MBKeepTempBlits = 1;
     donew = FontStringWidth(donemsg, 6, done_scale) + 0x20;
     scrollblit = MBOX_NewBlit(gCtrlMsgScrollImg, 0, 0);
-    xblit = MBCreateBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
+    xblit = MBNewBlit(0, button_tri_tex, 0xBE, 8, 0x14, 0x14);
     for (idx = delay; idx <= last; idx++) {
         w = ScrollTextWidth(1.0f, 0, msg, idx) + 0x60;
         h = ScrollTextHeight(1.0f, 0, msg, idx, 4) + 0x60;
@@ -436,26 +436,26 @@ void *StartFireScroll(char *scrollblit, s32 firetype, s32 x, s32 y, s32 w, s32 h
         w2 = w;
     }
     n = MBOX_FindTexture(fscroll_descs[firetype].b, 0);
-    fire_zmask[0] = MBCreateBlit(0, n + 1, x, y2, w2, fh);
+    fire_zmask[0] = MBNewBlit(0, n + 1, x, y2, w2, fh);
     MBBlitSetZ(fire_zmask[0], zfiremask);
     MBBlitSetFlags(fire_zmask[0], -1, 0x10000);
     if (mirror == 1) {
-        fire_zmask[1] = MBCreateBlit(0, n + 1, x + w2, y2, w2, fh);
+        fire_zmask[1] = MBNewBlit(0, n + 1, x + w2, y2, w2, fh);
         MBBlitSetZ(fire_zmask[1], zfiremask);
         MBBlitSetFlags(fire_zmask[1], -1, 0x10020);
     }
     parent = MBBlitLastNode;
     fscrollmask_base = n + 1;
     if (*scrollblit != 0) {
-        scroll_zmask = MBCreateBlit(parent, MBOX_FindTexture(scrollblit, 0), x, y, w, h);
+        scroll_zmask = MBNewBlit(parent, MBOX_FindTexture(scrollblit, 0), x, y, w, h);
         MBBlitSetZ(scroll_zmask, zscrollmask);
         MBBlitSetFlags(scroll_zmask, -1, 0x10000);
     }
     n = MBOX_FindTexture(fscroll_descs[firetype].a, 0);
-    fire_image[0] = MBCreateBlit(parent, n + 1, x, y2, w2, fh);
+    fire_image[0] = MBNewBlit(parent, n + 1, x, y2, w2, fh);
     MBBlitSetZ(fire_image[0], zfire);
     if (mirror == 1) {
-        fire_image[1] = MBCreateBlit(parent, n + 1, x + w2, y2, w2, fh);
+        fire_image[1] = MBNewBlit(parent, n + 1, x + w2, y2, w2, fh);
         MBBlitSetZ(fire_image[1], zfire);
         MBBlitSetFlags(fire_image[1], -1, 0x20);
     }

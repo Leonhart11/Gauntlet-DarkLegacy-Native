@@ -462,7 +462,7 @@ void init_player_select(s32 fromtower)
     check_active_players();
     for (i = 0, p = players; i < 4; i++, p++) {
         for (j = 0; j < 11; j++) {
-            sel_bg[i][j].handle = (void*)MBCreateBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
+            sel_bg[i][j].handle = (void*)MBNewBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
             MBBlitSetHide(sel_bg[i][j].handle, 1);
             MBBlitSetZ(sel_bg[i][j].handle, sel_bg_pos[j].scale);
             sel_bg[i][j].mode = 0;
