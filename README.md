@@ -50,7 +50,7 @@ one file per original translation unit:
 - `src/code/game/`: the game (flat, as the original `code\game`)
 - `src/code/iop/`: the sound driver that ran on the PS2's I/O processor (`code\iop`)
 - `src/code/mb/`: the model, blit and render layers (`mb_*`, `pb_*`), the `ml_*` support library and `vsprintf`
-- `src/code/fakeps2/fakelib.c`, `src/bigape/g3dMath3D.cpp`, `src/shell3d/gcontrolpads.c`: the PS2 API shims and
+- `src/code/fakeps2/fakelib.c` and `vucode.c`, `src/shell3d/gcontrolpads.c`: the PS2 API and VU math shims and
   the GameCube helper layers, where the PDB has them
 - `src/gc/`: GameCube-only units with no Xbox or PS2 counterpart (pads, sound voices, memory card, movies,
   embedded assets); the directory is this project's

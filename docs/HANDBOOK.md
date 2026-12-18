@@ -86,7 +86,7 @@ Two habits save a lot of time:
 
 | Path | What it is |
 |---|---|
-| `src/code/game/`, `src/code/iop/`, `src/code/mb/`, `src/code/fakeps2/`, `src/bigape/`, `src/shell3d/` | The game itself, one file per original source file, in the original source tree as the Xbox PDB records it: the game flat in `code/game`, the sound driver in `code/iop`, the model, blit and render layers in `code/mb` |
+| `src/code/game/`, `src/code/iop/`, `src/code/mb/`, `src/code/fakeps2/`, `src/shell3d/` | The game itself, one file per original source file, in the original source tree as the Xbox PDB records it: the game flat in `code/game`, the sound driver in `code/iop`, the model, blit and render layers in `code/mb` |
 | `src/gc/` | GameCube-only files with no Xbox or PS2 counterpart (pads, sound voices, memory card, movies, embedded assets) |
 | `src/dolphin/`, `src/MSL/`, `src/Runtime*`, `src/TRK_MINNOW_DOLPHIN/`, `src/zlib/` | Nintendo SDK, C library, C++ runtime, debugger stub, zlib |
 | `include/code/...`, `include/gc/`, ... | One header per game source file, at the same path (see section 4) |
@@ -322,7 +322,8 @@ include/
   code/game/           action.h  anim.h  atree.h  camera.h  player.h  world.h  ...  (one per file in src/code/game)
   code/iop/            adstream.h  bank.h  buffile.h  dcs.h  err.h  intq.h  mempool.h
   code/mb/             mb_*.h  pb_*.h  ml_*.h  vsprintf.h
-  code/fakeps2/  bigape/  shell3d/  gc/
+  code/fakeps2/        fakelib.h  vucode.h
+  shell3d/  gc/
   game/                records shared by several files (atree.h, gamemode.h, leveldata.h, worlddata.h, ...), libc.h
   dolphin/ ...         SDK headers
 ```
@@ -386,7 +387,8 @@ Declarations change code generation in a few specific ways. Each step must be bu
 Leaf modules first (those used by many, using few): `ps2/ml_*`, `sys/ml_mem`, `mb/*`, `pb/*`; then
 `anim`, `audio`, `world`, `enemy`, `game`; `ui` and `gamemain` last.
 
-**Status:** every module has been through this, except `bigape/g3dMath3D.cpp`, which still has no header.
+**Status:** every module has been through this. (The last one, `bigape/g3dMath3D.cpp`, turned out to be
+Xbox `vucode` and `fakelib` code and is now `code/fakeps2/vucode.c` and the head of `fakelib.c`.)
 `AGENTS.md` (task H) lists what is left.
 
 ---
@@ -401,7 +403,7 @@ on the original team might actually have written, with the compiler settings the
 |---|---|---|
 | F1 | Compiler pragmas inside game files | 1722 directive lines (plus 2107 `push`/`pop`); now 91 settings, all explained |
 | F2 | Per-file compiler flag lists in `configure.py` | 23 different flag expressions for 106 game files |
-| F3 | Stack-padding locals | about 300; about 106 removed so far |
+| F3 | Stack-padding locals | about 300; 233 unused locals left by the compiler's count |
 | F4 | `volatile` | 275 uses in game code, 76 inside function bodies, 37 casts (97 uses left) |
 | F5 | Code shaped for the compiler | for example 28 `(void)` discards, 11 `do { } while (0)` blocks (34 discards left, all explained) |
 | F6 | `GUESS` items | 17 lines in 13 files at the start, 80 at most; 0 now, settled with the Xbox PDB |
@@ -435,7 +437,11 @@ on the original team might actually have written, with the compiler settings the
 - **Status:** all three passes are done. Pragma lines went from 3829 to 257, to 243 after the F3
   work removed seven more, and to 211 once `fakelib.c` took `-Cpp_exceptions on` as a file flag
   instead of 12 per-function pragmas, and to 205 when padding work in `enemy.c` made three
-  `opt_propagation off` pragmas unnecessary. Each of the 91 settings
+  `opt_propagation off` pragmas unnecessary. A third round brought it to 102: `sfx.c` (72 lines)
+  builds the same with one file-level `optimize_for_size on` and a single exception, `fakelib.c`'s
+  pragmas changed nothing, and most `opt_propagation off`/`opt_lifetimes off` pragmas turned out to
+  stand for an inline the PS2 build calls, a local the PDB does not list, or a hand-written library
+  call (`sqrtf`, `atan2f`). Each setting
   left has a comment saying which function changes without it and how. Most are `optimize_for_size`,
   which decides whether a function saves registers with `stmw` or with separate stores, something
   source code cannot control. When checking an object by hand, ignore the `.line`/`.debug` sections
@@ -470,8 +476,11 @@ on the original team might actually have written, with the compiler settings the
   element of a PS2 four-float vector (`f32 v[4]`), the locals of an inlined Xbox helper that has no
   GameCube symbol (`sinfyb`, `DynGridX`, `MBNewPolyNode`), or a parameter the callers pass but the
   definition had dropped. The compiler's unused-variable warning reported 300 unused locals
-  after the first pass, 265 after the third and 247 after the fifth (pads and real unused variables), most in `enemy.c`
-  and `camera.c`. The third round used the Xbox PDB's list of each function's locals and the PS2
+  after the first pass, 265 after the third, 247 after the fifth and 233 after the sixth (pads and real
+  unused variables), most in `camera.c` and `enemy.c`. The sixth round found three more patterns: a
+  vector the PS2 build stores to the stack and never reads was a dead local in the original (MWCC drops
+  the stores but keeps the slot); where GC writes only x and z of a vector, the PS2 build often stores
+  y as well; and one-line `atan2f`/`cosf` inlines take stack slots through their parameters. The third round used the Xbox PDB's list of each function's locals and the PS2
   build's function list to find the arrays and inlined helpers the pads stood for. A local still named `pad`,
   `unused`, `dummy` or `scratch` holds frame space that was tested and found necessary.
 
@@ -506,9 +515,10 @@ on the original team might actually have written, with the compiler settings the
 - **Status:** 33 `(void)` statements are left, each with a comment on what changes without it. The
   `do { } while (0)` blocks left are all macro bodies. A reading pass over all game code turned goto
   webs into switches, else-if chains and loops, and removed `register` keywords, alias variables,
-  about 400 redundant casts and self-retyping macros, with every object identical. About 100 gotos
-  remain: some are natural (retry and exit paths), the rest only compile to the original code that
-  way so far.
+  about 400 redundant casts and self-retyping macros, with every object identical. A second pass read the
+  files the first had only searched (`mb_blit.c`, `pb_objregs.cpp`, `ml_fmath.c`, `dcs*.c`,
+  `sysservice.c`) and rewrote `enemy.c`'s and `shop.c`'s gotos in the PS2 build's shapes. 85 gotos
+  remain: most are natural (retry and exit paths), a few only compile to the original code that way so far.
 
 ### F6. `GUESS` items
 
@@ -769,8 +779,9 @@ and a check of every comment. What is left, roughly in order:
 1. **Set up CI** so every change is checked against the hash. The build needs the original `main.dol`,
    which must never be public, so CI has to get it from a private source.
 2. **The remaining padding locals** (F3), together with the pragmas whose functions also have a pad,
-   and the near misses of F1 and F5.
-3. **The last unknown names** (R5) and the name audit's leftovers.
+   and the near misses of F1 (`ObjectMenu`, `TextureMenu`, three camera functions).
+3. **The last unknown names** (R5). Every unit with PS2 functions now follows the PS2 order; what is
+   left are a few names the PS2 and Xbox builds cannot tell apart.
 
 Each step is independent enough to be done by different people at the same time, as long as two
 people are not editing the same file.
