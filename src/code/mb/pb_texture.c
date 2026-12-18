@@ -231,145 +231,115 @@ s32 pbAllocTlutRegion(u8 type, u32 id) {
 }
 
 void pbSetupTextures(s32 id) {
-    u8* lookup;
-    MODELHEADER* desc;
+    s32 type;
+    s32 format;
+    s32 j;
     PbTextureObject* obj;
+    s32 *lookup;
+    s32 subtype;
+    MODELHEADER* desc;
+    s32 paletteEntries;
     s32 i;
     u32 width;
     u32 height;
     u8* data;
+    MBRomTexture* tex;
+    u8 found;
     PbTextureObject* texObjs;
     s32 bitsPerPixel;
-    s32 texOffset;
-    s32 objOffset;
-    s32 formatOffset;
-    s32 format;
-    s32 paletteEntries;
-    u8 unused[12];
+    u8 unused[20];
 
-    lookup = (u8 *)texfmt; /* texfmt[10 + type]: GX format, [15 + type]: palette bytes before the pixels, [20 + subtype]: format of unpaletted types */
-    i = 0;
-    texOffset = 0;
-    objOffset = 0;
+    lookup = texfmt; /* [10 + type]: GX format, [15 + type]: palette bytes before the pixels, [20 + subtype]: format of unpaletted types */
     desc = ((TEXDESCENT *)pbg->model_p)[id].header;
     texObjs = desc->texinfo;
-
-    while ((u32)i < desc->romtex_cnt) {
-        MBRomTexture* tex;
-        MBRomTexture* texBase;
-        s32 previousOffset;
-        u32 currentData;
-        MBRomTexture* previous;
-        s32 j;
-        u8 found;
-
-        obj = (PbTextureObject*)((u8*)texObjs + objOffset);
+    for (i = 0; (u32)i < desc->romtex_cnt; i++) {
+        obj = &texObjs[i];
         obj->region = -1;
         found = 0;
         obj->paletteRegion = -1;
-        tex = (MBRomTexture*)((u8*)(texBase = desc->romtexs) +
-                              texOffset);
-
-        if ((tex->flags & 0x100) == 0) {
-            j = 0;
-            previousOffset = 0;
-            while ((u32)j < (u32)i && !found) {
-                previous = desc->romtexs;
-                if ((currentData = (u32)tex->data) ==
-                    (u32)(previous = (MBRomTexture*)((u8*)previous + previousOffset))->data) {
-                    s32 paletteIndex = previous->index;
-                    found = 1;
-                    tex->index = paletteIndex;
-                }
-                j++;
-                previousOffset += 0x10;
-            }
-
-            if (!found) {
-                s32 type;
-                s32 subtype;
-
-                tex->index = (s16)i;
-                type = tex->format >> 4;
-                width = tex->width;
-                height = tex->height;
-                data = tex->data;
-                subtype = tex->format & 7;
-
-                if ((type & 8) != 0) {
-                    if (type == 8) {
-                        format = 0x13;
-                    } else {
-                        format = 0x14;
-                    }
-                } else {
-                    if (type > 0) {
-                        s32 loadedFormat;
-
-                        formatOffset = type * 4;
-                        {
-                            u8* entry = lookup;
-                            entry += formatOffset;
-                            loadedFormat = ((s32*)entry)[10];
-                        }
-                        paletteEntries = 0x100;
-                        format = loadedFormat;
-                        if (loadedFormat == 0x14) {
-                            paletteEntries = 0x10;
-                        }
-                        DCFlushRange(data, paletteEntries << 1);
-                        GXInitTlutObj(&obj->tlutObject, data, 2,
-                                     (u16)paletteEntries);
-                        {
-                            u8* entry = lookup;
-                            entry += formatOffset;
-                            data += ((s32*)entry)[15];
-                        }
-                    } else {
-                        u8* subtypeEntry = lookup;
-                        subtypeEntry += subtype * 4;
-                        format = ((s32*)subtypeEntry)[20];
-                    }
-                }
-
-                switch (format) {
-                case 0x14:
-                    bitsPerPixel = 4;
-                    break;
-                case 0x13:
-                case 0x1B:
-                    bitsPerPixel = 8;
-                    break;
-                case 2:
-                    bitsPerPixel = 0x10;
-                    break;
-                }
-
-                {
-                    s32 imageBits = width * height;
-                    s32 imageBytes;
-                    imageBits = bitsPerPixel * imageBits;
-                    imageBytes = imageBits / 8;
-                    DCFlushRange(data, imageBytes);
-                }
-                if (bitsPerPixel <= 8) {
-                    s32 paletteClass = 0;
-                    if (bitsPerPixel == 8) {
-                        paletteClass = 1;
-                    }
-                    GXInitTexObjCI(&obj->object, data, (u16)width, (u16)height,
-                                   sTlutTexFormats[paletteClass], 1, 1, 0,
-                                   sTlutNameBase[paletteClass]);
-                } else {
-                    GXInitTexObj(&obj->object, data, (u16)width, (u16)height, 5,
-                                 1, 1, 0);
-                }
-                GXInitTexObjUserData(&obj->object, (void *)-1);
+        tex = &desc->romtexs[i];
+        if (tex->flags & 0x100) {
+            continue;
+        }
+        for (j = 0; (u32)j < (u32)i && !found; j++) {
+            if (tex->data == desc->romtexs[j].data) {
+                found = 1;
+                tex->index = desc->romtexs[j].index;
             }
         }
-        i++;
-        texOffset += 0x10;
-        objOffset += 0x30;
+        if (found) {
+            continue;
+        }
+        tex->index = (s16)i;
+        type = tex->format >> 4;
+        width = tex->width;
+        height = tex->height;
+        data = tex->data;
+        subtype = tex->format & 7;
+        if (type & 8) {
+            if (type == 8) {
+                format = 0x13;
+            } else {
+                format = 0x14;
+            }
+        } else if (type > 0) {
+            /* entry is set from lookup again for the second read. Reusing it
+             * changes the code; lookup[10 + type] / lookup[15 + type] keep
+             * lookup + type in a register across the calls, where the
+             * original keeps only type * 4. */
+            s32 loaded;
+            s32 *entry = lookup;
+            entry += type;
+            loaded = entry[10];
+            paletteEntries = 0x100;
+            format = loaded;
+            if (loaded == 0x14) {
+                paletteEntries = 0x10;
+            }
+            DCFlushRange(data, paletteEntries << 1);
+            GXInitTlutObj(&obj->tlutObject, data, 2, (u16)paletteEntries);
+            entry = lookup;
+            entry += type;
+            data += entry[15];
+        } else {
+            s32 *entry = lookup;
+            entry += subtype;
+            format = entry[20];
+        }
+
+        switch (format) {
+        case 0x14:
+            bitsPerPixel = 4;
+            break;
+        case 0x13:
+        case 0x1B:
+            bitsPerPixel = 8;
+            break;
+        case 2:
+            bitsPerPixel = 0x10;
+            break;
+        }
+
+        {
+            s32 imageBits = width * height;
+            s32 imageBytes;
+            imageBits = bitsPerPixel * imageBits;
+            imageBytes = imageBits / 8;
+            DCFlushRange(data, imageBytes);
+        }
+        if (bitsPerPixel <= 8) {
+            s32 paletteClass = 0;
+            if (bitsPerPixel == 8) {
+                paletteClass = 1;
+            }
+            GXInitTexObjCI(&obj->object, data, (u16)width, (u16)height,
+                           sTlutTexFormats[paletteClass], 1, 1, 0,
+                           sTlutNameBase[paletteClass]);
+        } else {
+            GXInitTexObj(&obj->object, data, (u16)width, (u16)height, 5,
+                         1, 1, 0);
+        }
+        GXInitTexObjUserData(&obj->object, (void *)-1);
     }
 }
 

@@ -662,10 +662,6 @@ void InitHelp(void) {
     num_helps = 0x100;
 }
 
-/* needs opt_lifetimes off, opt_propagation off: without them msg_width computes (name1 + name2) + 12 in r3 instead of name2 + (name1 + 12) in r4 ; no pragma-free source found */
-#pragma push
-#pragma opt_lifetimes off
-#pragma opt_propagation off
 int msg_width(int pnum, int num) {
     int name1;
     int name2;
@@ -680,8 +676,7 @@ int msg_width(int pnum, int num) {
     if (num == 0x32 || num == 0x59 || num == 0x5D) {
         name1 = StringTextWidth(3, players[help_player].character, 1.0f);
         name2 = StringTextWidth(2, help_player, 1.0f);
-        w = name1 + 12;
-        w = name2 + w;
+        w = name2 + name1 + 12;
         if (language == 1) {
             w += 20;
         }
@@ -701,7 +696,6 @@ int msg_width(int pnum, int num) {
     }
     return max;
 }
-#pragma pop
 
 int help_displayed(int num, int pidx) {
     int end;
