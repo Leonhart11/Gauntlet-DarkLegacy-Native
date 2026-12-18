@@ -158,22 +158,20 @@ void skew_correct(u32 arg) {
     }
 }
 
-/* 0x800D1ED0 */
-static inline void ShiftSlots(u16* p) {
-    s32 j;
-    s32 delta;
+/* Xbox BANK.OBJ / DCS.IRX bank.c voiceDuck(int duck): adds the scaled duck
+ * to gVolDuck and takes it off every voice in use; returns 0. */
+static inline s32 voiceDuck(s32 duck) {
+    s32 i;
 
-    if (*p != 0) {
-        delta = (-*p * gVolDuckScale) >> 8;
-        gVolDuck += delta;
-        for (j = 0; j < 12; j++) {
-            if (voiceInUse(j)) {
-                gVoice[j].volume -= delta;
-                voiceSetVolPan(j);
-            }
+    duck = (duck * gVolDuckScale) >> 8;
+    gVolDuck += duck;
+    for (i = 0; i < 12; i++) {
+        if (voiceInUse(i)) {
+            gVoice[i].volume -= duck;
+            voiceSetVolPan(i);
         }
-        *p = 0;
     }
+    return 0;
 }
 
 s32 VoiceStop(s32 voice_mask) {
@@ -187,7 +185,10 @@ s32 VoiceStop(s32 voice_mask) {
     spuIntRemoveMany(bits);
     while (bits != 0) {
         if (bits & 1) {
-            ShiftSlots(&gVoice[i].duck);
+            if (gVoice[i].duck != 0) {
+                voiceDuck(-gVoice[i].duck);
+                gVoice[i].duck = 0;
+            }
             gVoice[i].cursor = -1;
             VoiceMask &= ~(1 << i);
             AXSetVoiceState(sVoice[i], 0);
@@ -840,20 +841,6 @@ void bankPoll(void) {
     }
 }
 
-/* 0x800D321C */
-static inline void duckVoicesScaled(s32 n) {
-    s32 j;
-
-    n = (n * gVolDuckScale) >> 8;
-    gVolDuck += n;
-    for (j = 0; j < 12; j++) {
-        if (voiceInUse(j)) {
-            gVoice[j].volume -= n;
-            voiceSetVolPan(j);
-        }
-    }
-}
-
 static inline BOOL voiceInUseCopy(s32 i) {
     BOOL ret = FALSE;
 
@@ -893,27 +880,13 @@ s32 voiceFind(s32 pri) {
         spuIntRemoveOne(best);
         VoiceMask &= ~(1 << dcsNextVoice);
         if (gVoice[best].duck != 0) {
-            duckVoicesScaled(-gVoice[best].duck);
+            voiceDuck(-gVoice[best].duck);
         }
     }
     return best;
 }
 
-/* 0x800D33B8 */
-static inline void duckVoices(s32 delta) {
-    s32 j;
-
-    gVolDuck += delta;
-    for (j = 0; j < 12; j++) {
-        if (voiceInUse(j)) {
-            gVoice[j].volume -= delta;
-            voiceSetVolPan(j);
-        }
-    }
-}
-
 s32 voicePlayNextSample(s32 voice) {
-    s32 delta;
     s32 cur;
     u16 flags;
     DcsSample* e;
@@ -922,8 +895,7 @@ s32 voicePlayNextSample(s32 voice) {
     gVoice[voice].cursor = -1;
     if (cur < 0) {
         if (gVoice[voice].duck != 0) {
-            delta = -gVoice[voice].duck;
-            duckVoices(delta = (delta * gVolDuckScale) >> 8);
+            voiceDuck(-gVoice[voice].duck);
         }
         gVoice[voice].duck = 0;
     } else {

@@ -1009,18 +1009,17 @@ s32 getNewPosRectShare(Psys* psys, f32 (*mmtx)[4]) {
 }
 
 
-s32 getNewPosRectUnique(Psys *psys, f32 (*mmtx)[4]) {
-    s32 count;
+/* PS2 mb_particle.c staticproc getRandomIdx(max, list): a random slot whose use
+ * count is below 0xFF (searching down from the random one), its count
+ * incremented; 0 when every slot is full. Inlined here into getNewPosRectUnique,
+ * getNewDirConeUnique and getNewDirSphere; its result local holds the frame
+ * slot those three keep. */
+static inline s32 getRandomIdx(s32 count, u8 *used) {
     s32 idx;
-    u8 *used;
+    s32 ret;
     s32 start;
     s32 c;
-    f32 *p;
-    f32 z, y, x;
-    u8 pad[4];
 
-    used = psys->pos_use_lst;
-    count = psys->pos_max;
     idx = (1.0 / 32767.0) * (f32)count * (f32)(pbRand() & 0x7FFF);
     if (idx >= count) {
         idx = count - 1;
@@ -1033,27 +1032,41 @@ s32 getNewPosRectUnique(Psys *psys, f32 (*mmtx)[4]) {
                 idx = count - 1;
             }
             if (idx == start) {
-                idx = 0;
-                goto done;
+                ret = 0;
+                return ret;
             }
             c = used[idx];
         } while (c == 0xFF);
     }
     used[idx] = c + 1;
-done:
+    ret = idx;
+    return ret;
+}
+
+/* PS2 mb_particle.c staticproc getPosRect(pos, mmtx, vol): a random point in
+ * the emitter box vol, transformed by mmtx. */
+static inline void getPosRect(f32 *p, f32 (*mmtx)[4], f32 *vol) {
+    f32 x, y, z;
+
+    x = vol[0] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    y = vol[1] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    z = vol[2] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
+    p[0] = x * mmtx[0][0] + y * mmtx[1][0] + z * mmtx[2][0] + mmtx[3][0];
+    p[1] = x * mmtx[0][1] + y * mmtx[1][1] + z * mmtx[2][1] + mmtx[3][1];
+    p[2] = x * mmtx[0][2] + y * mmtx[1][2] + z * mmtx[2][2] + mmtx[3][2];
+}
+
+s32 getNewPosRectUnique(Psys *psys, f32 (*mmtx)[4]) {
+    s32 idx;
+
+    idx = getRandomIdx(psys->pos_max, psys->pos_use_lst);
     if (idx < 0) {
         return idx;
     }
     if (psys->pos_use_lst[idx] > 1) {
         return idx;
     }
-    p = psys->init_pos_lst[idx];
-    x = psys->e_vol[0] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    y = psys->e_vol[1] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    z = psys->e_vol[2] * ((1.0 / 32767.0) * (f32)(pbRand() & 0x7FFF) - 0.5);
-    p[0] = x * mmtx[0][0] + y * mmtx[1][0] + z * mmtx[2][0] + mmtx[3][0];
-    p[1] = x * mmtx[0][1] + y * mmtx[1][1] + z * mmtx[2][1] + mmtx[3][1];
-    p[2] = x * mmtx[0][2] + y * mmtx[1][2] + z * mmtx[2][2] + mmtx[3][2];
+    getPosRect(psys->init_pos_lst[idx], mmtx, psys->e_vol);
     return idx;
 }
 
@@ -1168,37 +1181,6 @@ s32 getNewDirConeShare(Psys *psys, s32 mmtx) {
 }
 
 
-static inline s32 getRandomIdx(Psys *e) {
-    u8 *used;
-    s32 count;
-    s32 idx;
-    s32 start;
-    s32 c;
-
-    used = e->dir_use_lst;
-    count = e->dir_max;
-    idx = (1.0 / 32767.0) * (f32)count * (f32)(pbRand() & 0x7FFF);
-    if (idx >= count) {
-        idx = count - 1;
-    }
-    c = used[idx];
-    if (c == 0xFF) {
-        start = idx;
-        do {
-            if (idx-- == 0) {
-                idx = count - 1;
-            }
-            if (idx == start) {
-                return 0;
-            }
-            c = used[idx];
-        } while (c == 0xFF);
-    }
-    used[idx] = c + 1;
-    return idx;
-}
-
-
 s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
 {
   s32 idx;
@@ -1208,12 +1190,11 @@ s32 getNewDirConeUnique(Psys *psys, s32 mmtx)
   f32 yaw_cos;
   f32 pitch_cos;
   f32 *orthoA;
-  f32 unused;
   PsysVec3 *p;
   f32 a;
   f32 pitch_sin;
   f32 yaw_sin;
-  idx = getRandomIdx(psys);
+  idx = getRandomIdx(psys->dir_max, psys->dir_use_lst);
   if (idx < 0)
   {
     return idx;
@@ -1295,36 +1276,11 @@ static void getConeDir(f32 *newvec, f32 (*mmtx)[4], f32 a, f32 *dir, f32 *o1, f3
 }
 
 s32 getNewDirSphere(Psys *psys) {
-    s32 count;
     s32 idx;
-    u8 *used;
-    s32 start;
-    s32 c;
     f32 *p;
     f32 x, y, z, len, inv;
 
-    used = psys->dir_use_lst;
-    count = psys->dir_max;
-    idx = (1.0 / 32767.0) * (f32)count * (f32)(pbRand() & 0x7FFF);
-    if (idx >= count) {
-        idx = count - 1;
-    }
-    c = used[idx];
-    if (c == 0xFF) {
-        start = idx;
-        do {
-            if (idx-- == 0) {
-                idx = count - 1;
-            }
-            if (idx == start) {
-                idx = 0;
-                goto done;
-            }
-            c = used[idx];
-        } while (c == 0xFF);
-    }
-    used[idx] = c + 1;
-done:
+    idx = getRandomIdx(psys->dir_max, psys->dir_use_lst);
     if (idx < 0) {
         return idx;
     }
