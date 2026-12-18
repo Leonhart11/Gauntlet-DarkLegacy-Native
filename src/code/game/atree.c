@@ -58,7 +58,7 @@ static inline f32 swapF32(f32 value) {
 /* ---- external functions ---- */
 /* code/game/audio.c defines it returning void and code/game/audio.h leaves it
  * out; AtreeNodeInit stores a result (r3) from it. */
-extern void *AudioSetListenerPos(mbnode *, s32, void *);
+extern void *InitPsysData(mbnode *, s32, void *);
 
 /* ---- data ---- */
 /* Per-lock-level saves of NumAtreeList, AtreeNodeList and AnimDataList: Xbox ATREE.OBJ
@@ -170,7 +170,7 @@ void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 
             break;
         case 4:
             anode->offset = info[0] + off;
-            anode->data = AudioSetListenerPos(anode->node, anode->offset, nodeinfo->audioParams);
+            anode->data = InitPsysData(anode->node, anode->offset, nodeinfo->e_dir);
             break;
         default:
             anode->offset = 0;
@@ -254,7 +254,7 @@ struct anode *AtreeNodePrevNode(struct anode *anode, struct anode *root) {
     return p;
 }
 
-/* needs #pragma dont_inline on: stops AtreeNodeSetParent from inlining AtreeNodeLastSibling and AtreeInitSub from inlining AtreeNodeInsert (which would also emit an out-of-line lastSibling) ; no pragma-free source found */
+/* needs #pragma dont_inline on: stops AtreeNodeSetParent from inlining AtreeNodeLastSibling and AtreeInitSub from inlining AtreeNodeInsert (which would also emit an out-of-line AtreeNodeLastSiblingCopy) ; no pragma-free source found */
 #pragma dont_inline on
 struct anode *AtreeNodeLastSibling(struct anode *anode) {
     struct anode *last;
@@ -267,7 +267,7 @@ struct anode *AtreeNodeLastSibling(struct anode *anode) {
     return last;
 }
 
-static inline anode *lastSibling(anode *node) {
+static inline anode *AtreeNodeLastSiblingCopy(anode *node) {
     anode *last;
     anode *p;
 
@@ -284,14 +284,14 @@ void AtreeNodeInsert(struct anode *anode, struct anode *parent, struct anode *ro
     anode->parent = parent;
     if (parent == NULL) {
         if (root != NULL) {
-            lastSibling(root)->next = anode;
+            AtreeNodeLastSiblingCopy(root)->next = anode;
         }
     } else {
         child = parent->child;
         if (child == NULL) {
             parent->child = anode;
         } else {
-            lastSibling(child)->next = anode;
+            AtreeNodeLastSiblingCopy(child)->next = anode;
         }
     }
 }
@@ -673,7 +673,7 @@ void AtreeRemoveNodeChild(anode *child) {
     }
 }
 
-static inline void anode_FreeList(anode *node) {
+static inline void AtreeRemoveNodeChildCopy(anode *node) {
     while (node != NULL) {
         if (node->child != NULL) {
             AtreeRemoveNodeChild(node->child);
@@ -683,17 +683,17 @@ static inline void anode_FreeList(anode *node) {
     }
 }
 
-static inline void anode_FreeTree(anode *node) {
+static inline void AtreeRemoveNodeChildCopy2(anode *node) {
     while (node != NULL) {
         if (node->child != NULL) {
-            anode_FreeList(node->child);
+            AtreeRemoveNodeChildCopy(node->child);
         }
         AtreeRemoveNodeSub(node);
         node = node->next;
     }
 }
 
-static inline anode *anode_LastSibling(anode *first) {
+static inline anode *AtreeNodeLastSiblingCopy2(anode *first) {
     anode *prev = first;
     anode *it = first->next;
 
@@ -712,7 +712,7 @@ struct anode *AtreeRemoveNode(struct anode *anode, s32 delchildren, struct anode
         return root;
     }
     if (delchildren != 0) {
-        anode_FreeTree(anode->child);
+        AtreeRemoveNodeChildCopy2(anode->child);
     }
     p = anode->parent;
     if (p != NULL && p->child == anode) {
@@ -721,7 +721,7 @@ struct anode *AtreeRemoveNode(struct anode *anode, s32 delchildren, struct anode
         } else {
             p->child = anode->child;
             anode->child->parent = p;
-            anode_LastSibling(anode->child)->next = anode->next;
+            AtreeNodeLastSiblingCopy2(anode->child)->next = anode->next;
         }
     } else if (anode == root) {
         if (delchildren != 0 || anode->child == NULL) {
@@ -729,7 +729,7 @@ struct anode *AtreeRemoveNode(struct anode *anode, s32 delchildren, struct anode
         } else {
             root = anode->child;
             root->parent = NULL;
-            anode_LastSibling(anode->child)->next = anode->next;
+            AtreeNodeLastSiblingCopy2(anode->child)->next = anode->next;
         }
     } else {
         prev = AtreeNodePrevNode(anode, root);
@@ -739,7 +739,7 @@ struct anode *AtreeRemoveNode(struct anode *anode, s32 delchildren, struct anode
             } else {
                 prev->next = anode->child;
                 anode->child->parent = prev->parent;
-                anode_LastSibling(anode->child)->next = anode->next;
+                AtreeNodeLastSiblingCopy2(anode->child)->next = anode->next;
             }
         }
     }
@@ -981,7 +981,7 @@ void AtreeSetEmpty(void) {
 }
 #pragma dont_inline reset
 
-static inline void AtreeSetEmptyInline(void) {
+static inline void AtreeSetEmptyCopy(void) {
     s32 i;
 
     if (AtreeNodeList != NULL) {
@@ -1011,7 +1011,7 @@ void AtreeAlloc(s32 anodemax, s32 animmax) {
         AnimDataMax = animmax;
         AnimDataList = AllocMem(animmax * sizeof(animdata));
     }
-    AtreeSetEmptyInline();
+    AtreeSetEmptyCopy();
 }
 
 void AtreeListLock(s32 level) {
@@ -1086,7 +1086,7 @@ s32 AtreeFindNodeIdx(char *anodeinfo, s32 nanodes, char *desc, s32 maxlen) {
     return -1;
 }
 
-static inline s32 findName(char *names, s32 count, char *name, s32 len) {
+static inline s32 AtreeFindNodeIdxCopy(char *names, s32 count, char *name, s32 len) {
     s32 i;
     s32 off;
 
@@ -1103,7 +1103,7 @@ static inline s32 findName(char *names, s32 count, char *name, s32 len) {
 }
 
 s32 AtreeFindNode(struct atree *atree, char *desc, s32 maxlen) {
-    s32 idx = findName((char *)atree->anodeinfo, atree->nanodes, desc, maxlen);
+    s32 idx = AtreeFindNodeIdxCopy((char *)atree->anodeinfo, atree->nanodes, desc, maxlen);
 
     if (idx >= 0) {
         return (s32)atree->firstanode[idx].node;

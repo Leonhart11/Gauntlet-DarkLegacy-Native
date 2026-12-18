@@ -1088,7 +1088,7 @@ void debug_player_pos(s32 num) {
 
     if (game_mode == 0x4010) {
         text_set_color(0x80FF80);
-        get_actual_screen_pos(0, &x, &y, p->col_pos);
+        get_screen_pos(0, &x, &y, p->col_pos);
         XYPrintBlackBG = 1;
         if ((char *)p->wall_wobj && PlayerControl[num].joymag) {
             name = (char *)p->wall_wobj;
@@ -1922,7 +1922,7 @@ s32 do_players(void) {
          * reading `least_healthy`, fails the build. */
         it_idx = least_healthy;
         least_healthy = it_idx;
-        get_actual_screen_pos(0, &p->scrnHX, &p->scrnHY, p->col_pos);
+        get_screen_pos(0, &p->scrnHX, &p->scrnHY, p->col_pos);
         if (p->scrnHX < -2000.0) {
             p->scrnHX = -2000.0f;
         } else if (p->scrnHX > 2000.0) {

@@ -103,11 +103,13 @@ static inline void wrapAngle(f32 *a) {
     *a = (*a > 3.141592654) ? *a - 6.283185308 : ((*a <= -3.141592654) ? 6.283185308 + *a : *a);
 }
 
-static inline f32 CamDist(f32 *v, f32 *p, f32 *cam, f32 r) {
-    MulBodyVecMat4(p, v, cam);
-    return PointViewDist(v, r);
+static inline f32 PointInView(f32 *pt, f32 rad, f32 *cammat) {
+    MulBodyVecMat4(pt, piv_xpt, cammat);
+    return PointViewDist(piv_xpt, rad);
 }
 
+/* The pos copy plus the body of PS2/Xbox BossCamGetCurrent (dvec, dist, GetYawPitch); written as a
+ * separate BossCamGetCurrent inline the object changes. */
 static inline void SnapCam(f32 *pos) {
     f32 dir[3];
 
@@ -135,8 +137,8 @@ static inline void CamDebug(f32 yaw, f32 dist, f32 pitch) {
     }
 }
 
-static inline f32 CamSpringAngle(f32 *vel, f32 cur, f32 target, f32 max, f32 rate) {
-    return LimitCamVal2(vel, 1, cur, target, -max, max, rate, 0.1f);
+static inline f32 LimitCamVal(f32 *vel, s32 isang, f32 curval, f32 destval, f32 maxvel, f32 accel, f32 slowstart) {
+    return LimitCamVal2(vel, isang, curval, destval, -maxvel, maxvel, accel, slowstart);
 }
 
 s32 TriggerCamUpdate(void) {
@@ -295,13 +297,13 @@ void CamLimitPlayerDpos(u8 *cam, u8 *pp, f32 *dpos, s32 slideok) {
         slideok = 0;
     }
     dist0 = 1.5 * ((Player *)pp)->col_height;
-    dist0 = CamDist(piv_xpt, (f32 *)(pp + 0x54), (f32 *)cam, dist0);
+    dist0 = PointInView((f32 *)(pp + 0x54), dist0, (f32 *)cam);
 
     npos[0] = ((Player *)pp)->col_pos[0] + dpos[0];
     npos[1] = *(f32 *)(pp + 0x54 + 4) + dpos[1];
     npos[2] = *(f32 *)(pp + 0x54 + 8) + dpos[2];
     radius1 = 1.5 * *(f32 *)(pp + 0x854);
-    dist = CamDist(piv_xpt, npos, (f32 *)cam, radius1);
+    dist = PointInView(npos, radius1, (f32 *)cam);
     if (!(dist < 0.0)) return;
     if (!(dist < dist0)) return;
 
@@ -469,25 +471,25 @@ static inline f32 CamAtan2(f32 y, f32 x) {
 }
 
 
-static inline f32 CamMinDist(f32 *p, f32 *cam, f32 r) {
-    f32 minDist;
+static inline f32 GetBossCamViewDist(f32 *cammat, f32 *bossattn, f32 bossrad) {
+    f32 mindist;
     f32 d;
 
-    minDist = GetPlayerViewDist(cam);
-    d = CamDist(piv_xpt, p, cam, r);
-    if (d < minDist) {
-        minDist = d;
+    mindist = GetPlayerViewDist(cammat);
+    d = PointInView(bossattn, bossrad, cammat);
+    if (d < mindist) {
+        mindist = d;
     }
-    return minDist;
+    return mindist;
 }
 
-static inline void CamTurn(f32 yaw, f32 dist, f32 pitch) {
-    BossCam[0xEC / 4] = CamSpringAngle(&BossCam[0xF0 / 4], BossCam[0xEC / 4], yaw,
-                                            CAMMAXYAWVEL, CAMYAWACCEL);
+static inline void BossCamLimit(f32 yaw, f32 dist, f32 pitch) {
+    BossCam[0xEC / 4] = LimitCamVal(&BossCam[0xF0 / 4], 1, BossCam[0xEC / 4], yaw,
+                                            CAMMAXYAWVEL, CAMYAWACCEL, 0.1f);
     BossCam[0xF4 / 4] = LimitCamVal2(&BossCam[0xF8 / 4], 0, BossCam[0xF4 / 4], dist,
                                          0.25 * -CAMMAXDISTVEL, CAMMAXDISTVEL, CAMDISTACCEL, 0.1f);
-    BossCam[0x104 / 4] = CamSpringAngle(&BossCam[0x108 / 4], BossCam[0x104 / 4], pitch,
-                                             CAMMAXPITCHVEL, CAMPITCHACCEL);
+    BossCam[0x104 / 4] = LimitCamVal(&BossCam[0x108 / 4], 1, BossCam[0x104 / 4], pitch,
+                                             CAMMAXPITCHVEL, CAMPITCHACCEL, 0.1f);
     CamDebug(yaw, dist, pitch);
 }
 
@@ -678,7 +680,7 @@ void BossCamBossCalc(void) {
 
         flags = BossCamData->flags & ~0x300;
         farDist = BossCamData->maxdist;
-        BossCam[0x100 / 4] = CamMinDist(p, BossCam, bossrad);
+        BossCam[0x100 / 4] = GetBossCamViewDist(BossCam, p, bossrad);
         if (GoodWizard != 0) {
             farDist *= 2.0;
         }
@@ -742,7 +744,7 @@ void BossCamBossCalc(void) {
         }
     } else {
         BossCamLimitAttn(pos);
-        CamTurn(yaw, dist, pitch);
+        BossCamLimit(yaw, dist, pitch);
     }
 }
 
@@ -758,7 +760,7 @@ static inline f32 GetPlayerViewDistCopy(f32 *cam) {
             pt[0] = players[i].col_pos[0] + players[i].dpos[0];
             pt[1] = players[i].col_pos[1] + players[i].dpos[1];
             pt[2] = players[i].col_pos[2] + players[i].dpos[2];
-            d = CamDist(piv_xpt, pt, cam, players[i].col_height);
+            d = PointInView(pt, players[i].col_height, cam);
             if (d < minDist) {
                 minDist = d;
             }
@@ -775,13 +777,7 @@ static inline void CamFollow(f32 *pos, f32 yaw, f32 dist, f32 pitch) {
     BossCam[0xB0 / 4] = pos[0];
     BossCam[0xB4 / 4] = pos[1];
     BossCam[0xB8 / 4] = pos[2];
-    BossCam[0xEC / 4] = CamSpringAngle(&BossCam[0xF0 / 4], BossCam[0xEC / 4], yaw,
-                                                     CAMMAXYAWVEL, CAMYAWACCEL);
-    BossCam[0xF4 / 4] = LimitCamVal2(&BossCam[0xF8 / 4], 0, BossCam[0xF4 / 4], dist,
-                                         0.25 * -CAMMAXDISTVEL, CAMMAXDISTVEL, CAMDISTACCEL, 0.1f);
-    BossCam[0x104 / 4] = CamSpringAngle(&BossCam[0x108 / 4], BossCam[0x104 / 4], pitch,
-                                                      CAMMAXPITCHVEL, CAMPITCHACCEL);
-    CamDebug(yaw, dist, pitch);
+    BossCamLimit(yaw, dist, pitch);
 }
 
 
@@ -854,9 +850,6 @@ void BossCamPlayerCalc(void) {
     }
 }
 
-static inline f32 CamSpring(f32 *vel, f32 cur, f32 target, f32 max, f32 rate) {
-    return LimitCamVal2(vel, 0, cur, target, -max, max, rate, 0.0f);
-}
 void BossCamLimitAttn(f32 *attn) {
     char tbuf[0x24];
     f32 tdir[3];
@@ -886,8 +879,8 @@ void BossCamLimitAttn(f32 *attn) {
         BossCam[0xB4 / 4] = attn[1];
         BossCam[0xB8 / 4] = attn[2];
     } else if (BossCam[0xD4 / 4] <= 0.0) {
-        BossCam[0xD4 / 4] = CamSpring(&BossCam[0xD8 / 4], BossCam[0xD4 / 4], tlen,
-                                                    CAMMAXDISTVEL, CAMDISTACCEL);
+        BossCam[0xD4 / 4] = LimitCamVal(&BossCam[0xD8 / 4], 0, BossCam[0xD4 / 4], tlen,
+                                                    CAMMAXDISTVEL, CAMDISTACCEL, 0.0f);
         BossCam[0xBC / 4] = tdir[0];
         BossCam[0xC0 / 4] = tdir[1];
         BossCam[0xC4 / 4] = tdir[2];
@@ -905,13 +898,13 @@ void BossCamLimitAttn(f32 *attn) {
             BossCam[0xB4 / 4] = BossCam[0xA8 / 4];
             BossCam[0xB8 / 4] = BossCam[0xAC / 4];
         } else {
-            BossCam[0xD4 / 4] = CamSpring(&BossCam[0xD8 / 4], BossCam[0xD4 / 4], tlen,
-                                                        CAMMAXDISTVEL, CAMDISTACCEL);
+            BossCam[0xD4 / 4] = LimitCamVal(&BossCam[0xD8 / 4], 0, BossCam[0xD4 / 4], tlen,
+                                                        CAMMAXDISTVEL, CAMDISTACCEL, 0.0f);
         }
         for (i = 0; i < 3; i++) {
-            (BossCam + i)[0xBC / 4] = CamSpring(
-                &(BossCam + i)[0xC8 / 4], (BossCam + i)[0xBC / 4], tdir[i],
-                CAMMAXDIRVEL, CAMDIRACCEL);
+            (BossCam + i)[0xBC / 4] = LimitCamVal(
+                &(BossCam + i)[0xC8 / 4], 0, (BossCam + i)[0xBC / 4], tdir[i],
+                CAMMAXDIRVEL, CAMDIRACCEL, 0.0f);
         }
         BossCam[0xA4 / 4] = BossCam[0xBC / 4] * BossCam[0xD4 / 4] + BossCam[0xB0 / 4];
         BossCam[0xA8 / 4] = BossCam[0xC0 / 4] * BossCam[0xD4 / 4] + BossCam[0xB4 / 4];
@@ -973,6 +966,7 @@ f32 GetPlayerViewDist(f32 *cammat) {
             npos[1] = p->col_pos[1] + p->dpos[1];
             npos[2] = p->col_pos[2] + p->dpos[2];
             r = p->col_height;
+            /* PS2 calls PointInView here; written as that inline the object changes */
             MulBodyVecMat4(npos, piv_xpt, cammat);
             d = PointViewDist(piv_xpt, r);
             if (d < mindist) {

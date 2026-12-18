@@ -85,8 +85,8 @@ void SumnerDoSpeech(void);
 void SumnerSpeechEnd(void);
 void TowerCheckMessages(s32 start);
 
-
-void TowerInit(void) {
+/* PS2 TowerAbort: the same global resets, called from game_main's restart path as here. */
+void TowerAbort(void) {
     f32 zero = 0.0f;
     TowerStartPos = -1;
     TowerCounter = 0;
@@ -121,12 +121,14 @@ void TowerSetStartPos(void) {
 }
 
 
-static inline s32 anyPlayerRuneNear(s32 n) {
+/* PlayerHasLegendItem(-1, wldidx) (PS2 DoWaveEndAudio calls it here); the full copy with the pidx
+ * parameter changes the code. */
+static inline s32 PlayerHasLegendItemCopy(s32 wldidx) {
     s32 i;
     Player *p;
     for (i = 0; i < 4; i++) {
         p = players + i;
-        if (p->state != 0 && (p->save.stuff[p->character].legend_items & (1 << n))) {
+        if (p->state != 0 && (p->save.stuff[p->character].legend_items & (1 << wldidx))) {
             return 1;
         }
     }
@@ -139,7 +141,7 @@ void DoWaveEndAudio(void) {
         return;
     }
     if (QuestItem != NULL && (obj = *(s32 **)QuestItem, obj[0] == 1) && obj[1] == 0xD) {
-        if (!anyPlayerRuneNear(((s32 *)QuestItem)[0xE0 / 4])) {
+        if (!PlayerHasLegendItemCopy(((s32 *)QuestItem)[0xE0 / 4])) {
             AudioMissedLegend();
         }
     } else if (RuneItem != NULL) {
@@ -640,7 +642,7 @@ void TowerNeedCrystalsMsg(s32 pmask, s32 idx) {
 }
 
 
-static inline void loadWizard(void) {
+static inline void SumnerGhostStart(void) {
     u32 h;
 
     if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
@@ -816,7 +818,7 @@ void TowerCheckMessages(s32 start) {
         trig = held & (held ^ prev);
         for (k = 1; k < 9; k++) {
             if (trig & (1 << k)) {
-                loadWizard();
+                SumnerGhostStart();
                 sumner_speech_idx = k;
                 sumner_speech_time = 3.0f;
                 sumner_speech_frame = 0;
@@ -838,7 +840,7 @@ void TowerCheckMessages(s32 start) {
         trig2 = held2 & (held2 ^ prev2);
         for (j = 0; j < 13; j++) {
             if (trig2 & (1 << j)) {
-                loadWizard();
+                SumnerGhostStart();
                 if (j <= 13) {
                     sumner_speech_idx = j + 100;
                     sumner_speech_time = 3.0f;
@@ -856,7 +858,7 @@ void TowerCheckMessages(s32 start) {
         }
         if (j == 13) {
             if (LastFinishedWorld == 8 && LastFinishedLevel == 2 && !(prev2 & 0x1000)) {
-                loadWizard();
+                SumnerGhostStart();
                 sumner_speech_idx = 113;
                 sumner_speech_time = 3.0f;
                 sumner_speech_frame = 0;
@@ -867,7 +869,7 @@ void TowerCheckMessages(s32 start) {
                 LastFinishedLevel = -1;
             }
             if ((prev2 & 0xFFF) == 0xFFF && (trig & 0x200)) {
-                loadWizard();
+                SumnerGhostStart();
                 sumner_speech_idx = 114;
                 sumner_speech_time = 0.0f;
                 SumnerSpeechEnd();
@@ -953,18 +955,20 @@ static inline void ClearTimers(void) {
     }
 }
 
-static inline s32 FindLevel(s32 v) {
+/* Inlined copies for EnterTower, where PS2 calls GetWorldOrder, PlayerHasAllGargItems (a PS2/Xbox static
+ * with no GC body of its own; same body as PS2) and PlayerHasAllCrystals. */
+static inline s32 GetWorldOrderCopy(s32 wld) {
     s32 i;
     for (i = 0; i < 14; i++) {
-        if (v == WorldOrder[i]) {
+        if (wld == WorldOrder[i]) {
             return i;
         }
     }
     return 0;
 }
 
-static inline s32 ShardStateOf(s32 j, s32 i, s32 v) {
-    Player *p = &players[j];
+static inline s32 PlayerHasAllCrystalsCopy(s32 pidx, s32 idx, s32 max) {
+    Player *p = &players[pidx];
     s32 x;
     if (p->state == 0) {
         return 0;
@@ -972,18 +976,18 @@ static inline s32 ShardStateOf(s32 j, s32 i, s32 v) {
     if (p->hidden_code == player_sumner_desc) {
         return 2;
     }
-    x = p->save.stuff[p->character].crystals[i];
+    x = p->save.stuff[p->character].crystals[idx];
     if (x < 0) {
         return 2;
     }
-    if (x == v) {
+    if (x == max) {
         return 1;
     }
     return 0;
 }
 
-static inline s32 ItemStateOf(s32 j, s32 i) {
-    Player *p = &players[j];
+static inline s32 PlayerHasAllGargItems(s32 pidx, s32 idx) {
+    Player *p = &players[pidx];
     s32 x;
     if (p->state == 0) {
         return 0;
@@ -991,11 +995,11 @@ static inline s32 ItemStateOf(s32 j, s32 i) {
     if (p->hidden_code == player_sumner_desc) {
         return 2;
     }
-    x = p->save.stuff[p->character].garg_items[i];
+    x = p->save.stuff[p->character].garg_items[idx];
     if (x < 0) {
         return 2;
     }
-    if (x == max_garg_items[i]) {
+    if (x == max_garg_items[idx]) {
         return 1;
     }
     return 0;
@@ -1057,7 +1061,7 @@ void EnterTower(void) {
         level = v;
     } else {
         v = LastWorldPlayed;
-        level = FindLevel(v);
+        level = GetWorldOrderCopy(v);
     }
     SetPlayerStartPos(level);
     TowerStartPos = -1;
@@ -1071,7 +1075,7 @@ void EnterTower(void) {
                 if (DemoMode != 0) {
                     break;
                 }
-                if (ItemStateOf(j, k) == 2) {
+                if (PlayerHasAllGargItems(j, k) == 2) {
                     break;
                 }
             }
@@ -1095,7 +1099,7 @@ void EnterTower(void) {
                     if (DemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
                         break;
                     }
-                    if (ShardStateOf(n, k, t) == 2) {
+                    if (PlayerHasAllCrystalsCopy(n, k, t) == 2) {
                         break;
                     }
                 }
@@ -1188,9 +1192,9 @@ void EnterTower(void) {
 
 
 
-/* GC-only; not Xbox SumnerGhostStart (static on Xbox; this one is called from
- * gamemain.c). TowerNewPlayer/CrystalActiveTime are PS2 tower.c globals (order). */
-void sumnerUpdatePresence(void) {
+/* PS2 TowerInit: same body (TowerNewPlayer from the players' experience, then
+ * CrystalActiveTime), called from init_next_level as here. */
+void TowerInit(void) {
     s32 i;
     s32 j;
     Player *p;
@@ -1280,13 +1284,7 @@ void SumnerDoSpeech(void) {
         }
     }
     if (sumner_cam_active == 0) {
-        u32 h;
-
-        if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
-            SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
-            SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-            MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
-        }
+        SumnerGhostStart();
         GetPlayerAvgPos(avgpos, 0, 0, 0);
         obj = (LOOKOUT *)(u8 *)FindClosestWaypoint(100000.0f, avgpos, 1);
         if (obj != NULL) {
@@ -1517,7 +1515,6 @@ s32 SumnerLevelSpeechStart(void) {
     s32 old;
     s32 *slot;
     s32 cur;
-    u32 h;
 
     if (sumner_pidx < 0) {
         return 0;
@@ -1546,11 +1543,7 @@ s32 SumnerLevelSpeechStart(void) {
     if (count == 0) {
         return 0;
     }
-    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
-        SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
-        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
-        MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
-    }
+    SumnerGhostStart();
     sumner_speech_frame = 0;
     sumner_speech_time = 0.5f;
     DisablePlayerControls();

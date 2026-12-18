@@ -125,7 +125,7 @@ extern s32 weaptrail_dalpha;
 extern struct PsfxLightColors plight_color;
 extern void *plyr_data_mem[16];
 
-void LoadPdataFile(void);
+void InitPlyrData(void);
 void LoadPlyrData(s32 index, s32 alttype, s32 doresolve);
 void ClearPlyrData(s32 index);
 void ClearAllPlyrData(void);

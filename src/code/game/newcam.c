@@ -262,14 +262,14 @@ static inline void SetScaledVec3(f32 *v, f32 x, f32 y, f32 z, f64 s) {
     v[2] = c;
 }
 
-static inline void CalcLookdirUpdate(f32 yaw, Vec3 *dir, f32 pitch) {
-    YawVec3(fvector, (f32 *)dir, -yaw);
-    PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
+static inline void CalcLookdirCopy(f32 yaw, Vec3 *lookdir, f32 pitch) {
+    YawVec3(fvector, (f32 *)lookdir, -yaw);
+    PitchVec3((f32 *)lookdir, (f32 *)lookdir, -pitch);
 }
 
 /* PS2/Xbox CamUpdate (no GC symbol: inlined; same calls in the same order). */
 static inline void CamUpdate(struct newcam *cam) {
-    CalcLookdirUpdate(cam->yaw, &cam->lookdir, cam->pitch);
+    CalcLookdirCopy(cam->yaw, &cam->lookdir, cam->pitch);
     DoShake((f32 *)&cam->pos, (f32 *)&cam->attn);
     cam->pos.x = cam->lookdir.x * -cam->dist + cam->attn.x;
     cam->pos.y = cam->lookdir.y * -cam->dist + cam->attn.y;
@@ -429,7 +429,7 @@ s32 StdCamUpdate(void) {
 #pragma push
 
 /* Xbox CalcDestination (an outlined local there; inlined here, and copied as
- * CalcDestinationInit for StdCamInit): run UpdateCam until CAM_HIST_SIZE
+ * CalcDestinationCopy for StdCamInit): run UpdateCam until CAM_HIST_SIZE
  * updates in a row report no movement, at most 100 times. */
 static inline void CalcDestination(struct newcam* cam)
 {
@@ -748,12 +748,12 @@ void CalcFrustrumNormals(Vec3 *lookdir, Vec3 *attn, NcPlane *normal, f32 yaw) {
 }
 
 
-static inline void TransGetYawPitchInit(TRANSMITTER *src, f32 *yaw, f32 *pitch) {
+static inline void TransGetYawPitchCopy(TRANSMITTER *transmitter, f32 *yaw, f32 *pitch) {
     f64 a;
     f32 lim;
 
-    if (src != NULL) {
-        a = src->pyr[1];
+    if (transmitter != NULL) {
+        a = transmitter->pyr[1];
         a -= 3.141592654;
         if (a > 3.141592654) {
             a -= 6.283185308;
@@ -764,8 +764,8 @@ static inline void TransGetYawPitchInit(TRANSMITTER *src, f32 *yaw, f32 *pitch) 
     } else {
         *yaw = 0.0f;
     }
-    if (src != NULL) {
-        *pitch = -src->pyr[0];
+    if (transmitter != NULL) {
+        *pitch = -transmitter->pyr[0];
     } else {
         *pitch = 0.0f;
     }
@@ -775,9 +775,9 @@ static inline void TransGetYawPitchInit(TRANSMITTER *src, f32 *yaw, f32 *pitch) 
     }
 }
 
-static inline void CalcLookdirInit(f32 yaw, Vec3 *dir, f32 pitch) {
-    YawVec3(fvector, (f32 *)dir, -yaw);
-    PitchVec3((f32 *)dir, (f32 *)dir, -pitch);
+static inline void CalcLookdir(f32 yaw, Vec3 *lookdir, f32 pitch) {
+    YawVec3(fvector, (f32 *)lookdir, -yaw);
+    PitchVec3((f32 *)lookdir, (f32 *)lookdir, -pitch);
 }
 
 static inline void StdCamUpdateProjection(void) {
@@ -788,7 +788,7 @@ static inline void StdCamUpdateProjection(void) {
     }
 }
 
-static inline void CalcDestinationInit(struct newcam *cam) {
+static inline void CalcDestinationCopy(struct newcam *cam) {
     s32 i;
     s32 n;
     s32 r;
@@ -816,8 +816,8 @@ void StdCamInit(s32 comeback) {
         CamReset(StdCam);
         CamGetPlayerAvgPos(avgpos, 2);
         src = GetTransmitter3D(avgpos);
-        TransGetYawPitchInit(src, &StdCam->yaw, &StdCam->pitch);
-        CalcLookdirInit(StdCam->yaw, &StdCam->lookdir, StdCam->pitch);
+        TransGetYawPitchCopy(src, &StdCam->yaw, &StdCam->pitch);
+        CalcLookdir(StdCam->yaw, &StdCam->lookdir, StdCam->pitch);
         StdCam->attn.x = avgpos[0];
         StdCam->attn.y = avgpos[1];
         StdCam->attn.z = avgpos[2];
@@ -829,7 +829,7 @@ void StdCamInit(s32 comeback) {
         CamLookInDir(&StdCam->lookdir.x, StdCam);
         StdCamUpdateProjection();
         pbUpdateMatricies();
-        CalcDestinationInit(StdCam);
+        CalcDestinationCopy(StdCam);
     } else {
         CamReset(StdCam);
         CamInit(StdCam, StartTransmitter);

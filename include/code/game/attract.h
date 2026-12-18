@@ -106,7 +106,7 @@ s32 do_movie(void);
 s32 init_movie(s32 level, s32 table);
 s32 ExitAttract(void);
 s32 init_attract_mode(s32 mode);
-const char *attract_mode_name(s32 mode);
+const char *attract_mode_desc(s32 mode);
 void reset_attract_mode(void);
 s32 attract_advance(s32 nostart);
 void new_attract_mode(s32 new_mode, s32 wave);

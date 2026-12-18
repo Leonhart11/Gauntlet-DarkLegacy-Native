@@ -307,7 +307,7 @@ s32 do_shop(void) {
             DoAudioTallySFX(aud);
         }
     }
-    if (ShowLoading() == 0) {
+    if (LoadTowerDone() == 0) {
         if (ret != 0) {
             DrawGlowText(1.0f, 0x154, 0x104, sShopText);
         }

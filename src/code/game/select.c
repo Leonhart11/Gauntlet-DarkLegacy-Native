@@ -2481,7 +2481,7 @@ s32 do_player_select(void)
     }
 
     if (game_mode == MG_PLAYER_SELECT) {
-        s32 r = ShowLoading();
+        s32 r = LoadTowerDone();
         if (r == 0) {
             if (done != 0 || psel_abort_req != 0) {
                 DrawGlowText(1.0f, -0x100, 0xEA, "Loading...");

@@ -112,7 +112,7 @@ typedef struct dcsloaddata {
 
 extern s32 volSFX;
 extern s32 volMusic;
-extern s32 lbl_8034430C;
+extern s32 hist_idx;
 extern s32 mono_flag;
 extern SndMode * CurMode;
 extern s32 AudioLoading;
@@ -156,7 +156,7 @@ void AudioUnloadPart(const char *pname);
 void PlayStreamDone(void);
 void PlayStreamComplete(void);
 s32 AudioSetMode(const char *s);
-/* AudioSetListenerPos(mbnode *, s32, f32 *) is left out: atree.c stores a
+/* InitPsysData(mbnode *, s32, f32 *) is left out: atree.c stores a
  * result the definition does not return, and keeps its own declaration. */
 s32 AudioEnabled(void);
 void update_chinfo(s32 channel, s32 idx, s32 vol, s32 pan, s32 pri);

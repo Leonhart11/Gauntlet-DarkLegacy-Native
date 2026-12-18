@@ -26,12 +26,12 @@ s32 volSFX = 0x80;
 s32 volMusic = 100;
 
 /* .sbss (uninitialized globals are laid out in reverse definition order) */
-/* lbl_8034430C: nothing in the DOL reads or writes it. Candidates by
- * position and use, neither settled: PS2 `hist_idx` (defined just before
- * mono_flag, used only by DispChannelInfo, which GC dead-strips; GC's
- * DispChannelInfo does not use it) and Xbox/PS2 `AudioBlockNum` (but PS2
- * audio_init and AudioReset zero that, and GC's do not touch this word). */
-s32 lbl_8034430C;
+/* hist_idx: nothing in the DOL reads or writes it. PS2 audio.c defines the
+ * static hist_idx directly before mono_flag, oldstreampart, streampart and
+ * streamloopcnt, the order of the definitions here; its only PS2 users are
+ * update_history and DispChannelInfo (update_history is empty on Xbox, size 1,
+ * and has no GC body). */
+s32 hist_idx;
 s32 mono_flag;
 SndMode *CurMode;
 s32 AudioLoading;
@@ -80,7 +80,7 @@ DcsResp streamresp;
 
 
 /* Definitions that audio.h leaves out (see the notes there). */
-void AudioSetListenerPos(mbnode *node, s32 psys, f32 *pos);
+void InitPsysData(mbnode *parent, s32 wpsys, f32 *e_dir);
 static void DispChannelInfo(void);
 s32 AudioTrackPan(u32 trackmask, u16 pan);
 u16 AudioSFX(s32 idx, f32 *pos, s32 svol, s32 pri);
@@ -250,15 +250,6 @@ static inline s32 EmptyDcsLoad(void) {
     return -1;
 }
 
-static inline void ResetQueue(f32 *fade, s32 *count) {
-    count[0] = 0;
-    audQueMod = 1;
-    count[1] = 0;
-    fade[0] = 0.0f;
-    fade[1] = 0.0f;
-    audQueLine = 0;
-}
-
 static inline void AudioQueEmptyCopy(void) {
     s32 old = audQueMod;
     audQuePos[0] = 0;
@@ -276,8 +267,9 @@ static inline SndBank *GetEntry(s32 idx) {
     return &AudioData->entries[idx];
 }
 
-static inline s32 TrackBase(s32 id) {
-    return (id & 0xFFF) + AudioData->entries[id >> 16].index;
+/* PS2/Xbox audnum_to_index (same body; PS2 update_chinfo and AudioSoundLength call it). */
+static inline s32 audnum_to_index(s32 idx) {
+    return (idx & 0xFFF) + AudioData->entries[idx >> 16].index;
 }
 
 static inline f32 TrackLen(s32 n) {
@@ -286,7 +278,7 @@ static inline f32 TrackLen(s32 n) {
 
 static inline void TrackSetSearch(CH_INFO *p, s32 num, s32 vol, s32 pan, s32 pri) {
     f32 f;
-    p->index = TrackBase(num);
+    p->index = audnum_to_index(num);
     p->lastidx = p->index;
     p->num = num;
     p->frame = *(volatile u32*)&pbLoad;
@@ -304,7 +296,7 @@ static inline void TrackSetSearch(CH_INFO *p, s32 num, s32 vol, s32 pan, s32 pri
 static inline void TrackSetIndex(s32 idx, s32 num, s32 vol, s32 pan, s32 pri) {
     CH_INFO *p = &ch_info[idx];
     f32 f;
-    p->index = TrackBase(num);
+    p->index = audnum_to_index(num);
     p->lastidx = p->index;
     p->num = num;
     p->frame = *(volatile u32*)&pbLoad;
@@ -319,15 +311,17 @@ static inline void TrackSetIndex(s32 idx, s32 num, s32 vol, s32 pan, s32 pri) {
     }
 }
 
-void AudioSetListenerPos(mbnode *node, s32 psys, f32 *pos) {
-    f32 v[3];
+/* PS2/Xbox auxanim.c InitPsysData (body, size, its one caller AtreeNodeInit; Xbox
+ * parameter and local names). GC places it before auxanim.c's first function. */
+void InitPsysData(mbnode *parent, s32 wpsys, f32 *e_dir) {
+    f32 Tmp_e_dir[3];
     s32 i;
 
     for (i = 0; i < 3; i++) {
-        v[i] = swapF32(pos[i]);
+        Tmp_e_dir[i] = swapF32(e_dir[i]);
     }
-    MBNewWorldPsys(0, node, (struct WORLDPSYS *)psys, 1, 0, v);
-    node->flags |= 1;
+    MBNewWorldPsys(0, parent, (struct WORLDPSYS *)wpsys, 1, 0, Tmp_e_dir);
+    parent->flags |= 1;
 }
 
 s32 AudioEnabled(void) {
@@ -509,7 +503,7 @@ void AudioReset(s32 force) {
         }
         AudioLoading = 0;
         AudioTrackInit();
-        ResetQueue(audQueEndtime, audQuePos);
+        AudioQueEmptyCopy();
         sAudioResetClear = 0;
         audQueMod = 0;
         set_stream_playing(0);
@@ -1388,20 +1382,9 @@ u16 AudioLOOP(s32 idx, f32 *pos, s32 svol, s32 pri) {
 }
 
 void audio_stop_all(void) {
-    s32 wasBusy;
-
     audQueMod = 1;
     aud_stop_all_sounds();
-    wasBusy = audQueMod;
-    audQuePos[0] = 0;
-    audQueMod = 1;
-    audQuePos[1] = 0;
-    audQueEndtime[0] = 0.0f;
-    audQueEndtime[1] = 0.0f;
-    audQueLine = 0;
-    if (wasBusy == 0) {
-        audQueMod = 0;
-    }
+    AudioQueEmptyCopy();
     AudioTrackKill(0x1FFF);
     AudioTrackInit();
     audQueMod = 0;

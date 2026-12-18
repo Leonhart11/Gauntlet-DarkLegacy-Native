@@ -868,7 +868,7 @@ void game_main(void)
         end_all_optmenus();
         FireScrollReset();
         TriggerCameraEnd();
-        TowerInit();
+        TowerAbort();
         for (reset_player = 0; reset_player < 4; reset_player++) {
             inactivate_player(reset_player);
         }
@@ -1399,8 +1399,9 @@ void LoadTowerAndSelect(void)
 }
 
 /* Step the background world load (LoadGauntWorldDone(1, 0); the 1 is not
- * read); returns 1 when it has finished. */
-s32 ShowLoading(void)
+ * read); returns 1 when it has finished. PS2 LoadTowerDone: same body, called
+ * from do_shop and do_player_select. */
+s32 LoadTowerDone(void)
 {
     return LoadGauntWorldDone(1, 0);
 }
@@ -1523,7 +1524,7 @@ void init_next_level(void)
             e->objgrp.node = 0;
         }
     }
-    sumnerUpdatePresence();
+    TowerInit();
     GauntWorldInit();
     SetupDynGrid();
     CreateDynobjGrid();
@@ -1669,7 +1670,7 @@ void game_init_once(void)
 void game_init_data(void)
 {
     init_players();
-    LoadPdataFile();
+    InitPlyrData();
     setup_player_models();
     UnloadWeaponsPowerups();
     LoadPowerups(0);

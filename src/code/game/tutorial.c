@@ -441,7 +441,7 @@ int NewHelp(int num, int pnum, void *pos) {
     if (pnum < 0) pnum = 0;
     help_lang = 0;
     if (pos != 0) {
-        get_screen_pos(0, (s32 *)&cx, (s32 *)&cy, pos);
+        get_screen_text_pos(0, (s32 *)&cx, (s32 *)&cy, pos);
         cy -= 0x3E;
     } else if (pnum >= 0) {
         cx = box_cx[pnum];

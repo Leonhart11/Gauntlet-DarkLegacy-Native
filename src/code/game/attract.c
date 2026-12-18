@@ -1003,7 +1003,8 @@ s32 init_attract_mode(s32 mode) {
 
 #include "common.h"
 
-const char *attract_mode_name(s32 mode) {
+/* PS2 attract_mode_desc (a static there): same position, size and strings. */
+const char *attract_mode_desc(s32 mode) {
     switch (mode) {
     default:
     case 0x8007:

@@ -483,9 +483,10 @@ s32 GauntLoadWorld(s32 wld, s32 preload_model) {
 }
 
 
-static inline s32 LevelNameMatches(struct level_data *level, const char *b) {
-    if (level->name[0] == b[0] && (level->name[1] == 0 || level->name[1] == b[1]) &&
-        (level->name[2] == 0 || level->name[2] == b[2]) && (level->name[3] == 0 || level->name[3] == b[3])) {
+static inline s32 InLevelCopy(char *desc) {
+    struct level_data *p = level_data;
+    if (p->name[0] == desc[0] && (p->name[1] == 0 || p->name[1] == desc[1]) &&
+        (p->name[2] == 0 || p->name[2] == desc[2]) && (p->name[3] == 0 || p->name[3] == desc[3])) {
         return 1;
     }
     return 0;
@@ -558,7 +559,7 @@ void world_update(void) {
             }
         }
     }
-    if (LevelNameMatches(level_data, "C5") && game_mode == 0x4010 && BossCritInst != NULL &&
+    if (InLevelCopy("C5") && game_mode == 0x4010 && BossCritInst != NULL &&
         BossCritInst->state != 0) {
         worldobj *node = FindWorldObject("C5XCNODE#0");
 
@@ -715,15 +716,8 @@ void world_update(void) {
     }
 }
 
-static inline int IsLevel80057024(const struct level_data *level, const char *world) {
-    if (level->name[0] == world[0] && (level->name[1] == 0 || level->name[1] == world[1]) &&
-        (level->name[2] == 0 || level->name[2] == world[2]) && (level->name[3] == 0 || level->name[3] == world[3])) {
-        return 1;
-    }
-    return 0;
-}
-
-static inline void CheckPlayer80057024(s32 i) {
+/* Descriptive name: PS2 GauntWorldInit has this inline (it calls PlayerHasLegendItem itself). */
+static inline void InitPlayerQuestState(s32 i) {
     Player *p = &players[i];
 
     if (p->state == 1 || p->state == 5 || p->state == 3) {
@@ -764,7 +758,7 @@ void GauntWorldInit(void) {
     if (BossType >= 0 && BossType < 0x2B) {
         QuestItemState = 0;
         for (i = 0; i < 4; i++) {
-            CheckPlayer80057024(i);
+            InitPlayerQuestState(i);
         }
     }
     NewWorld();
@@ -819,10 +813,10 @@ void GauntWorldInit(void) {
     InitEffects();
     InitItemInfoData();
     CritterInitAllMoves();
-    if (IsLevel80057024(level_data, "A5")) {
+    if (InLevelCopy("A5")) {
         lightning_num = 4;
         strcpy(lightning_desc, "A5XPXLNC_LNING");
-    } else if (IsLevel80057024(level_data, "F2")) {
+    } else if (InLevelCopy("F2")) {
         lightning_num = 4;
         strcpy(lightning_desc, "F2XPNC_LNING");
     } else {

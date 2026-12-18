@@ -550,12 +550,13 @@ s32 assign_controller(s32 ctrl) {
     return -1;
 }
 
-static inline void SendPadData(s32 chan) {
-    u8 buf[6];
+/* PS2/Xbox joyEndShake (vibe_off calls it); GC drops the abHasActuator[portnum] test. */
+static inline void joyEndShake(s32 portnum) {
+    u8 actdirect[6];
 
     if (joy_port_busy == 0) {
-        memset(buf, 0, 6);
-        scePadSetActDirect(chan / 4, chan & 3, buf);
+        memset(actdirect, 0, 6);
+        scePadSetActDirect(portnum / 4, portnum & 3, actdirect);
     }
 }
 
@@ -567,21 +568,22 @@ void vibrators_off(void) {
         if (vibes[i].active != 0) {
             vibes[i].timer = 0;
             vibes[i].active = 0;
-            SendPadData(player_to_pad[i]);
+            joyEndShake(player_to_pad[i]);
             PADControlMotor(player_to_pad[i], 0);
         }
     }
     PADControlAllMotors(cmds.cmd);
 }
 
-static inline void SendPadStrength(s32 chan, f32 strength) {
-    u8 buf[6];
+/* PS2/Xbox joyBeginShake (do_vibe calls it); GC drops the abHasActuator[portnum] test. */
+static inline void joyBeginShake(s32 portnum, f32 intensity) {
+    u8 actdirect[6];
 
     if (joy_port_busy == 0) {
-        memset(buf, 0, 6);
-        buf[0] = 0;
-        buf[1] = 255.0f * strength;
-        scePadSetActDirect(chan / 4, chan & 3, buf);
+        memset(actdirect, 0, 6);
+        actdirect[0] = 0;
+        actdirect[1] = 255.0f * intensity;
+        scePadSetActDirect(portnum / 4, portnum & 3, actdirect);
     }
 }
 void do_vibe(s32 p, s32 amt, s32 ticks) {
@@ -596,7 +598,7 @@ void do_vibe(s32 p, s32 amt, s32 ticks) {
             amt = 4;
         }
         f = vibe_inten[amt];
-        SendPadStrength(player_to_pad[p], f);
+        joyBeginShake(player_to_pad[p], f);
         PADControlMotor(player_to_pad[p], 1);
         *(s32 *)(base + p * 8 + 0x658) = 1;
         *(s32 *)(base + p * 8 + 0x65C) = ticks;
@@ -887,7 +889,9 @@ s32 joyReadPad(s32 port, PadButton *pbuttonlist)
 void ClearPlayerControl(s32, s32);
 void ClearAllPlayerControls(s32);
 
-static inline void clearSlots(s32 val) {
+/* ResetPlayerControls (PS2 Enable/DisablePlayerControls call it), with the disable_player_controls = 0
+ * store in the argument. */
+static inline void ResetPlayerControlsCopy(s32 val) {
     s32 i;
     s32 j;
 
@@ -902,28 +906,28 @@ static inline void clearSlots(s32 val) {
 }
 
 void EnablePlayerControls(void) {
-    clearSlots(disable_player_controls = 0);
+    ResetPlayerControlsCopy(disable_player_controls = 0);
     ClearAllPlayerControls(4);
 }
 
 void DisablePlayerControls(void) {
-    clearSlots(disable_player_controls = 0);
+    ResetPlayerControlsCopy(disable_player_controls = 0);
     ClearAllPlayerControls(4);
     disable_player_controls = 1;
 }
 
-static inline void resetSlot(s32 i, s32 val) {
-    PlayerControl[i].inactive = val;
-    PlayerControl[i].levels = 0;
-    PlayerControl[i].edges = 0;
-    PlayerControl[i].repedges = 0;
-    PlayerControl[i].special = 0;
-    PlayerControl[i].lastspecial = 0;
-    PlayerControl[i].specialdelay = 0;
-    PlayerControl[i].joyang = 0.0f;
-    PlayerControl[i].joymag = 0.0f;
-    PlayerControl[i].fireang = 0.0f;
-    PlayerControl[i].firemag = 0.0f;
+static inline void ClearPlayerControlCopy(s32 idx, s32 inactive_frames) {
+    PlayerControl[idx].inactive = inactive_frames;
+    PlayerControl[idx].levels = 0;
+    PlayerControl[idx].edges = 0;
+    PlayerControl[idx].repedges = 0;
+    PlayerControl[idx].special = 0;
+    PlayerControl[idx].lastspecial = 0;
+    PlayerControl[idx].specialdelay = 0;
+    PlayerControl[idx].joyang = 0.0f;
+    PlayerControl[idx].joymag = 0.0f;
+    PlayerControl[idx].fireang = 0.0f;
+    PlayerControl[idx].firemag = 0.0f;
 }
 
 /* Xbox CONTROLS.OBJ ResetPlayerControls (0x6E): same slot, between
@@ -935,7 +939,7 @@ void ResetPlayerControls(void) {
 
     disable_player_controls = 0;
     for (i = 0; i < 4; i++) {
-        resetSlot(i, 0);
+        ClearPlayerControlCopy(i, 0);
         for (j = 0; j < 12; j++) {
             sw_cnt[i][j] = 0;
             sw_idx[i][j] = 0;
@@ -986,7 +990,7 @@ void InitPlayerControls(void) {
 
 void ClearPlayerControl(s32 idx, s32 inactive_frames);
 
-static inline void clearFlags(s32 value) {
+static inline void ClearControlsCopy(s32 value) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
@@ -998,7 +1002,7 @@ void ClearAllPlayerControls(s32 inactive_frames) {
     s32 i;
 
     if (inactive_frames < 0) {
-        clearFlags(0);
+        ClearControlsCopy(0);
         inactive_frames = -inactive_frames;
     }
     for (i = 0; i < 4; i++) {
@@ -1038,12 +1042,12 @@ void ControlsUpdate(void);
 void ReadControls(void);
 s32 CheckSpecials(s32, u32);
 
-static inline void StopPadActuator(s32 chan) {
-    u8 buf[0x10];
+static inline void joyEndShakeCopy(s32 portnum) {
+    u8 actdirect[0x10];
 
     if (joy_port_busy == 0) {
-        memset(buf, 0, 6);
-        scePadSetActDirect(chan / 4, chan & 3, buf);
+        memset(actdirect, 0, 6);
+        scePadSetActDirect(portnum / 4, portnum & 3, actdirect);
     }
 }
 
@@ -1077,7 +1081,7 @@ static inline void serve_vibes(void) {
             if (--*timer < 0) {
                 *timer = 0;
                 *p = 0;
-                StopPadActuator(player_to_pad[i]);
+                joyEndShakeCopy(player_to_pad[i]);
                 PADControlMotor(((s32 *)player_to_pad)[i], 0);
             }
         }
@@ -1440,7 +1444,8 @@ static inline void ResetCombo(ComboState *s) {
     s->timer = 0;
 }
 
-static inline void ResetCombos(ComboState *states) {
+/* PS2/Xbox InitSpecialMoves: clears the 13 special-move states (PS2 CheckSpecials and InitPlayerControls call it). */
+static inline void InitSpecialMoves(ComboState *states) {
     u32 i;
 
     for (i = 0; i < 13; i++) {
@@ -1510,7 +1515,7 @@ s32 CheckSpecials(s32 plyridx, u32 levels) {
         }
     }
     if (res) {
-        ResetCombos(states);
+        InitSpecialMoves(states);
     }
     return res;
 }
@@ -1701,7 +1706,8 @@ void ControlsUpdate(void) {
     joy_port_state = 0x12B;
 }
 
-static inline void ClearArrays(s32 val) {
+/* PS2/Xbox ClearControls (InitControls and ClearAllPlayerControls call it there; PS2 clears 8 entries of each array). */
+static inline void ClearControls(s32 val) {
     int i;
 
     for (i = 0; i < 4; i++) {
@@ -1711,7 +1717,7 @@ static inline void ClearArrays(s32 val) {
 
 void InitControls(void) {
     init_controls();
-    ClearArrays(0);
+    ClearControls(0);
     InitMemCard();
     ctrls_initialized = 1;
 }

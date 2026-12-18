@@ -413,7 +413,7 @@ s32 try_location(Player *pp, Player *new_plyr, f32 *tpos, f32 *altpos, s32 *foun
     new_plyr->pos[2] = tpos[2];
     UpdateObjOffsets((OBJGRP*)new_plyr->mat, new_plyr->anchor_fwd, new_plyr->anchor_pos);
     if (game_mode != 0x400C && LockCamReq == 0 && BossCameraMode == 0) {
-        get_actual_screen_pos(0, &x, &y, new_plyr->col_pos);
+        get_screen_pos(0, &x, &y, new_plyr->col_pos);
         if (x < (f32)(LLIM + 0x1E) || x > (f32)(RLIM - 0x1E) ||
             y > (f32)(ULIM - 0x14) || y < (f32)(DLIM + 0x28)) {
             return 0;

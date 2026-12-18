@@ -54,10 +54,11 @@ typedef struct atreeseq {
 
 /* Xbox anodeinfo: one serialized node-description record.  The Xbox has
  * char mbdesc[0x20] at 0x00; the GC code reads the node name from the first
- * 0x14 bytes and passes 0x14.. to AudioSetListenerPos for audio nodes. */
+ * 0x14 bytes and, for type 4 (particle system) nodes, passes 0x14.. to
+ * InitPsysData as its e_dir (three swapped floats). */
 typedef struct anodeinfo {
     /* 0x00 */ char name[0x14];
-    /* 0x14 */ u8 audioParams[0xC];
+    /* 0x14 */ u8 e_dir[0xC];
     /* 0x20 */ f32 initpos[3];
     /* 0x2C */ s16 type;
     /* 0x2E */ s16 flags;

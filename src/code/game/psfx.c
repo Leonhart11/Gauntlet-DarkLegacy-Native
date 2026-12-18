@@ -785,7 +785,7 @@ void ClearAllPlyrData(void) {
 #pragma pop
 
 
-static inline void ClearItems(plyr_sfx *p, s32 n) {
+static inline void PlayerSfxClearDataCopy(plyr_sfx *p, s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++, p++) {
@@ -799,7 +799,7 @@ static inline void ClearItems(plyr_sfx *p, s32 n) {
 void ClearPlyrData(s32 index) {
     plyr_data **pp = &PlayerData[index];
 
-    ClearItems((*pp)->sfx, (*pp)->numsfx);
+    PlayerSfxClearDataCopy((*pp)->sfx, (*pp)->numsfx);
     (*pp)->initflag = 0;
 }
 
@@ -835,28 +835,30 @@ typedef struct ChunkTable {
 } ChunkTable;
 
 
-static inline void initEmitters(s32 player) {
-    plyr_data *hdr = PlayerData[player];
+/* PS2/Xbox ResolvePlyrData (same body; PS2 LoadPlyrData calls it). */
+static inline void ResolvePlyrData(s32 index) {
+    plyr_data *hdr = PlayerData[index];
 
-    PlayerSfxInitData(&players[player], hdr->sfx, hdr->numsfx, (void *) PlayerModelData[player].sfx_buf);
-    PlayerData[player]->initflag = 1;
+    PlayerSfxInitData(&players[index], hdr->sfx, hdr->numsfx, (void *) PlayerModelData[index].sfx_buf);
+    PlayerData[index]->initflag = 1;
 }
 
-static inline s32 LoadPdata(s32 i) {
-    sprintf(tbuf, "%s.wad", player_desc[i]);
+/* PS2/Xbox LoadPdataFile (PS2 InitPlyrData and LoadPlyrData call it). */
+static inline s32 LoadPdataFile(s32 alttype) {
+    sprintf(tbuf, "%s.wad", player_desc[alttype]);
     if (FileExists("pdata", tbuf) != 0) {
-        if (plyr_data_mem[i] == NULL) {
-            plyr_data_mem[i] = AllocFile("pdata", tbuf);
-            plyr_data_size[i] = last_allocfile_read_size;
-        } else if (MLMReadFile("pdata", tbuf, plyr_data_size[i], plyr_data_mem[i]) == 0) {
+        if (plyr_data_mem[alttype] == NULL) {
+            plyr_data_mem[alttype] = AllocFile("pdata", tbuf);
+            plyr_data_size[alttype] = last_allocfile_read_size;
+        } else if (MLMReadFile("pdata", tbuf, plyr_data_size[alttype], plyr_data_mem[alttype]) == 0) {
             FatalErrorf(psfx_str_toolarge, tbuf);
         }
     } else {
         Errorf(psfx_str_nofile, tbuf);
-        plyr_data_mem[i] = NULL;
-        plyr_data_size[i] = 0;
+        plyr_data_mem[alttype] = NULL;
+        plyr_data_size[alttype] = 0;
     }
-    return plyr_data_size[i];
+    return plyr_data_size[alttype];
 }
 
 void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
@@ -882,7 +884,7 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
     }
     if (mode != 0) {
         if (mode == 2) {
-            LoadPdata(alttype);
+            LoadPdataFile(alttype);
         }
         if (plyr_data_mem[alttype] != NULL) {
             memcpy(plyr_data_copy[index], plyr_data_mem[alttype], plyr_data_size[alttype]);
@@ -987,26 +989,27 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
                 }
             }
             if (doresolve != 0) {
-                initEmitters(index);
+                ResolvePlyrData(index);
             }
         } else {
             FatalErrorf(psfx_str_nofile, tbuf);
         }
     } else if (doresolve != 0) {
         if (PlayerData[index]->initflag == 0) {
-            initEmitters(index);
+            ResolvePlyrData(index);
         }
     }
 }
 
 
-void LoadPdataFile(void)
+/* PS2/Xbox InitPlyrData: same body with PS2 LoadPdataFile inlined; PS2 game_init_data calls it. */
+void InitPlyrData(void)
 {
   s32 i;
   s32 max = 0;
   for (i = 0; i < 16; i++) {
     plyr_data_mem[i] = NULL;
-    if (LoadPdata(i) > max) { max = plyr_data_size[i]; }
+    if (LoadPdataFile(i) > max) { max = plyr_data_size[i]; }
   }
   for (i = 0; i < 4; i++) {
     plyr_data_type[i] = -1;

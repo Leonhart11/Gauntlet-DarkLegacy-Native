@@ -78,7 +78,7 @@ void init_moving_objects(s32 p_flag);
 void TransitionBlitHide(void);
 void TransitionBlitShow(s32 fullscreen);
 void EndTower(void);
-s32 ShowLoading(void);
+s32 LoadTowerDone(void);
 void LoadTowerAndSelect(void);
 void AllocMBMem(void);
 s32 ResetModels(s32 wave, s32 loadplayers, s32 preload_model);

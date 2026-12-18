@@ -6478,7 +6478,7 @@ void print_item_info(f32 *pos) {
         return;
     }
     get_info_type(item->info, &type, &subtype, &id, &property, &desc);
-    get_screen_pos(0, &x, &y, item->objgrp.worldmat[3]);
+    get_screen_text_pos(0, &x, &y, item->objgrp.worldmat[3]);
     if (type == 2 && (idx = item->data.container.index) >= 0) {
         get_info_type(&WorldInfo.iteminfo[idx], &type, &subtype, &id, &property, &desc);
     }

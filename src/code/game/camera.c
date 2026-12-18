@@ -312,16 +312,16 @@ typedef struct Vec4f {
     f32 x, y, z, w;
 } Vec4f;
 
-void get_screen_pos(s32 num, s32 *XXX, s32 *YYY, void *attnpos) {
-    Vec4f screenPos;
+void get_screen_text_pos(s32 num, s32 *XXX, s32 *YYY, void *attnpos) {
+    Vec4f screen;
 
-    MBWorldToScreen(&screenPos.x, attnpos);
-    *XXX = (s32) screenPos.x;
-    *YYY = (s32) screenPos.y;
+    MBWorldToScreen(&screen.x, attnpos);
+    *XXX = (s32) screen.x;
+    *YYY = (s32) screen.y;
 }
 
 
-void get_actual_screen_pos(s32 num, f32 *XXX, f32 *YYY, f32 *attnpos) {
+void get_screen_pos(s32 num, f32 *XXX, f32 *YYY, f32 *attnpos) {
     s16 point[2];
 
     MBWindowProject(attnpos, (MBCamNode *)&Cam[num].mat[0][0], 0, point);
@@ -1138,7 +1138,7 @@ static inline f32 sqrtf(f32 x) {
 /* Inlined at each early-out and transition arm of StandardCamera. */
 
 
-static inline void FollowRender(s32 camIdx, Camera* cam) {
+static inline void cam_orient_toCopy(s32 camIdx, Camera* cam) {
     Vec3f direction;
     Vec3f position;
     Vec3f attention;
@@ -1157,7 +1157,7 @@ static inline void FollowRender(s32 camIdx, Camera* cam) {
     LookInDirection(&direction.x, &cam->mat[0][0]);
 }
 
-static inline void FollowNormalizePosition(Camera* cam) {
+static inline void fix_radiusCopy(Camera* cam) {
     f32 radius = cam->radius;
     f32 offset[3];
 
@@ -1170,8 +1170,8 @@ static inline void FollowNormalizePosition(Camera* cam) {
     cam->wpos[2] = cam->attn[2] + offset[2] * radius;
 }
 
-/* Inlined copy of get_actual_screen_pos that takes the camera array as a parameter. */
-static inline void FollowGetScreenPos(Camera* cameras, s32 camIdx, f32* x, f32* y, f32* worldPos) {
+/* Inlined copy of get_screen_pos that takes the camera array as a parameter. */
+static inline void get_screen_posCopy(Camera* cameras, s32 camIdx, f32* x, f32* y, f32* worldPos) {
     s16 pos[2];
 
     MBWindowProject(worldPos, (MBCamNode *)&cameras[camIdx].mat[0][0], 0, pos);
@@ -1231,7 +1231,7 @@ void StandardCamera(s32 num)
         cam->pyr_delta[0] = zeroValue;
         cam->pyr_delta[1] = zeroValue;
         cam->pyr_delta[2] = zeroValue;
-        FollowRender(num, cam);
+        cam_orient_toCopy(num, cam);
         return;
     }
 
@@ -1243,7 +1243,7 @@ void StandardCamera(s32 num)
         cam->pyr_delta[0] = zeroValue;
         cam->pyr_delta[1] = zeroValue;
         cam->pyr_delta[2] = zeroValue;
-        FollowRender(num, cam);
+        cam_orient_toCopy(num, cam);
         return;
     }
 
@@ -1291,8 +1291,8 @@ void StandardCamera(s32 num)
             cam->avel[0] = zeroValue;
             cam->avel[1] = zeroValue;
             cam->avel[2] = zeroValue;
-            FollowNormalizePosition(cam);
-            FollowRender(num, cam);
+            fix_radiusCopy(cam);
+            cam_orient_toCopy(num, cam);
             ProcCamera(num, 0);
             zoom_dir = 0;
             cam->trans_mode = -1;
@@ -1320,7 +1320,7 @@ void StandardCamera(s32 num)
                     return;
                 }
                 if (radius_changed != 0) {
-                    FollowNormalizePosition(cam);
+                    fix_radiusCopy(cam);
                 }
                 zeroValue = 0.0f;
                 cam->vel[0] = zeroValue;
@@ -1357,7 +1357,7 @@ void StandardCamera(s32 num)
                 cam->wpos[0] = oldPos[0] + d[0];
                 cam->wpos[1] = oldPos[1] + d[1];
                 cam->wpos[2] = oldPos[2] + d[2];
-                FollowRender(num, cam);
+                cam_orient_toCopy(num, cam);
             } else {
                 cam_wait -= vb_elapsed;
                 if (cam_wait <= 1) {
@@ -1416,8 +1416,8 @@ void StandardCamera(s32 num)
             cam->avel[0] = zeroValue;
             cam->avel[1] = zeroValue;
             cam->avel[2] = zeroValue;
-            FollowNormalizePosition(cam);
-            FollowRender(num, cam);
+            fix_radiusCopy(cam);
+            cam_orient_toCopy(num, cam);
             ProcCamera(num, 0);
             zoom_dir = 0;
             cam->trans_mode = -1;
@@ -1510,9 +1510,9 @@ void StandardCamera(s32 num)
     cam->avel[1] = zeroValue;
     cam->avel[2] = zeroValue;
     if (radius_changed != 0) {
-        FollowNormalizePosition(cam);
+        fix_radiusCopy(cam);
     }
-    FollowRender(num, cam);
+    cam_orient_toCopy(num, cam);
 
     if (LockCamEnable != 0 && found_transmitter != 0 &&
         ((cam->radius >= max_radius && OnRotator < 0) ||
@@ -1522,7 +1522,7 @@ void StandardCamera(s32 num)
         for (viewportPlayer = 0; viewportPlayer < 4;
              viewportPlayer++, playerData++) {
             if (playerData->state == 1) {
-                FollowGetScreenPos(((CameraStateView*)state)->cameras,
+                get_screen_posCopy(((CameraStateView*)state)->cameras,
                                    0, &d[0], &screenY,
                                    playerData->col_pos);
                 if (d[0] < (f32)(LLIM + 30) ||
@@ -1584,13 +1584,13 @@ void ChangeWindow(void);
 
 
 
-static inline u8 *FindTarget(void) {
+static inline u8 *NextPlayer(s32 no) {
     s32 i;
-    s32 idx = Cam[0].pn;
+    s32 idx = Cam[no].pn;
     for (i = 0; i < 4; i++) {
         Player *o = &players[idx];
         if (o->state == 1 || o->state == 4) {
-            Cam[0].pn = idx;
+            Cam[no].pn = idx;
             return (u8 *)o->mat;
         }
         idx++;
@@ -1607,7 +1607,7 @@ static inline f32 TargetAngle(OBJGRP *obj) {
     return atan2(x, z);
 }
 
-static inline void SetCamDist(Camera *cam, f32 dist) {
+static inline void fix_radiusCopy2(Camera *cam, f32 dist) {
     f32 d[3];
     d[0] = cam->attn[0] - cam->wpos[0];
     d[1] = cam->attn[1] - cam->wpos[1];
@@ -1618,7 +1618,7 @@ static inline void SetCamDist(Camera *cam, f32 dist) {
     cam->attn[2] = d[2] * dist + cam->wpos[2];
 }
 
-static inline void SetView(s32 camIdx, Camera *cam) {
+static inline void cam_orient_toCopy2(s32 camIdx, Camera *cam) {
     f32 dir[3];
     f32 a[3];
     f32 b[3];
@@ -1653,7 +1653,7 @@ void FirstPersonCamera(s32 num) {
     f32 turn;
 
     reset = (cam->camobj == NULL) ? -1 : 0;
-    cam->camobj = (struct OBJGRP *)FindTarget();
+    cam->camobj = (struct OBJGRP *)NextPlayer(0);
     if (cam->camobj != NULL && (u32)cam->camobj->node != 0) {
         if (reset != 0) {
             cam->trans_mode = 0;
@@ -1704,7 +1704,7 @@ void FirstPersonCamera(s32 num) {
                 cam->radius = sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]);
                 cam->pyr[0] = get_pitch(&cam->wpos[0], &cam->attn[0]);
                 cam->pyr[1] = get_yaw(&cam->wpos[0], &cam->attn[0]);
-                SetView(num, cam);
+                cam_orient_toCopy2(num, cam);
             } else {
                 cam->pyr[1] = AddAngle(cam->pyr[1], 3.141592654);
                 cam->radius = 15.0f;
@@ -1765,9 +1765,9 @@ void FirstPersonCamera(s32 num) {
             cam->attn[1] = cam->wpos[1] + delta[1];
             cam->attn[2] = cam->wpos[2] + delta[2];
             if (radius_changed != 0) {
-                SetCamDist(cam, cam->radius);
+                fix_radiusCopy2(cam, cam->radius);
             }
-            SetView(num, cam);
+            cam_orient_toCopy2(num, cam);
         }
     }
 }
@@ -1979,9 +1979,9 @@ static inline f32 VecLen(f32 *v) { return sqrtfCopy4(v[0] * v[0] + v[1] * v[1] +
 #define MIN_Y (DLIM + 0x28)
 #define MAX_Y (ULIM - 0x14)
 
-/* PS2 screen_limitation calls get_screen_pos here; the body inlined is the GC get_actual_screen_pos one
- * (Xbox get_screen_pos: MBWindowProject into short point[2]), on the caller's view matrix. */
-static inline void screen_pos_view(f32 *view, f32 *XXX, f32 *YYY, f32 *attnpos) {
+/* Inlined copy of get_screen_pos (MBWindowProject into short point[2]; PS2 screen_limitation calls
+ * get_screen_pos here), on the caller's view matrix instead of Cam[num]. */
+static inline void get_screen_posCopy2(f32 *view, f32 *XXX, f32 *YYY, f32 *attnpos) {
     s16 point[2];
 
     MBWindowProject(attnpos, (MBCamNode *)view, 0, point);
@@ -2020,7 +2020,7 @@ s32 screen_limitation(s32 i, f32 *trans) {
     tpos[0] = p->col_pos[0] + trans[0];
     tpos[1] = p->col_pos[1] + trans[1];
     tpos[2] = p->col_pos[2] + trans[2];
-    screen_pos_view(view, &x, &y, tpos);
+    get_screen_posCopy2(view, &x, &y, tpos);
 
     for (tidx = 0, e = mgr->targets; tidx < 15; tidx++, e++) {
         if (e->object == (OBJGRP *)p->mat) {
@@ -2032,7 +2032,7 @@ s32 screen_limitation(s32 i, f32 *trans) {
             tpos2[0] = p->pos[0] + trans[0];
             tpos2[1] = p->pos[1] + trans[1];
             tpos2[2] = p->pos[2] + trans[2];
-            screen_pos_view(view, &sx, &sy, tpos2);
+            get_screen_posCopy2(view, &sx, &sy, tpos2);
             if (e->limitedTop[1] - e->limitedBottom[1] <= y - sy) {
                 trans[0] = 0.0f;
                 trans[1] = 0.0f;
@@ -4550,7 +4550,7 @@ static inline void PushOffset(f32 ang, f32* v, f32* ox, f32* oy) {
 
 
 /* sets the distance of a point from (cx, cy, cz) to k times the normalised offset */
-static inline void setDist(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k) {
+static inline void fix_radiusCopy3(f32* x, f32* y, f32* z, f32 cx, f32 cy, f32 cz, f32 k) {
     f32 v[3];
 
     v[0] = *x - cx;
@@ -4690,7 +4690,7 @@ void CameraSupervisor(s32 num) {
                     tz = oy + cp->attn[2];
                     cp->attn[1] = ty;
                     cp->attn_dest[1] = ty;
-                    setDist(&mgr->recorder_wpos[0], py, pz, tx, ty, tz, cp->radius);
+                    fix_radiusCopy3(&mgr->recorder_wpos[0], py, pz, tx, ty, tz, cp->radius);
                 }
                 if (SupervisorMode != 0) {
                     f32 a = DiffRate(num, &cp->wpos[0]);
