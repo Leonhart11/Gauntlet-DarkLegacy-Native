@@ -22,6 +22,10 @@
 #include "code/mb/vsprintf.h"
 #include "game/libc.h"
 #include "game/vec3f.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/coop.h"
+#include "../../../port/host/net_game.h"
+#endif
 
 
 #ifndef offsetof
@@ -225,7 +229,9 @@ f32 color[3] = {2.0f, 0.0f, 0.0f};
 /* needs #pragma cplusplus on: without it (C mode, extern "C" block removed) the .bss block is laid out EnemyMissileTree, PlayerMissileTreeInfo, FamiliarSpit, ... instead of definition order, shifting the offsets InitPlayerMissiles and PlayerStartMissile use ; no pragma-free source found */
 #pragma push
 #pragma cplusplus on
+#ifndef PLATFORM_PC
 extern "C" {
+#endif
 s32 pmissile_sfxidx[5];
 s32 WeapThrowFx[4][5];
 void* WeapHoldFxTree[4][5];
@@ -234,7 +240,9 @@ void* FamiliarTree[4][2];
 void* EnemyMissileTree[28][3];
 MissileTreeInfo PlayerMissileTreeInfo[4];
 
+#ifndef PLATFORM_PC
 }
+#endif
 #pragma pop
 
 /* ---- .sbss ---- */
@@ -275,15 +283,31 @@ void PlayerDamagedEnemy(Player *pp, Enemy *ep, s32 e_oldstate, s32 kill, s32 clo
     }
     if (close != 0) {
         if (kill != 0) {
+#ifdef PLATFORM_PC
+            coop_add_xp(pp->index, exp_killed_by_attack[idx], 1, 1);
+#else
             AddExp(pp->index, exp_killed_by_attack[idx], 1);
+#endif
         } else {
+#ifdef PLATFORM_PC
+            coop_add_xp(pp->index, exp_damaged_by_attack[idx], 1, 0);
+#else
             AddExp(pp->index, exp_damaged_by_attack[idx], 1);
+#endif
         }
     } else {
         if (kill != 0) {
+#ifdef PLATFORM_PC
+            coop_add_xp(pp->index, exp_killed_by_weapon[idx], 0, 1);
+#else
             AddExp(pp->index, exp_killed_by_weapon[idx], 0);
+#endif
         } else {
+#ifdef PLATFORM_PC
+            coop_add_xp(pp->index, exp_damaged_by_weapon[idx], 0, 0);
+#else
             AddExp(pp->index, exp_damaged_by_weapon[idx], 0);
+#endif
         }
     }
 }
@@ -314,9 +338,17 @@ void PlayerDamagedItem(Player *pp, Item *ip, s32 kill) {
             idx = 0;
         }
         if (kill != 0) {
+#ifdef PLATFORM_PC
+            coop_add_xp(pp->index, exp_killed_by_weapon[idx] * 5, 0, 1);
+#else
             AddExp(pp->index, exp_killed_by_weapon[idx] * 5, 0);
+#endif
         } else {
+#ifdef PLATFORM_PC
+            coop_add_xp(pp->index, exp_damaged_by_weapon[idx] * 5, 0, 0);
+#else
             AddExp(pp->index, exp_damaged_by_weapon[idx] * 5, 0);
+#endif
         }
         break;
     case 1:
@@ -473,7 +505,7 @@ s32 MissileCollideEnemy(f32 weaprad, f32 *startp, f32 *endp, f32 *resp, s32 owne
     dy = endp[1] - startp[1];
     sqspeedxz = dx * dx + dz * dz;
     sqspeedy = dy * dy;
-    for (i = first; i < 25; i++) {
+    for (i = first; i < ENEMY_SLOTS; i++) {
         p = &enemies[i];
         if (p->state != 1 && p->state != 6) {
             continue;
@@ -621,6 +653,9 @@ s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
         Errorf("ENEMY %d HAS NO MISSILE TYPE %d", ep->type, mtype);
         return 0;
     }
+#ifdef PLATFORM_PC
+    net_enemy_shot(ep, mtype, target, startpos);
+#endif
     speed = def->speed * level_data->ene_mspeed;
     invspeed = 1.0 / speed;
     dir[0] = target[0] - startpos[0];
@@ -713,6 +748,9 @@ s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
         return 0;
     }
     damage = def->damage;
+#ifdef PLATFORM_PC
+    damage *= coop_enemy_damage();
+#endif
     if (EnemyShrink < 1.0) {
         damage *= 0.5;
     }

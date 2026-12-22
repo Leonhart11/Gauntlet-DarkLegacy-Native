@@ -30,8 +30,8 @@ typedef u32 OSTick;
 #define OSUncachedToPhysical(ucaddr) ((u32) (ucaddr) - OS_BASE_UNCACHED)
 
 /* low-memory clock words (set by the IPL) */
-extern u32 __OSBusClock : 0x800000F8;
-extern u32 __OSCoreClock : 0x800000FC;
+extern u32 __OSBusClock AT_ADDRESS(0x800000F8);
+extern u32 __OSCoreClock AT_ADDRESS(0x800000FC);
 #define OS_BUS_CLOCK __OSBusClock
 #define OS_CORE_CLOCK __OSCoreClock
 #define OS_TIMER_CLOCK (OS_BUS_CLOCK / 4)

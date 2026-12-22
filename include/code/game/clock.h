@@ -17,6 +17,14 @@ extern s32 ITime;
 extern s32 AFrame;
 extern u32 vb_elapsed;            /* 60 Hz ticks this frame (pbLoad delta) */
 extern s32 vb_elapsed_ctl;
+#ifdef PLATFORM_PC
+extern f32 vb_elapsed_f;          /* PC: 60 Hz ticks this frame with the fraction (vb_elapsed is the whole ticks
+                                     due: 0 or 1 on most frames above 60 fps); for smooth movement */
+extern s32 pc_aframe_stepped;     /* PC: AFrame moved on this frame (texture animations step only then) */
+#define VB_SMOOTH(gc_expr) vb_elapsed_f   /* movement and turning by the frame's real time */
+#else
+#define VB_SMOOTH(gc_expr) gc_expr
+#endif
 extern u32 cpu_ticks;
 extern u32 ticks_elapsed;
 extern s32 paused;              /* set while message.c scrolls text; attract/message timers wait */

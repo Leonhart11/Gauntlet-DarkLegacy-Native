@@ -1,5 +1,8 @@
 /* code/game/options.c: .text 0x80070A60-0x800745D0 (Xbox OPTIONS.OBJ). */
 #include "common.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/menu_pc.h"
+#endif
 #include "code/game/options.h"
 #include "code/mb/ml_error.h"
 #include "code/mb/ml_fmath.h"
@@ -91,40 +94,60 @@ void next_general_hint(s32);
 
 /* ---- .data: option menus (0x8011DD20) ---- */
 
-OPTMENU_ENTRY audio_options_entries[4] = {
+OPTMENU_ENTRY audio_options_entries[4] GC_ORDERED_DATA(gdloptd, 01) = {
     {"Music Volume", 23, 52, 0, 0x0, 0, 0, 0, 0},
     {"Sfx Volume", 24, 52, 0, 0x0, 0, 0, 0, 0},
     {"Mono", 25, 0, "Stereo", 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-s32 titlemenu_rgb_off[3] = {180, 50, 10};
-s32 titlemenu_rgb_on[3] = {255, 255, 255};
-s32 titlemenu_rgb_hi[3] = {130, 0, 234};
-s32 optmenu_rgb_off[3] = {92, 26, 3};
-s32 optmenu_rgb_on[3] = {255, 255, 255};
-s32 optmenu_rgb_hi[3] = {130, 0, 234};
-s32 optmenu_rgb_text[3] = {255, 255, 255};
-s32 optmenu_rgb_ctls[3] = {0, 0, 0};
-char optmenu_icon[11] = "ICON_ARROW";
-char optmenu_blit[9] = "SCROLL_A";
-char optmenu_burn[11] = "LOGO_BURN1";
-char optplain_blit[9] = "SCROLL_A";
-char yes_no[2][8] = {"No", "Yes"};
-OPTMENU_ENTRY title_menu_entries[3] = {
+s32 titlemenu_rgb_off[3] GC_ORDERED_DATA(gdloptd, 02) = {180, 50, 10};
+s32 titlemenu_rgb_on[3] GC_ORDERED_DATA(gdloptd, 03) = {255, 255, 255};
+s32 titlemenu_rgb_hi[3] GC_ORDERED_DATA(gdloptd, 04) = {130, 0, 234};
+s32 optmenu_rgb_off[3] GC_ORDERED_DATA(gdloptd, 05) = {92, 26, 3};
+s32 optmenu_rgb_on[3] GC_ORDERED_DATA(gdloptd, 06) = {255, 255, 255};
+s32 optmenu_rgb_hi[3] GC_ORDERED_DATA(gdloptd, 07) = {130, 0, 234};
+s32 optmenu_rgb_text[3] GC_ORDERED_DATA(gdloptd, 08) = {255, 255, 255};
+s32 optmenu_rgb_ctls[3] GC_ORDERED_DATA(gdloptd, 09) = {0, 0, 0};
+char optmenu_icon[11] GC_ORDERED_DATA(gdloptd, 10) = "ICON_ARROW";
+char optmenu_blit[9] GC_ORDERED_DATA(gdloptd, 11) = "SCROLL_A";
+char optmenu_burn[11] GC_ORDERED_DATA(gdloptd, 12) = "LOGO_BURN1";
+char optplain_blit[9] GC_ORDERED_DATA(gdloptd, 13) = "SCROLL_A";
+char yes_no[2][8] GC_ORDERED_DATA(gdloptd, 14) = {"No", "Yes"};
+OPTMENU_ENTRY title_menu_entries[3] GC_ORDERED_DATA(gdloptd, 15) = {
     {"Start", 11, 0, 0, 0x0, 0, 0, 0, 0},
     {"Options", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU title_menu = {2, 1.2f, 0, -256, 304, -1, -1, title_menu_entries, 0, 0, titlemenu_rgb_off, titlemenu_rgb_on, titlemenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY title_options_entries[5] = {
+OPTMENU title_menu GC_ORDERED_DATA(gdloptd, 16) = {2, 1.2f, 0, -256, 304, -1, -1, title_menu_entries, 0, 0, titlemenu_rgb_off, titlemenu_rgb_on, titlemenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY title_options_entries[5] GC_ORDERED_DATA(gdloptd, 17) = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Game Options", 16, 0, 0, 0x0, 0, 0, 0, 0},
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU title_options = {5, 1.2f, "Options", 128, -1, -1, -1, title_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY tower_menu_entries[6] = {
+OPTMENU title_options GC_ORDERED_DATA(gdloptd, 18) = {5, 1.2f, "Options", 128, -1, -1, -1, title_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+#ifdef PLATFORM_PC
+/* Quit to desktop: a third title menu item, and Back on the title menu, ask first */
+#define PC_QUIT_ITEM 0x72
+#define PC_QUIT_NO 0x70
+#define PC_QUIT_YES 0x71
+static OPTMENU_ENTRY pc_title_menu_entries[5] = {
+    {"Start", 11, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Online", 0x75 /* PC_ONLINE_ITEM */, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Options", 12, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Quit", PC_QUIT_ITEM, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU_ENTRY pc_quit_entries[3] = {
+    {"No", PC_QUIT_NO, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Yes", PC_QUIT_YES, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU pc_quit_menu = {44, 1.2f, "Quit to desktop?", 112, 150, -1, -1, pc_quit_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.9f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+void host_quit(void);
+#endif
+OPTMENU_ENTRY tower_menu_entries[6] GC_ORDERED_DATA(gdloptd, 19) = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Manage Character", 13, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shop", 14, 0, 0, 0x0, 0, 0, 0, 0},
@@ -132,113 +155,113 @@ OPTMENU_ENTRY tower_menu_entries[6] = {
     {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU tower_menu = {3, 1.2f, "Tower Menu", 128, -1, -1, -1, tower_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY tower_options_entries[4] = {
+OPTMENU tower_menu GC_ORDERED_DATA(gdloptd, 20) = {3, 1.2f, "Tower Menu", 128, -1, -1, -1, tower_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY tower_options_entries[4] GC_ORDERED_DATA(gdloptd, 21) = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU tower_options = {6, 1.2f, "Settings", 128, -1, -1, -1, tower_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY game_menu_entries[3] = {
+OPTMENU tower_options GC_ORDERED_DATA(gdloptd, 22) = {6, 1.2f, "Settings", 128, -1, -1, -1, tower_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY game_menu_entries[3] GC_ORDERED_DATA(gdloptd, 23) = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU game_menu = {4, 1.2f, "Game Menu", 128, -1, -1, -1, game_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY game_options_entries[3] = {
+OPTMENU game_menu GC_ORDERED_DATA(gdloptd, 24) = {4, 1.2f, "Game Menu", 128, -1, -1, -1, game_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY game_options_entries[3] GC_ORDERED_DATA(gdloptd, 25) = {
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU game_options = {7, 1.2f, "Settings", 128, -1, -1, -1, game_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY gameoption_entries[3] = {
+OPTMENU game_options GC_ORDERED_DATA(gdloptd, 26) = {7, 1.2f, "Settings", 128, -1, -1, -1, game_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY gameoption_entries[3] GC_ORDERED_DATA(gdloptd, 27) = {
     {"Difficulty", 18, 0, 0, 0x0, 0, 0, 0, 0},
     {"Multiplayer Mode", 19, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU gameoption_options = {9, 1.2f, "Game Options", 128, -1, -1, -1, gameoption_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY quitlevel_entries[3] = {
+OPTMENU gameoption_options GC_ORDERED_DATA(gdloptd, 28) = {9, 1.2f, "Game Options", 128, -1, -1, -1, gameoption_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY quitlevel_entries[3] GC_ORDERED_DATA(gdloptd, 29) = {
     {"No", -1, 0, 0, 0x0, 0, 0, 0, 0},
     {"Yes", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU quitlevel_question = {20, 1.2f, "Abort Level?", -256, -1, -1, -1, quitlevel_entries, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU audio_options = {8, 1.2f, "Audio", 128, 108, -1, -1, audio_options_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.8f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY quitgame_entries[3] = {
+OPTMENU quitlevel_question GC_ORDERED_DATA(gdloptd, 30) = {20, 1.2f, "Abort Level?", -256, -1, -1, -1, quitlevel_entries, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU audio_options GC_ORDERED_DATA(gdloptd, 31) = {8, 1.2f, "Audio", 128, 108, -1, -1, audio_options_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.8f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY quitgame_entries[3] GC_ORDERED_DATA(gdloptd, 32) = {
     {"No", -1, 0, 0, 0x0, 0, 0, 0, 0},
     {"Yes", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU quitgame_question = {19, 1.2f, "Quit Game?", -256, -1, -1, -1, quitgame_entries, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY difficulty_options_entries[4] = {
+OPTMENU quitgame_question GC_ORDERED_DATA(gdloptd, 33) = {19, 1.2f, "Quit Game?", -256, -1, -1, -1, quitgame_entries, 96, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 64, 320, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY difficulty_options_entries[4] GC_ORDERED_DATA(gdloptd, 34) = {
     {"Easy", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {"Medium", 29, 0, 0, 0x0, 0, 0, 0, 0},
     {"Hard", 30, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU difficulty_options = {10, 1.2f, "Difficulty", 128, -1, -1, -1, difficulty_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY multiplayer_options_entries[4] = {
+OPTMENU difficulty_options GC_ORDERED_DATA(gdloptd, 35) = {10, 1.2f, "Difficulty", 128, -1, -1, -1, difficulty_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY multiplayer_options_entries[4] GC_ORDERED_DATA(gdloptd, 36) = {
     {"Normal", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shots Stun Other Players", 29, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shots Hurt Other Players", 30, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU multiplayer_options = {11, 1.2f, "Multiplayer Mode", 128, -1, -1, -1, multiplayer_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY compass_options_entries[3] = {
+OPTMENU multiplayer_options GC_ORDERED_DATA(gdloptd, 37) = {11, 1.2f, "Multiplayer Mode", 128, -1, -1, -1, multiplayer_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY compass_options_entries[3] GC_ORDERED_DATA(gdloptd, 38) = {
     {"Hide", 32, 0, 0, 0x0, 0, 0, 0, 0},
     {"Show", 31, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU compass_options = {12, 1.2f, "Compass", 128, -1, -1, -1, compass_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-char opt_controls_desc[4][16] = {"Default", "Arcade", "Robotron", "One Handed"};
-OPTMENU_ENTRY controls_options_entries[5] = {
+OPTMENU compass_options GC_ORDERED_DATA(gdloptd, 39) = {12, 1.2f, "Compass", 128, -1, -1, -1, compass_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+char opt_controls_desc[4][16] GC_ORDERED_DATA(gdloptd, 40) = {"Default", "Arcade", "Robotron", "One Handed"};
+OPTMENU_ENTRY controls_options_entries[5] GC_ORDERED_DATA(gdloptd, 41) = {
     {"Style ", 33, 0, 0, 0x0, 0, 0, 0, 0},
     {"Rumble Feature ", 34, 0, 0, 0x0, 0, 0, 0, 0},
     {"Auto Aim ", 35, 0, 0, 0x0, 0, 0, 0, 0},
     {"Auto Attack ", 36, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU controls_options = {13, 1.2f, "Controls", 128, -1, -1, -1, controls_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY controlstyle_options_entries[2] = {
+OPTMENU controls_options GC_ORDERED_DATA(gdloptd, 42) = {13, 1.2f, "Controls", 128, -1, -1, -1, controls_options_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY controlstyle_options_entries[2] GC_ORDERED_DATA(gdloptd, 43) = {
     {opt_controls_desc[0], 33, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU controlstyle_options = {14, 1.2f, "Control Style", -256, 265, -1, -1, controlstyle_options_entries, 502, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -48, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY control_rumble_entries[3] = {
+OPTMENU controlstyle_options GC_ORDERED_DATA(gdloptd, 44) = {14, 1.2f, "Control Style", -256, 265, -1, -1, controlstyle_options_entries, 502, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -48, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY control_rumble_entries[3] GC_ORDERED_DATA(gdloptd, 45) = {
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {"On", 28, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU control_rumble_options = {15, 1.2f, "Rumble Feature", 128, -1, -1, -1, control_rumble_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY control_autoaim_entries[3] = {
+OPTMENU control_rumble_options GC_ORDERED_DATA(gdloptd, 46) = {15, 1.2f, "Rumble Feature", 128, -1, -1, -1, control_rumble_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY control_autoaim_entries[3] GC_ORDERED_DATA(gdloptd, 47) = {
     {"On", 27, 0, 0, 0x0, 0, 0, 0, 0},
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU control_autoaim_options = {16, 1.2f, "Auto Aim", 128, -1, -1, -1, control_autoaim_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY control_autoattack_entries[3] = {
+OPTMENU control_autoaim_options GC_ORDERED_DATA(gdloptd, 48) = {16, 1.2f, "Auto Aim", 128, -1, -1, -1, control_autoaim_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY control_autoattack_entries[3] GC_ORDERED_DATA(gdloptd, 49) = {
     {"On", 27, 0, 0, 0x0, 0, 0, 0, 0},
     {"Off", 26, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU control_autoattack_options = {17, 1.2f, "Auto Attack", 128, -1, -1, -1, control_autoattack_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY hint_menu_entries[5] = {
+OPTMENU control_autoattack_options GC_ORDERED_DATA(gdloptd, 50) = {17, 1.2f, "Auto Attack", 128, -1, -1, -1, control_autoattack_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY hint_menu_entries[5] GC_ORDERED_DATA(gdloptd, 51) = {
     {"General Hints", 39, 0, 0, 0x0, 0, 0, 0, 0},
     {"Guardians", 40, 0, 0, 0x0, 0, 0, 0, 0},
     {"Items of Legend", 41, 0, 0, 0x0, 0, 0, 0, 0},
     {"Runestones", 42, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU hint_menu = {22, 1.2f, "How Can I Help You?", 128, -1, -1, -1, hint_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-OPTMENU_ENTRY hint_general_entries[1] = {
+OPTMENU hint_menu GC_ORDERED_DATA(gdloptd, 52) = {22, 1.2f, "How Can I Help You?", 128, -1, -1, -1, hint_menu_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+OPTMENU_ENTRY hint_general_entries[1] GC_ORDERED_DATA(gdloptd, 53) = {
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-OPTMENU hint_general_menu = {23, 0.8f, "", 192, -1, -1, -1, hint_general_entries, 113, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, 0, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-s32 rune_idx_table[13] = {8, 9, 4, 1, 2, 3, 10, 7, 5, 6, 11, 12, 13};
-f32 icon_pyrscale[3] = {1.0f, 1.0f, 1.0f}; /* Xbox OPTIONS.OBJ: icon_pyrscale sits between optplyr_scale and slider_dxl; GC keeps that .sdata run (options_level .. slider_dxr) in the same order minus this 12-byte array, which stays in .data */
-CTLLABEL ctl_label_pos[16] = {{2, -125, 108}, {2, -142, 128}, {2, -155, 145}, {2, -155, 174}, {2, -152, 200}, {2, -136, 223}, {1, -26, 256}, {1, 30, 256}, {2, -72, 245}, {0, 72, 245}, {0, 127, 110}, {0, 140, 128}, {0, 136, 148}, {0, 156, 168}, {0, 136, 191}, {0, 160, 222}};
-CTLBLIT opt_ctlblit[3] = {{"CONTROLER_1", 96, 104, -1, -1, 0}, {"CONTROLER_2", 352, 104, -1, -1, 0}, {"CONTROLER_3", 128, 232, -1, -1, 0}};
+OPTMENU hint_general_menu GC_ORDERED_DATA(gdloptd, 54) = {23, 0.8f, "", 192, -1, -1, -1, hint_general_entries, 113, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, 0, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+s32 rune_idx_table[13] GC_ORDERED_DATA(gdloptd, 55) = {8, 9, 4, 1, 2, 3, 10, 7, 5, 6, 11, 12, 13};
+f32 icon_pyrscale[3] GC_ORDERED_DATA(gdloptd, 56) = {1.0f, 1.0f, 1.0f}; /* Xbox OPTIONS.OBJ: icon_pyrscale sits between optplyr_scale and slider_dxl; GC keeps that .sdata run (options_level .. slider_dxr) in the same order minus this 12-byte array, which stays in .data */
+CTLLABEL ctl_label_pos[16] GC_ORDERED_DATA(gdloptd, 57) = {{2, -125, 108}, {2, -142, 128}, {2, -155, 145}, {2, -155, 174}, {2, -152, 200}, {2, -136, 223}, {1, -26, 256}, {1, 30, 256}, {2, -72, 245}, {0, 72, 245}, {0, 127, 110}, {0, 140, 128}, {0, 136, 148}, {0, 156, 168}, {0, 136, 191}, {0, 160, 222}};
+CTLBLIT opt_ctlblit[3] GC_ORDERED_DATA(gdloptd, 58) = {{"CONTROLER_1", 96, 104, -1, -1, 0}, {"CONTROLER_2", 352, 104, -1, -1, 0}, {"CONTROLER_3", 128, 232, -1, -1, 0}};
 /* ---- .sdata ---- */
 s32 OPTMENU_FADE = 40;
 s32 OPTMENU_FADE_HOLD = 5;
@@ -295,9 +318,18 @@ s32 optmenu_disable;
 s32 optmenu_active;
 
 /* ---- .bss ---- */
-char tbuf[0x40];
-OPTMENU *options_stack[16]; /* Xbox options_stack is 0x10 (4 menus, the depth start_optmenu allows); 16 keeps the 0x40 symbol that covers music_slider/sfx_slider */
-PREFS GamePrefs;
+/* OPTG views tbuf, options_stack and GamePrefs as one block (OPTGLOBALS):
+ * GC_ORDERED_BSS keeps that layout on the PC; pc_check_opt_block checks it. */
+GC_ORDERED_BSS(gdlopt, 01) char tbuf[0x40];
+GC_ORDERED_BSS(gdlopt, 02) OPTMENU *options_stack[16]; /* Xbox options_stack is 0x10 (4 menus, the depth start_optmenu allows); 16 keeps the 0x40 symbol that covers music_slider/sfx_slider */
+GC_ORDERED_BSS(gdlopt, 03) PREFS GamePrefs;
+#ifdef PLATFORM_PC
+void OSPanic(const char* file, int line, const char* msg, ...);
+__attribute__((constructor)) static void pc_check_opt_block(void) {
+    if (!GC_AT_OFFSET(tbuf, 0x40, options_stack) || !GC_AT_OFFSET(tbuf, offsetof(OPTGLOBALS, prefs), &GamePrefs))
+        OSPanic("options.c", 0, "options block layout differs from the GameCube");
+}
+#endif
 
 s32 HintMenu(s32 pidx) {
     if (pidx < 0) {
@@ -330,6 +362,9 @@ void TitleMenuEnd(void) {
 s32 TitleMenu(s32 y) {
     s32 ret;
 
+#ifdef PLATFORM_PC
+    y -= 40;   /* room for the third and fourth rows, clear of the logo */
+#endif
     title_menu.y = y;
     ret = 0;
     if (titlemenu_startgame != 0 && optmenu_active == 0) {
@@ -349,6 +384,11 @@ s32 TitleMenu(s32 y) {
 
 void TitleMenuInit(s32 pidx) {
     optmenu_abortall = 0;
+#ifdef PLATFORM_PC
+    title_menu.entries = pc_title_menu_entries;
+    title_menu.nentries = 0;
+    title_menu.scale = 0.84f;
+#endif
     start_optmenu(&title_menu, pidx);
 }
 
@@ -427,6 +467,1349 @@ static inline void end_audioslider(AUDIO_SLIDER *slider) {
     *p = MBRemoveBlit(*p);
 }
 
+#ifdef PLATFORM_PC
+/* ---- the PC's Graphics pages (graphics.ini, port/host/settings.h), in the Options/Settings menus ----
+ * Same menus as the game's own (OPTMENU), so they look and work like Audio: up/down picks a line, left/right
+ * (or the L/R hint) changes it, A or a click steps it on. Every change takes effect at once and is saved. */
+#include "../../../port/host/settings.h"
+#include "../../../port/host/coop.h"
+#include "../../../port/host/net_game.h"
+#include "../../../port/host/net.h"
+int pc_menulog(void);
+void host_log(const char *fmt, ...);
+
+#define PC_GFX_OPEN 0x40     /* "Graphics" in the Options lists */
+#define PC_GFX_DISPLAY 0x41
+#define PC_GFX_PICTURE 0x42
+#define PC_GFX_DEFAULTS 0x43
+#define PC_COOP_OPEN 0x44    /* "Co-op Rules" in the Options lists */
+#define PC_COOP_ROW 0x70     /* + row number */
+#define PC_GFX_ROW 0x50      /* + row number: a setting line */
+
+static char pc_coop_title[16] = "Coop Rules"; /* the menu font has no hyphen */
+static OPTMENU_ENTRY pc_title_options_entries[7] = {
+    {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Graphics", PC_GFX_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {pc_coop_title, PC_COOP_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Game Options", 16, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+/* the pause menus get "Change Input": the player's device is freed and Start on another one takes over (pad.c) */
+#define PC_CHANGE_INPUT 0x73
+static OPTMENU_ENTRY pc_tower_menu_entries[7] = {
+    {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Manage Character", 13, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Shop", 14, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Inventory", 15, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+/* ... and online the match: its players and its end (PC_SESSION_ITEM) */
+static OPTMENU_ENTRY pc_tower_menu_online[8] = {
+    {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Manage Character", 13, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Shop", 14, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Inventory", 15, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Online", 0x76, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU_ENTRY pc_game_menu_online[5] = {
+    {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Online", 0x76, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU_ENTRY pc_game_menu_entries[4] = {
+    {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+void pc_pad_change_input(int port);
+#define PC_BIND_OPEN 0x74   /* "Button Mapping": this hero's own keys or buttons (port/sdk/pad.c) */
+static OPTMENU_ENTRY pc_tower_options_entries[7] = {
+    {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Graphics", PC_GFX_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {pc_coop_title, PC_COOP_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Button Mapping", PC_BIND_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU_ENTRY pc_game_options_entries[6] = {
+    {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Graphics", PC_GFX_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {pc_coop_title, PC_COOP_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Controls", 21, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Button Mapping", PC_BIND_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU_ENTRY pc_gfx_entries[4] = {
+    {"Display", PC_GFX_DISPLAY, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Picture", PC_GFX_PICTURE, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Defaults", PC_GFX_DEFAULTS, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU pc_gfx_menu = {40, 1.2f, "Graphics", 128, -1, -1, -1, pc_gfx_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+
+/* one setting line: a list of values (vals/names) or a range (lo..hi by step, shown as a percent) */
+typedef struct {
+    const char *name;
+    s32 *field;
+    const s32 *vals;
+    const char *const *names;
+    s32 n, lo, hi, step;
+} PcGfxRow;
+
+static const s32 pc_v01[2] = {0, 1};
+static const char *const pc_offon[2] = {"Off", "On"};
+static const char *const pc_dmode[2] = {"Windowed", "Fullscreen"};
+static const s32 pc_v012[3] = {0, 1, 2};
+static const char *const pc_scalem[3] = {"Fit", "Pixel Perfect", "Stretch"};
+static const char *const pc_upf[2] = {"Smooth", "Sharp"};
+static const s32 pc_rscale[8] = {50, 75, 100, 150, 200, 250, 300, 400};
+static const s32 pc_uiscale[7] = {50, 75, 100, 125, 150, 175, 200};   /* the status panels */
+static const s32 pc_msaa[4] = {0, 2, 4, 8};
+static const char *const pc_msaa_n[4] = {"Off", "2x", "4x", "8x"};
+static const char *const pc_texf[3] = {"Original", "Smooth", "Smooth Mipmaps"};
+static const s32 pc_aniso[5] = {1, 2, 4, 8, 16};
+static const char *const pc_aniso_n[5] = {"Off", "2x", "4x", "8x", "16x"};
+static const s32 pc_wsize[11][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 720}, {1280, 960}, {1600, 900},
+                                    {1600, 1200}, {1920, 1080}, {1920, 1440}, {2560, 1440}, {3840, 2160}};
+static const s32 pc_fps[8] = {30, 60, 90, 120, 144, 165, 240, 0};   /* real frames (0 = unlimited) */
+static const char *const pc_fps_n[8] = {"30", "60", "90", "120", "144", "165", "240", "Unlimited"};
+static s32 pc_wsize_idx;   /* the Window Size line edits this; -1: a size from graphics.ini not in the list */
+static s32 pc_monitor_dummy;
+
+#define PC_GFX_DISPLAY_ROWS 9
+#define PC_GFX_PICTURE_ROWS 10
+static PcGfxRow pc_gfx_rows[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
+    {"Display Mode", &g_gfx.display_mode, pc_v01, pc_dmode, 2},
+    {"Monitor", &pc_monitor_dummy, 0, 0, 0},     /* filled in from the monitor count */
+    {"Window Size", &pc_wsize_idx, 0, 0, 0},
+    {"Widescreen", &g_gfx.widescreen, pc_v01, pc_offon, 2},
+    {"Scaling", &g_gfx.scale_mode, pc_v012, pc_scalem, 3},
+    {"Frame Rate", &g_gfx.frame_rate, pc_fps, pc_fps_n, 8},
+    {"VSync", &g_gfx.vsync, pc_v01, pc_offon, 2},
+    {"Show FPS", &g_gfx.show_fps, pc_v01, pc_offon, 2},
+    {"UI Scale", &g_gfx.ui_scale, pc_uiscale, 0, 7},
+    {"Render Scale", &g_gfx.render_scale, pc_rscale, 0, 8},
+    {"Scaling Filter", &g_gfx.upscale_filter, pc_v01, pc_upf, 2},   /* UpscaleFilter: only used below 100% */
+    {"Anti Aliasing", &g_gfx.msaa, pc_msaa, pc_msaa_n, 4},
+    {"Textures", &g_gfx.tex_filter, pc_v012, pc_texf, 3},
+    {"Anisotropic", &g_gfx.aniso, pc_aniso, pc_aniso_n, 5},
+    {"HD Interface", &g_gfx.sharp_text, pc_v01, pc_offon, 2},
+    {"Brightness", &g_gfx.brightness, 0, 0, 0, 50, 150, 5},
+    {"Contrast", &g_gfx.contrast, 0, 0, 0, 50, 150, 5},
+    {"Saturation", &g_gfx.saturation, 0, 0, 0, 0, 200, 10},
+    {"Gamma", &g_gfx.gamma, 0, 0, 0, 50, 200, 5},
+};
+static char pc_gfx_text[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS][48];
+static OPTMENU_ENTRY pc_gfx_display_entries[PC_GFX_DISPLAY_ROWS + 1];
+static OPTMENU_ENTRY pc_gfx_picture_entries[PC_GFX_PICTURE_ROWS + 1];
+static OPTMENU pc_gfx_display = {41, 1.2f, "Display", 112, 106, -1, -1, pc_gfx_display_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_gfx_picture = {42, 1.2f, "Picture", 112, 106, -1, -1, pc_gfx_picture_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+
+/* does the menu font have this letter (some, like '+', are missing) */
+static s32 pc_font_has(s32 c) {
+    MBFont *f = fonts[OPTMENU_FONT];
+    s32 w = 0;
+    if (f == NULL || f->cells == NULL || c >= f->count) {
+        return 0;
+    }
+    MBBlitGetSize((MBBlit *)&f->cells[c], &w, 0);
+    return w > 0;
+}
+
+static void pc_gfx_wsize_sync(void) {
+    s32 i;
+    pc_wsize_idx = -1;
+    for (i = 0; i < 11; i++) {
+        if (pc_wsize[i][0] == g_gfx.win_w && pc_wsize[i][1] == g_gfx.win_h) {
+            pc_wsize_idx = i;
+        }
+    }
+}
+
+/* the lines' text and which ones apply now */
+static void pc_gfx_labels(void) {
+    static s32 built;
+    static char mon_names[17][8];
+    static const char *mon_ptr[17];
+    static s32 mon_vals[17];
+    s32 i, k, nmon = gfx_monitor_count();
+    if (!built) {
+        for (i = 0; i < PC_GFX_DISPLAY_ROWS; i++) {
+            pc_gfx_display_entries[i].desc = pc_gfx_text[i];
+            pc_gfx_display_entries[i].arg = PC_GFX_ROW + i;
+        }
+        for (i = 0; i < PC_GFX_PICTURE_ROWS; i++) {
+            pc_gfx_picture_entries[i].desc = pc_gfx_text[PC_GFX_DISPLAY_ROWS + i];
+            pc_gfx_picture_entries[i].arg = PC_GFX_ROW + PC_GFX_DISPLAY_ROWS + i;
+        }
+        built = 1;
+    }
+    if (nmon > 16) {
+        nmon = 16;
+    }
+    for (i = 0; i <= nmon; i++) {
+        mon_vals[i] = i;
+        if (i == 0) {
+            strcpy(mon_names[0], "Main");
+        } else {
+            sprintf(mon_names[i], "%d", (int)i);
+        }
+        mon_ptr[i] = mon_names[i];
+    }
+    pc_gfx_rows[1].field = &g_gfx.monitor;
+    pc_gfx_rows[1].vals = mon_vals;
+    pc_gfx_rows[1].names = mon_ptr;
+    pc_gfx_rows[1].n = nmon + 1;
+    pc_gfx_wsize_sync();
+    for (i = 0; i < PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS; i++) {
+        PcGfxRow *r = &pc_gfx_rows[i];
+        char val[24];
+        s32 v = *r->field;
+        if (i == 2) {
+            sprintf(val, "%dx%d", (int)g_gfx.win_w, (int)g_gfx.win_h);
+        } else if (r->vals == NULL) {
+            sprintf(val, pc_font_has('%') ? "%d%%" : "%d", (int)v);
+        } else {
+            sprintf(val, "%d", (int)v);
+            for (k = 0; k < r->n; k++) {
+                if (r->vals[k] == v) {
+                    if (r->names != NULL) {
+                        sprintf(val, "%s", r->names[k]);
+                    } else {
+                        sprintf(val, pc_font_has('%') ? "%d%%" : "%d", (int)v);
+                    }
+                }
+            }
+        }
+        sprintf(pc_gfx_text[i], "%s%s  %s", r->name, pc_font_has(':') ? ":" : "", val);
+    }
+    /* lines that do nothing with the other settings are greyed and skipped */
+    pc_gfx_display_entries[1].sel = nmon > 1 ? 0 : -1;
+    pc_gfx_display_entries[2].sel = g_gfx.display_mode == 0 ? 0 : -1;
+    pc_gfx_display_entries[4].sel = g_gfx.widescreen ? -1 : 0;   /* Scaling: the 4:3 picture only */
+    pc_gfx_picture_entries[1].sel = g_gfx.render_scale < 100 ? 0 : -1;   /* Scaling Filter: only when enlarging */
+    pc_gfx_picture_entries[4].sel = g_gfx.tex_filter == 2 ? 0 : -1;
+}
+
+/* one step of a line; wrap: A/click go round, left/right stop at the ends */
+static void pc_gfx_step(s32 row, s32 dir, s32 wrap) {
+    PcGfxRow *r = &pc_gfx_rows[row];
+    s32 *f = r->field;
+    if (row == 2) {   /* the window size: a pair */
+        s32 i = pc_wsize_idx;
+        if (i < 0) {   /* not a listed size: the next listed one up or down */
+            for (i = 0; i < 10 && pc_wsize[i][0] * pc_wsize[i][1] < g_gfx.win_w * g_gfx.win_h; i++) {
+            }
+            if (dir < 0 && i > 0) {
+                i--;
+            }
+        } else {
+            i += dir;
+        }
+        if (i < 0) {
+            i = wrap ? 10 : 0;
+        }
+        if (i > 10) {
+            i = wrap ? 0 : 10;
+        }
+        g_gfx.win_w = pc_wsize[i][0];
+        g_gfx.win_h = pc_wsize[i][1];
+    } else if (r->vals == NULL) {
+        s32 v = *f + dir * r->step;
+        if (v < r->lo) {
+            v = wrap ? r->hi : r->lo;
+        }
+        if (v > r->hi) {
+            v = wrap ? r->lo : r->hi;
+        }
+        *f = v;
+    } else {
+        s32 k, at = 0;
+        for (k = 0; k < r->n; k++) {
+            if (r->vals[k] <= *f && r->vals[k] >= r->vals[at]) {
+                at = k;
+            }
+        }
+        for (k = 0; k < r->n; k++) {
+            if (r->vals[k] == *f) {
+                at = k;
+            }
+        }
+        at += dir;
+        if (at < 0) {
+            at = wrap ? r->n - 1 : 0;
+        }
+        if (at >= r->n) {
+            at = wrap ? 0 : r->n - 1;
+        }
+        *f = r->vals[at];
+    }
+    AudioCursorH();
+    gfx_settings_apply();
+    pc_gfx_labels();
+    if (pc_menulog()) {
+        host_log("graphics: %s\n", pc_gfx_text[row]);
+    }
+}
+
+/* ---- the Co-op Rules page (coop.ini, port/host/coop.h): six switches; Party Cameras and Player Markers start on ---- */
+#define PC_COOP_ROWS 6
+static const struct {
+    const char *name;
+    int *field;
+    char *about;
+} pc_coop_rows[PC_COOP_ROWS] = {
+    {"Party Cameras", &g_coop.party_cameras, "Leave the group and get your own window"},
+    {"Player Markers", &g_coop.player_markers, "Arrows point to heroes out of view"},
+    {"Revive", &g_coop.revive, "Stand by a fallen hero to bring them back"},
+    {"Shared Loot", &g_coop.shared_loot, "Gold is split evenly between all heroes"},
+    {"Shared XP", &g_coop.shared_xp, "XP from each kill is split evenly"},
+    {"Veteran Mode", &g_coop.veteran, "More heroes, stronger foes, richer rewards"},
+};
+static char pc_coop_text[PC_COOP_ROWS][32];
+static OPTMENU_ENTRY pc_coop_entries[PC_COOP_ROWS + 1];
+static OPTMENU pc_coop_menu = {43, 1.2f, pc_coop_title, 112, 108, -1, -1, pc_coop_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.72f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+
+
+static void pc_coop_labels(void) {
+    s32 i;
+    for (i = 0; i < PC_COOP_ROWS; i++) {
+        pc_coop_entries[i].desc = pc_coop_text[i];
+        pc_coop_entries[i].arg = PC_COOP_ROW + i;
+        sprintf(pc_coop_text[i], "%s%s  %s", pc_coop_rows[i].name, pc_font_has(':') ? ":" : "",
+                *pc_coop_rows[i].field ? "On" : "Off");
+    }
+}
+
+/* the page's part of DoOptions: act is a row (A or a click), or 3/4 for left/right on the chosen row */
+static void pc_coop_options(s32 act, OPTMENU *menu) {
+    s32 row = menu->choice;
+    s32 value;
+    if (row >= 0 && row < PC_COOP_ROWS) {
+        /* what the chosen rule does, in the title's look, under the lines */
+        MBTextMsg *obj = DrawTextScaled(-(menu->blitx + menu->blitw / 2), 268, OPTMENU_FONT,
+                                        PackColor(optmenu_rgb_text), 0.45f, pc_coop_rows[row].about);
+        if (obj != NULL) {
+            obj->seq = (s16)MBOX_FindTexture("FONT32_PARCH", 0);
+        }
+    }
+    if (act >= PC_COOP_ROW && act < PC_COOP_ROW + PC_COOP_ROWS) {
+        row = act - PC_COOP_ROW;
+        value = !*pc_coop_rows[row].field;
+    } else if ((act == 3 || act == 4) && row >= 0 && row < PC_COOP_ROWS) {
+        value = act == 4;
+    } else {
+        return;
+    }
+    if (net_guest() && pc_coop_rows[row].field != &g_coop.party_cameras && pc_coop_rows[row].field != &g_coop.player_markers) {
+        return;   /* online the host's rules count */
+    }
+    if (value != *pc_coop_rows[row].field) {
+        *pc_coop_rows[row].field = value;
+        AudioCursorH();
+        coop_settings_save();
+        pc_coop_labels();
+        if (pc_menulog()) {
+            host_log("co-op rules: %s\n", pc_coop_text[row]);
+        }
+    }
+}
+
+/* ---- Button Mapping (mode 45): the rows of the device this player plays with; A on a row, then the new key or
+   button; the hero keeps it (player.c pc_hero_binds_changed) ---- */
+#define PC_BIND_ROW 0x80
+#define PC_BIND_RESET 0x7F
+#define PC_BIND_MAX 20
+int pc_pad_bind_count(int kind);
+const char* pc_pad_bind_name(int port, int kind, int row);
+int pc_pad_bind_device(int port);
+void pc_pad_bind_label(int port, int kind, int row, char* out, int n);
+void pc_pad_bind_capture(int port, int kind, int row);
+int pc_pad_bind_capturing(int port);
+void pc_pad_bind_reset(int port);
+void pc_hero_binds_changed(s32 pidx);
+static char pc_bind_title[32] = "Button Mapping";
+static char pc_bind_text[PC_BIND_MAX][72];
+static OPTMENU_ENTRY pc_bind_entries[PC_BIND_MAX + 2];
+static OPTMENU pc_bind_menu = {45, 0.7f, pc_bind_title, 112, 88, -1, -1, pc_bind_entries, 243, 308, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.5f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static s32 pc_bind_kind, pc_bind_was_busy;
+
+static void pc_bind_labels(s32 pidx) {
+    s32 i, n = pc_pad_bind_count(pc_bind_kind);
+    char label[56];
+    strcpy(pc_bind_title, pc_bind_kind ? "Controller Mapping" : "Keyboard Mapping");
+    for (i = 0; i < n && i < PC_BIND_MAX; i++) {
+        pc_bind_entries[i].desc = pc_bind_text[i];
+        pc_bind_entries[i].arg = PC_BIND_ROW + i;
+        pc_bind_entries[i].sel = 0;
+        if (pc_pad_bind_capturing(pidx) && pc_bind_menu.choice == i) {
+            sprintf(pc_bind_text[i], "%s  %s", pc_pad_bind_name(pidx, pc_bind_kind, i),
+                    pc_bind_kind ? "press a button" : "press a key  Esc cancels");
+        } else {
+            pc_pad_bind_label(pidx, pc_bind_kind, i, label, sizeof label);
+            sprintf(pc_bind_text[i], "%s  %s", pc_pad_bind_name(pidx, pc_bind_kind, i), label);
+        }
+    }
+    pc_bind_entries[i].desc = "Reset to Defaults";
+    pc_bind_entries[i].arg = PC_BIND_RESET;
+    pc_bind_entries[i].sel = 0;
+    pc_bind_entries[i + 1].desc = 0;
+}
+
+static void pc_bind_open(s32 pidx) {
+    pc_bind_kind = pc_pad_bind_device(pidx) == 1;
+    pc_bind_was_busy = 0;
+    pc_bind_menu.nentries = 0;
+    pc_bind_menu.scale = pc_bind_kind ? 0.5f : 0.4f;   /* the keyboard has 18 rows: small enough for the scroll */
+    pc_bind_menu.choice = 0;
+    pc_bind_labels(pidx);
+}
+
+/* the page's part of DoOptions */
+static void pc_bind_options(s32 act, OPTMENU *menu, s32 pidx) {
+    s32 busy = pc_pad_bind_capturing(pidx);
+    if (pc_bind_was_busy && !busy) {   /* a key or button was set (or the press was cancelled) */
+        pc_hero_binds_changed(pidx);
+        AudioCursorSelect();
+    }
+    pc_bind_was_busy = busy;
+    if (!busy) {
+        if (act >= PC_BIND_ROW && act < PC_BIND_ROW + pc_pad_bind_count(pc_bind_kind)) {
+            pc_pad_bind_capture(pidx, pc_bind_kind, act - PC_BIND_ROW);
+            pc_bind_was_busy = 1;
+            AudioCursorSelect();
+        } else if (act == PC_BIND_RESET) {
+            pc_pad_bind_reset(pidx);
+            pc_hero_binds_changed(pidx);
+            AudioCursorSelect();
+        }
+    }
+    pc_bind_labels(pidx);
+}
+
+/* ---- the Online pages (port/host/online.h): modes 46 Online, 47 Host a Match, 48 Matches, 49 Join by Code, 52 Password,
+   50 the lobby, 51 "Online" in the pause menus, and 53 one of the players there ---- */
+#include "../../../port/host/online.h"
+#include "../../../port/host/menu_pc.h"
+#define PC_ONLINE_ITEM 0x75      /* title menu */
+#define PC_SESSION_ITEM 0x76     /* pause menus */
+#define PC_ON_HOST 0x90
+#define PC_ON_BROWSE 0x91
+#define PC_ON_JOIN 0x92
+#define PC_ON_NAME 0x93
+#define PC_ON_MATCH 0x94
+#define PC_ON_PASS 0x95
+#define PC_ON_MAX 0x96
+#define PC_ON_LISTED 0x97
+#define PC_ON_WAIT 0x98
+#define PC_ON_NOW 0x99
+#define PC_ON_ADDRESS 0x9A
+#define PC_ON_GO 0x9B
+#define PC_ON_SHOW 0x9C
+#define PC_ON_LOCKED 0x9D
+#define PC_ON_SORT 0x9E
+#define PC_ON_FIND 0x9F
+#define PC_ON_MORE 0xA0
+#define PC_ON_REFRESH 0xA1
+#define PC_ON_LEAVE 0xA2
+#define PC_ON_START 0xA3
+#define PC_ON_DOOR 0xA4
+#define PC_ON_RETRY 0xA5
+#define PC_ON_QUICK 0xA6
+#define PC_ON_COPY 0xA7
+#define PC_ON_MUTE 0xAC
+#define PC_ON_REMOVE 0xAD
+#define PC_ON_PHRASE 0xAE
+#define PC_ON_SAY 0xAF
+#define PC_ON_RULES 0xB8
+#define PC_ON_PLAYER 0xA8        /* + slot */
+#define PC_ON_ROW 0xB0           /* + row of the list */
+#define PC_LIST_ROWS 5
+#define PC_ON_LINES 16
+
+int host_frame_number(void);
+double host_seconds(void);
+void controls_net_slot(int num, int on);
+void pc_pad_move_port(int from, int to);
+
+/* the open page's lines, made anew every frame */
+static char pc_on_text[PC_ON_LINES][72];
+static OPTMENU_ENTRY pc_on_entries[PC_ON_LINES + 1];
+static s32 pc_on_n;
+static char pc_on_title[32];
+#define PC_ON_PAGE(mode, title, y, scale) \
+    {mode, 1.0f, title, 112, y, -1, -1, pc_on_entries, 243, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, scale, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0}
+static OPTMENU pc_on_main = PC_ON_PAGE(46, "Online", 130, 0.8f);
+static OPTMENU pc_on_host = PC_ON_PAGE(47, "Host a Match", 112, 0.7f);
+static OPTMENU pc_on_browse = PC_ON_PAGE(48, "Matches", 102, 0.44f);
+static OPTMENU pc_on_join = PC_ON_PAGE(49, "Join by Code", 140, 0.7f);
+static OPTMENU pc_on_lobby = PC_ON_PAGE(50, pc_on_title, 118, 0.54f);
+static OPTMENU pc_on_session = PC_ON_PAGE(51, pc_on_title, 118, 0.54f);
+static OPTMENU pc_on_pass = PC_ON_PAGE(52, "Password", 140, 0.7f);
+static OPTMENU pc_on_player = PC_ON_PAGE(53, pc_on_title, 140, 0.7f);
+
+static char pc_on_typed_pass[13];     /* for the match being joined */
+static char pc_on_said[41];           /* the line being written to the others */
+static s32 pc_on_send;                /* ... has been ended with Accept */
+static s32 pc_on_phrase, pc_on_who;
+static char pc_on_code[8];            /* the match chosen in the list */
+static char pc_on_find[13];           /* the list's filters */
+static s32 pc_on_show, pc_on_locked, pc_on_sort, pc_on_page;
+static s32 pc_on_sure;                /* "press again" was asked for this line's arg... */
+static double pc_on_sure_at;          /* ... then */
+
+/* ---- typing into a line: keys, or a controller (up/down change the last letter, right adds one, left takes one away) ---- */
+static struct {
+    char *text;                       /* NULL: nothing is being typed */
+    s32 size;
+    char undo[44];
+} pc_edit;
+static const char pc_edit_letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .:,!?'#&()+-";
+
+static void pc_edit_open(char *text, s32 size) {
+    pc_edit.text = text;
+    pc_edit.size = size;
+    strcpy(pc_edit.undo, text);
+    pc_text_begin();
+    AudioCursorSelect();
+}
+
+static void pc_edit_step(OPTMENU *menu) {
+    char *t = pc_edit.text;
+    s32 n = strlen(t), c, d = 0;
+    u32 held = menu->pidx >= 0 ? PlayerControl[menu->pidx].edges : JoyAnyEdge;
+    const char *at;
+    pc_menu_owns_mouse();
+    pc_text_begin();
+    while ((c = pc_text_char()) != 0) {
+        if (c == 22) {                /* Ctrl+V */
+            char clip[44];
+            s32 k;
+            online_paste(clip, sizeof clip);
+            for (k = 0; clip[k] != 0 && n < pc_edit.size - 1; k++) {
+                if (strchr(pc_edit_letters, clip[k] >= 'a' && clip[k] <= 'z' ? clip[k] - 32 : clip[k]) != NULL) {
+                    t[n++] = clip[k];
+                    t[n] = 0;
+                }
+            }
+        } else if (c == 8) {
+            if (n > 0) {
+                t[--n] = 0;
+            }
+        } else if (c >= 32 && c < 127 && n < pc_edit.size - 1) {
+            at = strchr(pc_edit_letters, c >= 'a' && c <= 'z' ? c - 32 : c);
+            if (at != NULL) {
+                t[n++] = (char)c;
+                t[n] = 0;
+            }
+        }
+    }
+    if (held & 0x40000030) {
+        d = 1;
+    } else if (held & 0x800000C0) {
+        d = -1;
+    }
+    if (d != 0) {
+        s32 len = sizeof pc_edit_letters - 1;
+        if (n == 0) {
+            t[n++] = 'A';
+            t[n] = 0;
+        } else {
+            at = strchr(pc_edit_letters, t[n - 1] >= 'a' && t[n - 1] <= 'z' ? t[n - 1] - 32 : t[n - 1]);
+            t[n - 1] = pc_edit_letters[((at != NULL ? at - pc_edit_letters : 0) + d + len) % len];
+        }
+        AudioCursorV();
+    }
+    if ((held & 0x2000000C) && n < pc_edit.size - 1) {
+        t[n++] = 'A';
+        t[n] = 0;
+        AudioCursorV();
+    }
+    if ((held & 0x10000003) && n > 0) {
+        t[--n] = 0;
+        AudioCursorV();
+    }
+    if (held & 0x08000000) {
+        strcpy(t, pc_edit.undo);
+        pc_edit.text = NULL;
+        AudioMenuExit();
+    } else if ((held & 0x02040000) || pc_mouse()->lclick) {
+        while (n > 0 && t[n - 1] == ' ') {
+            t[--n] = 0;
+        }
+        while (t[0] == ' ') {
+            memmove(t, t + 1, strlen(t));
+        }
+        pc_edit.text = NULL;
+        if (t == pc_on_said) {
+            pc_on_send = 1;
+        } else {
+            menu->choice++;           /* on to the next line */
+        }
+        AudioCursorSelect();
+    }
+    if (pc_edit.text == NULL) {
+        if (g_online.match[0] == 0) {
+            strcpy(g_online.match, "Gauntlet Party");
+        }
+        if (g_online.player[0] == 0) {
+            strcpy(g_online.player, "Player");
+        }
+        online_settings_save();
+        online_new_password();
+    }
+}
+
+/* ---- the lines ---- */
+static void pc_on_begin(void) { pc_on_n = 0; }
+
+static OPTMENU_ENTRY *pc_on_line(s32 arg, const char *fmt, ...) {
+    OPTMENU_ENTRY *e = &pc_on_entries[pc_on_n];
+    va_list ap;
+    char *p;
+    if (pc_on_n >= PC_ON_LINES) {
+        return e;
+    }
+    va_start(ap, fmt);
+    vsnprintf(pc_on_text[pc_on_n], sizeof pc_on_text[0], fmt, ap);
+    va_end(ap);
+    for (p = pc_on_text[pc_on_n]; *p != 0; p++) {   /* what the menu font does not have */
+        if (*p != ' ' && !pc_font_has((u8)*p)) {
+            *p = ' ';
+        }
+    }
+    e->desc = pc_on_text[pc_on_n];
+    e->arg = arg;
+    e->sel = 0;
+    e->dy = 0;
+    pc_on_n++;
+    return e;
+}
+
+static void pc_on_value(s32 arg, const char *name, const char *value) {
+    pc_on_line(arg, "%s%s  %s", name, pc_font_has(':') ? ":" : "", value);
+}
+
+/* a line that is typed into; hidden: a password that is not being typed */
+static void pc_on_field(s32 arg, const char *name, char *text, const char *empty, s32 hidden) {
+    char v[48];
+    if (pc_edit.text == text) {
+        snprintf(v, sizeof v, "%s%s", text, (host_frame_number() / 12) % 2 ? "" : pc_font_has('_') ? "_" : ".");
+    } else if (text[0] == 0) {
+        strcpy(v, empty);
+    } else {
+        strcpy(v, hidden ? "Set" : text);
+    }
+    pc_on_value(arg, name, v);
+}
+
+static void pc_on_end(OPTMENU *menu) {
+    pc_on_entries[pc_on_n].desc = NULL;
+    menu->nentries = pc_on_n;
+    if (menu->choice >= pc_on_n) {
+        menu->choice = pc_on_n - 1;
+    }
+    while (menu->choice < pc_on_n - 1 && pc_on_entries[menu->choice].sel < 0) {
+        menu->choice++;
+    }
+}
+
+/* other words on the page, in the title's look; x below 0: centred there */
+static void pc_on_words(s32 x, s32 y, f32 scale, const char *text) {
+    char t[100];
+    s32 i;
+    MBTextMsg *obj;
+    snprintf(t, sizeof t, "%s", text);
+    for (i = 0; t[i] != 0; i++) {
+        if (t[i] != ' ' && !pc_font_has((u8)t[i])) {
+            t[i] = ' ';
+        }
+    }
+    obj = DrawTextScaled(x, y, OPTMENU_FONT, PackColor(optmenu_rgb_text), scale, t);
+    if (obj != NULL) {
+        obj->seq = (s16)MBOX_FindTexture("FONT32_PARCH", 0);
+    }
+}
+#define PC_ON_MIDDLE (-(-1 + 480 / 2 + 8))
+
+/* a line that asks "press again": 1 when it was */
+static s32 pc_on_confirm(s32 arg) {
+    if (pc_on_sure == arg && host_seconds() - pc_on_sure_at < 4.0) {
+        pc_on_sure = 0;
+        return 1;
+    }
+    pc_on_sure = arg;
+    pc_on_sure_at = host_seconds();
+    AudioCursorH();
+    return 0;
+}
+static s32 pc_on_asked(s32 arg) {
+    return pc_on_sure == arg && host_seconds() - pc_on_sure_at < 4.0;
+}
+
+/* on the title this PC's player holds the slot the host gave them, else the first */
+static void pc_on_slot(OPTMENU *menu) {
+    s32 want = net_guest() ? net_slot() : 0, i, from = menu->pidx;
+    if (game_mode != 0x8009 || from < 0 || from == want || want < 0) {
+        return;
+    }
+    controls_net_slot(from, 0);
+    controls_net_slot(want, 1);
+    pc_pad_move_port(from, want);
+    for (i = 0; i <= options_level; i++) {
+        if (options_stack[i] != NULL) {
+            options_stack[i]->pidx = want;
+        }
+    }
+    host_log("online: this PC plays as player %d\n", want + 1);
+}
+
+static void pc_on_open(OPTMENU *menu, s32 pidx) {
+    menu->choice = 0;
+    pc_on_sure = 0;
+    pc_on_begin();
+    pc_on_line(PC_ON_LEAVE, " ");
+    pc_on_end(menu);
+    start_optmenu(menu, pidx);
+}
+
+/* from any page to the lobby, right above the Online page */
+static void pc_on_to_lobby(s32 pidx) {
+    while (options_level > 1) {
+        end_optmenu(-1, 1);
+    }
+    pc_on_open(&pc_on_lobby, pidx);
+}
+
+/* the menus close and the game starts, as with Start */
+static void pc_on_play(void) {
+    while (options_level >= 0) {
+        end_optmenu(-1, 1);
+    }
+    titlemenu_startgame = 1;
+}
+
+static void pc_on_player_lines(void) {
+    s32 i;
+    for (i = 0; i < 4; i++) {
+        char ping[16];
+        OPTMENU_ENTRY *e;
+        const char *name = online_name(i);
+        ping[0] = 0;
+        if (online_here(i)) {
+            if (i != 0 && online_ping(i) > 0) {
+                sprintf(ping, "%d ms", online_ping(i));
+            }
+            e = pc_on_line(PC_ON_PLAYER + i, "%d  %s  %s%s", i + 1, name[0] ? name : "Player", i == 0 ? "Host" : ping, online_muted(i) ? "  Muted" : "");
+            e->sel = i != (net_guest() ? net_slot() : 0) ? 0 : -1;
+        } else if (i < online_max()) {
+            pc_on_line(PC_ON_PLAYER + i, "%d  %s", i + 1, "Open")->sel = -1;
+        }
+    }
+}
+
+/* the lines that write to the others, in the lobby and in the pause menu */
+static const char *const pc_on_phrases[] = {
+    "Follow me", "Wait for me", "I need help!", "I need food", "I have a key", "To the exit!", "Nice one!", "Thanks!", "One moment please", "I have to go",
+};
+#define PC_ON_PHRASES (s32)(sizeof pc_on_phrases / sizeof pc_on_phrases[0])
+static void pc_on_say_lines(void) {
+    pc_on_value(PC_ON_PHRASE, "Say", pc_on_phrases[pc_on_phrase]);
+    pc_on_field(PC_ON_SAY, "Write", pc_on_said, "a message", 0);
+}
+static void pc_on_say_acts(s32 act, OPTMENU *menu) {
+    s32 on = menu->choice >= 0 && menu->choice < pc_on_n ? pc_on_entries[menu->choice].arg : 0;
+    if ((act == 3 || act == 4) && on == PC_ON_PHRASE) {
+        pc_on_phrase = (pc_on_phrase + (act == 3 ? PC_ON_PHRASES - 1 : 1)) % PC_ON_PHRASES;
+        AudioCursorH();
+    }
+    if (act == PC_ON_PHRASE) {
+        online_say(pc_on_phrases[pc_on_phrase]);
+        AudioCursorSelect();
+    }
+    if (act == PC_ON_SAY) {
+        pc_on_said[0] = 0;
+        pc_edit_open(pc_on_said, sizeof pc_on_said);
+    }
+    if (pc_on_send) {
+        pc_on_send = 0;
+        online_say(pc_on_said);
+        pc_on_said[0] = 0;
+    }
+}
+
+/* the page of one player: opened from their line */
+static s32 pc_on_player_open(s32 act, s32 pidx) {
+    if (act < PC_ON_PLAYER || act >= PC_ON_PLAYER + 4) {
+        return 0;
+    }
+    pc_on_who = act - PC_ON_PLAYER;
+    pc_on_open(&pc_on_player, pidx);
+    return 1;
+}
+static void pc_on_player_page(s32 act, OPTMENU *menu, s32 pidx) {
+    if (!net_on() || !online_here(pc_on_who) || act == PC_ON_LEAVE) {
+        start_optmenu(0, pidx);
+        return;
+    }
+    if (act == PC_ON_MUTE) {
+        online_mute(pc_on_who, !online_muted(pc_on_who));
+        AudioCursorH();
+    }
+    if (act == PC_ON_REMOVE && pc_on_confirm(act)) {
+        net_remove(pc_on_who);
+        start_optmenu(0, pidx);
+        return;
+    }
+    snprintf(pc_on_title, sizeof pc_on_title, "%s", online_name(pc_on_who)[0] ? online_name(pc_on_who) : "Player");
+    pc_on_begin();
+    pc_on_value(PC_ON_MUTE, "Messages", online_muted(pc_on_who) ? "Muted" : "Shown");
+    if (!net_guest()) {
+        pc_on_line(PC_ON_REMOVE, pc_on_asked(PC_ON_REMOVE) ? "Sure? Press again" : "Remove from the Match");
+    }
+    pc_on_line(PC_ON_LEAVE, "Back");
+    pc_on_end(menu);
+    if (!net_guest()) {
+        pc_on_words(PC_ON_MIDDLE, 250, 0.42f, "A removed player can not come back to this match");
+    }
+}
+
+static void pc_on_code_words(s32 y) {
+    char t[100];
+    if (online_code()[0]) {
+        sprintf(t, "Invite Code  %s", online_code());
+        pc_on_words(PC_ON_MIDDLE, y, 0.5f, t);
+    } else if (online_code_problem()[0]) {
+        pc_on_words(PC_ON_MIDDLE, y - 5, 0.36f, online_code_problem());
+        pc_on_words(PC_ON_MIDDLE, y + 6, 0.36f, "Friends can still join by your address");
+    }
+}
+
+/* ---- the list, as the filters leave it ---- */
+static s32 pc_on_order[50], pc_on_shown;
+
+static s32 pc_on_same(char a, char b) {
+    a = a >= 'a' && a <= 'z' ? a - 32 : a;
+    b = b >= 'a' && b <= 'z' ? b - 32 : b;
+    return a == b;
+}
+static s32 pc_on_found(const char *name) {
+    s32 i, k;
+    for (i = 0; name[i] != 0 || i == 0; i++) {
+        for (k = 0; pc_on_find[k] != 0 && pc_on_same(name[i + k], pc_on_find[k]); k++) {
+        }
+        if (pc_on_find[k] == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+static s32 pc_on_before(const OnlineMatch *a, const OnlineMatch *b) {
+    if (a->same != b->same) {
+        return a->same;               /* what can not be joined comes last */
+    }
+    if (pc_on_sort == 3) {
+        return (a->ping > 0 ? a->ping : 9999) < (b->ping > 0 ? b->ping : 9999);
+    }
+    if (pc_on_sort == 1) {
+        return a->players > b->players;
+    }
+    return pc_on_sort == 2 && _stricmp(a->name, b->name) < 0;
+}
+static void pc_on_filter(void) {
+    s32 i, k, n = 0;
+    for (i = 0; i < online_list_count() && i < 50; i++) {   /* newest first, as they come */
+        const OnlineMatch *m = online_list(i);
+        if ((pc_on_show == 1 && m->playing) || (pc_on_show == 2 && !m->playing) || (pc_on_locked && m->locked) || !pc_on_found(m->name)) {
+            continue;
+        }
+        for (k = n++; k > 0 && pc_on_before(m, online_list(pc_on_order[k - 1])); k--) {
+            pc_on_order[k] = pc_on_order[k - 1];
+        }
+        pc_on_order[k] = i;
+    }
+    pc_on_shown = n;
+    if (pc_on_page * PC_LIST_ROWS >= n) {
+        pc_on_page = 0;
+    }
+}
+
+static void pc_on_browse_page(s32 act, OPTMENU *menu, s32 pidx) {
+    static const char *const show[3] = {"All Matches", "Waiting for Players", "Playing Now"};
+    static const char *const sort[4] = {"Newest", "Most Players", "Name", "Lowest Ping"};
+    s32 state = online_list_state(), i, first, turn = act == 3 ? -1 : 1;
+    s32 on = menu->choice >= 0 && menu->choice < pc_on_n ? pc_on_entries[menu->choice].arg : 0;
+    if (act == 3 || act == 4) {       /* left and right change the filter they are on */
+        act = on >= PC_ON_SHOW && on <= PC_ON_SORT ? on : 0;
+    }
+    switch (act) {
+    case PC_ON_SHOW:
+        pc_on_show = (pc_on_show + turn + 3) % 3;
+        AudioCursorH();
+        break;
+    case PC_ON_LOCKED:
+        pc_on_locked = !pc_on_locked;
+        AudioCursorH();
+        break;
+    case PC_ON_SORT:
+        pc_on_sort = (pc_on_sort + turn + 4) % 4;
+        AudioCursorH();
+        break;
+    case PC_ON_FIND:
+        pc_edit_open(pc_on_find, sizeof pc_on_find);
+        break;
+    case PC_ON_MORE:
+        pc_on_page++;                 /* past the last page: the first again */
+        break;
+    case PC_ON_REFRESH:
+        online_list_fetch();
+        break;
+    }
+    if (act >= PC_ON_ROW && act < PC_ON_ROW + PC_LIST_ROWS && pc_on_page * PC_LIST_ROWS + act - PC_ON_ROW < pc_on_shown) {
+        const OnlineMatch *m = online_list(pc_on_order[pc_on_page * PC_LIST_ROWS + act - PC_ON_ROW]);
+        if (!m->same) {
+            AudioCursorH();
+            return;
+        }
+        strcpy(pc_on_code, m->code);
+        pc_on_typed_pass[0] = 0;
+        if (m->locked) {
+            pc_on_open(&pc_on_pass, pidx);
+        } else {
+            online_join(pc_on_code, "");
+            pc_on_to_lobby(pidx);
+        }
+        return;
+    }
+    if (on >= PC_ON_ROW && act == 1) {
+        pc_on_code[0] = 0;
+    }
+    if (on >= PC_ON_ROW && pc_on_page * PC_LIST_ROWS + on - PC_ON_ROW < pc_on_shown && pc_on_code[0] == 0 &&
+        pc_on_order[pc_on_page * PC_LIST_ROWS + on - PC_ON_ROW] < online_list_count()) {
+        strcpy(pc_on_code, online_list(pc_on_order[pc_on_page * PC_LIST_ROWS + on - PC_ON_ROW])->code);
+    }
+    pc_on_filter();
+    pc_on_begin();
+    pc_on_value(PC_ON_SHOW, "Show", show[pc_on_show]);
+    pc_on_value(PC_ON_LOCKED, "Locked Matches", pc_on_locked ? "Hidden" : "Shown");
+    pc_on_value(PC_ON_SORT, "Sort by", sort[pc_on_sort]);
+    pc_on_field(PC_ON_FIND, "Name", pc_on_find, "Any", 0);
+    pc_on_entries[pc_on_n - 1].dy = 22;
+    first = pc_on_page * PC_LIST_ROWS;
+    for (i = 0; i < PC_LIST_ROWS && first + i < pc_on_shown; i++) {
+        const OnlineMatch *m = online_list(pc_on_order[first + i]);
+        if (on >= PC_ON_ROW && strcmp(m->code, pc_on_code) == 0) {
+            menu->choice = pc_on_n;   /* the list may have moved under the arrow */
+        }
+        pc_on_line(PC_ON_ROW + i, "%.16s%s", m->name, strlen(m->name) > 16 ? "." : "");   /* all of it stands below */
+    }
+    if (i > 0) {
+        pc_on_entries[pc_on_n - 1].dy = 8;
+    }
+    if (pc_on_shown > PC_LIST_ROWS) {
+        pc_on_line(PC_ON_MORE, "More");
+    }
+    pc_on_line(PC_ON_REFRESH, "Refresh");
+    pc_on_end(menu);
+    if (state != 1 || pc_on_shown == 0) {
+        pc_on_words(PC_ON_MIDDLE, 222, 0.5f, state == 0 ? "Looking for matches" : state == 2 ? online_list_problem()
+                    : online_list_count() > 0 ? "No match fits these filters" : "No matches right now. Host one!");
+    } else {
+        s32 y0 = pc_on_entries[4].y;
+        pc_on_words(112, y0 - 15, 0.36f, "Match");
+        pc_on_words(254, y0 - 15, 0.34f, "Players");
+        pc_on_words(308, y0 - 15, 0.34f, "Ping");
+        pc_on_words(336, y0 - 15, 0.34f, "Now");
+        for (i = 0; i < PC_LIST_ROWS && first + i < pc_on_shown; i++) {
+            const OnlineMatch *m = online_list(pc_on_order[first + i]);
+            char t[40];
+            s32 y = pc_on_entries[4 + i].y + 2;
+            if (y <= y0 && i > 0) {
+                break;                /* a new line: drawn from the next frame on */
+            }
+            sprintf(t, "%d of %d", m->players, m->max);
+            pc_on_words(254, y, 0.38f, t);
+            sprintf(t, m->ping > 0 ? "%d" : " ", m->ping);
+            pc_on_words(308, y, 0.38f, t);
+            pc_on_words(336, y, 0.38f, m->same ? m->place : "Other Version");
+            if (m->locked && m->same) {
+                pc_on_words(414, y, 0.38f, "Locked");
+            }
+        }
+        for (i = 0; i < pc_on_shown && on >= PC_ON_ROW && on < PC_ON_ROW + PC_LIST_ROWS; i++) {
+            const OnlineMatch *m = online_list(pc_on_order[i]);
+            char t[100];
+            if (strcmp(m->code, pc_on_code) != 0) {
+                continue;
+            }
+            if (!m->same) {
+                snprintf(t, sizeof t, "%s. Version %s", m->name, m->version);
+                pc_on_words(PC_ON_MIDDLE, 284, 0.34f, t);
+                snprintf(t, sizeof t, "Yours is version %s, so you can not join", ONLINE_VERSION);
+            } else {
+                snprintf(t, sizeof t, "%s. Version %s", m->name, m->version);
+                pc_on_words(PC_ON_MIDDLE, 284, 0.34f, t);
+                snprintf(t, sizeof t, "Rules  %s%s%s%s%s", m->rules & ON_RULE_REVIVE ? "Revive  " : "",
+                         m->rules & ON_RULE_LOOT ? "Shared Loot  " : "", m->rules & ON_RULE_XP ? "Shared XP  " : "",
+                         m->rules & ON_RULE_VETERAN ? "Veteran" : "", m->rules == 0 ? "Original" : "");
+            }
+            pc_on_words(PC_ON_MIDDLE, 294, 0.34f, t);
+            break;
+        }
+    }
+}
+
+static void pc_on_lobby_page(s32 act, OPTMENU *menu, s32 pidx) {
+    static s32 last;
+    s32 phase = online_phase(), host = net_state() == NET_HOSTING;
+    if (phase == ON_PLAYING) {
+        pc_on_play();
+        return;
+    }
+    if (phase != last) {
+        menu->choice = 0;
+        last = phase;
+    }
+    switch (act) {
+    case PC_ON_START:
+        online_start();
+        pc_on_play();
+        return;
+    case PC_ON_LEAVE:
+        online_leave();
+        start_optmenu(0, pidx);
+        return;
+    case PC_ON_PASS:
+        pc_edit_open(pc_on_typed_pass, sizeof pc_on_typed_pass);
+        break;
+    case PC_ON_RETRY:
+        online_retry(pc_on_typed_pass);
+        break;
+    }
+    pc_on_say_acts(act, menu);
+    if (act == PC_ON_COPY) {
+        online_copy_code();
+        AudioCursorSelect();
+    }
+    if (phase == ON_LOBBY && pc_on_player_open(act, pidx)) {
+        return;
+    }
+    strcpy(pc_on_title, phase == ON_LOBBY ? online_match_name() : "Join a Match");
+    pc_on_begin();
+    switch (phase) {
+    case ON_LOBBY:
+        if (host) {
+            pc_on_line(PC_ON_START, "Start the Game")->dy = 6;
+        }
+        pc_on_player_lines();
+        pc_on_entries[pc_on_n - 1].dy = 6;
+        pc_on_say_lines();
+        if (online_code()[0]) {
+            pc_on_line(PC_ON_COPY, "Copy Invite Code");
+        }
+        pc_on_line(PC_ON_LEAVE, host ? "Close the Match" : "Leave");
+        pc_on_code_words(100);
+        pc_on_words(PC_ON_MIDDLE, 292, 0.36f, host ? "Start now or wait. Friends can also join later." : "The host starts the game");
+        break;
+    case ON_FAILED:
+        pc_on_words(PC_ON_MIDDLE, 100, 0.5f, online_problem());
+        if (online_needs_password()) {
+            pc_on_field(PC_ON_PASS, "Password", pc_on_typed_pass, "None", 0);
+        }
+        pc_on_line(PC_ON_RETRY, "Try Again");
+        pc_on_line(PC_ON_LEAVE, "Back");
+        break;
+    default:
+        pc_on_words(PC_ON_MIDDLE, 100, 0.5f, phase == ON_FINDING ? "Looking for the match" : "Connecting to the host");
+        pc_on_line(PC_ON_LEAVE, "Cancel");
+        break;
+    }
+    pc_on_end(menu);
+}
+
+/* the pause menus' Online page */
+static void pc_on_session_page(s32 act, OPTMENU *menu, s32 pidx) {
+    s32 host = !net_guest();
+    if (!net_on()) {                  /* the connection ended meanwhile */
+        start_optmenu(0, pidx);
+        return;
+    }
+    pc_on_say_acts(act, menu);
+    if (pc_on_player_open(act, pidx)) {
+        return;
+    }
+    if (act == PC_ON_PASS) {
+        pc_edit_open(g_online.password, sizeof g_online.password);
+    }
+    if (act == PC_ON_DOOR || ((act == 3 || act == 4) && menu->choice < pc_on_n && pc_on_entries[menu->choice].arg == PC_ON_DOOR)) {
+        online_set_open(!online_open());
+        AudioCursorH();
+    }
+    if (act == PC_ON_LEAVE && pc_on_confirm(act)) {
+        if (host) {                   /* the friends leave, the host plays on alone */
+            online_leave();
+            net_note(6.0, "The online session has ended");
+            while (options_level >= 0) {
+                end_optmenu(-1, 1);
+            }
+        } else {
+            quit_game = 1;
+            end_optmenu(-1, -1);
+        }
+        return;
+    }
+    strcpy(pc_on_title, online_match_name());
+    pc_on_begin();
+    pc_on_player_lines();
+    pc_on_entries[pc_on_n - 1].dy = 6;
+    pc_on_say_lines();
+    if (host) {
+        pc_on_value(PC_ON_DOOR, "Room", online_open() ? "Open" : "Closed to New Players");
+        if (online_from_menu()) {
+            pc_on_field(PC_ON_PASS, "Password", g_online.password, "None", 0);
+        }
+    }
+    pc_on_line(PC_ON_LEAVE, pc_on_asked(PC_ON_LEAVE) ? "Sure? Press again" : host ? "End Session" : "Leave Session");
+    pc_on_code_words(100);
+    pc_on_words(PC_ON_MIDDLE, 292, 0.36f, host ? "Pick a player to mute or remove them" : "Pick a player to mute them");
+    pc_on_end(menu);
+}
+
+/* the Online pages' part of DoOptions: 1 when the page is one of them; *act is what is left for the menu to do */
+static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
+    static const char *const listed[2] = {"Code Only", "In the List"};
+    char v[8];
+    s32 act = *actp;
+    s32 on = menu->choice >= 0 && menu->choice < pc_on_n ? pc_on_entries[menu->choice].arg : 0;
+    if (optmenu_active < 46 || optmenu_active > 53) {
+        return 0;
+    }
+    pc_on_slot(menu);
+    pidx = menu->pidx;
+    if (optmenu_active == 50) {
+        if (act == -2) {              /* Start does not close the lobby */
+            optmenu_abortall = 0;
+            act = *actp = 0;
+        }
+        if (act == -1) {
+            online_leave();
+            return 1;
+        }
+    }
+    if (act == -1 || act == -2) {
+        return 1;
+    }
+    switch (optmenu_active) {
+    case 46:
+        switch (act) {
+        case PC_ON_HOST:
+            pc_on_open(&pc_on_host, pidx);
+            return 1;
+        case PC_ON_BROWSE:
+            pc_on_page = 0;
+            pc_on_code[0] = 0;
+            pc_on_open(&pc_on_browse, pidx);
+            online_list_fetch();
+            return 1;
+        case PC_ON_QUICK:
+            online_quick();
+            pc_on_to_lobby(pidx);
+            return 1;
+        case PC_ON_JOIN:
+            pc_on_open(&pc_on_join, pidx);
+            return 1;
+        case PC_ON_NAME:
+            pc_edit_open(g_online.player, sizeof g_online.player);
+            break;
+        }
+        pc_on_begin();
+        pc_on_line(PC_ON_QUICK, "Quick Join");
+        pc_on_line(PC_ON_HOST, "Host a Match");
+        pc_on_line(PC_ON_BROWSE, "Browse Matches");
+        pc_on_line(PC_ON_JOIN, "Join by Code");
+        pc_on_field(PC_ON_NAME, "Your Name", g_online.player, "Player", 0);
+        pc_on_end(menu);
+        return 1;
+    case 47:
+        if (act == 3 || act == 4) {
+            if (on == PC_ON_MAX) {
+                g_online.max += act == 3 ? -1 : 1;
+                g_online.max = ClampInt(g_online.max, 2, 4);
+            }
+            if (on == PC_ON_LISTED) {
+                g_online.listed = !g_online.listed;
+            }
+            if (on == PC_ON_MAX || on == PC_ON_LISTED) {
+                AudioCursorH();
+                online_settings_save();
+            }
+        }
+        switch (act) {
+        case PC_ON_MATCH:
+            pc_edit_open(g_online.match, sizeof g_online.match);
+            break;
+        case PC_ON_PASS:
+            pc_edit_open(g_online.password, sizeof g_online.password);
+            break;
+        case PC_ON_MAX:
+            g_online.max = g_online.max >= 4 ? 2 : g_online.max + 1;
+            online_settings_save();
+            break;
+        case PC_ON_LISTED:
+            g_online.listed = !g_online.listed;
+            online_settings_save();
+            break;
+        case PC_ON_RULES:
+            start_optmenu(&pc_coop_menu, pidx);
+            return 1;
+        case PC_ON_WAIT:
+        case PC_ON_NOW:
+            online_host(act == PC_ON_WAIT);
+            pc_on_to_lobby(pidx);
+            return 1;
+        }
+        pc_on_begin();
+        pc_on_field(PC_ON_MATCH, "Name", g_online.match, "", 0);
+        pc_on_field(PC_ON_PASS, "Password", g_online.password, "None", 0);
+        sprintf(v, "%d", g_online.max);
+        pc_on_value(PC_ON_MAX, "Players", v);
+        pc_on_value(PC_ON_LISTED, "Shown", listed[g_online.listed != 0]);
+        pc_on_line(PC_ON_RULES, "Coop Rules");
+        pc_on_entries[pc_on_n - 1].dy = 8;
+        pc_on_line(PC_ON_WAIT, "Wait for Players");
+        pc_on_line(PC_ON_NOW, "Start Right Away");
+        pc_on_end(menu);
+        return 1;
+    case 48:
+        pc_on_browse_page(act, menu, pidx);
+        return 1;
+    case 49:
+        if (act == PC_ON_GO && g_online.address[0] == 0) {
+            menu->choice = 0;
+            act = PC_ON_ADDRESS;
+        }
+        if (act == PC_ON_ADDRESS) {
+            pc_edit_open(g_online.address, sizeof g_online.address);
+        } else if (act == PC_ON_GO) {
+            pc_on_typed_pass[0] = 0;
+            online_join(g_online.address, "");
+            pc_on_to_lobby(pidx);
+            return 1;
+        }
+        pc_on_begin();
+        pc_on_field(PC_ON_ADDRESS, "Code", g_online.address, "", 0);
+        pc_on_line(PC_ON_GO, "Join");
+        pc_on_end(menu);
+        pc_on_words(PC_ON_MIDDLE, 230, 0.45f, "Type the host's match code, or their address");
+        return 1;
+    case 52:
+        if (act == PC_ON_PASS) {
+            pc_edit_open(pc_on_typed_pass, sizeof pc_on_typed_pass);
+        } else if (act == PC_ON_GO) {
+            online_join(pc_on_code, pc_on_typed_pass);
+            pc_on_to_lobby(pidx);
+            return 1;
+        }
+        pc_on_begin();
+        pc_on_field(PC_ON_PASS, "Password", pc_on_typed_pass, "", 0);
+        pc_on_line(PC_ON_GO, "Join");
+        pc_on_end(menu);
+        return 1;
+    case 50:
+        pc_on_lobby_page(act, menu, pidx);
+        return 1;
+    case 51:
+        pc_on_session_page(act, menu, pidx);
+        return 1;
+    case 53:
+        pc_on_player_page(act, menu, pidx);
+        return 1;
+    }
+    return 1;
+}
+
+/* the Options lists get a Graphics line (their own .data tables stay as the GameCube has them) */
+static void pc_gfx_hook_menus(void) {
+    if (title_options.entries != pc_title_options_entries) {
+        title_options.entries = pc_title_options_entries;
+        title_options.nentries = 0;
+        title_options.y = 106;       /* six lines now: a little smaller, clear of the title */
+        title_options.scale = 0.875f;
+        tower_options.entries = pc_tower_options_entries;
+        tower_options.nentries = 0;
+        game_options.entries = pc_game_options_entries;
+        game_options.nentries = 0;
+        tower_menu.entries = pc_tower_menu_entries;
+        tower_menu.nentries = 0;
+        game_menu.entries = pc_game_menu_entries;
+        game_menu.nentries = 0;
+        online_settings_load();
+    }
+    pc_gfx_labels();
+    pc_coop_labels();
+}
+
+/* the Graphics menus' part of DoOptions; returns 1 if it handled the menu */
+static s32 pc_gfx_options(s32 act, OPTMENU *menu, s32 pidx) {
+    s32 row;
+    switch (optmenu_active) {
+    case 40:
+        switch (act) {
+        case PC_GFX_DISPLAY:
+            start_optmenu(&pc_gfx_display, pidx);
+            return 1;
+        case PC_GFX_PICTURE:
+            start_optmenu(&pc_gfx_picture, pidx);
+            return 1;
+        case PC_GFX_DEFAULTS:
+            gfx_settings_defaults();
+            gfx_settings_apply();
+            pc_gfx_labels();
+            if (pc_menulog()) {
+                host_log("graphics: defaults\n");
+            }
+            return 1;
+        }
+        return 1;
+    case 43:
+        pc_coop_options(act, menu);
+        return 1;
+    case 45:
+        pc_bind_options(act, menu, pidx);
+        return 1;
+    case 44:
+        if (act == PC_QUIT_YES) {
+            host_quit();
+        }
+        if (act == PC_QUIT_NO) {
+            start_optmenu(0, pidx);   /* back to the title menu */
+        }
+        return 1;
+    case 41:
+    case 42:
+        row = menu->choice + (optmenu_active == 42 ? PC_GFX_DISPLAY_ROWS : 0);
+        if (act == 3 || act == 4) {
+            pc_gfx_step(row, act == 3 ? -1 : 1, 0);
+        } else if (act >= PC_GFX_ROW && act < PC_GFX_ROW + PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS) {
+            pc_gfx_step(act - PC_GFX_ROW, 1, 1);
+        }
+        return 1;
+    }
+    return 0;
+}
+#endif
+
 s32 DoOptions(void) {
     s32 act;
     s32 pidx;
@@ -454,6 +1837,9 @@ s32 DoOptions(void) {
         vb_elapsed_menu = vb_elapsed_ctl;
     }
     state = ServeFireScroll();
+#ifdef PLATFORM_PC
+    pc_gfx_hook_menus();
+#endif
     if (optmenu_active == 0 && optmenu_disable == 0 && (s32)WelcomeFlag < 0 &&
         !(game_mode == 0x4010 && start_of_stage != 0)) {
         for (i = 0; i < 4; i++) {
@@ -484,6 +1870,12 @@ s32 DoOptions(void) {
 
         draw_fullscreen_inventory();
         res = do_optmenu(menu, 0);
+#ifdef PLATFORM_PC
+        pc_menu_owns_mouse(); /* a click anywhere closes the inventory, as B does */
+        if (pc_mouse()->lclick || pc_mouse()->rclick) {
+            res = -1;
+        }
+#endif
         hide_optmenu(menu);
         if (res == -2 || res == -1 || res == 0xF) {
             end_fullscreen_inventory();
@@ -492,10 +1884,36 @@ s32 DoOptions(void) {
     }
     if (optmenu_active != 2 || state == 0) {
         show_optmenu(menu);
+#ifdef PLATFORM_PC
+        if (pc_edit.text != NULL) {
+            pc_edit_step(menu);
+        } else
+#endif
         act = do_optmenu(menu, 1);
     }
     entry = &menu->entries[menu->choice];
     LowerBGMusic(0.1f, -1.0f);
+#ifdef PLATFORM_PC
+    if (optmenu_active == 45 && (pc_pad_bind_capturing(pidx) || pc_bind_was_busy)) {
+        act = 0;   /* setting a bind: clicks, Back and the press itself do nothing else */
+    }
+    if ((optmenu_active == 3 || optmenu_active == 4) && act == PC_CHANGE_INPUT) {
+        AudioCursorSelect();
+        pc_pad_change_input(pidx);
+        act = -1;   /* the menu closes as with Back; the notice says what to press */
+    }
+    if ((optmenu_active == 3 || optmenu_active == 4) && act == PC_SESSION_ITEM) {
+        pc_on_open(&pc_on_session, pidx);
+        return 1;
+    }
+    if (pc_on_options(&act, menu, pidx) || pc_gfx_options(act, menu, pidx)) {
+        if (act == -2 || act == -1) {
+            start_optmenu(0, pidx);
+            AudioMenuExit();
+        }
+        return 1;
+    }
+#endif
     switch (optmenu_active) {
     case 2:
         if (AuxLevels & 4) {
@@ -513,7 +1931,18 @@ s32 DoOptions(void) {
             titlemenu_startgame = 1;
             end_optmenu(-1, 0);
             break;
+#ifdef PLATFORM_PC
+        case PC_ONLINE_ITEM:
+            pc_on_open(&pc_on_main, pidx);
+            return 1;
+        case PC_QUIT_ITEM:
+        case -1:   /* Back (Esc) on the title menu asks to quit too */
+            AudioCursorSelect();
+            start_optmenu(&pc_quit_menu, pidx);
+            return 1;   /* not the Back handling below: it would close the question at once */
+#else
         case -1:
+#endif
         case -2:
             start_optmenu(0, pidx);
             controls_remove_active_player(pidx);
@@ -577,10 +2006,27 @@ s32 DoOptions(void) {
             start_audioslider(&g->music_slider);
             start_audioslider(&g->sfx_slider);
             sfx_sound_count = 0;
+#ifdef PLATFORM_PC
+            /* the Mono/Stereo item kept its .data value (Mono lit) while the game plays stereo, so the first
+               press only lit Stereo and the labels ran opposite to the sound: show the real setting */
+            audio_options_entries[2].sel = g->prefs.mono_stereo ? 1 : 0;
+#endif
             break;
         case 0x10:
             start_optmenu((OPTMENU *)(data + 0xA6C), pidx);
             break;
+#ifdef PLATFORM_PC
+        case PC_GFX_OPEN:
+            start_optmenu(&pc_gfx_menu, pidx);
+            break;
+        case PC_COOP_OPEN:
+            start_optmenu(&pc_coop_menu, pidx);
+            break;
+        case PC_BIND_OPEN:
+            pc_bind_open(pidx);
+            start_optmenu(&pc_bind_menu, pidx);
+            break;
+#endif
         case 0x14:
             start_optmenu((OPTMENU *)(data + 0x1240), pidx);
             ((OPTMENU *)(data + 0x1240))->choice = g->prefs.compass;
@@ -614,6 +2060,9 @@ s32 DoOptions(void) {
         switch (act) {
         case 0x26:
             quit_level = 1;
+#ifdef PLATFORM_PC
+            net_quit_level();
+#endif
             end_optmenu(-1, -1);
             break;
         }
@@ -1009,6 +2458,12 @@ s32 OptionsStart(s32 pidx) {
         return optmenu_active;
     }
     optmenu_abortall = 0;
+#ifdef PLATFORM_PC
+    tower_menu.entries = net_on() ? pc_tower_menu_online : pc_tower_menu_entries;
+    tower_menu.scale = net_on() ? 0.85f : 1.0f;
+    game_menu.entries = net_on() ? pc_game_menu_online : pc_game_menu_entries;
+    tower_menu.nentries = game_menu.nentries = 0;
+#endif
     switch (game_mode) {
     case 0x8009:
         start_optmenu(&title_options, pidx);
@@ -1026,7 +2481,11 @@ s32 OptionsStart(s32 pidx) {
                 }
                 switch (e->arg) {
                 case 0x26:
+#ifdef PLATFORM_PC
+                    if (CurWorld == 0xC || net_guest()) {   /* online the host gives a level up */
+#else
                     if (CurWorld == 0xC) {
+#endif
                         e->sel = -1;
                     } else {
                         e->sel = 0;
@@ -1217,6 +2676,213 @@ void start_audioslider(AUDIO_SLIDER *slider) {
 }
 
 
+#ifdef PLATFORM_PC
+/* ---- the mouse in OPTMENU menus (every options-style menu, the pause menus and the character select menus).
+ * show_optmenu already records where each item was drawn (entry->y, entry->xend); hovering an item chooses it,
+ * a click accepts it as A does, right click goes back as B does, the wheel moves as up/down do, and the button
+ * hints under the menu can be clicked. The menu's own code still decides what each choice does. */
+#include "../../../port/host/menu_pc.h"
+int host_frame_number(void);
+int pc_menulog(void);
+void host_log(const char *fmt, ...);
+s32 pc_sel_hint_hit(OPTMENU *menu, s32 mx, s32 my);
+#define PC_MOUSE_NONE (-1000)
+/* the menus drawn lately (several at once on the character select screen, one per player) */
+static struct { OPTMENU *menu; s32 frame; s32 dh; } pc_shown[8];
+static s32 pc_shown_dh;
+
+static void pc_optmenu_shown(OPTMENU *menu, s32 dh) {
+    s32 i, slot = 0;
+    for (i = 0; i < 8; i++) {
+        if (pc_shown[i].menu == menu) {
+            slot = i;
+            break;
+        }
+        if (pc_shown[i].frame < pc_shown[slot].frame) {
+            slot = i;
+        }
+    }
+    if (pc_menulog() && host_frame_number() - pc_shown[slot].frame > 1) { /* newly on screen: where its items are */
+        s32 n, len;
+        static char line[1024];
+        len = snprintf(line, sizeof line, "menu \"%s\" mode %d x %d dh %d msgy %d flags %x:",
+                       menu->title ? menu->title : "", menu->mode, menu->x, dh, menu->msgy, menu->flags);
+        for (n = 0; menu->entries[n].desc != NULL && len < (s32)sizeof line - 80; n++) {
+            len += snprintf(line + len, sizeof line - len, " [%.24s y %d xend %d]", menu->entries[n].desc,
+                            menu->entries[n].y, menu->entries[n].xend);
+        }
+        host_log("%s\n", line);
+    }
+    pc_shown[slot].menu = menu;
+    pc_shown[slot].frame = host_frame_number();
+    pc_shown[slot].dh = dh;
+}
+
+/* drawn this frame or the last one: its item positions are current */
+static s32 pc_optmenu_on_screen(OPTMENU *menu) {
+    s32 i;
+    for (i = 0; i < 8; i++) {
+        if (pc_shown[i].menu == menu && host_frame_number() - pc_shown[i].frame <= 1) {
+            pc_shown_dh = pc_shown[i].dh;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* the item under the mouse, or -1 */
+static s32 pc_optmenu_hit(OPTMENU *menu, s32 mx, s32 my) {
+    s32 i, left, right, w;
+    for (i = 0; menu->entries[i].desc != NULL; i++) {
+        OPTMENU_ENTRY *e = &menu->entries[i];
+        if (menu->x < 0) { /* centred on -x */
+            w = e->xend - menu->x;
+            left = -menu->x - w / 2;
+            right = -menu->x + w / 2;
+        } else {
+            left = menu->x;
+            right = e->xend;
+        }
+        if (right - left < 48) { /* short words (Yes, No) get a wider target */
+            left -= (48 - (right - left)) / 2;
+            right = left + 48;
+        }
+        if (my >= e->y - 2 && my < e->y + pc_shown_dh + 2 && mx >= left - 10 && mx <= right + 10) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* the button hints under the menu (laid out as show_optmenu draws them): what clicking there does */
+static s32 pc_optmenu_hint_hit(OPTMENU *menu, s32 mx, s32 my) {
+    static const s32 bits[4] = {1, 4, 2, 8};
+    s32 k, count = 0, step, bx = 0, bw, lw;
+    s32 fl = menu->flags;
+    const char *label;
+    if (!(fl & 0xF) || menu->finish != 0) {
+        return PC_MOUSE_NONE;
+    }
+    for (k = 0; k < 4; k++) {
+        if (fl & (1 << k)) {
+            count++;
+        }
+    }
+    step = 0x200 / (count + 1);
+    bw = 32.0f * msg_scale;
+    if (my < menu->msgy - 2 || my > menu->msgy + bw + 2) {
+        return PC_MOUSE_NONE;
+    }
+    for (k = 0; k < 4; k++) {
+        if (!(fl & bits[k])) {
+            continue;
+        }
+        bx += step;
+        label = bits[k] == 1 ? "Back" : bits[k] == 4 ? "Change" : bits[k] == 8 ? "Center"
+              : (fl & 0x102) == 0x102 ? "Accept" : "Select";
+        lw = FontStringWidth(label, OPTMENU_FONT, msg_scale);
+        if (mx > bx + lw / 2 + 4 || mx < bx - lw / 2 - 4 - bw * (bits[k] == 4 ? 2 : 1) - 4) {
+            continue;
+        }
+        switch (bits[k]) {
+        case 1:
+            if (menu->flags & 0x800) {
+                AudioMenuExit();
+            }
+            return -1;
+        case 4: /* the L picture steps back, the R picture and the word step forward */
+            return mx < bx - lw / 2 - 4 - bw ? 3 : 4;
+        case 8:
+            return 2;
+        default:
+            if (menu->entries[menu->choice].sel >= 0) {
+                if (menu->flags & 0x400) {
+                    AudioCursorSelect();
+                }
+                return menu->entries[menu->choice].arg;
+            }
+            AudioBuzzer();
+            return 0;
+        }
+    }
+    return PC_MOUSE_NONE;
+}
+
+static s32 pc_optmenu_mouse(OPTMENU *menu, s32 changeok) {
+    const PcMouse *m;
+    s32 hit, start;
+
+    pc_menu_owns_mouse();
+    m = pc_mouse();
+    if (!pc_optmenu_on_screen(menu) || full_screen_inventory_up) {
+        return PC_MOUSE_NONE;
+    }
+    if (m->wheel != 0 && menu->entries[0].desc != NULL) {
+        if (!changeok) {
+            return m->wheel > 0 ? 7 : 8;
+        }
+        start = menu->choice;
+        do {
+            menu->choice += m->wheel > 0 ? -1 : 1;
+            if (menu->choice < 0) {
+                menu->choice = menu->nentries - 1;
+            }
+            if (menu->choice >= menu->nentries) {
+                menu->choice = 0;
+            }
+        } while (menu->choice != start && menu->entries[menu->choice].sel < 0);
+        AudioCursorV();
+        return 1;
+    }
+    if (m->rclick) {
+        if (menu->flags & 0x800) {
+            AudioMenuExit();
+        }
+        return -1;
+    }
+    if (!m->inside) {
+        return PC_MOUSE_NONE;
+    }
+    hit = changeok ? pc_optmenu_hit(menu, m->x, m->y) : -1;
+    if (hit >= 0 && (m->moved || m->lclick) && hit != menu->choice && menu->entries[hit].sel >= 0) {
+        menu->choice = hit;
+        if (!m->lclick) {
+            AudioCursorV();
+            return 1;
+        }
+    }
+    if (m->lclick) {
+        if (hit >= 0) {
+            if (menu->entries[hit].sel >= 0) {
+                if (menu->flags & 0x400) {
+                    AudioCursorSelect();
+                }
+                return menu->entries[hit].arg;
+            }
+            AudioBuzzer();
+            return 0;
+        }
+        if (changeok) {   /* the character menus draw their own Select and Back (select.c) */
+            s32 r = pc_sel_hint_hit(menu, m->x, m->y);
+            if (r < 0) {
+                if (menu->flags & 0x800) {
+                    AudioMenuExit();
+                }
+                return -1;
+            }
+            if (r > 0 && menu->entries[menu->choice].sel >= 0) {
+                if (menu->flags & 0x400) {
+                    AudioCursorSelect();
+                }
+                return menu->entries[menu->choice].arg;
+            }
+        }
+        return pc_optmenu_hint_hit(menu, m->x, m->y);
+    }
+    return PC_MOUSE_NONE;
+}
+#endif
+
 s32 do_optmenu(OPTMENU *menu, s32 changeok) {
     u32 held;
     u32 pressed;
@@ -1260,6 +2926,14 @@ s32 do_optmenu(OPTMENU *menu, s32 changeok) {
     if (optmenu_abortall != 0) {
         return -2;
     }
+#ifdef PLATFORM_PC
+    {
+        s32 r = pc_optmenu_mouse(menu, changeok);
+        if (r != PC_MOUSE_NONE) {
+            return r;
+        }
+    }
+#endif
     if (held & 0x02000000) {
         if (menu->entries[menu->choice].sel >= 0) {
             if (menu->flags & 0x400) {
@@ -1373,7 +3047,14 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 seq) {
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
     PBGLOBAL *pbg_p = (PBGLOBAL *)((u8 *)pbg);
+#ifdef PLATFORM_PC /* the colour arrays are separate objects on PC: read the one used directly */
+    struct { s32 optmenu_rgb_text[3]; } colors_pc, *colors = &colors_pc;
+    colors_pc.optmenu_rgb_text[0] = optmenu_rgb_text[0];
+    colors_pc.optmenu_rgb_text[1] = optmenu_rgb_text[1];
+    colors_pc.optmenu_rgb_text[2] = optmenu_rgb_text[2];
+#else
     OPTCOLORS *colors = (OPTCOLORS *)audio_options_entries;
+#endif
     s32 idx = 0;
     s32 choice;
     s32 texidx = 0;
@@ -1397,6 +3078,11 @@ void show_optmenu(OPTMENU *menu) {
     if (menu->flags & 0x40) {
         alttex = MBOX_FindTexture(sFontParch, 0);
     }
+#ifdef PLATFORM_PC
+    if (menu->finish != 0 && menu->entries == pc_on_entries) {
+        return;   /* the Online pages share their lines: they are the page's by now that opened over this one */
+    }
+#endif
     if (menu->flags & 0x20) {
         if (menu->finish != 0) {
             alpha = menu->finish * 0xFF / OPTMENU_FINISH_FRAMES;
@@ -1541,6 +3227,10 @@ void show_optmenu(OPTMENU *menu) {
             str = entry->desc;
         }
         obj = (void *)MBDrawText(x, y, str);
+#ifdef PLATFORM_PC
+        if (obj == NULL) {   /* below the screen, or too much text: the line is not shown */
+        } else
+#endif
         if (ttexidx != 0) {
             obj->seq = (s16)ttexidx;
         } else if (talttex != 0) {
@@ -1550,6 +3240,10 @@ void show_optmenu(OPTMENU *menu) {
         if (entry->set > 0 && entry->set == sel + 1) {
             obj = (void *)MBDrawText(x, y, " ~");
             x += FontStringWidth(" ~", OPTMENU_FONT, menu->scale);
+#ifdef PLATFORM_PC
+            if (obj == NULL) {
+            } else
+#endif
             if (ttexidx != 0) {
                 obj->seq = (s16)ttexidx;
             } else if (talttex != 0) {
@@ -1573,6 +3267,9 @@ void show_optmenu(OPTMENU *menu) {
     }
     MBSetFontScale(1.0f, 1.0f);
     MBSetFontFlags(oldflags);
+#ifdef PLATFORM_PC
+    pc_optmenu_shown(menu, dh);
+#endif
     if (menu->flags & 0x10) {
         s32 player = menu->pidx;
 
@@ -2157,3 +3854,16 @@ void init_prefs(void) {
     OPTG.prefs.compass = 0;
     OPTG.prefs.multiplayer = 0;
 }
+
+#ifdef PLATFORM_PC
+/* the option menus are reached as offsets from audio_options_entries (DoOptions, do_controlsmenu):
+   GC_ORDERED_DATA(gdloptd) keeps the whole .data block in the GameCube order */
+void OSPanic(const char* file, int line, const char* msg, ...);
+__attribute__((constructor)) static void pc_check_optdata_block(void) {
+    if (sizeof(OPTMENU) != 0xE8 || sizeof(OPTMENU_ENTRY) != 0x24 ||
+        !GC_AT_OFFSET(audio_options_entries, 0x338, &title_options) ||
+        !GC_AT_OFFSET(audio_options_entries, 0x1328, opt_controls_desc) ||
+        !GC_AT_OFFSET(audio_options_entries, 0x1DD8, opt_ctlblit))
+        OSPanic("options.c", 0, "option menu data layout differs from the GameCube");
+}
+#endif

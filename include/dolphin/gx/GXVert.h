@@ -25,6 +25,11 @@ typedef union
 
 #if defined(__MWERKS__) && !defined(M2CTX)
 volatile PPCWGPipe GXWGFifo : GXFIFO_ADDR;
+#elif defined(PLATFORM_PC)
+// PC: each write to the pipe fills the next 8-byte slot of a buffer that port/sdk/gx.c decodes into a draw
+// (the vertex format, set with GXSetVtxDesc/GXSetVtxAttrFmt, says what each slot holds)
+extern volatile PPCWGPipe *gx_pc_wp;
+#define GXWGFifo (*gx_pc_wp++)
 #else
 #define GXWGFifo (*(volatile PPCWGPipe *)GXFIFO_ADDR)
 #endif

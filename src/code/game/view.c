@@ -101,22 +101,22 @@ s32 AnimMenu(void);
 s32 AudioMenu(void);
 
 /* ---- .data ---- */
-static DiagBgColor bg_colors[9] = {
+GC_ORDERED_DATA(gdlviewd, 01) static DiagBgColor bg_colors[9] = {
     { 0, 0, 0 }, { 0x40, 0x40, 0x40 }, { 0x7F, 0, 0 }, { 0, 0x7F, 0 }, { 0, 0, 0x7F },
     { 0xFF, 0, 0 }, { 0, 0xFF, 0 }, { 0, 0, 0xFF }, { 0xC8, 0xC8, 0xC8 },
 };
-static s32 bg_colors32[9] = {
+GC_ORDERED_DATA(gdlviewd, 02) static s32 bg_colors32[9] = {
     0x000000, 0x202020, 0x300000, 0x003000, 0x000030, 0xFF0000, 0x00FF00, 0x0000FF, 0xC8C8C8,
 };
-static f32 objstartpos[3] = { 0.0f, -3.0f, -15.0f };
-static DiagMenuEntry Menu[5] = {
+GC_ORDERED_DATA(gdlviewd, 03) static f32 objstartpos[3] = { 0.0f, -3.0f, -15.0f };
+GC_ORDERED_DATA(gdlviewd, 04) static DiagMenuEntry Menu[5] = {
     { "Objects", ObjectMenu },
     { "Texture", TextureMenu },
     { "Anims", AnimMenu },
     { "Audio", AudioMenu },
     { "Exit", ExitMenu },
 };
-static s16 screen[56] = {
+GC_ORDERED_DATA(gdlviewd, 05) static s16 screen[56] = {
     0x100, 0x000, 0x1FF, 0x000, 0x1FF, 0x0FF, 0x100, 0x0FF,
     0x100, 0x100, 0x17F, 0x100, 0x17F, 0x17F, 0x100, 0x17F,
     0x180, 0x100, 0x1BF, 0x100, 0x1BF, 0x13F, 0x180, 0x13F,
@@ -125,27 +125,37 @@ static s16 screen[56] = {
     0x1C0, 0x130, 0x1C7, 0x130, 0x1C7, 0x137, 0x1C0, 0x137,
     0x1C0, 0x138, 0x1C3, 0x138, 0x1C3, 0x13B, 0x1C0, 0x13B,
 };
-static s16 blitsize[12] = { 0x100, 0x100, 0x80, 0x80, 0x40, 0x40, 0x20, 0x20, 0x10, 0x10, 0x8, 0x8 };
-static char* clampStr[4] = { "WRAP", "CLAMP S", "CLAMP T", "CLAMP ST" };
+GC_ORDERED_DATA(gdlviewd, 06) static s16 blitsize[12] = { 0x100, 0x100, 0x80, 0x80, 0x40, 0x40, 0x20, 0x20, 0x10, 0x10, 0x8, 0x8 };
+GC_ORDERED_DATA(gdlviewd, 07) static char* clampStr[4] = { "WRAP", "CLAMP S", "CLAMP T", "CLAMP ST" };
 static char* TrackDesc[8] = {
     "DYNAMIC", "TRACK0 ", "TRACK1 ", "TRACK2 ", "TRACK3 ", "TRACK4 ", "TRACK5 ", NULL,
 };
 
 /* ---- .bss ---- */
-static u32 view_levels[4];
-static u32 view_edges[4];
-static u32 view_rep_edges[4];
-static s32 whichobject[16];
-static s32 whichtex[16];
-static s32 gDiagMenuList[24];
-static s32 whichseq[24];
-static f32 objpyr[3];
-static f32 objpos[3];
-static s32 view_mipblits[8];
-static s32 sDiagBlitFlags[8];
-static atree sDiagAnim;
-static s32 anim_frame[0x100];
-static f32 sDiagSavedPos[3];
+GC_ORDERED_BSS(gdlviewb, 01) static u32 view_levels[4];
+GC_ORDERED_BSS(gdlviewb, 02) static u32 view_edges[4];
+GC_ORDERED_BSS(gdlviewb, 03) static u32 view_rep_edges[4];
+GC_ORDERED_BSS(gdlviewb, 04) static s32 whichobject[16];
+GC_ORDERED_BSS(gdlviewb, 05) static s32 whichtex[16];
+GC_ORDERED_BSS(gdlviewb, 06) static s32 gDiagMenuList[24];
+GC_ORDERED_BSS(gdlviewb, 07) static s32 whichseq[24];
+GC_ORDERED_BSS(gdlviewb, 08) static f32 objpyr[3];
+GC_ORDERED_BSS(gdlviewb, 09) static f32 objpos[3];
+GC_ORDERED_BSS(gdlviewb, 10) static s32 view_mipblits[8];
+GC_ORDERED_BSS(gdlviewb, 11) static s32 sDiagBlitFlags[8];
+GC_ORDERED_BSS(gdlviewb, 12) static atree sDiagAnim;
+GC_ORDERED_BSS(gdlviewb, 13) static s32 anim_frame[0x100];
+GC_ORDERED_BSS(gdlviewb, 14) static f32 sDiagSavedPos[3];
+#ifdef PLATFORM_PC
+void OSPanic(const char* file, int line, const char* msg, ...);
+/* DiagData/DiagState view these from bg_colors and view_levels: GC_ORDERED_* keeps that layout */
+__attribute__((constructor)) static void pc_check_view_blocks(void) {
+    if (!GC_AT_OFFSET(bg_colors, offsetof(DiagData, filterNames), clampStr) ||
+        !GC_AT_OFFSET(view_levels, offsetof(DiagState, savedPos), sDiagSavedPos) ||
+        !GC_AT_OFFSET(view_levels, offsetof(DiagState, anim), &sDiagAnim))
+        OSPanic("view.c", 0, "view.c data layout differs from the GameCube");
+}
+#endif
 
 /* ---- .sdata ---- */
 static s32 gDiagTurbo = 1;
@@ -1391,7 +1401,7 @@ s32 ObjectMenu(void) {
     if (view_levels[0] & 0x08000000) {
         MBTreeInit();
         objnode = NULL;
-        view_bgblit = NULL;
+        view_bgblit = 0;
         return 1;
     }
     return 0;

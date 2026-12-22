@@ -94,6 +94,9 @@ static inline u16 sSwapU16(u16 v) {
 }
 
 static inline u32 sSwapU32(u32 v) {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return v;
+#endif
     u32 r;
     u8* s = (u8*)&v;
     u8* d = (u8*)&r;

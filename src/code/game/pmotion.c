@@ -7,6 +7,10 @@
  * same slots here (bodies: enemy/critter, Item, nearest-player and
  * world-object damage; the level-intro start action player.c calls). */
 #include "common.h"
+#ifdef PLATFORM_PC
+extern s32 pc_mouse_aimed[4];
+extern f32 pc_mouse_world_yaw[4];
+#endif
 #include "code/game/pmotion.h"
 #include "code/game/items.h"
 #include "code/game/worldcol.h"
@@ -44,6 +48,10 @@
 #include "game/mbobject.h"
 #include "code/game/enemy.h"
 #include "code/game/sfx.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/party.h"
+#include "../../../port/host/net_game.h"
+#endif
 #include "game/libc.h"
 
 /* Collision scratch, .bss 0x80282850 (0x60 bytes, player_floor_col at +0x18);
@@ -583,7 +591,9 @@ void PlayerMotion(Player* pp) {
      * DoTransporter never reads. Adding that parameter to the definition moves
      * DoTransporter's pos local 4 bytes up its frame, so the call goes through
      * this unprototyped declaration. */
+#ifndef PLATFORM_PC /* on the PC the real prototype (pmotion.h) is used: an unprototyped call would pass floats as doubles */
     extern s32 DoTransporter();
+#endif
     PLAYERCONTROL* pctl = &PlayerControl[pp->index];
     s32 index;
     OBJGRP *motion;
@@ -644,7 +654,15 @@ void PlayerMotion(Player* pp) {
     }
 
     pp->hud_flags &= ~1;
+#ifdef PLATFORM_PC
+    {   /* the camera this hero is seen by (Party Cameras) */
+        const f32 *cammat = party_camera(index, MboxWinPtr->worldcammat.mat);
+        camyaw = (f32)(atan2_inline(cammat[8], cammat[10]) + 3.141592654);
+        net_puppet_camera(index, &camyaw);   /* online: the one on the hero's own PC */
+    }
+#else
     camyaw = (f32)(atan2_inline(MboxWinPtr->worldcammat.mat[8], MboxWinPtr->worldcammat.mat[10]) + 3.141592654);
+#endif
     dmotion = GetPlayerDMotion(pp, camyaw);
     if (dmotion == 15) {
         directionKind = 1;
@@ -687,6 +705,11 @@ void PlayerMotion(Player* pp) {
         moveang = faceang;
     } else if ((f64)pctl->firemag > 0.0) {
         faceang = pctl->fireang + camyaw;
+#ifdef PLATFORM_PC
+        if (pc_mouse_aimed[pp->index & 3]) {
+            faceang = pc_mouse_world_yaw[pp->index & 3];   /* straight at the pointer */
+        }
+#endif
         stickAngle += camyaw;
         moveang = PlayerMotion_WrapAngle(stickAngle);
     } else if ((dmotion >= 2 && dmotion <= 6) ||
@@ -937,7 +960,11 @@ void PlayerMotion(Player* pp) {
         if ((pp->pdamagetype & 0x8000) == 0) {
             s32 cameraArg = hitwall != 0 ? 0 : 1;
             s32 camLimit;
+#ifdef PLATFORM_PC
+            pp->camera_limit = net_remote(index) ? 0 : CameraLimitPlayerDpos(index, dpos, cameraArg);
+#else
             pp->camera_limit = CameraLimitPlayerDpos(index, dpos, cameraArg);
+#endif
             camLimit = pp->camera_limit;
             if (!(camLimit < 5 || camLimit > 5) && anim == 137) {
                 hitKind = 1;
@@ -1006,7 +1033,11 @@ void PlayerMotion(Player* pp) {
             }
         }
 
+#ifdef PLATFORM_PC
+        transporter = net_remote(index) ? 0 : DoTransporter(pp, ppos, dpos, prad);
+#else
         transporter = DoTransporter(pp, ppos, dpos, prad, phheight);
+#endif
         DoExit(pp);
         if (newfloor == 0 && transporter != 1) {
             s32 otherIndex;
@@ -2401,6 +2432,9 @@ void PlayerMotion(Player* pp) {
                 f32 deltaYaw;
                 f32 turnStep;
 
+#ifdef PLATFORM_PC
+                net_puppet_move(index, motion->worldmat[3], dpos);   /* online: to where the hero's own PC has it */
+#endif
                 pp->prev_pos[0] = motion->worldmat[3][0];
                 pp->prev_pos[1] = motion->worldmat[3][1];
                 pp->prev_pos[2] = motion->worldmat[3][2];
@@ -2428,6 +2462,11 @@ void PlayerMotion(Player* pp) {
                 } else {
                     turnStep = (f32)(15.70796327 * SPF *
                                      pp->turn_mul);
+#ifdef PLATFORM_PC
+                    if (pc_mouse_aimed[pp->index & 3]) {
+                        turnStep = 7.0f; /* aiming with the mouse turns at once, so the first shot goes to the pointer */
+                    }
+#endif
                     {
                         f64 d = faceang - pang;
                         if (d > 3.141592654) {
@@ -2456,6 +2495,11 @@ void PlayerMotion(Player* pp) {
                         pp->hud_flags |= 1;
                     }
                 }
+#ifdef PLATFORM_PC
+                if (net_puppet_yaw(index, &pang)) {
+                    pp->move_yaw = newYaw = pang;
+                }
+#endif
                 pp->angles[1] = newYaw;
                 CreateYPRMatrix((f32*)((u8*)pp + 0x14), pp->angles);
 
@@ -4065,10 +4109,21 @@ s32 GetPlayerDMotion(Player *pp, f32 camyaw) {
                 action = 0x16;
             } else if ((pad->levels & 0x800) && (pad->edges & 0x200) && pp->power_target >= 0.0) {
                 action = 0x15;
+#ifdef PLATFORM_PC
+            } else if ((pad->edges & 0x800) && (pad->levels & 0x200) && pp->power_target >= 40.0) {
+                /* Turbo pressed just after the quick attack, or while it is held (a held mouse button keeps
+                   attacking), with enough power: the turbo attack too, not only for a new attack press */
+                action = 0x15;
+#endif
             } else if (pad->edges & 0x1000) {
                 action = 2;
             } else {
+#ifdef PLATFORM_PC
+                /* a mouse-made fire angle only aims: it fires while an attack button is down, not by itself */
+                if (pad->firemag > 0.0 && !(pc_mouse_aimed[pp->index & 3] && !(pad->levels & 0x600))) {
+#else
                 if (pad->firemag > 0.0) {
+#endif
                     if (pad->joymag > 0.0) {
                         f32 turn = WRAP_ANGLE(pad->fireang - pad->joyang);
                         if (turn > 0.75 * PI || turn < -0.75 * PI) {
@@ -4203,6 +4258,11 @@ s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
         if (i == pp->index) {
             continue;
         }
+#ifdef PLATFORM_PC
+        if (net_remote(pp->index) || net_remote(i)) {
+            continue;   /* no team moves between two PCs yet */
+        }
+#endif
         if (q->state != 1) {
             continue;
         }

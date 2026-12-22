@@ -114,7 +114,7 @@ typedef struct PsysDataView {
 
 /* Definitions in the order that gives the original layout; the .sbss
  * variables land in reverse definition order. */
-PSYSPRESETDEF psyspreset_list[8] = {
+GC_ORDERED_DATA(gdlpsys, 01) PSYSPRESETDEF psyspreset_list[8] = {
     {0, "FIREWORK"}, {1, "CANNON"}, {2, "SPRAY"}, {3, "SMOKE"},
     {4, "FIREWORKG"}, {5, "CANNONG"}, {6, "SPRAYG"}, {7, "SMOKEG"},
 };
@@ -127,13 +127,13 @@ static const char sEndIdxLabel[] = "<--- end_idx";
 static const f32 sQuadTexCoords[8] = { 0.0f, 0.0f, 16.0f, 0.0f, 16.0f, 16.0f, 0.0f, 16.0f };
 static const f32 sQuadCorners[8] = { -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f };
 
-PsysModuleGlobals psi = {
+GC_ORDERED_DATA(gdlpsys, 02) PsysModuleGlobals psi = {
     0, 0, 0, 0, 0, 0, 0.0f, 0, 0, {0}, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},
     {{255.0f, 0.0f, 255.0f, 255.0f}, {255.0f, 0.0f, 255.0f, 255.0f}, {255.0f, 0.0f, 255.0f, 255.0f},
      {255.0f, 0.0f, 255.0f, 255.0f}, {450.0f, 1.0f, 100000.0f, 225.0f}},
 };
 
-PsysPresetBlock preset_list = {
+GC_ORDERED_DATA(gdlpsys, 03) PsysPresetBlock preset_list = {
     {
         { 0x100, 0, 0, 0, 0x800, 0x800, 0x72270, 0, 0, 0, {999.0f, 999.0f}, {0.4f, 0.4f}, 0, 0,
           360.0f, 0, "", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {100.0f, 100.0f, 100.0f, 100.0f},
@@ -254,6 +254,15 @@ PsysPresetBlock preset_list = {
         0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x00010000,
     },
 };
+#ifdef PLATFORM_PC
+void OSPanic(const char* file, int line, const char* msg, ...);
+/* PsysDataView reaches psi and preset_list from psyspreset_list: GC_ORDERED_DATA keeps that layout */
+__attribute__((constructor)) static void pc_check_psys_block(void) {
+    if (!GC_AT_OFFSET(psyspreset_list, offsetof(PsysDataView, psi), &psi) ||
+        !GC_AT_OFFSET(psyspreset_list, offsetof(PsysDataView, presets), &preset_list))
+        OSPanic("mb_particle.c", 0, "particle data layout differs from the GameCube");
+}
+#endif
 
 f32 dbg_fw_rate = 2.0f;
 f32 dbg_fw_power = 3.0f;
@@ -2067,7 +2076,11 @@ mbnode *MBNewWorldPsys(s32 mtx, void *parent, WORLDPSYS *wpsys, s32 dynamic, cha
         presetting = 0;
         presetting_init = 1;
     }
+#ifdef PLATFORM_PC /* on GC the 4th argument register still held this function's dynamic */
+    obj = createPsysNode(mtx, parent, name != 0 ? 1 : 0, dynamic);
+#else
     obj = createPsysNode(mtx, parent, name != 0 ? 1 : 0);
+#endif
     if (obj == 0) {
         return 0;
     }
@@ -2633,7 +2646,11 @@ mbnode *MBNewPsysDefault(void *mtx, void *parent, s32 flags, s32 dynamic) {
         def = (flags & 0x2000) ? MBFirstParentNode : MBObjectParentNode;
         parent = def;
     }
+#ifdef PLATFORM_PC /* on GC the 4th argument register still held this function's dynamic */
+    ret = createPsysNode(mtx, parent, 0, dynamic);
+#else
     ret = createPsysNode(mtx, parent, 0);
+#endif
     if (ret == NULL) {
         return NULL;
     }
@@ -2943,6 +2960,9 @@ static inline void flushPendingDebugPsys(PsysDataView *b, PsysModuleGlobals *s) 
     }
 }
 
+#ifdef PLATFORM_PC
+int gfx_game_fps(void);
+#endif
 void MBPsysStartFrame(void) {
     PsysDataView *b = (PsysDataView *)psyspreset_list;
     PsysModuleGlobals *s = &b->psi;
@@ -2973,9 +2993,25 @@ void MBPsysStartFrame(void) {
             slow_mode--;
         }
     } else {
+#ifdef PLATFORM_PC
+        if (gfx_game_fps() != 30) {
+            /* particles step in 1/30 s frames: carry the remainder so 60 fps gives one step every other frame
+               (rounding each frame on its own gives 0 or 1 steps at random) */
+            static u32 pc_psys_acc;
+            pc_psys_acc += ticks_elapsed;
+            s->frame += pc_psys_acc / 10000000u;
+            pc_psys_acc %= 10000000u;
+            s->frameFrac = (f32)pc_psys_acc / 10000000.0f;
+        } else {
+            s->frameFrac = (f32)t / 10000000.0f;
+            s->frame += (s32)s->frameFrac;
+            s->frameFrac -= (s32)s->frameFrac;
+        }
+#else
         s->frameFrac = (f32)t / 10000000.0f;
         s->frame += (s32)s->frameFrac;
         s->frameFrac -= (s32)s->frameFrac;
+#endif
     }
     freeQueuedPsys(b);
     flushPendingDebugPsys(b, s);

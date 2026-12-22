@@ -740,6 +740,9 @@ char *GetStringTextSub(STRINGINFO *sinfo, s32 msg, s32 idx, s32 *font) {
 }
 
 static inline u32 swap32(u32 v) {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return v;
+#endif
     u32 out;
     u8 *src = (u8 *)&v;
     u8 *dst = (u8 *)&out;
@@ -1121,8 +1124,19 @@ void font_init_desc(s32 idx, char *fontdesc, s32 space) {
 
 /* .bss pool (0x8023EAE0..), in reverse definition order; defined after its uses: defining it
  * before them changes main.dol. */
-char gTextFormatBuf[0x404];
-STRINGINFO GameText;
-STRINGINFO ScrollText[2];
-char gTextWorkBuf[0x800];
-void* font_info[14];
+/* (BTextPoolView reads all five through font_info: GC_ORDERED_BSS keeps the GameCube order on the PC) */
+char gTextFormatBuf[0x404] GC_ORDERED_BSS(gdltxt, 05);
+STRINGINFO GameText GC_ORDERED_BSS(gdltxt, 04);
+STRINGINFO ScrollText[2] GC_ORDERED_BSS(gdltxt, 03);
+char gTextWorkBuf[0x800] GC_ORDERED_BSS(gdltxt, 02);
+void* font_info[14] GC_ORDERED_BSS(gdltxt, 01);
+#ifdef PLATFORM_PC
+void OSPanic(const char* file, int line, const char* msg, ...);
+__attribute__((constructor)) static void pc_check_text_block(void) {
+    if (!GC_AT_OFFSET(font_info, __builtin_offsetof(BTextPoolView, workBuf), gTextWorkBuf) ||
+        !GC_AT_OFFSET(font_info, __builtin_offsetof(BTextPoolView, scrollLists), ScrollText) ||
+        !GC_AT_OFFSET(font_info, __builtin_offsetof(BTextPoolView, stringList), &GameText) ||
+        !GC_AT_OFFSET(font_info, __builtin_offsetof(BTextPoolView, formatBuf), gTextFormatBuf))
+        OSPanic("btext.c", 0, "text pool layout differs from the GameCube");
+}
+#endif

@@ -32,6 +32,9 @@
 /* ---- end of va_list support ---- */
 #include "game/mbobject.h"
 #include "code/game/player.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 /* ---- boss-requirement table (.data 0x80121DD8, 12 x 0x24) ---- */
 typedef struct WORLDSELTAB {
@@ -155,10 +158,23 @@ WORLDSELTAB worldseltab[12] = {
 };
 
 /* Xbox SELECT.OBJ sel_bg: same size (0x210) and .bss position; drawn at sel_bg_pos. */
-static BlitEntry sel_bg[4][11];
-static OPTMENU_ENTRY sel_file_entries[4][9];
-static OPTMENU_ENTRY sel_vmu_entries[1];
-static char sel_vmu_buf[0x5C];
+/* (setup_vmu_entries ends sel_vmu_entries one entry past its end, in sel_vmu_buf: GC_ORDERED_BSS keeps the GameCube order on the PC) */
+static BlitEntry sel_bg[4][11] GC_ORDERED_BSS(gdlsel, 01);
+static OPTMENU_ENTRY sel_file_entries[4][9] GC_ORDERED_BSS(gdlsel, 02);
+static OPTMENU_ENTRY sel_vmu_entries[1] GC_ORDERED_BSS(gdlsel, 03);
+static char sel_vmu_buf[0x5C] GC_ORDERED_BSS(gdlsel, 04);
+#ifdef PLATFORM_PC
+static OPTMENU_ENTRY pc_file_entries[4][11];  /* the Load/Save list page (pc_setup_file_entries) */
+static s32 pc_file_page[4];
+static s32 pc_file_choice(s32 pidx, s32 f);
+static s32 pc_setup_file_entries(Player *pp, s32 emptyok);
+void OSPanic(const char* file, int line, const char* msg, ...);
+__attribute__((constructor)) static void pc_check_sel_block(void) {
+    if (!GC_AT_OFFSET(sel_vmu_entries, sizeof(OPTMENU_ENTRY), sel_vmu_buf) ||
+        !GC_AT_OFFSET(sel_file_entries, sizeof(sel_file_entries), sel_vmu_entries))
+        OSPanic("select.c", 0, "select block layout differs from the GameCube");
+}
+#endif
 
 /* .sdata, in definition order. All names except select_model are Xbox SELECT.OBJ data names. */
 s32 sel_attr_pos[2] = { 0x54, 0xA2 };
@@ -413,6 +429,9 @@ void init_player_select(s32 fromtower)
     Player* p;
     u8 _spare[32];
 
+#ifdef PLATFORM_PC
+    net_menu_screen();
+#endif
     BGMusicStop();
     save_file_size = saveFileSize();
     game_mode = MG_PLAYER_SELECT;
@@ -892,6 +911,11 @@ void setup_sel_menu(s32 pidx, s32 mode) {
         if (sel_menus[pidx].choice < 0) {
             sel_menus[pidx].choice = 0;
         }
+#ifdef PLATFORM_PC
+        sel_menus[pidx].entries = pc_file_entries[pidx];
+        sel_menus[pidx].choice = pc_file_choice(pidx, players[pidx].sel_file_cursor);
+        pc_setup_file_entries(&players[pidx], mode == 13);
+#endif
         break;
     }
     start_optmenu_nostack(&sel_menus[pidx], pidx);
@@ -946,6 +970,101 @@ s32 verify_vmu_file_ok(Player *pp, s32 f) {
 }
 
 
+#ifdef PLATFORM_PC
+/* PC: any number of heroes (memcard.c pc_dir_*): the Load and Save lists show 6 a page, with a "Previous" row
+   (arg 2000) and a "More" row (arg 2001) to turn pages; each player's list keeps its own page */
+s32 pc_dir_count(void);
+SavedFileInfo *pc_dir_entry(s32 i);
+#define PC_FILES_PER_PAGE 6   /* with both turn rows the list still ends above the Select hint */
+
+static s32 pc_setup_file_entries(Player *pp, s32 emptyok) {
+    s32 n, i, k, page;
+    s32 allempty = 1;
+    OPTMENU_ENTRY *e;
+    SavedFileInfo *d;
+
+    n = pc_dir_count();
+    page = pc_file_page[pp->index];
+    if (page * PC_FILES_PER_PAGE >= n) {
+        page = (n - 1) / PC_FILES_PER_PAGE;
+    }
+    if (page < 0) {
+        page = 0;
+    }
+    pc_file_page[pp->index] = page;
+    k = 0;
+    if (page > 0) {
+        e = &pc_file_entries[pp->index][k++];
+        e->desc = "Previous";
+        e->arg = 2000;
+        e->sel = 0;
+        e->dy = 4;
+    }
+    for (i = page * PC_FILES_PER_PAGE; i < n && i < (page + 1) * PC_FILES_PER_PAGE; i++) {
+        d = pc_dir_entry(i);
+        e = &pc_file_entries[pp->index][k++];
+        e->desc = d->name;
+        e->arg = i + 1000;
+        e->sel = 0;
+        e->dy = 4;
+        if (emptyok == 0 && d->level < 0) {
+            e->sel = -1;
+        }
+        if (verify_vmu_file_ok(pp, i) == 0) {
+            e->sel = -1;
+        }
+    }
+    if ((page + 1) * PC_FILES_PER_PAGE < n) {
+        e = &pc_file_entries[pp->index][k++];
+        e->desc = "More";
+        e->arg = 2001;
+        e->sel = 0;
+        e->dy = 4;
+    }
+    pc_file_entries[pp->index][k].desc = 0;
+    for (i = 0; i < n; i++) {
+        if (pc_dir_entry(i)->level >= 0) {
+            allempty = 0;
+        }
+    }
+    if (emptyok == 0 && allempty != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+/* the list's choice for file f (its page shown), for when the menu opens */
+static s32 pc_file_choice(s32 pidx, s32 f) {
+    if (f < 0) {
+        f = 0;
+    }
+    pc_file_page[pidx] = f / PC_FILES_PER_PAGE;
+    return f % PC_FILES_PER_PAGE + (pc_file_page[pidx] > 0);
+}
+
+/* a "Previous"/"More" row chosen: turn the page, keep the menu up, cursor on the row that turns back */
+static s32 pc_file_turn(OPTMENU *menu, Player *pl, s32 choice, s32 emptyok) {
+    s32 i;
+    if (choice != 2000 && choice != 2001) {
+        return 0;
+    }
+    pc_file_page[pl->index] += choice == 2001 ? 1 : -1;
+    pc_setup_file_entries(pl, emptyok);
+    menu->nentries = 0;
+    for (i = 0; menu->entries[i].desc != 0; i++) {
+    }
+    menu->nentries = i;
+    menu->choice = 0;
+    for (i = 0; i < menu->nentries; i++) {
+        if (menu->entries[i].arg == (choice == 2001 ? 2000 : 2001)) {
+            menu->choice = i;
+        }
+    }
+    AudioCursorV();
+    return 1;
+}
+#endif
+
 s32 setup_file_entries(Player *pp, s32 emptyok) {
     s32 n;
     s32 a = pp->sel_card_chan;
@@ -962,6 +1081,9 @@ s32 setup_file_entries(Player *pp, s32 emptyok) {
         return -1;
     }
     if (gCardState[a][b] == 3 && gCardPresent[a][b] == 1) {
+#ifdef PLATFORM_PC
+        return pc_setup_file_entries(pp, emptyok);
+#endif
         n = get_vmu_directory(a, b);
         if (n < 0) {
             return 0;
@@ -998,6 +1120,33 @@ s32 setup_file_entries(Player *pp, s32 emptyok) {
 
 
 #define TEXT(x, y, s) DrawTextScaled((x), (y), font, 0xFFFFFF, scale, (s))
+
+#ifdef PLATFORM_PC
+/* the "Select" and "Back" hints do_sel_menu drew in each player's column: clicking them does what they say, and on
+   a notice without a visible list ("The Memory Card ... will now be accessed") a click anywhere in the column goes on */
+int host_frame_number(void);
+static struct { s32 frame, select, back; } pc_sel_hint[4];
+
+/* options.c pc_optmenu_mouse: what a click there does for this menu: 1 select, -1 back, 0 nothing */
+s32 pc_sel_hint_hit(OPTMENU *menu, s32 mx, s32 my) {
+    s32 i, h = 16.0f * sel_msg_scale, back_y = sel_msg_dy + 0x106, mid = (0xFC + h + back_y) / 2;
+    for (i = 0; i < 4; i++) {
+        if (menu == &sel_menus[i]) {
+            break;
+        }
+    }
+    if (i == 4 || host_frame_number() - pc_sel_hint[i].frame > 2 || mx < sel_xpos[i] || mx >= sel_xpos[i] + 128) {
+        return 0;
+    }
+    if (pc_sel_hint[i].back && my >= mid && my <= back_y + h + 4) {
+        return -1;
+    }
+    if (pc_sel_hint[i].select && my >= 0xFC - 4 && my < mid) {
+        return 1;
+    }
+    return pc_sel_hint[i].select && menu->entries[0].desc != NULL && menu->entries[0].desc[0] == 0 && my < 0xFC;
+}
+#endif
 
 void do_sel_menu(s32 pidx, s32 mode) {
     s32 y_6;
@@ -1314,6 +1463,11 @@ void do_sel_menu(s32 pidx, s32 mode) {
     }
     }
 
+#ifdef PLATFORM_PC
+    pc_sel_hint[pidx].frame = host_frame_number();
+    pc_sel_hint[pidx].select = showSelect;
+    pc_sel_hint[pidx].back = showback;
+#endif
     if (showSelect) {
         s32 px = *pos + 0x14;
 
@@ -1413,6 +1567,38 @@ s32 LimitSeltype(Player *pp, s32 seltype, s32 dsel) {
 /* Top-level select state machine, called each frame by game_main (gamemain.c) in MG_PLAYER_SELECT.
  * Returns 1 once, for more than 8 frames in a row, no player is selecting (state 2), no select
  * blit is animating and psel_load_audio has run out. */
+#ifdef PLATFORM_PC
+#include "../../../port/host/menu_pc.h"
+/* Hero pick on PC, over this player's quarter of the screen: the wheel changes the colour (as up/down),
+   clicking the left/right arrows row changes the hero (left of the arrows' middle = previous), clicking the
+   portrait or "Select" picks it, right click goes back. Returns a do_optmenu code (7/8 colour, 3/4 hero,
+   -1 back), 5 to pick, or 0. */
+static s32 pc_sel_class_mouse(s32 pnum, s32 choice) {
+    const PcMouse* m = pc_mouse();
+    s32 x = sel_xpos[pnum], w = (s32)(16.0f * sel_msg_scale), ay = sel_namemsg_y + 0x34;
+    s32 mid = x + w + 0xA;
+    if (choice != 0 || !m->inside || m->x < x || m->x >= x + 128) {
+        return 0;
+    }
+    if (m->wheel != 0) {
+        return m->wheel > 0 ? 7 : 8;
+    }
+    if (m->rclick) {
+        return -1;
+    }
+    if (!m->lclick) {
+        return 0;
+    }
+    if (m->y >= ay - 6 && m->y < 0xFC) { /* "Select" starts at 0xFC */
+        return m->x < mid ? 3 : 4;
+    }
+    if ((m->y >= 0x1C && m->y < 0xA0) || (m->y >= 0xFC - 6 && m->y < 0xFC + w + 6)) {
+        return 5;
+    }
+    return 0;
+}
+#endif
+
 s32 do_player_select(void)
 {
     s32 done = 1;
@@ -1837,6 +2023,11 @@ s32 do_player_select(void)
                     pl->motion_state = 5;
                     break;
                 default:
+#ifdef PLATFORM_PC
+                    if (pc_file_turn(menu, pl, choice, 0)) {
+                        break;
+                    }
+#endif
                     if (choice >= 1000 &&
                         verify_vmu_file_ok(pl, choice - 1000) != 0) {
                         remove_optmenu(menu);
@@ -2141,6 +2332,11 @@ s32 do_player_select(void)
                     pl->motion_state = 10;
                     break;
                 default:
+#ifdef PLATFORM_PC
+                    if (pc_file_turn(menu, pl, choice, 1)) {
+                        break;
+                    }
+#endif
                     if (choice >= 1000 && psel_save_delay == 0) {
                         remove_optmenu(menu);
                         pl->motion_state = 14;
@@ -2156,7 +2352,11 @@ s32 do_player_select(void)
                 s32 t = pl->sel_step;
                 switch (t) {
                 case 0:
+#ifdef PLATFORM_PC
+                    if (pc_dir_entry(pl->sel_save_file)->level < 0) {
+#else
                     if (((AllDirInfo (*)[1])gCardDirSlots)[pl->sel_card_chan][pl->sel_card_slot].entries[pl->sel_save_file].level < 0) {
+#endif
                         pl->sel_step = 1;
                     } else {
                         menu = &sel_menus[pnum];
@@ -2281,10 +2481,19 @@ s32 do_player_select(void)
                 s32 dsel = 0;
                 s32 known;
                 char* texname;
+#ifdef PLATFORM_PC
+                s32 pc_pick;
+#endif
 
                 menu = &sel_menus[pnum];
                 choice = do_optmenu(menu, 0);
                 do_sel_menu(pnum, 3);
+#ifdef PLATFORM_PC
+                pc_pick = pc_sel_class_mouse(pnum, choice);
+                if (pc_pick != 5 && pc_pick != 0) {
+                    choice = pc_pick;
+                }
+#endif
                 switch (choice) {
                 case 7:
                     costume++;
@@ -2348,7 +2557,11 @@ s32 do_player_select(void)
                     pl->respawn_char = seltype;
                     pl->class_id = costume;
                 }
+#ifdef PLATFORM_PC
+                if (new_menu_accept(pnum, 0) != 0 || pc_pick == 5) {
+#else
                 if (new_menu_accept(pnum, 0) != 0) {
+#endif
                     if (pl->respawn_char < 8) {
                         known = 1;
                     } else if (pl->save.class_unlock &
@@ -2480,6 +2693,9 @@ s32 do_player_select(void)
         }
     }
 
+#ifdef PLATFORM_PC
+    net_draw_select(sel_xpos);
+#endif
     if (game_mode == MG_PLAYER_SELECT) {
         s32 r = LoadTowerDone();
         if (r == 0) {

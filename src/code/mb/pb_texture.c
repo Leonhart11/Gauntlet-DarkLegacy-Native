@@ -478,11 +478,16 @@ void pbLoadPalettes(void) {
     if (sSpecialTlutState == 0) {
         sSpecialTlut16 = AllocMem32(0x20);
         sSpecialTlut256 = AllocMem32(0x200);
+#ifdef PLATFORM_PC /* the texture unit reads palettes big-endian, as the GameCube stores them */
+#define TLUT_ENTRY(v) (u16)((((v) & 0xFF) << 8) | (((v) >> 8) & 0xFF))
+#else
+#define TLUT_ENTRY(v) (v)
+#endif
         for (i = 0; i < 0x10; i++) {
-            sSpecialTlut16[i] = (i << 11) | 0xFFF;
+            sSpecialTlut16[i] = TLUT_ENTRY((i << 11) | 0xFFF);
         }
         for (i = 0; i < 0x100; i++) {
-            sSpecialTlut256[i] = (i << 7) | 0xFFF;
+            sSpecialTlut256[i] = TLUT_ENTRY((i << 7) | 0xFFF);
         }
         sTlutSpecial[1].handle = -1;
         sTlutSpecial[0].handle = -1;

@@ -4,6 +4,8 @@
 #include "types.h"
 #include "code/game/player.h"
 
+struct Enemy;
+
 #ifdef __cplusplus
 extern "C" {
 #endif

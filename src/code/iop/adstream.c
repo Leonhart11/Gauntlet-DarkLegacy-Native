@@ -477,6 +477,25 @@ void AdsSetVolumeDirect(ADSTREAM *ads, u32 vol) {
         ads->vol = vol;
         if ((ads->mode & 0x80) == 0) {
             if (ads->hd.channels == 2) {
+#ifdef PLATFORM_PC
+                /* SetChannelVolume only uses its left level (the PS2 SPU's L/R pair became one master volume), so
+                   the (0, right) call muted the right channel in stereo, and mono kept both voices panned hard
+                   left/right: stereo music came out lopsided and "mono" was stereo. Each voice gets its own
+                   level; mono centres both. */
+                if (ads->mode & 0x10) {
+                    t = ((vol >> 16) * 0x2D40) >> 14;
+                    SetChannelVolume(ads->voice[0], t, t);
+                    t = ((vol & 0xFFFF) * 0x2D40) >> 14;
+                    SetChannelVolume(ads->voice[1], t, t);
+                    sndVoiceSetVolume(sVoice[ads->voice[0]], 0x40);
+                    sndVoiceSetVolume(sVoice[ads->voice[1]], 0x40);
+                } else {
+                    SetChannelVolume(ads->voice[0], vol >> 16, vol >> 16);
+                    SetChannelVolume(ads->voice[1], vol & 0xFFFF, vol & 0xFFFF);
+                    sndVoiceSetVolume(sVoice[ads->voice[0]], 0);
+                    sndVoiceSetVolume(sVoice[ads->voice[1]], 0x7F);
+                }
+#else
                 if (ads->mode & 0x10) {
                     t = ((vol >> 16) * 0x2D40) >> 14;
                     SetChannelVolume(ads->voice[0], t, t);
@@ -488,6 +507,7 @@ void AdsSetVolumeDirect(ADSTREAM *ads, u32 vol) {
                 }
                 sndVoiceSetVolume(sVoice[ads->voice[0]], 0);
                 sndVoiceSetVolume(sVoice[ads->voice[1]], 0x7F);
+#endif
             } else if (ads->hd.channels == 1) {
                 s32 v = (s32)((((vol >> 16) + (vol & 0xFFFF)) >> 1) * 0x2D40) >> 14;
                 SetChannelVolume(ads->voice[0], v, v);
@@ -501,6 +521,13 @@ void AdsSetVolumeDirect(ADSTREAM *ads, u32 vol) {
 void AdsSetVolume(ADSTREAM *ads, u32 vol) {
     adsMarkVol(ads, vol);
 }
+
+/* the stream's DSP-ADPCM headers are Nintendo's big-endian layout */
+#ifdef PLATFORM_PC
+#define ADS_BE16(x) __builtin_bswap16(x)
+#else
+#define ADS_BE16(x) (x)
+#endif
 
 /* 0x800D6F30 */
 void adsInitFromHeader(ADSTREAM *ads) {
@@ -525,13 +552,13 @@ void adsInitFromHeader(ADSTREAM *ads) {
         }
         if (ads->hd.format == 32) {
             for (j = 0; j < 8; j++) {
-                adpcm.a[j][0] = ads->ADPCMInfo[i].Coefficients[j * 2];
-                adpcm.a[j][1] = ads->ADPCMInfo[i].Coefficients[j * 2 + 1];
+                adpcm.a[j][0] = ADS_BE16(ads->ADPCMInfo[i].Coefficients[j * 2]);
+                adpcm.a[j][1] = ADS_BE16(ads->ADPCMInfo[i].Coefficients[j * 2 + 1]);
             }
-            adpcm.gain = ads->ADPCMInfo[i].Gain;
-            adpcm.pred_scale = ads->ADPCMInfo[i].Pred_Scale;
-            adpcm.yn1 = ads->ADPCMInfo[i].YMinus1;
-            adpcm.yn2 = ads->ADPCMInfo[i].YMinus2;
+            adpcm.gain = ADS_BE16(ads->ADPCMInfo[i].Gain);
+            adpcm.pred_scale = ADS_BE16(ads->ADPCMInfo[i].Pred_Scale);
+            adpcm.yn1 = ADS_BE16(ads->ADPCMInfo[i].YMinus1);
+            adpcm.yn2 = ADS_BE16(ads->ADPCMInfo[i].YMinus2);
             AXSetVoiceAdpcm(sVoice[voice], &adpcm);
             start = addr * 2 + 2;
             end = (addr + sizeVoiceLoop) * 2 - 1;
@@ -705,6 +732,18 @@ s32 AdsPutBuffer(ADSTREAM *ads, u8 *src, u32 size, s32 local) {
         ads->fileRemaining += 0x28;
         src = (u8 *)&ads->hd;
         adsReadHeader(ads, src, 0x28, end);
+#ifdef PLATFORM_PC
+        { /* a header stored the other way round ("SShd" read here) is swapped now: hdrsize below needs
+             hd.channels, and the format saved around AdsParseHeader must be the real one */
+            u32 *w = (u32 *)&ads->hd;
+            s32 k;
+            if (w[0] == 0x53536864) { /* bytes "dhSS": reads as "SShd" on the PC */
+                for (k = 0; k < 10; k++) {
+                    w[k] = __builtin_bswap32(w[k]);
+                }
+            }
+        }
+#endif
         hdrsize = (u32)(ads->hd.channels * 0xC0) / 2;
         src = (u8 *)ads->ADPCMInfo;
         ads->fileRemaining += hdrsize;

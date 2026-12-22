@@ -69,13 +69,21 @@ typedef struct MapPosList {
  * names; mapblit gets the "map_%s_%02d" blits and mapblit2 the "ldmap_%s_%02d"
  * ones (0x68 apart, as in the PDB); textbuf (strcpy) and tempbuf (line
  * buffer) are CaptionTextSub's. Xbox tempbuf is 0x40, GC's is 0x108. */
-static char tbuf[0x40];
-static void *mapblit[4];
-static void *mapblit2[4];
-static void *map_dash_blit[8];
-static char textbuf[0x400];
-static char tempbuf[0x108];
-AuxWiz gGoodWiz;
+/* AuxScene views these as one block: GC_ORDERED_BSS keeps that layout on the PC. */
+GC_ORDERED_BSS(gdlaux, 01) static char tbuf[0x40];
+GC_ORDERED_BSS(gdlaux, 02) static void *mapblit[4];
+GC_ORDERED_BSS(gdlaux, 03) static void *mapblit2[4];
+GC_ORDERED_BSS(gdlaux, 04) static void *map_dash_blit[8];
+GC_ORDERED_BSS(gdlaux, 05) static char textbuf[0x400];
+GC_ORDERED_BSS(gdlaux, 06) static char tempbuf[0x108];
+GC_ORDERED_BSS(gdlaux, 07) AuxWiz gGoodWiz;
+#ifdef PLATFORM_PC
+void OSPanic(const char* file, int line, const char* msg, ...);
+__attribute__((constructor)) static void pc_check_aux_block(void) {
+    if (!GC_AT_OFFSET(tbuf, offsetof(AuxScene, wiz), &gGoodWiz))
+        OSPanic("auxscreen.c", 0, "auxscreen block layout differs from the GameCube");
+}
+#endif
 
 /* .sdata: Xbox auxscreen.obj names in the same order (glow pulse fade/hold, glow time,
  * map2 crossfade time, wizard exit time). */

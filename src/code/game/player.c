@@ -84,6 +84,10 @@
 #include "code/game/enemy.h"
 #include "code/game/psfx.h"
 #include "game/vec3f.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/coop.h"
+#include "../../../port/host/net_game.h"
+#endif
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -972,6 +976,20 @@ void write_health_and_items(s32 num) {
     if (menu_on != 0 || Options.showpos != 0) {
         hidename = 1;
     }
+#ifdef PLATFORM_PC
+    {
+        const char *fallen; /* co-op Revive: the hero can come back here; B still quits, A is not needed */
+        if (game_mode == 0x4010 && p->state == 0xB && coop_fallen_text(num, &fallen)) {
+            hidename = 1;
+            x = box_lx[num] + 6;
+            DrawTextScaled(x, 0x150, 1, 0xFFFFFF, 1.2f, (char *)fallen);
+            if (p->motion_state == 1) {
+                MBNewTempBlit(button_tri_tex, x, 0x160, 0xE, 0xE);
+                DrawTextScaled(x + 0xE, 0x164, 1, 0xFFFFFF, 1.2f, "Quit Game");
+            }
+            timer = 0;
+        } else
+#endif
     if (game_mode == 0x4010 && NumLivePlayers > 0 && p->state == 0xB && p->motion_state == 1) {
         hidename = 1;
         x = box_lx[num] + 6;
@@ -981,6 +999,9 @@ void write_health_and_items(s32 num) {
         DrawTextScaled(x + 0xE, 0x164, 1, 0xFFFFFF, 1.2f, "Quit Game");
         timer = 0;
     }
+#ifdef PLATFORM_PC
+    }
+#endif
     if ((p->state == 5 || p->state == 0xB) && game_mode != 0x400D && game_mode != 0x4013 && game_mode != 0x4017 && hidename == 0) {
         hidename = 1;
         setup_player_display(num);
@@ -1909,6 +1930,9 @@ s32 do_players(void) {
             PreCamOK = 1;
             TargetOffScreen = 0;
             nextwave = all_players_go_to_same_level();
+#ifdef PLATFORM_PC
+            nextwave = net_next_level(nextwave);
+#endif
             if (!(AuxLevels & 4)) {
                 xyprintf(2, 2, "TRANSMITTER: CT=%02X, C1=%02X, C2=%02X, RATIO=%4.2f",
                                  current_transmitter, transmitter1, transmitter2, current_ratio);
@@ -1934,6 +1958,9 @@ s32 do_players(void) {
             p->scrnHY = 2000.0f;
         }
     }
+#ifdef PLATFORM_PC
+    coop_frame();
+#endif
     for (i = 0, r = PT(0); i < 4; i++, r++) {
         if (game_mode == MG_PLAYER_SELECT || game_mode == MG_MAPSCREEN) {
             continue;
@@ -2057,7 +2084,7 @@ s32 do_players(void) {
 
                     r->intower = 1;
                     r->save.stats[r->character].total_playtime +=
-                        (f32)vb_elapsed;
+                        (f32)VB_SMOOTH(vb_elapsed);
                     if (level_data->flags & 8) {
                         tpos[0] = r->col_pos[0];
                         tpos[1] = r->col_pos[1];
@@ -2210,6 +2237,11 @@ s32 do_players(void) {
             }
         }
     }
+#ifdef PLATFORM_PC
+    for (i = 0; i < 4; i++) {
+        net_puppet_grabs(PT(i));   /* online: what another PC's hero touches is taken there */
+    }
+#endif
     j = firstgetidx++ % 4;
     for (i = 0; i < 4; i++) {
         s32 k = (j + i) % 4;
@@ -2218,7 +2250,14 @@ s32 do_players(void) {
         speakerCopy = speaker;
         if (speaker->speech_req != NULL) {
             if (speaker->state == 1 && game_mode == MG_PLAY) {
+#ifdef PLATFORM_PC
+                s32 before = ((Item*)speaker->speech_req)->data.powerup.value;
+                s32* what = speaker->speech_req;
+#endif
                 GrabPowerup(speaker, (Item*)speakerCopy->speech_req);
+#ifdef PLATFORM_PC
+                net_grabbed((Item*)what, k, before);
+#endif
                 {
                     s32 peer;
 
@@ -2337,6 +2376,9 @@ void do_exit(Player *pp, s32 wave) {
             pp->exit_dest = wave;
         }
         SetSkinFX(&pp->skinfx, TextureExit, 10, 1, 0.4f);
+#ifdef PLATFORM_PC
+        net_leaving(pp->exit_dest);
+#endif
     }
     if ((pp->timer_exit -= vb_elapsed) <= 0) {
         pp->timer_exit = 0;
@@ -2348,9 +2390,9 @@ void do_exit(Player *pp, s32 wave) {
         trans[0] = 0.0f;
         trans[1] = (-0.12f);
         trans[2] = 0.0f;
-        trans[0] *= vb_elapsed;
-        trans[1] *= vb_elapsed;
-        trans[2] *= vb_elapsed;
+        trans[0] *= VB_SMOOTH(vb_elapsed);
+        trans[1] *= VB_SMOOTH(vb_elapsed);
+        trans[2] *= VB_SMOOTH(vb_elapsed);
         pos = pp->pos;
         pos[0] += trans[0];
         pos[1] += trans[1];
@@ -2497,6 +2539,9 @@ void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
                         /* the (void *) cast: q->health is reached through r3 = r26 + 7860;
                          * passing q typed stores at 7860(r26), one instruction less */
                         addHealthCapped((void *)q, 0.5 * (amount * scale));
+#ifdef PLATFORM_PC
+                        net_heal(p->index, i, 0.5 * (amount * scale));
+#endif
                     }
                 }
             }
@@ -2562,6 +2607,14 @@ s32 damage_player(s32 player, f32 damage, s32 sound_flag, s32 type, f32 *damaged
     s32 oldInt;
     s32 newInt;
 
+#ifdef PLATFORM_PC
+    {   /* online: each PC hurts its own heroes */
+        s32 done = net_damage_player(player, damage, sound_flag, type, damagedir);
+        if (done != -2) {
+            return done;
+        }
+    }
+#endif
     if (p->state != 1) {
         return 0;
     }
@@ -2965,6 +3018,9 @@ void kill_player(s32 num) {
     p->motion_state = 1;
     setup_player_display(num);
     p->health = 0.0f;
+#ifdef PLATFORM_PC
+    coop_player_killed(num);
+#endif
     if (p->node != NULL) {
         vec_copy(PlayerStartPos, p->pos);
         player_dies(num);
@@ -3217,6 +3273,12 @@ void new_player(s32 num) {
     p->motion_state = 0;
     p->save.saved = -1;
     p->sel_file_cursor = -1;
+#ifdef PLATFORM_PC
+    {
+        void pc_hero_file_forget(s32 pidx);
+        pc_hero_file_forget(num);
+    }
+#endif
     reset_sel_menu(num);
 }
 
@@ -3509,6 +3571,19 @@ void load_player_geo(s32 num) {
 }
 
 
+#ifdef PLATFORM_PC
+/* autosave (Jesus): each hero has a save file: the one it was loaded from or last saved to, or for a new hero the
+   first free one (never another hero's); -1: none yet */
+static s32 pc_hero_file[4] = {-1, -1, -1, -1};
+s32 pc_autosaving; /* message.c: no "Accessing Memory Card" scroll for an autosave (errors still ask) */
+void host_log(const char* fmt, ...);
+s32 pc_dir_count(void);
+SavedFileInfo *pc_dir_entry(s32 i);
+void pc_pad_hero_binds_load(int port, int file);   /* port/sdk/pad.c: each hero's own button mapping */
+void pc_pad_hero_binds_save(int port, int file);
+void pc_pad_hero_binds_clear(int port);
+#endif
+
 s32 PlayerLoadSaveFile(s32 pidx, s32 file) {
     Player *p = &players[pidx];
     s32 ret;
@@ -3525,6 +3600,12 @@ s32 PlayerLoadSaveFile(s32 pidx, s32 file) {
         OptionsSetup();
     }
     player_get_from_save(p, -1);
+#ifdef PLATFORM_PC
+    if (ret != 0) {
+        pc_hero_file[pidx] = file;
+        pc_pad_hero_binds_load(pidx, file);
+    }
+#endif
     p->save.saved = 1;
     p->save_backup = p->save;
     for (i = 0; i < 0x100; i++) {
@@ -3537,9 +3618,16 @@ s32 PlayerLoadSaveFile(s32 pidx, s32 file) {
 s32 PlayerWriteSaveFile(s32 pidx, s32 file) {
     Player *p;
     s32 ret;
+#ifdef PLATFORM_PC
+    double host_seconds(void);
+    double t0;
+#endif
 
     p = &players[pidx];
     p->sel_file_cursor = file;
+#ifdef PLATFORM_PC
+    t0 = host_seconds();
+#endif
     player_store_in_save(p);
     do {
         ret = saveSave(p->sel_card_chan, p->sel_card_slot, p->sel_file_cursor, (SaveFileBlock *)&p->save, 0x1434);
@@ -3548,8 +3636,75 @@ s32 PlayerWriteSaveFile(s32 pidx, s32 file) {
         }
     } while (ret == 0);
     p->save.saved = 1;
+#ifdef PLATFORM_PC
+    if (ret != 0) {
+        pc_hero_file[pidx] = file;
+        pc_pad_hero_binds_save(pidx, file);   /* a new hero's mapping goes with its first save */
+    }
+    host_log("save: %.8s to file %d: %s, %.1f ms\n", p->save.name, (int)file, ret ? "ok" : "failed",
+             (host_seconds() - t0) * 1000.0);
+#endif
     return ret;
 }
+
+#ifdef PLATFORM_PC
+/* a new hero (character select) has no file yet */
+void pc_hero_file_forget(s32 pidx) {
+    if (pidx >= 0 && pidx < 4) {
+        pc_hero_file[pidx] = -1;
+        pc_pad_hero_binds_clear(pidx);
+    }
+}
+
+/* the Button Mapping page changed this hero's mapping: kept with its save file at once (a new hero's goes with its
+   first save) */
+void pc_hero_binds_changed(s32 pidx) {
+    if (pidx >= 0 && pidx < 4 && pc_hero_file[pidx] >= 0) {
+        pc_pad_hero_binds_save(pidx, pc_hero_file[pidx]);
+    }
+}
+
+/* autosave: called as each stage (the tower or a level) starts, right after PlayerSaveState stored the hero; writes
+   the hero's own file at once, with no prompts (gamemain.c) */
+static void pc_autosave_now(s32 pidx) {
+    Player *p = &players[pidx];
+    s32 f = pc_hero_file[pidx], i, k, n;
+    if (p->state == 0 || p->save.name[0] == 0 || DemoMode != 0 || vmu_exists() < 1) {
+        return;
+    }
+    if (get_vmu_directory(p->sel_card_chan, p->sel_card_slot) < 0) {   /* the list of files is only read when the load or save menu opens */
+        host_log("autosave: player %d: the save list cannot be read\n", (int)pidx);
+        return;
+    }
+    if (f < 0) {   /* a new hero: the first free file no other hero here uses (the list always ends with a free one) */
+        n = pc_dir_count();
+        for (i = 0; i < n + 4 && f < 0; i++) {
+            if (pc_dir_entry(i)->level >= 0) {
+                continue;
+            }
+            for (k = 0; k < 4; k++) {
+                if (k != pidx && pc_hero_file[k] == i) {
+                    break;
+                }
+            }
+            if (k == 4) {
+                f = i;
+            }
+        }
+    }
+    if (PlayerWriteSaveFile(pidx, f) != 0) {
+        p->sel_save_file = f;
+        add_vmu_file(p->sel_card_chan, p->sel_card_slot, f, p->save.name, p->save.leveltot, p->character);
+        host_log("autosave: player %d %.8s file %d level %d\n", (int)pidx, p->save.name, (int)f, (int)p->save.leveltot);
+    }
+}
+
+void pc_autosave(s32 pidx) {
+    pc_autosaving = 1;
+    pc_autosave_now(pidx);
+    pc_autosaving = 0;
+}
+#endif
 
 void PlayersRestoreHealth(void) {
     s32 type;

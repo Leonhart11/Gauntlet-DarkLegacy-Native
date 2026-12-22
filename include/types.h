@@ -3,11 +3,19 @@
 
 typedef signed char s8;
 typedef signed short s16;
+#ifdef PLATFORM_PC
+typedef signed int s32; /* 32 bits as on the GameCube, and the same type the PC C library uses */
+#else
 typedef signed long s32;
+#endif
 typedef signed long long s64;
 typedef unsigned char u8;
 typedef unsigned short u16;
+#ifdef PLATFORM_PC
+typedef unsigned int u32;
+#else
 typedef unsigned long u32;
+#endif
 typedef unsigned long long u64;
 
 typedef volatile u8 vu8;
@@ -26,7 +34,11 @@ typedef volatile f64 vf64;
 
 typedef int BOOL;
 typedef unsigned int uint;
+#ifdef PLATFORM_PC
+#include <stddef.h>
+#else
 typedef unsigned long size_t;
+#endif
 
 #define TRUE 1
 #define FALSE 0
@@ -47,10 +59,37 @@ typedef unsigned long size_t;
 
 #define SECTION_INIT DECL_SECT(".init")
 
-#ifdef __MWERKS__
+/* a variable at a fixed GameCube address (low memory, hardware registers); the PC version keeps it as a plain
+ * variable. Spelled exactly as in include/platform.h, so the two definitions agree. */
+#ifndef AT_ADDRESS
+#if defined(__MWERKS__) && !defined(M2CTX)
+#define AT_ADDRESS(x) : (x)
+#else
+#define AT_ADDRESS(x)
+#endif
+#endif
+
+#if defined(__MWERKS__) || defined(PLATFORM_PC)
 #define ATTRIBUTE_ALIGN(n) __attribute__((aligned(n)))
 #else
 #define ATTRIBUTE_ALIGN(n)
+#endif
+
+/* Zero-initialised globals that the code reaches as one block from the first.
+ * CodeWarrior lays them out in a fixed order; on the PC, sections named
+ * .bss$<group><nn> are sorted by name, which keeps them in order with no gaps
+ * when sizes are multiples of 4. nn: two digits, from 01. */
+#ifdef PLATFORM_PC
+#define GC_ORDERED_BSS(group, nn) __attribute__((section(".bss$" #group #nn), aligned(4), used))
+#define GC_ORDERED_DATA(group, nn) __attribute__((section(".data$" #group #nn), aligned(4), used))
+/* true when b sits off bytes after a; through volatile so the compiler cannot
+ * fold it (it assumes separate objects never line up) */
+#define GC_AT_OFFSET(a, off, b) \
+    ((unsigned long)*(volatile unsigned long *)&(unsigned long){ (unsigned long)(a) } + (off) == \
+     *(volatile unsigned long *)&(unsigned long){ (unsigned long)(b) })
+#else
+#define GC_ORDERED_BSS(group, nn)
+#define GC_ORDERED_DATA(group, nn)
 #endif
 
 #endif

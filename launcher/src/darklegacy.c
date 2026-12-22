@@ -1,0 +1,188 @@
+/* Gauntlet Dark Legacy support: find an install, and pull the launcher's art from the player's own game files.
+ *
+ * Disc format (see AGENTS.md 6.8 and code/mb/mb_model.c, pb_texture.c in the repository):
+ *   objects.ngc  MODELHEADER (0xA0): Version 0xF00B000D at 0x40 (little-endian file; a swapped value means big-endian),
+ *                romtex_cnt 0x48, texdef_cnt 0x50, romtexs 0x58, texdefs 0x60 (offsets from the file start).
+ *                ROMTEX (0x40): Format 0x00, Flags 0x08 (0x100: no picture), TexBase 0x0C (offset into textures.ngc),
+ *                Width 0x16, Height 0x18. TEXDEF (0x24): Name[30], s16 Index (the ROMTEX it names), Width, Height.
+ *   textures.ngc GameCube texture data. Format >> 4 = type: 1, 2 = 4-bit colour index (palette 0x20 / 0x40 bytes before
+ *                the pixels), 3, 4 = 8-bit colour index (0x200 / 0x400 bytes); 0 = 16-bit RGB5A3. Palettes are RGB5A3,
+ *                pixels are in GameCube tiles (8x8 for 4-bit, 8x4 for 8-bit, 4x4 for 16-bit), all big-endian. */
+#include "app.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static unsigned char *readall(const char *path, long *n) {
+    FILE *f = fopen(path, "rb"); if (!f) return NULL;
+    fseek(f, 0, SEEK_END); *n = ftell(f); fseek(f, 0, SEEK_SET);
+    unsigned char *d = *n > 0 ? malloc(*n) : NULL;
+    if (d && fread(d, 1, *n, f) != (size_t)*n) { free(d); d = NULL; }
+    fclose(f); return d;
+}
+static unsigned be16(const unsigned char *p) { return p[0] << 8 | p[1]; }
+
+/* where the game's files are, from the install folder */
+static void files_dir(const char *install, char *out, int cap) { snprintf(out, cap, "%s/game/files", install); }
+
+int gdl_find_install(const char *folder) {
+    char p[PATHMAX + 96];
+    snprintf(p, sizeof p, "%s/GauntletDL.exe", folder);
+    if (!plat_exists(p)) return 0;
+    snprintf(p, sizeof p, "%s/game/files/check.txt", folder);
+    if (!plat_exists(p)) return 0;
+    snprintf(p, sizeof p, "%s/game/files/Gauntlet/TITLE/textures.ngc", folder);
+    return plat_exists(p);
+}
+
+/* ---- one model folder (objects.ngc + textures.ngc) ---- */
+typedef struct { unsigned char *obj, *tex; long nobj, ntex; int be; } Model;
+
+static unsigned rd16(const Model *m, long off) { const unsigned char *p = m->obj + off; return m->be ? (unsigned)(p[0] << 8 | p[1]) : (unsigned)(p[1] << 8 | p[0]); }
+static unsigned rd32(const Model *m, long off) {
+    const unsigned char *p = m->obj + off;
+    return m->be ? (unsigned)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3] : (unsigned)p[3] << 24 | p[2] << 16 | p[1] << 8 | p[0];
+}
+
+static void model_free(Model *m) { free(m->obj); free(m->tex); memset(m, 0, sizeof *m); }
+static int model_open(Model *m, const char *files, const char *dir) {
+    char p[PATHMAX + 96]; memset(m, 0, sizeof *m);
+    snprintf(p, sizeof p, "%s/Gauntlet/%s/objects.ngc", files, dir); m->obj = readall(p, &m->nobj);
+    snprintf(p, sizeof p, "%s/Gauntlet/%s/textures.ngc", files, dir); m->tex = readall(p, &m->ntex);
+    if (!m->obj || !m->tex || m->nobj < 0xA0) { model_free(m); return 0; }
+    const unsigned char *v = m->obj + 0x40;
+    if (v[0] == 0x0D && v[1] == 0x00 && v[2] == 0x0B && v[3] == 0xF0) m->be = 0;
+    else if (v[0] == 0xF0 && v[1] == 0x0B && v[2] == 0x00 && v[3] == 0x0D) m->be = 1;
+    else { model_free(m); return 0; }
+    return 1;
+}
+
+static uint32_t rgb5a3(unsigned v) {
+    if (v & 0x8000) return RGBA(((v >> 10) & 31) * 255 / 31, ((v >> 5) & 31) * 255 / 31, (v & 31) * 255 / 31, 255);
+    return RGBA(((v >> 8) & 15) * 17, ((v >> 4) & 15) * 17, (v & 15) * 17, ((v >> 12) & 7) * 255 / 7);
+}
+
+/* the picture a texture name stands for; w == 0 when it isn't there or can't be read */
+static Image model_texture(const Model *m, const char *name) {
+    Image im = { 0 };
+    unsigned ntex = rd32(m, 0x48), ndef = rd32(m, 0x50), romtexs = rd32(m, 0x58), texdefs = rd32(m, 0x60);
+    int idx = -1;
+    for (unsigned i = 0; i < ndef && idx < 0; i++) {
+        long b = texdefs + (long)i * 0x24; if (b + 0x24 > m->nobj) break;
+        char nm[31]; memcpy(nm, m->obj + b, 30); nm[30] = 0;
+        if (!strcmp(nm, name)) idx = (short)rd16(m, b + 0x1E);
+    }
+    if (idx < 0 || (unsigned)idx >= ntex) return im;
+    long r = romtexs + (long)idx * 0x40; if (r + 0x40 > m->nobj) return im;
+    unsigned fmt = m->obj[r], flags = rd16(m, r + 8), base = rd32(m, r + 0x0C), w = rd16(m, r + 0x16), h = rd16(m, r + 0x18);
+    unsigned type = fmt >> 4;
+    if ((flags & 0x100) || !w || !h || w > 1024 || h > 1024 || (type & 8)) return im;
+    const unsigned char *d = m->tex + base, *end = m->tex + m->ntex;
+    if (base >= (unsigned long)m->ntex) return im;
+    if (type >= 1 && type <= 4) {                        /* colour index with an RGB5A3 palette in front */
+        int bits = type <= 2 ? 4 : 8, ne = bits == 4 ? 16 : 256, bw = 8, bh = bits == 4 ? 8 : 4;
+        static const int pal_bytes[5] = { 0, 0x20, 0x40, 0x200, 0x400 };
+        const unsigned char *px = d + pal_bytes[type];
+        if (px + (long)w * h * bits / 8 > end) return im;
+        uint32_t pal[256]; for (int i = 0; i < ne; i++) pal[i] = rgb5a3(be16(d + 2 * i));
+        im = img_new(w, h);
+        for (unsigned ty = 0; ty < h; ty += bh) for (unsigned tx = 0; tx < w; tx += bw) {
+            for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) {
+                int k = y * bw + x, v = bits == 4 ? (px[k / 2] >> (k & 1 ? 0 : 4)) & 15 : px[k];
+                if (tx + x < w && ty + y < h) im.px[(ty + y) * w + tx + x] = pal[v];
+            }
+            px += bw * bh * bits / 8;
+        }
+    } else if (type == 0 && (fmt & 7) <= 1) {           /* 16-bit RGB5A3 */
+        if (d + (long)w * h * 2 > end) return im;
+        im = img_new(w, h);
+        for (unsigned ty = 0; ty < h; ty += 4) for (unsigned tx = 0; tx < w; tx += 4)
+            for (int k = 0; k < 16; k++, d += 2) { unsigned x = tx + (k & 3), y = ty + (k >> 2); if (x < w && y < h) im.px[y * w + x] = rgb5a3(be16(d)); }
+    }
+    return im;
+}
+
+/* ---- helpers ---- */
+static Image crop(const Image *s, int x, int y, int w, int h) {
+    Image d = img_new(w, h);
+    for (int j = 0; j < h; j++) memcpy(d.px + j * w, s->px + (y + j) * s->w + x, (size_t)w * 4);
+    return d;
+}
+static int save(Image *im, const char *dir, const char *name) {
+    char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/%s", dir, name);
+    int ok = im->w && img_save_png(im, p); img_free(im); return ok;
+}
+static uint32_t shade(uint32_t q, int num, int den) {
+    return RGBA(((q >> 16) & 255) * num / den, ((q >> 8) & 255) * num / den, (q & 255) * num / den, q >> 24);
+}
+/* see-through pixels keep the palette's colour (often white), which shows as a pale fringe on a dark page: darken
+ * them by how see-through they are */
+static void clean_alpha(Image *im) {
+    for (int i = 0; i < im->w * im->h; i++) { unsigned a = im->px[i] >> 24; im->px[i] = a ? shade(im->px[i], (int)a, 255) : 0; }
+}
+
+/* the title screen: four tiles that make a 512x384 picture */
+static Image title_picture(const Model *m) {
+    static const char *tiles[4] = { "TITLE00", "TITLE01", "TITLE02", "TITLE03" };
+    static const int at[4][2] = { { 0, 0 }, { 256, 0 }, { 0, 256 }, { 256, 256 } };
+    Image t = { 0 };
+    for (int i = 0; i < 4; i++) {
+        Image p = model_texture(m, tiles[i]);
+        if (!p.w) { img_free(&t); return t; }
+        if (!t.w) { t = img_new(512, 384); for (int k = 0; k < 512 * 384; k++) t.px[k] = RGBA(0, 0, 0, 255); }
+        for (int y = 0; y < p.h && at[i][1] + y < 384; y++) for (int x = 0; x < p.w && at[i][0] + x < 512; x++)
+            t.px[(at[i][1] + y) * 512 + at[i][0] + x] = p.px[y * p.w + x] | 0xFF000000u;
+        img_free(&p);
+    }
+    return t;
+}
+
+/* the eight heroes of the character select, each in its usual colour */
+static const struct { const char *tex, *name; } heroes[] = {
+    { "S12_WAR_RED", "Warrior" }, { "S12_VAL_BLU", "Valkyrie" }, { "S12_WIZ_YEL", "Wizard" }, { "S12_ARC_GRE", "Archer" },
+    { "S12_KNI_BLU", "Knight" }, { "S12_DWF_RED", "Dwarf" }, { "S12_JES_GRE", "Jester" }, { "S12_SOR_YEL", "Sorceress" },
+};
+
+int gdl_extract_art(const char *install, const char *out, char *err, int errcap) {
+    char files[PATHMAX + 16], p[PATHMAX + 64]; files_dir(install, files, sizeof files);
+    Model m;
+    if (!model_open(&m, files, "TITLE")) { snprintf(err, errcap, "Can't read the title screen in %s/Gauntlet/TITLE", files); return 0; }
+    Image t = title_picture(&m); model_free(&m);
+    if (!t.w) { snprintf(err, errcap, "The title screen's pictures weren't found."); return 0; }
+    /* background: the title's rune circle, large, soft and dark */
+    { Image big = img_scaled(&t, 1380, 1035); img_blur(&big, 16);
+      for (int i = 0; i < big.w * big.h; i++) big.px[i] = shade(big.px[i], 9, 20) | 0xFF000000u;
+      save(&big, out, "bg.png"); }
+    /* logo: the GAUNTLET / DARK LEGACY lettering, its edges faded into the page */
+    { Image c = crop(&t, 40, 108, 432, 160);
+      for (int y = 0; y < c.h; y++) for (int x = 0; x < c.w; x++) {
+          float fx = x < 40 ? x / 40.f : x > c.w - 41 ? (c.w - 1 - x) / 40.f : 1, fy = y < 18 ? y / 18.f : y > c.h - 19 ? (c.h - 1 - y) / 18.f : 1;
+          uint32_t q = c.px[y * c.w + x];
+          int lum = ((q >> 16) & 255) * 3 + ((q >> 8) & 255) * 6 + (q & 255);          /* the dark stone behind the letters goes too */
+          float a = (lum / 10.f - 45) / 70.f; a = a < 0 ? 0 : a > 1 ? 1 : a;
+          c.px[y * c.w + x] = (q & 0x00FFFFFFu) | (uint32_t)(255 * a * fx * fy) << 24;
+      }
+      Image b = img_scaled(&c, c.w * 2, c.h * 2); img_free(&c); save(&b, out, "logo.png"); }
+    /* the game's tile on the shelf */
+    { Image c = crop(&t, 96, 92, 320, 210); Image s = img_scaled(&c, 300, 198); img_free(&c); save(&s, out, "tile.png"); }
+    img_free(&t);
+
+    /* hero portraits */
+    FILE *caps; snprintf(p, sizeof p, "%s/shots.ini", out); caps = fopen(p, "wb");
+    if (caps) fputs("[Captions]\r\n", caps);
+    int shot = 0;
+    if (model_open(&m, files, "SELECT")) {
+        for (int i = 0; i < (int)(sizeof heroes / sizeof heroes[0]) && shot < MAXSHOTS; i++) {
+            Image h = model_texture(&m, heroes[i].tex); if (!h.w) continue;
+            clean_alpha(&h);
+            Image b = img_scaled(&h, h.w * 2, h.h * 2); img_free(&h);
+            char nm[32]; snprintf(nm, sizeof nm, "shot%d.png", shot);
+            if (save(&b, out, nm)) { if (caps) fprintf(caps, "%d=%s\r\n", shot, heroes[i].name); shot++; }
+        }
+        model_free(&m);
+    }
+    if (caps) fclose(caps);
+    snprintf(p, sizeof p, "%s/done.txt", out);
+    FILE *d = fopen(p, "wb"); if (d) { fputs("art v1\n", d); fclose(d); }
+    return 1;
+}

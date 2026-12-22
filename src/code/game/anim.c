@@ -52,6 +52,9 @@ void InitAnimInfo(animinfo* info, u8 flags)
  * addresses in `newheader` (in place when newheader is NULL). */
 static inline u32 swapw(u32 w)
 {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return w;
+#endif
     u32 out;
     u8* s = (u8*)&w;
     u8* d = (u8*)&out;

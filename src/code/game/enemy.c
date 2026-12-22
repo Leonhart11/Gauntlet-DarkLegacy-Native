@@ -36,6 +36,14 @@
 #include "code/game/gamemain.h"
 #include "code/mb/vsprintf.h"
 #include "game/libc.h"
+#ifdef PLATFORM_PC
+/* Veteran Mode: every use of the level's enemy health and damage here also takes the party's size (1.0 when it is off) */
+#include "../../../port/host/coop.h"
+#include "../../../port/host/party.h"
+#include "../../../port/host/net_game.h"
+#define ene_health ene_health * coop_enemy_health()
+#define ene_damage ene_damage * coop_enemy_damage()
+#endif
 
 
 /* The type tables at .data 0x8011AF48..0x8011BFF8, separate globals in this
@@ -408,7 +416,7 @@ static f32 faceang;      /* current retreat/turn base angle */
  * addresses in definition order; the globals above them are placed by
  * enemy_bss_order below. mbdesc, enemy_type, right_path and enemy_wall_collp
  * and FWRDVAL are Xbox ENEMY.OBJ statics, the globals PS2 enemy.c names. */
-Enemy enemies[25];            /* 0x80251C18 */
+Enemy enemies[ENEMY_SLOTS];            /* 0x80251C18 */
 s32 enedirdest[256];          /* 0x80251818 */
 s32 enedir[256];              /* 0x80251418 */
 u32 enemy_anim[45];          /* 0x80251364 per-type atreelist (anim.ps2) */
@@ -1690,7 +1698,7 @@ static inline void move_logic11(Enemy* e, int i)
     f32 mat1[4][4];
 
     e->daction = 0;
-    e->ang = 0.005555555555555556 * (3.141592654 * (f32)(u32)vb_elapsed) + e->ang;
+    e->ang = 0.005555555555555556 * (3.141592654 * VB_SMOOTH((f32)(u32)vb_elapsed)) + e->ang;
     e->ang = enemy_normalized_heading(e->ang);
     e->pyr[1] = turn_enemy_ang(e, e->ang);
     CreateYPRMatrix(&mat1[0][0], &e->pyr[0]);
@@ -4275,7 +4283,7 @@ f32 turn_enemy_ang(Enemy* e_ptr, f32 desty)
         nd = d;
     }
     d32 = (f32)nd;
-    maxdy = rate * (f32)(u32)vb_elapsed;
+    maxdy = rate * VB_SMOOTH((f32)(u32)vb_elapsed);
     if (d32 >= 0.0f) {
         if (d32 <= maxdy) {
             hit = 1;
@@ -4529,7 +4537,7 @@ void do_enemies(void)
 
     death_touch = 0;
     {
-        f32 rate = level_data->ene_speed * (f32)vb_elapsed;
+        f32 rate = level_data->ene_speed * (f32)VB_SMOOTH(vb_elapsed);
 
         for (i = 0; i < 45; i++) {
             FWRDVAL[i] =
@@ -4555,6 +4563,18 @@ void do_enemies(void)
             rad += 15.0;
             visibleEnemy->visactive =
                 (s16)MBWorldSphereVisible(visibleEnemy->objgrp.attn_pos, rad);
+#ifdef PLATFORM_PC
+            /* Party Cameras: enemies around a hero away from the main view are awake too */
+            if (visibleEnemy->visactive == 0 && net_near(visibleEnemy->objgrp.attn_pos, rad - 15.0f)) {
+                visibleEnemy->visactive = 1;
+            }
+            if (visibleEnemy->visactive == 0 && party_near(visibleEnemy->objgrp.attn_pos, rad)) {
+                visibleEnemy->visactive = 1;
+            }
+            if (visibleEnemy->visible == 0 && party_near(visibleEnemy->objgrp.attn_pos, rad - 15.0f)) {
+                visibleEnemy->visible = 1;
+            }
+#endif
             if (visibleEnemy->visible != 0) {
                 NumVisibleEnemies++;
             }
@@ -4576,6 +4596,11 @@ void do_enemies(void)
                 e->daction = 0;
             }
 
+#ifdef PLATFORM_PC
+            if (net_mirror_enemy(i)) {
+                continue;   /* online: it did what the host's enemy does */
+            }
+#endif
             switch (e->state) {
             case 1:
             case 7:
@@ -5250,6 +5275,14 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     u8 unused1[4];
     f32 mat1[16];
 
+#ifdef PLATFORM_PC
+    {   /* online: a hit counts on the PC of the hero who made it, and the host hears of it */
+        s32 done = net_damage_enemy(e, amount, player_index, damage_type, effect_position, hit_direction, play_effects);
+        if (done != -2) {
+            return done;
+        }
+    }
+#endif
     if (e->state == DECORATION) {
         return -1;
     }
@@ -5660,6 +5693,11 @@ s32 generate_enemy(f32* pos, s32 type, s32 level, f32* dir, s32 ai,
     f32 out[3];
     f32 v[3];
 
+#ifdef PLATFORM_PC
+    if (net_follows()) {
+        return -1;   /* online the host's enemies come over the network */
+    }
+#endif
     if (game_mode == MA_HSTABLE) {
         return -1;
     }
@@ -6021,6 +6059,9 @@ s32 find_enemy_slot(s32 type, s32 must) {
     index = 0;
     best_index = 0;
     count = NumEnemies;
+#ifdef PLATFORM_PC
+    count = party_enemy_slots(count);
+#endif
     max_dist = 0.0f;
 
     enemy = enemies;
@@ -6078,6 +6119,9 @@ void init_enemy(s32 idx, f32* pos, s32 type, s32 level, s32 ai)
     Enemy* e = &enemies[idx];
     f32 health;
 
+#ifdef PLATFORM_PC
+    net_enemy_made(idx, level);
+#endif
     e->type = type;
     e->attn_offset[0] = 0.0f;
     e->attn_offset[1] = ene_attn[type];
@@ -6594,7 +6638,7 @@ void ResetEnemies(void)
     Enemy* e = enemies;
     s32 i;
 
-    for (i = 0; i < 25; i++) {
+    for (i = 0; i < ENEMY_SLOTS; i++) {
         e->state = 0;
         e->objgrp.node = 0;
         e->objgrp.flags = 2;
@@ -6605,6 +6649,9 @@ void ResetEnemies(void)
     }
     EnemyRootNode = MBNewNode(MBObjectParentNode, unitmat, 1);
     NumEnemies = level_data->maxenemies;
+#ifdef PLATFORM_PC
+    NumEnemies = coop_enemy_slots(NumEnemies);
+#endif
     NumVisibleEnemies = 0;
     SuicideBomberIndex = -1;
     enechk_num = -1;

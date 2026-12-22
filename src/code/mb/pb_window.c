@@ -18,7 +18,9 @@
 #include "game/libc.h"
 
 /* C library call game/libc.h lacks (float, as sin/cos/atan2 there) */
+#ifndef PLATFORM_PC /* the PC build has the C library's math.h */
 float atan(float x);
+#endif
 
 
 /* Same layout as Xbox VU1NEWMTXPACKET (misc.h, 0xA0; hdr = pad0..2, unpack). setupMatrices
@@ -353,6 +355,26 @@ void pbProjCalc(void)
   g->cwin_p->hva_cos_x = p.hva_cos_x;
   g->cwin_p->hva_sin_y = p.hva_sin_y;
   g->cwin_p->hva_cos_y = p.hva_cos_y;
+#ifdef PLATFORM_PC
+  /* widescreen: the PC draws a full-width 3D view wider than 4:3 (gfx_gl.c); objects there must not be culled */
+  {
+    float gfx_wide_factor(void);
+    f32 k = gfx_wide_factor();
+    if (k > 1.001f && p.left_x <= 0.0f && p.right_x >= p.frm_width) {
+      f32 a = atan(p.hva_tan_x * k);
+      g->cwin_p->hva_sin_x = sin(a);
+      g->cwin_p->hva_cos_x = cos(a);
+    }
+  }
+  /* a full-width view shortened above the status panels: the PC draws it down to the bottom of the screen
+     (gfx_gl.c tall_view), so nothing below its own edge may be culled either; the cone widens to cover it */
+  if (p.left_x <= 0.0f && p.right_x >= p.frm_width && p.win_height < p.frm_height - 1.0f &&
+      p.win_height > 0.3f * p.frm_height) {
+    f32 a = atan(p.hva_tan_y * (2.0f * p.frm_height - p.win_height) / p.win_height);
+    g->cwin_p->hva_sin_y = sin(a);
+    g->cwin_p->hva_cos_y = cos(a);
+  }
+#endif
   sceVu0UnitMatrix(g->cwin_p->projection);
   g->cwin_p->projection[0][0] = p.pr_sx;
   g->cwin_p->projection[1][1] = -p.pr_sy;
@@ -894,14 +916,26 @@ void pbInitWindow(void)
  * world_npc with the default clip2npc. They are reached only through the
  * window_list-based view, so config.yml force_active keeps mwld from stripping
  * them. */
-f32 gPerspProjMtx[4][4];
-f32 gCameraMtx[4][4];
-PBGLOBAL_WINDOW pb_global_window;
-f32 gLightDirMtx[4][4];
-f32 gLightColorMtx[4][4];
-u32 vinit_static[0x78];
-u32 pb_gard_clip_mtx_pkt[40];
-u32 pb_scrn_clip_mtx_pkt[40];
-u32 pb_gard_clip_mtx_ref[4];
-u32 pb_scrn_clip_mtx_ref[4];
-PBWINDOW window_list[1];
+/* PC: the same order in one block (GC_ORDERED_BSS, types.h), since pbProjCalc and
+ * pbCameraCalc reach all of them through the PBWINSTATIC view of window_list */
+f32 gPerspProjMtx[4][4] GC_ORDERED_BSS(gdlwin, 11);
+f32 gCameraMtx[4][4] GC_ORDERED_BSS(gdlwin, 10);
+PBGLOBAL_WINDOW pb_global_window GC_ORDERED_BSS(gdlwin, 09);
+f32 gLightDirMtx[4][4] GC_ORDERED_BSS(gdlwin, 08);
+f32 gLightColorMtx[4][4] GC_ORDERED_BSS(gdlwin, 07);
+u32 vinit_static[0x78] GC_ORDERED_BSS(gdlwin, 06);
+u32 pb_gard_clip_mtx_pkt[40] GC_ORDERED_BSS(gdlwin, 05);
+u32 pb_scrn_clip_mtx_pkt[40] GC_ORDERED_BSS(gdlwin, 04);
+u32 pb_gard_clip_mtx_ref[4] GC_ORDERED_BSS(gdlwin, 03);
+u32 pb_scrn_clip_mtx_ref[4] GC_ORDERED_BSS(gdlwin, 02);
+PBWINDOW window_list[1] GC_ORDERED_BSS(gdlwin, 01);
+#ifdef PLATFORM_PC
+typedef char pc_pbwindow_size[sizeof(PBWINDOW) == 0x3C0 && sizeof(PBGLOBAL_WINDOW) == 0x10 ? 1 : -1];
+void OSPanic(const char* file, int line, const char* msg, ...);
+__attribute__((constructor)) static void pc_check_win_block(void) {
+    if (!GC_AT_OFFSET(window_list, offsetof(PBWINSTATIC, projD3D), gPerspProjMtx) ||
+        !GC_AT_OFFSET(window_list, offsetof(PBWINSTATIC, hdr0), pb_scrn_clip_mtx_ref) ||
+        !GC_AT_OFFSET(window_list, offsetof(PBWINSTATIC, list), &pb_global_window))
+        OSPanic("pb_window.c", 0, "window block layout differs from the GameCube");
+}
+#endif

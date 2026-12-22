@@ -43,6 +43,9 @@ static const char sGeoFileName[] = "objects.ngc";
 static const char sTexFileName[] = "textures.ngc";
 
 static inline u32 swap32(u32 value) {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return value;
+#endif
     u32 result;
     u8 *src = (u8 *) &value;
     u8 *dst = (u8 *) &result;

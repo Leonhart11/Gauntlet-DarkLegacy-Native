@@ -59,6 +59,19 @@ typedef struct DcsLayout {
  * pitchBase, size, Coefficients, Pred_Scale), sChainStarts 0x1000, sChainLinks
  * 0x5000 (counted by sNumChains/sNumChainLinks), poolSPU 0xC (struct _pool),
  * gVoice 0xF0 (12 voices, used by the voice* functions). */
+#ifdef PLATFORM_PC
+/* PC: the code reaches these through DcsLayout, so they must really be one
+ * contiguous block; the PC compiler/linker would place them freely. */
+static DcsLayout sDcsLayout;
+#define gBank sDcsLayout.banks
+#define gSample sDcsLayout.samples
+#define sChainStarts sDcsLayout.callStart
+#define sChainLinks sDcsLayout.callInstr
+#define poolSPU sDcsLayout.pool
+#define gVoice sDcsLayout.channels
+#define dcsSampleReq sDcsLayout.sampleReq
+#define dcsAramReq sDcsLayout.aramReq
+#else
 static DcsBankEntry gBank[16];     /* 0x802C9EE0 */
 static DcsSample gSample[2048];    /* 0x802C9F60 */
 static u16 sChainStarts[2048];     /* 0x802EFF60 */
@@ -67,6 +80,7 @@ static MemPoolLists poolSPU;       /* 0x802F5F60 */
 static DcsChannel gVoice[12];      /* 0x802F5F6C */
 static ARQRequest dcsSampleReq;
 static ARQRequest dcsAramReq;
+#endif
 /* 0x8000 bytes (0x802F60A0) that no code on GC references; type unknown.
  * GC-only: BANK.OBJ has no 0x8000-byte object in the PDB. It lands 32-byte
  * aligned without an alignment attribute (with one it matches as well). */
@@ -1337,6 +1351,16 @@ s32 VagParseHeader(FileBuf* file, VagHeader* vag, DcsSample* sample) {
         /* buf has the layout of Nintendo's 0x60-byte DSP-ADPCM header (coef[16] at
          * 0x1C, ps at 0x3E); no struct for it here */
         sample->predScale = *(u16*)(ADPCMInfo + 0x3E);
+#ifdef PLATFORM_PC
+        { /* Nintendo's DSP-ADPCM header is big-endian */
+            s32 k;
+            for (k = 0; k < 8; k++) {
+                sample->coef[k][0] = __builtin_bswap16(sample->coef[k][0]);
+                sample->coef[k][1] = __builtin_bswap16(sample->coef[k][1]);
+            }
+            sample->predScale = __builtin_bswap16(sample->predScale);
+        }
+#endif
     } else if (vag->type == 0x29) {
         sample->predScale = 1;
     }

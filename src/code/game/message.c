@@ -4,6 +4,9 @@
  * (four weapons bouncing around), the inventory panel and the fire scroll
  * (an animated green-circle reveal of a scroll image or box, 21 frames). */
 #include "types.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/menu_pc.h"
+#endif
 #include "code/game/message.h"
 #include "game/gamemode.h"
 #include "code/game/player.h"
@@ -96,6 +99,12 @@ static void *disp_piece(PanelPiece *piece, s32 xp, char *suffix);
 s32 draw_inventory_panel(s32 plr);
 static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f32 vec);
 void print_n_of_m(s32 idx, s32 cnt, s32 max, s32 panel_xp, u32 fade);
+#ifdef PLATFORM_PC
+/* these loops draw their own frames over the play screen, without gamemain's mark (gfx_gl.c UI Scale) */
+void gfx_hud_frame(void);
+#define PC_KEEP_HUD() do { if (game_mode & MODE_GROUP_GAME) gfx_hud_frame(); } while (0)
+#endif
+
 void *StartFireScroll(char *scrollblit, s32 firetype, s32 x, s32 y, s32 w, s32 h, s32 mirror, f32 zz);
 s32 ServeFireScroll(void);
 s32 ticks_for_firescroll(void);
@@ -266,6 +275,14 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
     s32 delay;
     u32 flags;
 
+#ifdef PLATFORM_PC
+    {
+        int net_no_help(void);
+        if (net_no_help()) {
+            return 0;   /* online: it would hold everybody up */
+        }
+    }
+#endif
     oldpaused = paused;
     if (idx < 0) {
         delay = 0;
@@ -315,6 +332,9 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
             BGMusicUpdate();
             DrawScrollText(0, -0x100, inity, 4, -1, color, msg, idx);
             DrawPrompt(xblit);
+#ifdef PLATFORM_PC
+            PC_KEEP_HUD();   /* a scroll or the inventory over play: the panels keep their UI Scale */
+#endif
             MBEndFrame();
             if (delay <= 0) {
                 s32 n;
@@ -327,6 +347,12 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
                         flags |= PlayerControl[i].edges;
                     }
                 }
+#ifdef PLATFORM_PC
+                pc_menu_owns_mouse(); /* a click closes the scroll, as the button does */
+                if (pc_mouse()->lclick || pc_mouse()->rclick) {
+                    flags |= 0x08000000;
+                }
+#endif
                 if ((flags & 0x08000000) || n == 0) {
                     if (sound >= 0 && skip == 0) {
                         AudioSoundKill(sound);
@@ -359,6 +385,9 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
         if (ServeFireScroll() == 0) {
             break;
         }
+#ifdef PLATFORM_PC
+        PC_KEEP_HUD();   /* a scroll or the inventory over play: the panels keep their UI Scale */
+#endif
         MBEndFrame();
     }
     MBRemoveBlit(scrollblit);
@@ -838,6 +867,9 @@ void end_fullscreen_inventory(void) {
         ClockOncePerFrame();
         AudioQueUpdate();
         done = draw_panels();
+#ifdef PLATFORM_PC
+        PC_KEEP_HUD();   /* a scroll or the inventory over play: the panels keep their UI Scale */
+#endif
         MBEndFrame();
     }
     for (i = 0; i < 4; i++) {
@@ -1237,6 +1269,12 @@ void EmergencyDialogBox(char *pMsg, char **pChoices, s32 nChoices, s32 iCurChoic
     s32 x;
     s32 lineH;
     s32 max;
+#ifdef PLATFORM_PC
+    extern s32 pc_autosaving; /* player.c */
+    if (pc_autosaving && pChoices == NULL) {
+        return;   /* an autosave shows no notice; a question (a card error) still comes up */
+    }
+#endif
 
     win = (PBGLOBAL *)((u8 *)pbg);
     gDiskErrorShown = 1;

@@ -66,6 +66,53 @@ out:
     return ret;
 }
 
+#ifdef PLATFORM_PC
+#include "../../../port/host/menu_pc.h"
+void AudioClick(s32 pnum, s32 on);
+void AudioCursorH(void);
+/* Name entry on PC: typed letters and digits go straight in (space = _, Backspace deletes, Enter finishes as
+   Accept does); over this player's quarter of the screen the wheel turns the letter wheel, a left click adds
+   the letter (or finishes on the end mark) and a right click deletes, as B does. */
+static s32 pc_name_up, pc_name_down, pc_name_add, pc_name_del;
+static void pc_name_input(s32 pnum, Player* p) {
+    const PcMouse* m;
+    s32 c;
+    pc_text_begin();
+    while ((c = pc_text_char()) != 0) {
+        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+        if (c == ' ') c = '_';
+        if (c == 8) {
+            if (p->world_name_tail != '@') {
+                p->world_name_tail = '@'; /* a typed sixth letter waits in the cursor slot: drop it first */
+                AudioCursorH();
+            } else if (p->world_name_len > 0) {
+                p->world_name_len--;
+                p->save.name[p->world_name_len] = 0;
+                AudioCursorH();
+            }
+            p->world_name_tail = '@';
+        } else if (((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') && p->world_name_len >= 5) {
+            p->world_name_tail = (s8)c; /* the sixth letter waits for Enter, so a typo can still be fixed */
+            AudioCursorV();
+        } else if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') {
+            p->save.name[p->world_name_len] = (s8)c;
+            p->save.name[p->world_name_len + 1] = 0;
+            p->world_name_len++;
+            p->world_name_tail = '@';
+            AudioClick(pnum, 1);
+        }
+    }
+    m = pc_mouse();
+    pc_name_up = pc_name_down = pc_name_add = pc_name_del = 0;
+    if (m->inside && m->x >= pnum * 128 && m->x < pnum * 128 + 128) {
+        pc_name_up = m->wheel > 0;
+        pc_name_down = m->wheel < 0;
+        pc_name_add = m->lclick;
+        pc_name_del = m->rclick;
+    }
+}
+#endif
+
 s32 get_initials(s32 pnum)
 {
     s32 accept;
@@ -79,13 +126,25 @@ s32 get_initials(s32 pnum)
     u32* rep;
 
     p = &players[pnum];
+#ifdef PLATFORM_PC
+    pc_name_input(pnum, p);
+    if (p->world_name_len >= 6) {
+        return 1;
+    }
+    accept = new_menu_accept(pnum, 0) || pc_name_add;
+#else
     accept = new_menu_accept(pnum, 0);
+#endif
     if (accept == 0) {
         /* repedges (+0xC) through a bumped word pointer: written as
          * PlayerControl[pnum].repedges the frame grows from 0x28 to 0x30 */
         rep = (u32*)PlayerControl;
         rep += pnum * (sizeof(PLAYERCONTROL) / sizeof(u32));
+#ifdef PLATFORM_PC
+        if ((*(rep += 3) & 0x40000030) != 0 || pc_name_up) {
+#else
         if ((*(rep += 3) & 0x40000030) != 0) {
+#endif
             switch (p->world_name_tail) {
             default:
                 p->world_name_tail++;
@@ -105,7 +164,11 @@ s32 get_initials(s32 pnum)
             }
             AudioCursorV();
         }
+#ifdef PLATFORM_PC
+        if ((*rep & 0x800000C0) != 0 || pc_name_down) {
+#else
         if ((*rep & 0x800000C0) != 0) {
+#endif
             switch (p->world_name_tail) {
             default:
                 p->world_name_tail--;
@@ -127,7 +190,11 @@ s32 get_initials(s32 pnum)
         }
     }
 
+#ifdef PLATFORM_PC
+    if ((new_left(pnum) != 0 || new_menu_back(pnum) != 0 || pc_name_del) &&
+#else
     if ((new_left(pnum) != 0 || new_menu_back(pnum) != 0) &&
+#endif
         p->world_name_len > 0) {
         p->world_name_len--;
         p->world_name_tail = (s8)p->save.name[p->world_name_len];

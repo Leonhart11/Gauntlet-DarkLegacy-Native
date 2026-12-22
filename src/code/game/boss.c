@@ -25,6 +25,9 @@
 #include "code/mb/vsprintf.h"
 #include "game/libc.h"
 #include "game/vec3f.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 
 /* Xbox struct ITEMSPEW {item; vel[3]} */
@@ -126,6 +129,11 @@ void BossGenerateEnemy(f32 (*mat)[4]) {
     f32 tdir[3];
     Enemy *e;
 
+#ifdef PLATFORM_PC
+    if (net_follows()) {
+        return;   /* online the host's enemies come by themselves */
+    }
+#endif
     switch (BossType) {
     case 0x2C:
         for (i = 0; i < 2; i++) {
@@ -161,6 +169,9 @@ void BossDeath(void) {
 
     StartGoodWizard();
     BossIsDead = 1;
+#ifdef PLATFORM_PC
+    if (!net_follows())   /* online the host gives it to everybody who is there */
+#endif
     for (i = 0; i < 4; i++) {
         s32 state = players[i].state;
         if (state == 1 || state == 8) {
@@ -255,13 +266,13 @@ void HealthMeterUpdate(s32 idx, f32 health) {
         health = 0.0f;
     }
     if (HealthMeterValue[idx] > health) {
-        v = HealthMeterValue[idx] - (f32)(vb_elapsed * 3);
+        v = HealthMeterValue[idx] - (f32)(VB_SMOOTH(vb_elapsed) * 3);
         HealthMeterValue[idx] = v;
         if (v < health) {
             HealthMeterValue[idx] = health;
         }
     } else if (HealthMeterValue[idx] < health) {
-        v = HealthMeterValue[idx] + (f32)(vb_elapsed * 3);
+        v = HealthMeterValue[idx] + (f32)(VB_SMOOTH(vb_elapsed) * 3);
         HealthMeterValue[idx] = v;
         if (v > health) {
             HealthMeterValue[idx] = health;
@@ -329,9 +340,25 @@ s32 StartSpewItem(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *p
         SpewItems[NumSpewItems].item->data.powerup.duration = time;
         SpewItems[NumSpewItems].item->data.powerup.nograb = 0x78;
     }
+#ifdef PLATFORM_PC
+    net_item_thrown(SpewItems[NumSpewItems].item, vel);
+#endif
     NumSpewItems++;
     return NumSpewItems - 1;
 }
+
+#ifdef PLATFORM_PC
+/* online: the host's boss threw it */
+void pc_item_thrown(Item *item, f32 *vel) {
+    if (NumSpewItems < 0x20) {
+        SpewItems[NumSpewItems].item = item;
+        SpewItems[NumSpewItems].vel[0] = vel[0];
+        SpewItems[NumSpewItems].vel[1] = vel[1];
+        SpewItems[NumSpewItems].vel[2] = vel[2];
+        NumSpewItems++;
+    }
+}
+#endif
 
 static inline void damp(f32 *v, f32 fr) {
     if (*v > fr) {
@@ -408,6 +435,9 @@ static inline s32 StartSpewItemCopy(s32 type, s32 subtype, char *desc, s32 value
         SpewItems[NumSpewItems].item->data.powerup.duration = time;
         SpewItems[NumSpewItems].item->data.powerup.nograb = 0x78;
     }
+#ifdef PLATFORM_PC
+    net_item_thrown(SpewItems[NumSpewItems].item, vel);
+#endif
     NumSpewItems++;
     return NumSpewItems - 1;
 }

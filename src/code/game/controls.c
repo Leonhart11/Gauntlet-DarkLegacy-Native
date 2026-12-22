@@ -50,11 +50,19 @@ typedef struct VibeState {
 
 /* --- .data --- */
 /* rep_speed: auto-repeat delay ladder (frames) */
-static s32 rep_speed[14] = { 30, 20, 10, 6, 3, 3, 3, 3, 2, 2, 2, 2, 1, -1 };
+/* (assign_controller reaches pad_to_player as rep_speed + 18: GC_ORDERED_DATA keeps the three in this order on the PC) */
+static s32 rep_speed[14] GC_ORDERED_DATA(gdlctl, 01) = { 30, 20, 10, 6, 3, 3, 3, 3, 2, 2, 2, 2, 1, -1 };
 /* player -> pad assignment */
-static s32 player_to_pad[4] = { -1, -1, -1, -1 };
+static s32 player_to_pad[4] GC_ORDERED_DATA(gdlctl, 02) = { -1, -1, -1, -1 };
 /* pad -> player assignment */
-static s32 pad_to_player[8] = { -1, -1, -1, -1, 0, 0, 0, 0 };
+static s32 pad_to_player[8] GC_ORDERED_DATA(gdlctl, 03) = { -1, -1, -1, -1, 0, 0, 0, 0 };
+#ifdef PLATFORM_PC
+void OSPanic(const char* file, int line, const char* msg, ...);
+__attribute__((constructor)) static void pc_check_ctl_block(void) {
+    if (!GC_AT_OFFSET(rep_speed, 18 * sizeof(s32), pad_to_player))
+        OSPanic("controls.c", 0, "controls block layout differs from the GameCube");
+}
+#endif
 /* scePadPortOpen done flags [port][slot] */
 static s32 pad_port_opened[2][4] = {
     { 0, 0, 0, 0 },
@@ -1105,6 +1113,144 @@ static inline void print_edges(void) {
     }
 }
 
+#ifdef PLATFORM_PC
+#include "../../../port/host/menu_pc.h"
+#include "../../../port/host/party.h"
+#include "../../../port/host/net_game.h"
+#include "code/mb/mb_camera.h"
+#include "code/mb/mb_window.h"
+#include <math.h>
+int pc_pad_mouse_aim(int chan);
+void pc_screen_virtual(f32* w, f32* h);
+void host_log(const char* fmt, ...);
+int pc_menulog(void);
+int host_frame_number(void);
+/* Mouse aiming on PC: while a keyboard-and-mouse player attacks, the attack faces the mouse pointer. The pointer's
+   offset from the player on screen is turned back into a ground direction (the screen images of one step along
+   world x and z at the player give the 2x2 map) and handed to the game as the right stick's fire angle, which
+   pmotion.c already uses to face, aim and strafe (camera-relative, as the stick is). */
+s32 pc_mouse_aimed[4]; /* this frame's fire angle came from the mouse: pmotion.c then fires only on a button */
+f32 pc_mouse_world_yaw[4]; /* that aim as a world heading (pmotion.c faces it exactly, whatever camera yaw it uses) */
+#define PC_AIM_HEIGHT 3.5f /* shots leave this far above the feet (measured) */
+float gfx_wide_factor(void);
+static void pc_mouse_aim(s32 n, s32 chan, PLAYERCONTROL* e) {
+    const PcMouse* m;
+    Player* p = &players[n];
+    f32 s0[4], sx[4], sz[4], w[4], vw, vh, ax, ay, bx, by, dx, dy, det, u, v, yaw, camyaw, a;
+    s0[0] = s0[1] = 0.0f;
+    if (pc_mouse_aimed[n]) {
+        pc_mouse_aimed[n] = 0;
+        if (e->scheme != 2) {
+            e->firemag = 0.0f; /* only the twin-stick style sets the fire angle each frame */
+        }
+    }
+    if (!pc_pad_mouse_aim(chan) || p->state != 1 || MboxWinPtr == NULL) {
+        return;
+    }
+    {   /* walking: the hero faces the way they walk; only an attack turns them to the pointer */
+        static f32 attack_left[4];   /* seconds of game time: covers the press until its attack action starts */
+        /* quick, slow and magic (held or pressed), the magic shield and throw, the team combo; not every edge: the
+           stick's own directions are edges too (the low bits), and setting off would turn the hero to the pointer */
+        if ((e->edges & 0x38700) || (e->levels & 0x700)) {
+            attack_left[n] = 0.15f;
+        } else if (attack_left[n] > 0.0f) {
+            attack_left[n] -= SPF;
+        }
+        /* the attack's own action counts to its end, so a weapon let go late in a throw still goes to the pointer */
+        if (e->joymag > 0.0f && attack_left[n] <= 0.0f &&
+            !(p->action >= P_ATTACK_SLOW && p->action <= P_THROW_MAGIC_RELEASE && p->action != P_THROW_RECOVER &&
+              p->action != P_THROW2_RECOVER)) {
+            return;
+        }
+    }
+    m = pc_mouse();
+    {   /* anywhere on the picture: in widescreen it reaches past the 512 wide 4:3 part on both sides */
+        f32 half = 256.0f * gfx_wide_factor();
+        if (m->x < 256.0f - half || m->x > 256.0f + half || m->y < 0 || m->y >= 384) {
+            return;
+        }
+    }
+    pc_screen_virtual(&vw, &vh);
+    if (vw <= 0.0f || vh <= 0.0f) {
+        return;
+    }
+    if (!party_mouse_aim(n, m->x, m->y, &u, &v)) /* a hero in a window of their own aims from its middle; else: */
+    /* the point under the pointer on the level the shots fly at (a little above the feet): found by stepping
+       towards it (Newton) with the game's own world-to-screen, so the perspective is exact anywhere on screen */
+    {
+        f32 px = p->pos[0], pz = p->pos[2], tx = m->x * vw / 512.0f, ty = m->y * vh / 384.0f;
+        s32 it, ok = 0;
+        w[1] = p->pos[1] + PC_AIM_HEIGHT;
+        w[3] = 1.0f;
+        for (it = 0; it < 6; it++) {
+            w[0] = px; w[2] = pz;
+            MBWorldToScreen(s0, w);
+            w[0] = px + 1.0f;
+            MBWorldToScreen(sx, w);
+            w[0] = px; w[2] = pz + 1.0f;
+            MBWorldToScreen(sz, w);
+            ax = sx[0] - s0[0]; ay = sx[1] - s0[1];
+            bx = sz[0] - s0[0]; by = sz[1] - s0[1];
+            dx = tx - s0[0];
+            dy = ty - s0[1];
+            det = ax * by - bx * ay;
+            if (det > -1e-6f && det < 1e-6f) {
+                break;
+            }
+            u = (dx * by - bx * dy) / det;
+            v = (ax * dy - dx * ay) / det;
+            if (u * u + v * v > 400.0f * 400.0f) {   /* far off (pointer near the horizon): keep the direction */
+                f32 k = 400.0f / sqrtf(u * u + v * v);
+                u *= k;
+                v *= k;
+            }
+            px += u;
+            pz += v;
+            ok = 1;
+            if (u * u + v * v < 0.0001f) {
+                break;
+            }
+        }
+        if (!ok) {
+            return;
+        }
+        u = px - p->pos[0];
+        v = pz - p->pos[2];
+    }
+    if (u * u + v * v < 1e-4f) {
+        return;
+    }
+    yaw = atan2(u, v);
+    pc_mouse_world_yaw[n] = yaw;
+    {
+        const f32* cammat = party_camera(n, MboxWinPtr->worldcammat.mat);
+        camyaw = atan2(cammat[8], cammat[10]) + 3.141592654f;
+    }
+    a = yaw - camyaw;
+    while (a > 3.141592654f) a -= 6.283185308f;
+    while (a <= -3.141592654f) a += 6.283185308f;
+    e->fireang = a;
+    e->firemag = 1.0f;
+    pc_mouse_aimed[n] = 1;
+    if (pc_menulog() && (host_frame_number() % 30) == 0) {
+        host_log("aim: player %d pointer %d,%d on-screen player %.0f,%.0f yaw %.2f\n", n, m->x, m->y, s0[0], s0[1], yaw);
+    }
+}
+#endif
+
+#ifdef PLATFORM_PC
+/* online (net_game.c): the hero of another PC takes this player's place, with no pad of this PC, or leaves it */
+void controls_net_slot(int num, int on) {
+    if (on) {
+        player_to_pad[num] = num;
+        pad_to_player[num] = num;
+        active_players |= 1 << num;
+    } else {
+        controls_remove_active_player(num);
+    }
+}
+#endif
+
 void PlayerControls(void) {
     s32 n;
     PLAYERCONTROL *e;
@@ -1157,6 +1303,9 @@ void PlayerControls(void) {
                         }
                     }
                 }
+#ifdef PLATFORM_PC
+                pc_mouse_aim(n, idx, e);
+#endif
             } else {
                 e = &PlayerControl[n];
                 if (e->inactive != 0) {
@@ -1323,9 +1472,15 @@ void ReadControls(void) {
     ctrls_mutex = 1;
     if (mtap_lib != 0) {
         if (aux_sel_active != 0) {
+#ifdef PLATFORM_PC /* the PS2 code passed an argument serve_mtap never read */
+            serve_mtap();
+        } else {
+            serve_mtap();
+#else
             serve_mtap(1);
         } else {
             serve_mtap(0);
+#endif
         }
     }
 
@@ -1455,6 +1610,14 @@ static inline void InitSpecialMoves(ComboState *states) {
 
 
 
+#ifdef PLATFORM_PC
+/* screen frames per GameCube (30 Hz) frame at the current frame rate, at least 1 */
+static s32 pc_frames_per_30(void) {
+    s32 k = SPF > 0.0f ? (s32)(1.0f / (30.0f * SPF) + 0.5f) : 1;
+    return k < 1 ? 1 : k;
+}
+#endif
+
 s32 CheckSpecials(s32 plyridx, u32 levels) {
     u32 input;
     Combo *combo;
@@ -1496,12 +1659,21 @@ s32 CheckSpecials(s32 plyridx, u32 levels) {
                 } else {
                     s32 *timer = &s->timer;
                     *timer = *timer + 1;
+#ifdef PLATFORM_PC
+                    /* the windows count the game's 30 Hz frames: longer in frames at higher frame rates */
+                    if (*timer > (*hold ? *hold : 6) * pc_frames_per_30()) {
+#else
                     if (*timer > (*hold ? *hold : 6)) {
+#endif
                         s->step = 0;
                         *timer = 0;
                     }
                 }
-            } else if (s->timer >= combo->steps[lvl].time) {
+            } else if (s->timer >= combo->steps[lvl].time
+#ifdef PLATFORM_PC
+                                       * pc_frames_per_30()
+#endif
+                       ) {
                 s->step++;
                 s->timer = 0;
                 continue;
@@ -1715,6 +1887,14 @@ static inline void ClearControls(s32 val) {
     }
 }
 
+#ifdef PLATFORM_PC
+/* headless test probe: the input path's state for port 0 (port/host/host.c logs it) */
+void pc_controls_probe(u32 out[8]) {
+    out[0] = plr_levels[0]; out[1] = accum_plr_levels[0]; out[2] = aiPadPhase[0]; out[3] = aiPadType[0];
+    out[4] = joy_port_busy; out[5] = ctrls_initialized; out[6] = updated; out[7] = pad_port_opened[0][0];
+}
+#endif
+
 void InitControls(void) {
     init_controls();
     ClearControls(0);
@@ -1810,7 +1990,11 @@ void init_controls(void) {
         mtap_card_status[1] = 1;
     } else {
         for (i = 0; i < 2; i++) {
+#ifdef PLATFORM_PC /* the second argument is ignored, as above */
+            MtapOpenPort(i);
+#else
             MtapOpenPort(i, 1);
+#endif
         }
     }
     for (i = 0; i < 4; i++) {
@@ -1900,3 +2084,25 @@ f32 sqrtf(f32 x) {
     }
     return x;
 }
+
+#ifdef PLATFORM_PC
+/* port/sdk/pad.c: the control style of the player on this pad, so mouse actions follow it */
+int pc_pad_scheme(int chan) {
+    s32 p = chan >= 0 && chan < 4 ? pad_to_player[chan] : -1;
+    if (p < 0 || p > 3) p = chan;
+    return p >= 0 && p < 4 ? PlayerControl[p].scheme : 0;
+}
+#endif
+
+#ifdef PLATFORM_PC
+/* port/sdk/pad.c (which device plays which player): the game has a player on this pad port */
+int pc_port_active(int port) {
+    return port >= 0 && port < 4 && (active_players & (1 << port)) != 0;
+}
+/* ... and that player is playing now (in the tower or a level, no menu up): a lost controller pauses the game */
+extern s32 game_mode;
+extern s32 optmenu_active;
+int pc_port_in_play(int port) {
+    return pc_port_active(port) && game_mode == 0x4010 && optmenu_active == 0;
+}
+#endif

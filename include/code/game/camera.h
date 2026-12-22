@@ -231,6 +231,16 @@ void ProcCamera(s32 num, s32 supervisor_on);
 void init_game_cam(s32 skip_initview);
 s32 screen_limitation(s32 i, f32 *trans);
 
+#ifdef PLATFORM_PC
+/* PC: camera.c reaches these through one block (CameraStateView), so they live
+ * at fixed offsets in gCameraStateBlock instead of as separate globals. */
+extern u8 gCameraStateBlock[];
+#define SuperWpos (*(f32(*)[3])(gCameraStateBlock + 0x034))
+#define lenbuf (*(f32(*)[7])(gCameraStateBlock + 0x040))
+#define posbuf (*(f32(*)[9][3])(gCameraStateBlock + 0x05C))
+#define Cam (*(Camera(*)[6])(gCameraStateBlock + 0x0C8))
+#endif
+
 #ifdef __cplusplus
 }
 #endif

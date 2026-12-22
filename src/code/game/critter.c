@@ -47,6 +47,13 @@
 #include "game/libc.h"
 #include "game/fileinfo.h"
 #include "code/game/player.h"
+#ifdef PLATFORM_PC
+/* Veteran Mode: every use of the level's enemy health and damage here also takes the party's size (1.0 when it is off) */
+#include "../../../port/host/coop.h"
+#include "../../../port/host/net_game.h"
+#define ene_health ene_health * coop_enemy_health()
+#define ene_damage ene_damage * coop_enemy_damage()
+#endif
 
 /*
  * critter.c: Xbox CRITTER.OBJ.  Every GC function name appears in the Xbox
@@ -256,7 +263,12 @@ typedef struct CritterAddAnim {
 /* code/mb/ml_fmath.c; see the note at AllocFile.  ml_fmath.c defines
  * YawMat3(matrix, angle); this file's calls evaluate the angle first, and
  * declaring (matrix, angle) fails the build (P15). */
+#ifdef PLATFORM_PC   /* there the order on the call counts */
+extern void  (YawMat3)(f32 *matrix, f32 angle);
+#define YawMat3(angle, matrix) (YawMat3)(matrix, angle)
+#else
 extern void  YawMat3(f32 angle, f32 *matrix);
+#endif
 extern void  WPitchMat3(f32 *matrix, f32 angle);
 extern void  YawVec3(f32 *source, f32 *out, f32 angle);
 extern void  PitchVec3(f32 *source, f32 *out, f32 angle);
@@ -270,6 +282,9 @@ struct mbnode;
 extern f32   unitmat[12];
 /* Xbox CRITTER.OBJ data (shadowdesc, crit_player_roar_damage_mul,
  * crit_player_damage_mul); GC .data 0x8011AEA0..0x8011AED4. */
+#ifdef PLATFORM_PC /* this unit's own copy: CodeWarrior let the static shadow enemy.h's extern */
+#define shadowdesc critter_shadowdesc
+#endif
 static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
 static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
@@ -500,6 +515,9 @@ static inline f32 CritterSwapF(f32 v)
 
 static inline u32 CritterSwap32(u32 v)
 {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return v;
+#endif
     u32 r;
     u8 *s = (u8 *)&v;
     u8 *d = (u8 *)&r;
@@ -584,6 +602,11 @@ static inline s32 CritterGrabPlayer(Critter *critter, CritterDamageDef *damage)
     if (critter->grabpidx >= 0) {
         return critter->grabpidx;
     }
+#ifdef PLATFORM_PC
+    if (net_boss_follows()) {
+        node = net_boss_grabs(critter);   /* the host's PC decides who is caught */
+    } else
+#endif
     node = CritterNodePlayerCollide((Critter *)((u8 *)critter), (struct CritterDamageDef *)((u8 *)damage), 0);
     if (node < 0) {
         return node;
@@ -2137,6 +2160,9 @@ Critter *CritterNewInst(s32 etype, s32 subtype, f32 (*initmat)[4]) {
         obj->waypoint = (struct LOOKOUT *)FindClosestWaypoint(1e+01f, obj->worldpos, 0);
         break;
     }
+#ifdef PLATFORM_PC
+    net_critter_made(obj);
+#endif
     return obj;
 }
 
@@ -4043,6 +4069,13 @@ s32 CritterBossAI(Critter *critter)
     CritterResolveMultipleTargets(critter);
     CritterProcessSafeRocks();
 
+#ifdef PLATFORM_PC
+    if (net_boss_follows()) {
+        if (critter->state == 0 && net_boss_awake()) {
+            CritterActivate(critter);
+        }
+    } else
+#endif
     if (critter->state == 0) {
         if ((f64)BossActivateTime == 0.0) {
             if ((critter->hdr->flags & 0x80) == 0) {
@@ -4067,6 +4100,9 @@ s32 CritterBossAI(Critter *critter)
 
     if ((AuxLevels & 0x80) != 0) {
         CritterGetNextMove(critter);
+#ifdef PLATFORM_PC
+    } else if (net_boss_moves(critter)) {   /* the host's PC decided */
+#endif
     } else {
         CritterMoveSetup(critter);
         CritterLookForCriticalMove(critter);
@@ -4142,6 +4178,14 @@ s32 CritterBossAI(Critter *critter)
         if (child->state == 1) {
             child->dmove = (s16)CritterFindMoveType(child, MOVE_DEATH, 1);
             CritterAnimate(child);
+#ifdef PLATFORM_PC
+        } else if (net_boss_follows() && critter->state != 1) {
+            if (child->dmove >= 0) {
+                CritterAnimate(child);
+            } else {
+                CritterCopyAnim(critter, child);
+            }
+#endif
         } else if ((move->type == 1 || critter->pattern >= 0) &&
                    (QuestItemState < 2 || QuestItemState > 3) &&
                    (child->move >= 0 || child->dmove >= 0)) {
@@ -4211,6 +4255,9 @@ s32 CritterBossAI(Critter *critter)
     CritterDoActions(critter, move, frame);
     CritterTranslate(critter, move);
     CritterRotate(critter, move);
+#ifdef PLATFORM_PC
+    net_boss_place(critter);
+#endif
     CritterLookAtPlayer(critter, (s32 *)move);
 
     for (child = critter->child; child != NULL; child = child->child) {
@@ -4369,6 +4416,11 @@ s32 CritterGolemAI(Critter *critter)
     critter->dmove = mt;
     critter->dpattern = mt;
     critter->dtgtpidx = mt;
+#ifdef PLATFORM_PC
+    if (net_critter_move(critter, &mt)) {   /* the host's PC decides */
+        critter->dmove = mt;
+    } else
+#endif
     CritterLookForCriticalMove(critter);
 
     if (trig_cam_active != 0) {
@@ -4409,6 +4461,9 @@ s32 CritterGolemAI(Critter *critter)
     switch (move->type) {
     case MOVE_DEATH:
         if (AnimDone(&critter->atree.animinfo)) {
+#ifdef PLATFORM_PC
+            if (!net_follows())   /* the host tells what it leaves */
+#endif
             CritterDropItem(critter);
             CritterDelInst(critter);
             return 0;
@@ -4432,6 +4487,9 @@ s32 CritterGolemAI(Critter *critter)
         if (!CritterTranslate(critter, move)) {
             CritterRotate(critter, move);
         }
+#ifdef PLATFORM_PC
+        net_critter_place(critter);
+#endif
         CritterLookAtPlayer(critter, (s32 *)move);
     }
 
@@ -4749,6 +4807,9 @@ s32 ProcessCritterList(void)
     s32 total;
 
     total = 0;
+#ifdef PLATFORM_PC
+    net_critters_frame();
+#endif
     CritterCounter++;
     CritterInitPlayerData();
 
@@ -4775,7 +4836,11 @@ static inline void CritterAwardExpCopy(s32 pidx, f32 exp) {
     }
     for (p = (Player *)&players[i]; i < end; i++, p++) {
         if (p->state == 1) {
+#ifdef PLATFORM_PC
+            coop_add_xp(i, (s32)exp, 0, pidx >= 0);
+#else
             AddExp(i, (s32)exp, 0);
+#endif
         }
     }
 }
@@ -4826,6 +4891,50 @@ static inline void CritterKillCopy(Critter *critter) {
     }
 }
 
+#ifdef PLATFORM_PC
+/* online: it fell on the host's PC */
+void pc_critter_kill(Critter *critter) {
+    CritterKillCopy(critter);
+}
+
+/* online: a part of it is as damaged as on the host's PC; 1: broken */
+void pc_critter_node(Critter *critter, s32 idx, f32 part) {
+    CritterHitNode *e = &critter->colnodes[idx];
+    s32 id;
+
+    if (e->maxdamage <= 0.0f || e->damage >= e->maxdamage) {
+        return;
+    }
+    if (part < 1.0f) {
+        if (part * e->maxdamage > e->damage) {
+            e->damage = part * e->maxdamage;
+        }
+        return;
+    }
+    e->damage = e->maxdamage;
+    if (!(e->colnode->flags & 2)) {
+        return;
+    }
+    if (e->colnode->destroyidx >= 0) {
+        CritterDoDamageFX(critter, e->colnode->destroyidx, 0, e->position);
+    }
+    id = FindDamagedPartObject(critter, e);
+    if (e->mbnode != NULL) {
+        if (id >= 0) {
+            MBSetObject(e->mbnode, id);
+        }
+        CritterColnodeUpdateMovesCopy(critter, e->mbnode);
+        if ((e->colnode->flags & 4) && ((mbnode *)e->mbnode)->child != NULL) {
+            CritterRemoveColnodeSub(critter, ((mbnode *)e->mbnode)->child, 2);
+        }
+    }
+    if (e->dmgdbgnode != NULL) {
+        MBRemoveNode(e->dmgdbgnode, 1);
+        e->dmgdbgnode = NULL;
+    }
+}
+#endif
+
 s32 CritterDamage(Critter *critter, f32 amt, s32 pidx, u32 type, f32 *hitpos, f32 *damagedir, s32 audio) {
     s32 etype;
     CritterHitNode *e;
@@ -4841,6 +4950,14 @@ s32 CritterDamage(Critter *critter, f32 amt, s32 pidx, u32 type, f32 *hitpos, f3
     if (critter->state < 2) {
         return -1;
     }
+#ifdef PLATFORM_PC
+    {
+        s32 online = net_damage_critter(critter, amt, pidx, type, hitpos, damagedir, audio);
+        if (online != -2) {
+            return online;
+        }
+    }
+#endif
     item = &critter->hdr->moves[critter->move];
     if (item->type == 0x23) {
         type &= ~0x130;
@@ -6021,7 +6138,11 @@ void CritterAwardExp(int who, f32 amount)
     player = &players[who];
     for (; who < end; who++, player++) {
         if (player->state == 1) {
+#ifdef PLATFORM_PC
+            coop_add_xp(who, (s32)amount, 0, 0); /* everyone gets the same already */
+#else
             AddExp(who, (s32)amount, 0);
+#endif
         }
     }
 }

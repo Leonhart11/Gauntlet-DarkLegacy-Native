@@ -1,5 +1,8 @@
 /* gc/texPalette.c: 0x8010BDE0-0x8010C074. */
 #include "types.h"
+#ifdef PLATFORM_PC
+#include <string.h>
+#endif
 #include "dolphin/os.h"
 #include "dolphin/dvd.h"
 #include "gc/registry.h"
@@ -47,10 +50,72 @@ static void LoadTexPalette(TEXPalettePtr* pal, char* name)
     UnpackTexPalette(*pal);
 }
 
+#ifdef PLATFORM_PC
+/* TPL files are big-endian (the GameCube's own format): swap the header words before use; the texels and
+ * palettes stay as they are (they are only copied into the memory card's banner and icons). */
+static u32 tp_sw32(u32 v) { return __builtin_bswap32(v); }
+static u16 tp_sw16(u16 v) { return __builtin_bswap16(v); }
+/* true when p was seen before (a header two descriptors share is swapped once) */
+static int tp_seen(void** seen, int* n, void* p)
+{
+    int i;
+    for (i = 0; i < *n; i++)
+        if (seen[i] == p) return 1;
+    if (*n < 64) seen[(*n)++] = p;
+    return 0;
+}
+static void SwapTexPalette(TEXPalettePtr pal)
+{
+    void* seen[64];
+    int nseen = 0;
+    u32 i, n;
+    TEXDescriptorPtr d;
+    pal->versionNumber = tp_sw32(pal->versionNumber);
+    pal->numDescriptors = tp_sw32(pal->numDescriptors);
+    pal->descriptorArray = (TEXDescriptorPtr)tp_sw32((u32)pal->descriptorArray);
+    d = (TEXDescriptorPtr)((Ptr)pal + (u32)pal->descriptorArray);
+    n = pal->numDescriptors;
+    for (i = 0; i < n; i++) {
+        d[i].textureHeader = (TEXHeaderPtr)tp_sw32((u32)d[i].textureHeader);
+        d[i].CLUTHeader = (CLUTHeaderPtr)tp_sw32((u32)d[i].CLUTHeader);
+        if (d[i].textureHeader) {
+            TEXHeaderPtr t = (TEXHeaderPtr)((Ptr)pal + (u32)d[i].textureHeader);
+            if (!t->unpacked && !tp_seen(seen, &nseen, t)) {
+                u32 lod;
+                t->height = tp_sw16(t->height);
+                t->width = tp_sw16(t->width);
+                t->format = tp_sw32(t->format);
+                t->data = (char*)tp_sw32((u32)t->data);
+                t->wrapS = tp_sw32(t->wrapS);
+                t->wrapT = tp_sw32(t->wrapT);
+                t->minFilter = tp_sw32(t->minFilter);
+                t->magFilter = tp_sw32(t->magFilter);
+                memcpy(&lod, &t->LODBias, 4);
+                lod = tp_sw32(lod);
+                memcpy(&t->LODBias, &lod, 4);
+            }
+        }
+        if (d[i].CLUTHeader) {
+            CLUTHeaderPtr c = (CLUTHeaderPtr)((Ptr)pal + (u32)d[i].CLUTHeader);
+            if (!c->unpacked && !tp_seen(seen, &nseen, c)) {
+                c->numEntries = tp_sw16(c->numEntries);
+                c->format = tp_sw32(c->format);
+                c->data = (char*)tp_sw32((u32)c->data);
+            }
+        }
+    }
+}
+#endif
+
 static void UnpackTexPalette(TEXPalettePtr pal)
 {
     u16 i;
 
+#ifdef PLATFORM_PC
+    if (pal->versionNumber != PALETTE_VERSION && __builtin_bswap32(pal->versionNumber) == PALETTE_VERSION) {
+        SwapTexPalette(pal);
+    }
+#endif
     if (pal->versionNumber != PALETTE_VERSION) {
         OSPanic("texPalette.c", 0x53, "invalid version number for texture palette");
     }

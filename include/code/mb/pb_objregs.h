@@ -25,10 +25,12 @@ typedef struct DrawVtx {
  * GfxEnv, TexShiftCtx) are local to pb_objregs.cpp; no other file uses them. */
 extern DrawVtx *VertBufferLoc;
 s32 pbSetDORegs(s32 base, u32 texidx, s32 lodk, u32 lmidx, u32 zatr_flags, u32 model, f32 (*mtx)[4], u32 *geom, struct mbnode *node);
+#ifndef PLATFORM_PC /* PC: one real block in pb_objregs.cpp (gObjRegsBlock) */
 extern u8 rdb[0xF8];
 extern f32 sChromeS[4];
 extern f32 sChromeT[16];
 extern u32 sDrawTexIds[0x18];
+#endif
 extern f32 texsh_def[4];
 extern GXCullMode CullModes[4];
 extern s32 pb_lm_tex_alpha_reg;

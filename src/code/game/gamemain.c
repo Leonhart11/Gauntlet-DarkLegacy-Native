@@ -54,6 +54,9 @@
 #include "code/mb/vsprintf.h"
 #include "code/game/stats.h"
 #include "game/libc.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 /*
  * code/game/gamemain.c (Xbox GAMEMAIN.OBJ): the per-frame game-mode
@@ -647,6 +650,10 @@ void do_wave_timer(void)
             }
             WaveTimer = 0.0f;
             active = 0;
+#ifdef PLATFORM_PC
+            if (net_follows()) {   /* online the host leaves, and this PC goes along */
+            } else
+#endif
             if ((AuxLevels & 0x10) != 0 &&
                 (Options.startwave >> 8) == 12) {
                 s32 player_index;
@@ -752,6 +759,12 @@ s32 next_world(void)
             world = first_wave;
         }
     }
+#ifdef PLATFORM_PC
+    if (net_guest()) {
+        world = net_guest_wave(world);
+        forced = 1;
+    }
+#endif
     LoadWorldData(world);
     if (!forced && ((level_data->enabled & 1) == 0)) {
         world = NextWorldLevel(1);
@@ -799,6 +812,36 @@ void game_main(void)
     s32 c;
 
     frame_main++;
+#ifdef PLATFORM_PC
+    {
+        void gfx_hud_frame(void);
+        const void* pc_mouse(void);
+        void gfx_hud_menu(void);
+        if ((game_mode & MODE_GROUP_GAME) && optmenu_active != 0) {
+            gfx_hud_frame();   /* a menu over play: the panels behind it keep their UI Scale, the menu does not */
+            gfx_hud_menu();
+        }
+        if ((game_mode & MODE_GROUP_GAME) && optmenu_active == 0) {
+            int pc_pad_aim_notice(void);
+            s32 note = pc_pad_aim_notice();
+            gfx_hud_frame();   /* the status panels show: UI Scale applies to them */
+            if (note != 0) {   /* the aim-mode key was pressed: say which mode is on now */
+                char* text = note == 1 ? "Cursor aim" : "Movement aim";
+                DrawTextScaled(-256, 72, IFONT_FONT, 0xFFFFFF, 0.8f, text);
+            }
+        }
+        if (game_mode & MODE_GROUP_GAME) {   /* Change Input, or a lost controller: say how to go on */
+            int pc_pad_waiting(void);
+            s32 wait = pc_pad_waiting();
+            if (wait != 0) {
+                static char text[64];
+                sprintf(text, "Player %d press Start on a controller or Enter", (int)wait);
+                DrawTextScaled(-256, game_mode != MG_PLAY || optmenu_active != 0 ? 6 : 100, IFONT_FONT, 0xFFFFFF, 0.7f, text);
+            }
+        }
+        pc_mouse();   /* every frame: keeps the pointer shown or hidden (menu_pc.c) */
+    }
+#endif
     if (game_mode & MODE_GROUP_GAME) {
         for (i = 0; i < 4; i++) {
             if (soft_reset[i] > 120) {
@@ -807,6 +850,9 @@ void game_main(void)
         }
     }
     if (quit_game && OptionsDone()) {
+#ifdef PLATFORM_PC
+        net_quit_game();
+#endif
         quit_game = 0;
         game_mode = MG_OVER;
         paused = 0;
@@ -1047,9 +1093,18 @@ void game_main(void)
             TriggerCameraEnd();
             break;
         }
+#ifdef PLATFORM_PC
+        net_play_frame();
+#endif
         world_update();
         do_items();
+#ifdef PLATFORM_PC
+        net_enemies_run(1);
+#endif
         do_enemies();
+#ifdef PLATFORM_PC
+        net_enemies_run(0);
+#endif
         enemy_update();
         if (do_players() && !AudioStillPlaying(1)) {
             s32 flag2;
@@ -1070,6 +1125,10 @@ void game_main(void)
                 break;
             }
             AudioExitAnim(2, 0);
+#ifdef PLATFORM_PC
+            net_level_ends();
+            net_level_over();
+#endif
             if (lvl == TowerWave) {
                 tower_model = -1;
                 select_model = -1;
@@ -1095,6 +1154,11 @@ void game_main(void)
                     all = 0;
                 }
             }
+#ifdef PLATFORM_PC
+            if (all && net_was_called_away()) {   /* no hero of this PC plays yet: along with the host all the same */
+                game_wave = net_target();
+            } else
+#endif
             if (all) {
                 next = TowerWave;
             } else if (cond) {
@@ -1120,7 +1184,11 @@ void game_main(void)
                     next = TowerWave;
                 }
             }
+#ifdef PLATFORM_PC
+            if (!all && !net_was_called_away()) {
+#else
             if (!all) {
+#endif
                 PlayersSetWaveFinished(PrevWorld, PrevLevel);
             }
             if (next != -2) {
@@ -1344,6 +1412,25 @@ s32 ResetModels(s32 wave, s32 loadplayers, s32 preload_model)
     button_r_tex = MBOX_FindTexture("BUTTON_R", 0);
     button_u_tex = MBOX_FindTexture("BUTTON_U", 0);
     button_d_tex = MBOX_FindTexture("BUTTON_D", 0);
+#ifdef PLATFORM_PC
+    {
+        /* the PC shows these four as the device in use: Xbox, PlayStation, Nintendo, keys (port/host/prompts.c) */
+        void gfx_mark_prompt_texture(const void* data, int which);
+        MBRomTexture* MBRomTexPtr(s32 texindex);
+        s32 idx[4];
+        s32 k;
+        idx[0] = button_x_tex;   /* A */
+        idx[1] = button_tri_tex; /* B */
+        idx[2] = button_o_tex;   /* X */
+        idx[3] = button_sq_tex;  /* Y */
+        for (k = 0; k < 4; k++) {
+            MBRomTexture* rom = idx[k] != 0 ? MBRomTexPtr(idx[k]) : NULL;
+            if (rom != NULL && rom->data != NULL) {
+                gfx_mark_prompt_texture(rom->data, k);
+            }
+        }
+    }
+#endif
     InitGameTimers();
     InitLighting(0);
     return result;
@@ -1456,7 +1543,7 @@ void init_moving_objects(s32 p_flag) /* not read; attract.c's only call passes 1
     Enemy* e = enemies;
     s32 i;
 
-    for (i = 0; i < 25; i++, e++) {
+    for (i = 0; i < ENEMY_SLOTS; i++, e++) {
         e->state = INACTIVE;
         e->objgrp.node = 0;
     }
@@ -1484,6 +1571,9 @@ void init_next_level(void)
         comeback = 0;
     }
 
+#ifdef PLATFORM_PC
+    net_level_over();
+#endif
     quit_level = 0;
     AudioReset(0);
     ClearErrors();
@@ -1505,9 +1595,16 @@ void init_next_level(void)
             game_preload_model = -1;
         }
         skip_wave = 0;
+#ifdef PLATFORM_PC
+        net_level_begin();
+#endif
         ResetModels(game_wave, 1, game_preload_model);
         AllocMBMem();
     } else {
+#ifdef PLATFORM_PC
+        game_wave = TowerWave;
+        net_level_begin();
+#endif
         ResetModels(TowerWave, 1, tower_model);
         AllocMBMem();
     }
@@ -1519,7 +1616,7 @@ void init_next_level(void)
     SetScrollLevelMsgList(0, level_data->name);
     {
         Enemy* e = enemies;
-        for (i = 0; i < 25; i++, e++) {
+        for (i = 0; i < ENEMY_SLOTS; i++, e++) {
             e->state = 0;
             e->objgrp.node = 0;
         }
@@ -1548,6 +1645,12 @@ void init_next_level(void)
         stage_playtime = 0;
     }
 
+#ifdef PLATFORM_PC
+    {
+        void coop_level_start(int reload);
+        coop_level_start(reload); /* co-op: fallen heroes return, the party is counted */
+    }
+#endif
     InitCamera(0);
     {
         for (i = 0, p = players; i < 4; i++, p++) {
@@ -1592,6 +1695,12 @@ void init_next_level(void)
                         player->save.saved = 0;
                     }
                 }
+#ifdef PLATFORM_PC
+                {
+                    void pc_autosave(s32 pidx);
+                    pc_autosave(i);   /* the hero's own save file, at once */
+                }
+#endif
             }
         }
         init_game_cam(0);
@@ -1623,6 +1732,9 @@ void init_next_level(void)
             }
         }
     }
+#ifdef PLATFORM_PC
+    net_level_ready();
+#endif
 }
 
 /* Second-stage init after main_init (main calls it): controls, atree

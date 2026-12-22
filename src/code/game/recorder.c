@@ -21,6 +21,9 @@
 #include "code/game/enemy.h"
 #include "code/game/pmotion.h"
 #include "code/game/gamemain.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 
 static Camera cam_bak;
@@ -63,6 +66,11 @@ void LoadStage(void) {
     LoadWorldData(recorded_wave);
     LoadAllRecords();
 
+#ifdef PLATFORM_PC
+    if (net_progress() != NULL) {
+        return;   /* online the level's story so far is done again, on every PC alike (net_game.c) */
+    }
+#endif
     item = Items;
     for (i = 0; i < NumItems; i++, item++) {
         if (item->info == 0 ||

@@ -18,6 +18,7 @@ extern "C" {
  */
 
 struct iteminfo;
+struct Critter;
 struct mbnode;
 struct Player;
 struct item;

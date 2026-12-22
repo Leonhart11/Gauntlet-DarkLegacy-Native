@@ -61,6 +61,14 @@ extern f32 col_dist;
 extern worldcol floor_col;
 extern worldcol wall_col;
 extern u8 water_col[0x78];
+#ifdef PLATFORM_PC
+/* PC: worldcol.c reaches these through one block (WorldCollisionResult from
+ * col_pos), so they live at fixed offsets in gWorldColBlock. */
+extern u8 gWorldColBlock[];
+#define wall_col (*(worldcol *)(gWorldColBlock + 0x058))
+#define floor_col (*(worldcol *)(gWorldColBlock + 0x0A0))
+#define water_col (*(u8(*)[0x78])(gWorldColBlock + 0x0E8))
+#endif
 
 BOOL CameraCollide(void* startp, void* endp);
 s32 SlideAlongWall(f32 *ppos, f32 *dpos, f32 *colp, f32 *wallnorm, f32 rad);

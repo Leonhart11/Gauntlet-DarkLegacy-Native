@@ -43,7 +43,12 @@ f64 __cos(f64 angle);
 /* .bss */
 static MBObjEntry psys_objects[256];
 static MBObjEntry dist_objects[256];
-static MBObjEntry sort_objects[1024];
+#ifdef PLATFORM_PC
+#define SORT_OBJECTS 4096 /* room for Veteran Mode's enemies */
+#else
+#define SORT_OBJECTS 1024
+#endif
+static MBObjEntry sort_objects[SORT_OBJECTS];
 
 /* .sdata (Xbox MB_OBJECTS.OBJ data: ALPHADISTMAX, ALPHADIST2MAX) */
 f32 ALPHADISTMAX = 100.0f;
@@ -409,7 +414,7 @@ int AddDistObject(void* mat, mbnode* node, f32 distsq) {
 
 int AddSortObject(void* mat, mbnode* node, f32 distsq) {
     MBObjEntry* e;
-    if (sort_object_count >= 1023) {
+    if (sort_object_count >= SORT_OBJECTS - 1) {
         Errorf("TOO MANY ALPHA SORT OBJECTS: %d", sort_object_count);
         return 0;
     }

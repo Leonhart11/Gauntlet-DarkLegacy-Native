@@ -42,6 +42,9 @@
 #include "code/game/gamemain.h"
 #include "code/mb/vsprintf.h"
 #include "game/libc.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 struct map_data {
     f32 offset[2];
@@ -720,6 +723,16 @@ void world_update(void) {
 static inline void InitPlayerQuestState(s32 i) {
     Player *p = &players[i];
 
+#ifdef PLATFORM_PC
+    if (net_progress() != NULL) {   /* online: the same hero on every PC */
+        p->quest_state = i == net_quest_hero();
+        if (net_quest_hero() >= 0) {
+            QuestItemState = 1;
+            QuestItemTimer = 0.0f;
+        }
+        return;
+    }
+#endif
     if (p->state == 1 || p->state == 5 || p->state == 3) {
         if (QuestItemState != 0) {
             p->quest_state = 0;
@@ -1238,6 +1251,9 @@ s32 LoadValidWave(s32 wave, s32 enabledonly) {
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 static inline u32 SwapU32(u32 src) {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return src;
+#endif
     u32 val;
     u8 *s = (u8 *)&src;
     u8 *d = (u8 *)&val;

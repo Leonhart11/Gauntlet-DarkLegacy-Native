@@ -1,0 +1,265 @@
+/* Button prompts for the device in use. The game draws its A/B/X/Y pictures (BUTTON_X, _TRI, _O, _SQ) in the
+ * menu hint bars and in text; on PC those textures show the pictures of the controller family the player used
+ * last (Xbox, PlayStation, Nintendo by position) or, on keyboard and mouse, the key or mouse button bound to it.
+ * The pictures (port/assets/prompts.png, made by port/tools/gen_prompt_art.py) sit beside the program; key
+ * labels are drawn here. The menu pointer comes from the same file. */
+#define COBJMACROS
+#include <windows.h>
+#include <wincodec.h>
+#include <stdlib.h>
+#include <string.h>
+#include "gamepad.h"
+#include "host.h"
+#include "menu_pc.h"
+#include "prompts.h"
+
+int pc_input_style(void);        /* port/sdk/pad.c: the device player 1 used last */
+int pc_pad_key_for(int input);   /* port/sdk/pad.c: the first key bound to this GameCube button (0 A .. 3 Y) */
+
+#define CELL PROMPT_SIZE
+#define ATLAS_W (CELL * 8)
+#define ATLAS_H (CELL * 3)
+enum { IC_XBOX = 0, IC_PS = 4, IC_NIN = 8, IC_KEYCAP = 12, IC_MOUSE_L, IC_MOUSE_R, IC_MOUSE_M, IC_MOUSE_4, IC_MOUSE_5 };
+static unsigned char* s_atlas;   /* RGBA */
+static int s_tried;
+static HCURSOR s_cursor;
+
+static void load_atlas(void) {
+    IWICImagingFactory* f = NULL;
+    IWICBitmapDecoder* dec = NULL;
+    IWICBitmapFrameDecode* fr = NULL;
+    IWICFormatConverter* cv = NULL;
+    char path[MAX_PATH];
+    WCHAR wpath[MAX_PATH];
+    UINT w = 0, h = 0;
+    if (s_tried) return;
+    s_tried = 1;
+    host_exe_dir(path, sizeof path - 16);
+    strcat(path, "prompts.png");
+    MultiByteToWideChar(CP_ACP, 0, path, -1, wpath, MAX_PATH);
+    CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    if (FAILED(CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER, &IID_IWICImagingFactory,
+                                (void**)&f)) ||
+        FAILED(IWICImagingFactory_CreateDecoderFromFilename(f, wpath, NULL, GENERIC_READ,
+                                                            WICDecodeMetadataCacheOnDemand, &dec)) ||
+        FAILED(IWICBitmapDecoder_GetFrame(dec, 0, &fr)) || FAILED(IWICImagingFactory_CreateFormatConverter(f, &cv)) ||
+        FAILED(IWICFormatConverter_Initialize(cv, (IWICBitmapSource*)fr, &GUID_WICPixelFormat32bppRGBA,
+                                              WICBitmapDitherTypeNone, NULL, 0, WICBitmapPaletteTypeCustom)) ||
+        FAILED(IWICBitmapSource_GetSize((IWICBitmapSource*)cv, &w, &h)) || w != ATLAS_W || h != ATLAS_H) {
+        host_log("prompts: no prompts.png beside the program; the game's own button pictures are used\n");
+    } else {
+        s_atlas = (unsigned char*)malloc(ATLAS_W * ATLAS_H * 4);
+        if (s_atlas && FAILED(IWICBitmapSource_CopyPixels((IWICBitmapSource*)cv, NULL, ATLAS_W * 4,
+                                                          ATLAS_W * ATLAS_H * 4, s_atlas))) {
+            free(s_atlas);
+            s_atlas = NULL;
+        }
+        if (s_atlas) host_log("prompts: button pictures for Xbox, PlayStation, Nintendo, keyboard and mouse\n");
+    }
+    if (cv) IWICFormatConverter_Release(cv);
+    if (fr) IWICBitmapFrameDecode_Release(fr);
+    if (dec) IWICBitmapDecoder_Release(dec);
+    if (f) IWICImagingFactory_Release(f);
+}
+
+static void copy_icon(int idx, unsigned char* out) {
+    int y, ax = (idx % 8) * CELL, ay = (idx / 8) * CELL;
+    for (y = 0; y < CELL; y++) memcpy(out + y * CELL * 4, s_atlas + ((ay + y) * ATLAS_W + ax) * 4, CELL * 4);
+}
+
+static const char* key_label(int vk, char* buf) {
+    switch (vk) {
+    case VK_RETURN: return "ENTER";
+    case VK_ESCAPE: return "ESC";
+    case VK_SPACE: return "SPACE";
+    case VK_TAB: return "TAB";
+    case VK_SHIFT: case VK_LSHIFT: case VK_RSHIFT: return "SHIFT";
+    case VK_CONTROL: case VK_LCONTROL: case VK_RCONTROL: return "CTRL";
+    case VK_MENU: case VK_LMENU: case VK_RMENU: return "ALT";
+    case VK_BACK: return "BKSP";
+    case VK_UP: return "UP";
+    case VK_DOWN: return "DOWN";
+    case VK_LEFT: return "LEFT";
+    case VK_RIGHT: return "RIGHT";
+    }
+    if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) {
+        buf[0] = (char)vk;
+        buf[1] = 0;
+        return buf;
+    }
+    if (vk >= VK_F1 && vk <= VK_F12) {
+        wsprintfA(buf, "F%d", vk - VK_F1 + 1);
+        return buf;
+    }
+    if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) {
+        wsprintfA(buf, "N%d", vk - VK_NUMPAD0);
+        return buf;
+    }
+    {
+        UINT sc = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
+        if (sc && GetKeyNameTextA((LONG)(sc << 16), buf, 16) > 0) return buf;
+    }
+    return "?";
+}
+
+/* a key cap with its label, drawn with Windows' own bold font into the cap */
+static void key_icon(int vk, unsigned char* out) {
+    char buf[32];
+    const char* label = key_label(vk, buf);
+    int len = (int)strlen(label), x, y, size = len == 1 ? CELL * 34 / 64 : CELL * 22 / 64;
+    BITMAPINFO bi;
+    void* bits = NULL;
+    HDC dc = CreateCompatibleDC(NULL);
+    HBITMAP bm;
+    HFONT font, old;
+    RECT rc = {0, 0, CELL, CELL - CELL * 6 / 64};
+    copy_icon(IC_KEYCAP, out);
+    memset(&bi, 0, sizeof bi);
+    bi.bmiHeader.biSize = sizeof bi.bmiHeader;
+    bi.bmiHeader.biWidth = CELL;
+    bi.bmiHeader.biHeight = -CELL;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bm = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    if (!dc || !bm || !bits) {
+        if (bm) DeleteObject(bm);
+        if (dc) DeleteDC(dc);
+        return;
+    }
+    SelectObject(dc, bm);
+    memset(bits, 0, CELL * CELL * 4);
+    font = CreateFontA(-size, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                       ANTIALIASED_QUALITY, VARIABLE_PITCH, "Arial");
+    old = (HFONT)SelectObject(dc, font);
+    { /* long labels (ENTER, SHIFT...) keep their height and are narrowed to fit the cap */
+        SIZE ext;
+        TEXTMETRICA tm;
+        if (GetTextExtentPoint32A(dc, label, len, &ext) && ext.cx > CELL * 50 / 64 && GetTextMetricsA(dc, &tm)) {
+            int w = tm.tmAveCharWidth * (CELL * 50 / 64) / ext.cx;
+            SelectObject(dc, old);
+            DeleteObject(font);
+            font = CreateFontA(-size, w < 1 ? 1 : w, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS,
+                               CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, "Arial");
+            old = (HFONT)SelectObject(dc, font);
+        }
+    }
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, RGB(255, 255, 255));
+    DrawTextA(dc, label, -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(dc, old);
+    DeleteObject(font);
+    GdiFlush();
+    for (y = 0; y < CELL; y++) /* dark engraved letters with a pale edge below right, as on the game's buttons */
+        for (x = 0; x < CELL; x++) {
+            unsigned char* o = out + (y * CELL + x) * 4;
+            int m = ((unsigned char*)bits)[(y * CELL + x) * 4 + 1];
+            int e = (x >= CELL / 64 && y >= CELL / 64) ? ((unsigned char*)bits)[((y - CELL / 64) * CELL + x - CELL / 64) * 4 + 1] : 0;
+            if (e > m) {
+                int t = (e - m) * 110 / 255, c;
+                for (c = 0; c < 3; c++) o[c] = (unsigned char)(o[c] + (255 - o[c]) * t / 255);
+            }
+            if (m) {
+                int c;
+                for (c = 0; c < 3; c++) o[c] = (unsigned char)(o[c] + (28 - o[c]) * m / 255);
+            }
+        }
+    DeleteObject(bm);
+    DeleteDC(dc);
+}
+
+/* the key (or mouse button) to show for this GameCube button on keyboard and mouse */
+static int keyboard_vk(int which) {
+    if (pc_menu_mouse_owned()) { /* menus: Enter accepts, Esc goes back */
+        if (which == PROMPT_A) return VK_RETURN;
+        if (which == PROMPT_B) return VK_ESCAPE;
+    }
+    return pc_pad_key_for(which);
+}
+
+int prompt_key(int which) {
+    int style = pc_input_style();
+    load_atlas();
+    if (!s_atlas || style == PAD_STYLE_GAMECUBE) return 0;
+    if (style == PAD_STYLE_KEYBOARD) return 0x1000 | keyboard_vk(which);
+    return style << 4 | which;
+}
+
+int prompt_image(int which, unsigned char* rgba) {
+    int style = pc_input_style(), vk;
+    load_atlas();
+    if (!s_atlas || which < 0 || which >= PROMPT_COUNT) return 0;
+    switch (style) {
+    case PAD_STYLE_XBOX: copy_icon(IC_XBOX + which, rgba); return 1;
+    case PAD_STYLE_PLAYSTATION: copy_icon(IC_PS + which, rgba); return 1;
+    case PAD_STYLE_NINTENDO: copy_icon(IC_NIN + which, rgba); return 1;
+    case PAD_STYLE_KEYBOARD:
+        vk = keyboard_vk(which);
+        switch (vk) {
+        case VK_LBUTTON: copy_icon(IC_MOUSE_L, rgba); return 1;
+        case VK_RBUTTON: copy_icon(IC_MOUSE_R, rgba); return 1;
+        case VK_MBUTTON: copy_icon(IC_MOUSE_M, rgba); return 1;
+        case VK_XBUTTON1: copy_icon(IC_MOUSE_4, rgba); return 1;
+        case VK_XBUTTON2: copy_icon(IC_MOUSE_5, rgba); return 1;
+        }
+        key_icon(vk, rgba);
+        return 1;
+    }
+    return 0;
+}
+
+const char* prompt_start_name(void) {
+    switch (pc_input_style()) {
+    case PAD_STYLE_XBOX: return "MENU";
+    case PAD_STYLE_PLAYSTATION: return "OPTIONS";
+    case PAD_STYLE_NINTENDO: return "PLUS"; /* the game fonts have no "+" glyph */
+    case PAD_STYLE_KEYBOARD: return "ENTER";
+    }
+    return NULL;
+}
+
+/* the gold pointer (atlas cell 23, 32x32 at its top left; tip at 1,1) */
+HCURSOR prompt_cursor(void) {
+    ICONINFO ii;
+    BITMAPV5HEADER bh;
+    void* bits = NULL;
+    HDC dc;
+    HBITMAP color, mask;
+    int y, x;
+    load_atlas();
+    if (s_cursor || !s_atlas) return s_cursor;
+    memset(&bh, 0, sizeof bh);
+    bh.bV5Size = sizeof bh;
+    bh.bV5Width = 32;
+    bh.bV5Height = -32;
+    bh.bV5Planes = 1;
+    bh.bV5BitCount = 32;
+    bh.bV5Compression = BI_BITFIELDS;
+    bh.bV5RedMask = 0x00FF0000;
+    bh.bV5GreenMask = 0x0000FF00;
+    bh.bV5BlueMask = 0x000000FF;
+    bh.bV5AlphaMask = 0xFF000000;
+    dc = GetDC(NULL);
+    color = CreateDIBSection(dc, (BITMAPINFO*)&bh, DIB_RGB_COLORS, &bits, NULL, 0);
+    ReleaseDC(NULL, dc);
+    if (!color || !bits) return NULL;
+    for (y = 0; y < 32; y++)
+        for (x = 0; x < 32; x++) {
+            const unsigned char* s = s_atlas + ((CELL * 2 + y) * ATLAS_W + CELL * 7 + x) * 4;
+            unsigned char* d = (unsigned char*)bits + (y * 32 + x) * 4;
+            d[0] = (unsigned char)(s[2] * s[3] / 255); /* premultiplied BGRA */
+            d[1] = (unsigned char)(s[1] * s[3] / 255);
+            d[2] = (unsigned char)(s[0] * s[3] / 255);
+            d[3] = s[3];
+        }
+    mask = CreateBitmap(32, 32, 1, 1, NULL);
+    memset(&ii, 0, sizeof ii);
+    ii.fIcon = FALSE;
+    ii.xHotspot = 1;
+    ii.yHotspot = 1;
+    ii.hbmMask = mask;
+    ii.hbmColor = color;
+    s_cursor = (HCURSOR)CreateIconIndirect(&ii);
+    DeleteObject(mask);
+    DeleteObject(color);
+    return s_cursor;
+}

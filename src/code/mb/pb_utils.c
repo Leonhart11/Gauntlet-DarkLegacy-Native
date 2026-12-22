@@ -110,7 +110,11 @@ u32 pbGetTime(void)
 
 u32 pbPulseTime(void)
 {
+#ifdef PLATFORM_PC /* the bus clock word at 0x800000F8 is the variable __OSBusClock on the PC */
+    sSeconds = OSGetTime() / (s64) (__OSBusClock / 4 / 1000);
+#else
     sSeconds = OSGetTime() / (s64) (*(u32*) 0x800000F8 / 4 / 1000);
+#endif
     sCPUTime = sSeconds * 300000;
     sTime = ((u64) (u32) sSeconds * 15720 + 500) / 1000;
     if (pbMeasureLoad) {

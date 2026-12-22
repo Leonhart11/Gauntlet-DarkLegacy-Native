@@ -1,0 +1,929 @@
+/* PC version of the Nintendo SDK: controllers.
+ * Players 1-4 read the keyboard and mouse and/or a controller (port/host/gamepad.c) as controls.ini beside the program says (written by
+ * Gauntlet Launcher, format in launcher/CONTROLS.md); without it player 1 has the keyboard and controller 1, and
+ * players 2-4 controllers 2-4. A player with nothing connected reports no controller. Headless test runs use a script instead (-input "30:down,45:a", or with + between entries:
+ * at frame 30 press down, at frame 45 press A; each press is held 4 frames). */
+#include <windows.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include "types.h"
+#include <dolphin/pad.h>
+#include "../host/host.h"
+#include "../host/gfx.h"
+#include "../host/gamepad.h"
+#include "../host/menu_pc.h"
+#include "../host/net_game.h"
+
+BOOL PADInit(void) { return TRUE; }
+BOOL PADReset(u32 mask) { return TRUE; }
+BOOL PADRecalibrate(u32 mask) { return TRUE; }
+
+static u16 button_bit(const char* name, int len) {
+    static const struct { const char* name; u16 bit; } names[] = {
+        {"a", PAD_BUTTON_A}, {"b", PAD_BUTTON_B}, {"x", PAD_BUTTON_X}, {"y", PAD_BUTTON_Y},
+        {"start", PAD_BUTTON_START}, {"z", PAD_TRIGGER_Z}, {"l", PAD_TRIGGER_L}, {"r", PAD_TRIGGER_R},
+        {"up", PAD_BUTTON_UP}, {"down", PAD_BUTTON_DOWN}, {"left", PAD_BUTTON_LEFT}, {"right", PAD_BUTTON_RIGHT},
+    };
+    int i;
+    for (i = 0; i < (int)(sizeof names / sizeof names[0]); i++)
+        if ((int)strlen(names[i].name) == len && !strncmp(names[i].name, name, len)) return names[i].bit;
+    return 0;
+}
+
+/* what the script holds at this frame: buttons, and the stick (su, sd, sl, sr);
+   "100:sr*60" holds for 60 frames instead of 4; "aim" is the aim-mode key */
+static int s_script_aim;
+static u16 scripted_buttons(const char* p, int frame, s8* sx, s8* sy) {
+    u16 held = 0;
+    while (*p) {
+        char* end;
+        int at = (int)strtol(p, &end, 10);
+        const char* name;
+        if (end == p || *end != ':') break;
+        name = end + 1;
+        p = name;
+        int len, hold = 4;
+        while (*p && *p != ',' && *p != '+' && *p != '*') p++;
+        len = (int)(p - name);
+        if (*p == '*') {
+            hold = (int)strtol(p + 1, &end, 10);
+            p = end;
+        }
+        if (frame >= at && frame < at + hold) {
+            held |= button_bit(name, len);
+            if (len == 3 && !strncmp(name, "aim", 3)) s_script_aim = 1;
+            if (len == 2 && name[0] == 's') {
+                if (name[1] == 'u') *sy = 127;
+                if (name[1] == 'd') *sy = -127;
+                if (name[1] == 'l') *sx = -127;
+                if (name[1] == 'r') *sx = 127;
+            }
+        }
+        if (*p == ',' || *p == '+') p++;
+    }
+    return held;
+}
+
+/* ---- the keyboard, the mouse and controllers, as controls.ini (written by Gauntlet Launcher) maps them ---- */
+/* the GameCube inputs controls.ini names, in this order */
+enum { IN_A, IN_B, IN_X, IN_Y, IN_Z, IN_L, IN_R, IN_START, IN_DUP, IN_DDOWN, IN_DLEFT, IN_DRIGHT, IN_BUTTONS,
+       IN_SUP = IN_BUTTONS, IN_SDOWN, IN_SLEFT, IN_SRIGHT,
+       /* game actions: they press whichever GameCube button the player's control style (Options > Controls)
+          gives that action, so the mouse keeps light/heavy attack in every style */
+       IN_QUICK, IN_HEAVY, IN_MAGIC, IN_TURBO, IN_CHARGE,
+       IN_AIMMODE,   /* switches cursor aim / movement aim (not a game button) */
+       IN_ALL };
+#define KEYS_PER_INPUT 3
+static const char* const s_in_names[IN_ALL] = {"A", "B", "X", "Y", "Z", "L", "R", "Start", "DUp", "DDown", "DLeft",
+                                               "DRight", "StickUp", "StickDown", "StickLeft", "StickRight",
+                                               "QuickAttack", "HeavyAttack", "Magic", "Turbo", "Charge",
+                                               "AimMode"};
+/* the button each action is on, by control style (controls.c special_btn_masks):
+   Default, Arcade, Robotron, One Handed */
+static const u16 s_action_bits[4][5] = {
+    {PAD_BUTTON_A, PAD_BUTTON_Y, PAD_BUTTON_X, PAD_BUTTON_B, PAD_TRIGGER_L},
+    {PAD_BUTTON_A, PAD_BUTTON_B, PAD_BUTTON_X, PAD_BUTTON_Y, PAD_TRIGGER_L},
+    {PAD_BUTTON_A, PAD_TRIGGER_L, PAD_BUTTON_B, PAD_TRIGGER_R, PAD_BUTTON_X},
+    {PAD_BUTTON_A, PAD_TRIGGER_L, PAD_BUTTON_B, PAD_TRIGGER_R, 0}};
+int pc_pad_scheme(int chan); /* controls.c */
+static const u16 s_in_bits[IN_BUTTONS] = {PAD_BUTTON_A, PAD_BUTTON_B, PAD_BUTTON_X, PAD_BUTTON_Y, PAD_TRIGGER_Z,
+                                          PAD_TRIGGER_L, PAD_TRIGGER_R, PAD_BUTTON_START, PAD_BUTTON_UP,
+                                          PAD_BUTTON_DOWN, PAD_BUTTON_LEFT, PAD_BUTTON_RIGHT};
+static const struct { const char* name; unsigned mask; } s_xnames[] = {
+    {"A", GP_A}, {"B", GP_B}, {"X", GP_X}, {"Y", GP_Y}, {"LB", GP_LB}, {"RB", GP_RB}, {"LT", GP_LT},
+    {"RT", GP_RT}, {"Back", GP_BACK}, {"Start", GP_START}, {"LS", GP_LS}, {"RS", GP_RS}, {"DUp", GP_DUP},
+    {"DDown", GP_DDOWN}, {"DLeft", GP_DLEFT}, {"DRight", GP_DRIGHT}};
+
+static struct {
+    int loaded;
+    int keyboard[4];                     /* this player reads the keyboard and mouse */
+    int controller[4];                   /* controller slot 1-4, 0: none */
+    int keys[IN_ALL][KEYS_PER_INPUT];    /* virtual-key codes (mouse buttons are 1, 2, 4, 5, 6), 0: none */
+    int cursor_aim;                      /* [Keyboard] CursorAim: 1 attacks and faces go to the pointer, 0 movement */
+    unsigned xbtn[IN_BUTTONS];           /* GP_ masks, ORed */
+} s_ctl;
+
+static int s_style = PAD_STYLE_KEYBOARD; /* the device player 1 used last, for the button prompts */
+int pc_input_style(void) { return g_host.style > 0 ? g_host.style - 1 : s_style; }
+static void ctl_load(void);
+/* the first key bound to a GameCube button (0 A, 1 B, 2 X, 3 Y), for the button prompts */
+int pc_pad_key_for(int input) {
+    if (!s_ctl.loaded) ctl_load();
+    return input >= 0 && input < IN_BUTTONS ? s_ctl.keys[input][0] : 0;
+}
+
+static void ctl_defaults(void) {
+    static const int keys[IN_ALL][KEYS_PER_INPUT] = {
+        /* one bind per action (as the launcher writes it): the attack keys sit on the actions, not on A/B/X/Y/L */
+        {0}, {0}, {0}, {0}, {'U'},
+        {0}, {'E'}, {VK_RETURN, VK_ESCAPE}, {VK_UP}, {VK_DOWN}, {VK_LEFT}, {VK_RIGHT},
+        {'W'}, {'S'}, {'A'}, {'D'},
+        {'J', VK_SPACE, VK_LBUTTON}, {'I', VK_RBUTTON}, {'L', VK_MBUTTON}, {'K', VK_XBUTTON1}, {'Q', VK_XBUTTON2},
+        {'T'}};
+    static const unsigned xb[IN_BUTTONS] = {GP_A, GP_B, GP_X, GP_Y, GP_RB | GP_BACK, GP_LT, GP_RT, GP_START,
+                                            GP_DUP, GP_DDOWN, GP_DLEFT, GP_DRIGHT};
+    int i;
+    for (i = 0; i < 4; i++) {
+        s_ctl.keyboard[i] = i == 0;
+        s_ctl.controller[i] = i + 1;
+    }
+    memcpy(s_ctl.keys, keys, sizeof keys);
+    memcpy(s_ctl.xbtn, xb, sizeof xb);
+    s_ctl.cursor_aim = 1;
+}
+
+static void ctl_load(void) {
+    char path[MAX_PATH], buf[128], sect[16];
+    int i, k;
+    ctl_defaults();
+    host_exe_dir(path, sizeof path - 16);
+    strcat(path, "controls.ini");
+    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) {
+        s_ctl.loaded = 1;
+        return;
+    }
+    s_ctl.cursor_aim = GetPrivateProfileIntA("Keyboard", "CursorAim", 1, path) != 0;
+    for (i = 0; i < 4; i++) {
+        snprintf(sect, sizeof sect, "Player%d", i + 1);
+        s_ctl.keyboard[i] = GetPrivateProfileIntA(sect, "Keyboard", s_ctl.keyboard[i], path) != 0;
+        s_ctl.controller[i] = GetPrivateProfileIntA(sect, "Controller", s_ctl.controller[i], path);
+        if (s_ctl.controller[i] < 0 || s_ctl.controller[i] > 4) s_ctl.controller[i] = 0;
+    }
+    for (i = 0; i < IN_ALL; i++) { /* "74,32,1": up to three key codes; a key that is there but empty means none */
+        if (GetPrivateProfileStringA("Keyboard", s_in_names[i], "\x01", buf, sizeof buf, path) && buf[0] != 1) {
+            char* tok = strtok(buf, ", ");
+            memset(s_ctl.keys[i], 0, sizeof s_ctl.keys[i]);
+            for (k = 0; tok && k < KEYS_PER_INPUT; k++, tok = strtok(NULL, ", ")) s_ctl.keys[i][k] = atoi(tok);
+        } else if (buf[0] == 0) {
+            memset(s_ctl.keys[i], 0, sizeof s_ctl.keys[i]);
+        }
+    }
+    for (i = 0; i < IN_BUTTONS; i++) {
+        if (GetPrivateProfileStringA("Controller", s_in_names[i], "\x01", buf, sizeof buf, path) && buf[0] != 1) {
+            char* tok = strtok(buf, ", ");
+            s_ctl.xbtn[i] = 0;
+            while (tok) {
+                for (k = 0; k < (int)(sizeof s_xnames / sizeof s_xnames[0]); k++)
+                    if (!_stricmp(tok, s_xnames[k].name)) s_ctl.xbtn[i] |= s_xnames[k].mask;
+                tok = strtok(NULL, ", ");
+            }
+        } else if (buf[0] == 0) {
+            s_ctl.xbtn[i] = 0;
+        }
+    }
+    host_log("controls.ini read: keyboard on player %d%d%d%d, controllers %d %d %d %d\n", s_ctl.keyboard[0],
+             s_ctl.keyboard[1], s_ctl.keyboard[2], s_ctl.keyboard[3], s_ctl.controller[0], s_ctl.controller[1],
+             s_ctl.controller[2], s_ctl.controller[3]);
+    s_ctl.loaded = 1;
+}
+
+/* headless -keysim: is this key held now (vk), or, with vk 0, which buttons of controller 1 are */
+static unsigned keysim(int vk) {
+    const char* p = g_host.keysim;
+    int now = host_frame_number();
+    unsigned pad = 0;
+    while (*p) {
+        char* end;
+        int at = (int)strtol(p, &end, 10), hold = 4, is_pad;
+        unsigned v;
+        if (end == p || *end != ':') break;
+        p = end + 1;
+        is_pad = *p == 'p';
+        if (is_pad) p++;
+        v = (unsigned)strtoul(p, &end, is_pad ? 16 : 10);
+        p = end;
+        if (*p == '*') hold = (int)strtol(p + 1, &end, 10), p = end;
+        if (now >= at && now < at + hold) {
+            if (is_pad) pad |= v;
+            else if (vk && (int)v == vk) return 1;
+        }
+        while (*p && *p != ',') p++;
+        if (*p == ',') p++;
+    }
+    return vk ? 0 : pad;
+}
+static int vk_down(int vk) {
+    if (g_host.headless) return keysim(vk) != 0;
+    return (GetAsyncKeyState(vk) & 0x8000) != 0;
+}
+static int keys_live(void) { return g_host.headless ? g_host.keysim[0] != 0 : gfx_focused(); }
+static int pad_state(int slot, GamepadState* g) {
+    if (!g_host.headless) return gamepad_get(slot, g);
+    memset(g, 0, sizeof *g);
+    if (slot == 1) g->buttons = keysim(0);
+    return slot == 1;
+}
+static int key(int vk) {
+    /* while a menu is up the mouse buttons point and click there (menu_pc.c) instead of pressing bound buttons */
+    if ((vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2) &&
+        pc_menu_mouse_owned())
+        return 0;
+    /* while a name is being typed the letter keys type, so only Enter, Esc, the arrows and the mouse act */
+    if (pc_text_active() && !(vk == VK_RETURN || vk == VK_ESCAPE || (vk >= VK_LEFT && vk <= VK_DOWN) ||
+                              vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 ||
+                              vk == VK_XBUTTON2))
+        return 0;
+    if (vk == VK_LBUTTON || vk == VK_RBUTTON) { /* the physical buttons, also with swapped mouse buttons */
+        if (GetSystemMetrics(SM_SWAPBUTTON)) vk = vk == VK_LBUTTON ? VK_RBUTTON : VK_LBUTTON;
+    }
+    return vk > 0 && vk < 256 && vk_down(vk);
+}
+/* Enter and Esc in menus count only once they have been let go inside the menu, so the press that opened a
+   menu (as Start) does not also choose or close something in it */
+static int s_enter_armed, s_esc_armed, s_enter_start_armed = 1, s_esc_start_armed = 1;
+static int menu_key(int menu, int vk, int* armed) {
+    int down = key(vk);
+    if (!menu) {
+        *armed = 0;
+        return 0;
+    }
+    if (!down) *armed = 1;
+    return *armed && down;
+}
+/* the key table input_key reads: controls.ini's, or the hero's own while read_keys reads its player (binds below) */
+static int (*s_cur_keys)[KEYS_PER_INPUT] = s_ctl.keys;
+static int input_key(int in) {
+    int k, menu = pc_menu_mouse_owned();
+    for (k = 0; k < KEYS_PER_INPUT; k++) {
+        int vk = s_cur_keys[in][k];
+        /* in menus Esc goes back and Enter accepts, whatever they are bound to; out of them, as Start, they count
+           only once let go after a menu closed (so closing the pause menu with Esc does not open it again) */
+        if (in == IN_START && (vk == VK_ESCAPE || vk == VK_RETURN)) {
+            int* armed = vk == VK_ESCAPE ? &s_esc_start_armed : &s_enter_start_armed;
+            if (menu) {
+                *armed = 0;
+                continue;
+            }
+            if (!key(vk)) *armed = 1;
+            if (*armed && key(vk)) return 1;
+            continue;
+        }
+        if (key(vk)) return 1;
+    }
+    if (in == IN_B) return menu_key(menu, VK_ESCAPE, &s_esc_armed);
+    if (in == IN_A) return menu_key(menu, VK_RETURN, &s_enter_armed);
+    return 0;
+}
+/* controller axis to the raw GameCube range (about +-110 at full tilt); PADClamp then applies the GameCube's own
+   dead zone and octagon, as the console does */
+static s8 axis(int v) {
+    int a = v * 110 / 32767;
+    if (a > 127) a = 127;
+    if (a < -127) a = -127;
+    return (s8)a;
+}
+
+/* ---- which device plays which player (the join plan) ----
+ * Devices: 0 the keyboard and mouse, 1-4 the controllers in connect order. No device belongs to anyone at first:
+ * Start (Enter/Esc on the keyboard) on a free device gives it to a player, the one waiting for a new device
+ * (Change Input, or its controller was lost) or else the first player not in the game, so on the title it becomes
+ * player 1 and during play it joins a new player; a free device's other buttons do nothing. A player who leaves the
+ * game frees its device after a moment. controls.ini [PlayerN] Keyboard/Controller are no longer used. */
+#define NDEV 5
+static int s_owner[NDEV] = {-1, -1, -1, -1, -1};   /* the pad port (player) each device plays, -1 free */
+static int s_start_prev[NDEV];
+static int s_swallow[NDEV];   /* the Start that took over a player in play is not a pause: ignored until released */
+static int s_wait[4];       /* this player waits for a device */
+static int s_inject[4];     /* press Start once for this player (its controller was lost in play: pause) */
+static double s_idle[4];    /* host_seconds since this player's device has had no player in the game */
+int pc_port_active(int port);    /* controls.c: the game has a player on this pad port */
+int pc_port_in_play(int port);   /* controls.c: ... and it is playing (a game mode, no menu) */
+static const char* dev_name(int d) {
+    static const char* n[NDEV] = {"keyboard and mouse", "controller 1", "controller 2", "controller 3", "controller 4"};
+    return n[d];
+}
+static int port_device(int p) {
+    int d;
+    for (d = 0; d < NDEV; d++)
+        if (s_owner[d] == p) return d;
+    return -1;
+}
+static int claim_port(void) {
+    int p;
+    for (p = 0; p < 4; p++)
+        if (s_wait[p] && port_device(p) < 0) return p;
+    p = net_first_slot();   /* online: this PC's own place in the party */
+    if (p > 0) return port_device(p) < 0 ? p : -1;
+    for (p = 0; p < 4; p++)
+        if (port_device(p) < 0 && !pc_port_active(p) && net_slot_free(p)) return p;
+    return -1;
+}
+static void release_port(int p, const char* why) {
+    int d = port_device(p);
+    if (d >= 0) host_log("input: %s freed (player %d %s)\n", dev_name(d), p + 1, why);
+    for (d = 0; d < NDEV; d++)
+        if (s_owner[d] == p) s_owner[d] = -1;
+}
+
+/* Change Input (pause menu, options.c): the player's device is freed; Start on any free device takes over */
+void pc_pad_change_input(int port) {
+    if (port < 0 || port > 3) return;
+    release_port(port, "changes input");
+    s_wait[port] = 1;
+}
+/* online: this PC's player takes the slot the host gave them, or goes back to the first (options.c) */
+void pc_pad_move_port(int from, int to) {
+    int d;
+    for (d = 0; d < NDEV; d++)
+        if (s_owner[d] == from) s_owner[d] = to;
+    s_wait[to] = s_wait[from];
+    s_wait[from] = 0;
+    s_idle[from] = s_idle[to] = 0;
+}
+/* the first player waiting for a device, 1-4, or 0 (gamemain.c shows a notice) */
+int pc_pad_waiting(void) {
+    int p;
+    for (p = 0; p < 4; p++)
+        if (s_wait[p]) return p + 1;
+    return 0;
+}
+
+/* the player with the keyboard and mouse, or -1 */
+int pc_pad_keyboard_player(void) {
+    if (g_host.headless && !g_host.devsim[0]) return 0;
+    return s_owner[0];
+}
+/* a left click on "Press Enter" (attract.c): the keyboard and mouse join as Start would; its player, or -1 */
+int pc_pad_claim_keyboard(void) {
+    if (g_host.headless && !g_host.devsim[0]) return 0;
+    if (s_owner[0] < 0) {
+        int p = claim_port();
+        if (p < 0) return -1;
+        s_owner[0] = p;
+        s_wait[p] = 0;
+        s_idle[p] = 0;
+        host_log("input: %s is now player %d (click)\n", dev_name(0), p + 1);
+    }
+    return s_owner[0];
+}
+
+/* one player's pad; returns whether anything is connected for that player */
+static double s_aim_switched = -1000;   /* host_seconds the aim mode was last switched (pc_pad_aim_notice) */
+static int s_aimmode_down;
+/* this keyboard-and-mouse player faces and attacks toward the mouse pointer this frame (controls.c pc_mouse_aim):
+   in cursor aim always while the play pointer shows; in movement aim never (attacks go where the hero faces).
+   Headless runs: cursor aim whenever a -mouse script is given. */
+int pc_pad_mouse_aim(int chan) {
+    if (chan < 0 || chan > 3) return 0;
+    if (!s_ctl.loaded) ctl_load();
+    if (g_host.headless) return chan == 0 && g_host.mouse[0] != 0 && s_ctl.cursor_aim;
+    return s_owner[0] == chan && s_ctl.cursor_aim && gfx_focused() && !pc_menu_mouse_owned() && pc_mouse_play_pointer();
+}
+/* the aim mode was switched in the last 2 seconds: 1 cursor aim, 2 movement aim, 0 nothing to show */
+int pc_pad_aim_notice(void) {
+    if (host_seconds() - s_aim_switched > 2.0) return 0;
+    return s_ctl.cursor_aim ? 1 : 2;
+}
+static void aim_mode_key(int down) {
+    if (down && !s_aimmode_down && !pc_menu_mouse_owned()) {
+        char path[MAX_PATH];
+        s_ctl.cursor_aim = !s_ctl.cursor_aim;
+        s_aim_switched = host_seconds();
+        host_log("aim mode: %s\n", s_ctl.cursor_aim ? "cursor" : "movement");
+        if (!g_host.headless) {   /* kept for the next start; the launcher leaves the key alone */
+            host_exe_dir(path, sizeof path - 16);
+            strcat(path, "controls.ini");
+            WritePrivateProfileStringA("Keyboard", "CursorAim", s_ctl.cursor_aim ? "1" : "0", path);
+        }
+    }
+    s_aimmode_down = down;
+}
+
+/* ---- each hero's own mapping (Settings > Button Mapping, options.c): kept beside the hero's save file ---- */
+typedef struct {
+    int custom;                          /* 0: controls.ini's binds */
+    int keys[IN_ALL][KEYS_PER_INPUT];
+    unsigned xbtn[IN_BUTTONS];
+} HeroBinds;
+typedef struct {
+    char magic[4];                       /* "GDLB" */
+    u32 version;                         /* 1 */
+    u32 size;                            /* sizeof(HeroBinds): another layout is not read */
+    HeroBinds b;
+} HeroBindsFile;
+static HeroBinds s_hb[4];
+int pc_hero_binds_read(int num, void* buf, int size);          /* card.c */
+int pc_hero_binds_write(int num, const void* buf, int size);
+static int (*port_keys(int port))[KEYS_PER_INPUT] {
+    return port >= 0 && port < 4 && s_hb[port].custom ? s_hb[port].keys : s_ctl.keys;
+}
+static const unsigned* port_xbtn(int port) {
+    return port >= 0 && port < 4 && s_hb[port].custom ? s_hb[port].xbtn : s_ctl.xbtn;
+}
+/* a hero was loaded on this player (player.c): its own mapping, if it has one */
+void pc_pad_hero_binds_load(int port, int file) {
+    static HeroBindsFile f;
+    if (port < 0 || port > 3) return;
+    s_hb[port].custom = 0;
+    if (file >= 0 && pc_hero_binds_read(file, &f, sizeof f) && !memcmp(f.magic, "GDLB", 4) && f.version == 1 &&
+        f.size == sizeof(HeroBinds) && f.b.custom) {
+        s_hb[port] = f.b;
+        host_log("binds: player %d uses hero file %d's own mapping\n", port + 1, file);
+    }
+}
+/* a new hero: controls.ini's binds until it is changed */
+void pc_pad_hero_binds_clear(int port) {
+    if (port >= 0 && port < 4) s_hb[port].custom = 0;
+}
+void pc_pad_hero_binds_save(int port, int file) {
+    static HeroBindsFile f;
+    if (port < 0 || port > 3 || file < 0) return;
+    memcpy(f.magic, "GDLB", 4);
+    f.version = 1;
+    f.size = sizeof(HeroBinds);
+    f.b = s_hb[port];
+    if (!pc_hero_binds_write(file, &f, sizeof f)) host_log("binds: can't save hero file %d's mapping\n", file);
+}
+
+/* the mapping page's rows: kind 0 the keyboard and mouse (by game action), kind 1 a controller (by button) */
+static const struct { int in; const char* name; } s_rows_kb[] = {
+    {IN_SUP, "Move Up"}, {IN_SDOWN, "Move Down"}, {IN_SLEFT, "Move Left"}, {IN_SRIGHT, "Move Right"},
+    {IN_QUICK, "Attack"}, {IN_HEAVY, "Heavy Attack"}, {IN_MAGIC, "Magic"}, {IN_TURBO, "Turbo"},
+    {IN_CHARGE, "Charge"}, {IN_Z, "Team Combo"}, {IN_R, "Strafe"}, {IN_START, "Pause"},
+    {IN_DUP, "Use Item"}, {IN_DDOWN, "Close Items"}, {IN_DLEFT, "Previous Item"}, {IN_DRIGHT, "Next Item"},
+    {IN_AIMMODE, "Aim Mode"}};
+static const struct { int in; const char* name; } s_rows_pad[] = {
+    {IN_A, "Attack"}, {IN_B, "Turbo and Block"}, {IN_X, "Magic"}, {IN_Y, "Heavy Attack"}, {IN_Z, "Team Combo"},
+    {IN_L, "Charge"}, {IN_R, "Strafe"}, {IN_START, "Pause"}, {IN_DUP, "Use Item"}, {IN_DDOWN, "Close Items"},
+    {IN_DLEFT, "Previous Item"}, {IN_DRIGHT, "Next Item"}};
+#define ROWS_KB (int)(sizeof s_rows_kb / sizeof s_rows_kb[0])
+#define ROWS_PAD (int)(sizeof s_rows_pad / sizeof s_rows_pad[0])
+int pc_pad_bind_count(int kind) { return kind ? ROWS_PAD : ROWS_KB; }
+const char* pc_pad_bind_name(int port, int kind, int row) {
+    static const char* const actions[5] = {"Attack", "Heavy Attack", "Magic", "Turbo", "Charge"};
+    int sc = pc_pad_scheme(port), i, in;
+    if (row < 0 || row >= pc_pad_bind_count(kind)) return "";
+    if (!kind) return s_rows_kb[row].name;
+    in = s_rows_pad[row].in;
+    if (sc < 1 || sc > 3 || in == IN_Z || in >= IN_START || (sc == 1 && in == IN_R)) return s_rows_pad[row].name;
+    for (i = 0; i < 5; i++)   /* another control style (Settings > Controls) has other jobs on these buttons */
+        if (s_action_bits[sc][i] == s_in_bits[in]) return actions[i];
+    return "Unused";
+}
+/* which kind of device this player plays with: 0 keyboard and mouse, 1 a controller, -1 none */
+static int port_device(int p);
+int pc_pad_bind_device(int port) {
+    int d = port_device(port);
+    if (g_host.headless && !g_host.devsim[0]) return port == 0 ? 0 : -1;
+    return d < 0 ? -1 : d == 0 ? 0 : 1;
+}
+static void vk_name(int vk, char* out, int n) {
+    UINT sc;
+    LONG lp;
+    switch (vk) {
+    case VK_LBUTTON: snprintf(out, n, "Left Mouse"); return;
+    case VK_RBUTTON: snprintf(out, n, "Right Mouse"); return;
+    case VK_MBUTTON: snprintf(out, n, "Middle Mouse"); return;
+    case VK_XBUTTON1: snprintf(out, n, "Mouse 4"); return;
+    case VK_XBUTTON2: snprintf(out, n, "Mouse 5"); return;
+    }
+    sc = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
+    lp = (LONG)(sc << 16);
+    if ((vk >= VK_PRIOR && vk <= VK_DOWN) || vk == VK_INSERT || vk == VK_DELETE || vk == VK_DIVIDE || vk == VK_NUMLOCK ||
+        vk == VK_RCONTROL || vk == VK_RMENU)
+        lp |= 1 << 24;
+    if (!sc || !GetKeyNameTextA(lp, out, n)) snprintf(out, n, "Key %d", vk);
+}
+void pc_pad_bind_label(int port, int kind, int row, char* out, int n) {
+    int k, len = 0;
+    out[0] = 0;
+    if (row < 0 || row >= pc_pad_bind_count(kind)) return;
+    if (!kind) {
+        int (*keys)[KEYS_PER_INPUT] = port_keys(port);
+        for (k = 0; k < KEYS_PER_INPUT && len < n - 1; k++) {
+            char name[48];
+            int vk = keys[s_rows_kb[row].in][k];
+            if (!vk) continue;
+            vk_name(vk, name, sizeof name);
+            len += snprintf(out + len, n - len, "%s%s", len ? " or " : "", name);
+        }
+    } else {
+        unsigned m = port_xbtn(port)[s_rows_pad[row].in];
+        for (k = 0; k < (int)(sizeof s_xnames / sizeof s_xnames[0]) && len < n - 1; k++)
+            if (m & s_xnames[k].mask) {
+                const char* x = s_xnames[k].name;
+                int dpad = (s_xnames[k].mask & (GP_DUP | GP_DDOWN | GP_DLEFT | GP_DRIGHT)) != 0;
+                len += snprintf(out + len, n - len, "%s%s%s", len ? " or " : "", dpad ? "D Pad " : "", dpad ? x + 1 : x);
+            }
+    }
+    if (!out[0]) snprintf(out, n, "None");
+}
+static void binds_own(int port) {   /* the hero takes its own copy before the first change */
+    if (s_hb[port].custom) return;
+    memcpy(s_hb[port].keys, s_ctl.keys, sizeof s_ctl.keys);
+    memcpy(s_hb[port].xbtn, s_ctl.xbtn, sizeof s_ctl.xbtn);
+    s_hb[port].custom = 1;
+}
+void pc_pad_bind_reset(int port) {
+    if (port >= 0 && port < 4) s_hb[port].custom = 0;
+}
+
+/* press-to-set: the next key or button from the player's own device becomes the row's (Esc, or 6 s, cancels);
+   meanwhile that device gives the game nothing */
+static struct {
+    int active, port, kind, row, phase;   /* phase 0: all let go first, 1: waiting for a press, 2: let go again */
+    double t0;
+} s_cap;
+void pc_pad_bind_capture(int port, int kind, int row) {
+    if (port < 0 || port > 3 || row < 0 || row >= pc_pad_bind_count(kind)) return;
+    s_cap.active = 1;
+    s_cap.port = port;
+    s_cap.kind = kind;
+    s_cap.row = row;
+    s_cap.phase = 0;
+    s_cap.t0 = host_seconds();
+}
+int pc_pad_bind_capturing(int port) { return s_cap.active && s_cap.port == port; }
+static int any_key_down(int* vk_out) {
+    int vk;
+    for (vk = 1; vk < 255; vk++) {
+        if (vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU) continue;   /* the left/right ones say which */
+        if (vk_down(vk)) {
+            if ((vk == VK_LBUTTON || vk == VK_RBUTTON) && GetSystemMetrics(SM_SWAPBUTTON))   /* as key() reads them */
+                vk = vk == VK_LBUTTON ? VK_RBUTTON : VK_LBUTTON;
+            if (vk_out) *vk_out = vk;
+            return 1;
+        }
+    }
+    return 0;
+}
+static void capture_step(int dev) {
+    int vk = 0, i, k, in;
+    unsigned b = 0;
+    GamepadState g;
+    if (host_seconds() - s_cap.t0 > 6.0 && s_cap.phase < 2) {
+        s_cap.active = 0;
+        return;
+    }
+    if (dev == 0) {
+        int down = keys_live() && any_key_down(&vk);
+        if (s_cap.phase == 0) {
+            if (!down) s_cap.phase = 1;
+        } else if (s_cap.phase == 1) {
+            if (!down) return;
+            if (vk == VK_ESCAPE) {
+                s_cap.phase = 2;   /* cancelled: nothing set */
+                return;
+            }
+            binds_own(s_cap.port);
+            in = s_rows_kb[s_cap.row].in;
+            for (i = 0; i < IN_ALL; i++)   /* one job per key */
+                for (k = 0; k < KEYS_PER_INPUT; k++)
+                    if (s_hb[s_cap.port].keys[i][k] == vk) s_hb[s_cap.port].keys[i][k] = 0;
+            memset(s_hb[s_cap.port].keys[in], 0, sizeof s_hb[s_cap.port].keys[in]);
+            s_hb[s_cap.port].keys[in][0] = vk;
+            host_log("binds: player %d %s = key %d\n", s_cap.port + 1, s_rows_kb[s_cap.row].name, vk);
+            s_cap.phase = 2;
+        } else if (!down) {
+            s_cap.active = 0;
+        }
+        return;
+    }
+    if (pad_state(dev, &g)) {
+        b = g.buttons;
+        if (g.lt > 160) b |= GP_LT;
+        if (g.rt > 160) b |= GP_RT;
+    }
+    if (keys_live() && vk_down(VK_ESCAPE) && s_cap.phase < 2) s_cap.phase = 2;
+    if (s_cap.phase == 0) {
+        if (!b) s_cap.phase = 1;
+    } else if (s_cap.phase == 1) {
+        unsigned bit = b & (0u - b);   /* the lowest button pressed */
+        if (!bit) return;
+        binds_own(s_cap.port);
+        in = s_rows_pad[s_cap.row].in;
+        for (i = 0; i < IN_BUTTONS; i++) s_hb[s_cap.port].xbtn[i] &= ~bit;
+        s_hb[s_cap.port].xbtn[in] = bit;
+        host_log("binds: player %d %s = button %X\n", s_cap.port + 1, s_rows_pad[s_cap.row].name, bit);
+        s_cap.phase = 2;
+    } else if (!b) {
+        s_cap.active = 0;
+    }
+}
+
+/* controller slot 1-4 into st; returns whether it is connected */
+static int read_controller(int slot, int port, PADStatus* st) {
+    GamepadState g;
+    int sx, sy, i;
+    unsigned b;
+    const unsigned* xbtn = port_xbtn(port);
+    if (!pad_state(slot, &g)) return 0;
+    b = g.buttons;
+    if (g.lt > 160) b |= GP_LT;
+    if (g.rt > 160) b |= GP_RT;
+    if (port >= 0 && port < 4) {
+        /* a hero's own mapping is for playing: in menus the buttons stay controls.ini's, so A still selects and B
+           goes back; what is held as a menu opens or closes does nothing until let go */
+        static int was_menu[4];
+        static unsigned held[4];
+        int menu = pc_menu_mouse_owned() != 0;
+        if (!s_hb[port].custom) held[port] = 0;
+        else if (menu != was_menu[port]) held[port] = b;
+        was_menu[port] = menu;
+        held[port] &= b;
+        b &= ~held[port];
+        if (menu) xbtn = s_ctl.xbtn;
+    }
+    for (i = 0; i < IN_BUTTONS; i++)
+        if (b & xbtn[i]) st->button |= s_in_bits[i];
+    /* a trigger moved to another button sends no analog L/R any more */
+    if (xbtn[IN_L] & GP_LT) st->triggerLeft = (u8)g.lt;
+    if (xbtn[IN_R] & GP_RT) st->triggerRight = (u8)g.rt;
+    if (xbtn[IN_L] & GP_RT) st->triggerLeft = (u8)g.rt;
+    if (xbtn[IN_R] & GP_LT) st->triggerRight = (u8)g.lt;
+    sx = axis(g.lx);
+    sy = axis(g.ly);
+    st->stickX = (s8)sx;
+    st->stickY = (s8)sy;
+    st->substickX = axis(g.rx);
+    st->substickY = axis(g.ry);
+    if (b || sx > 40 || sx < -40 || sy > 40 || sy < -40) {
+        if (port == 0) s_style = g.style;
+        if (s_owner[0] < 0) pc_mouse_note_controller();   /* nobody plays with the mouse: no pointer in play */
+    }
+    return 1;
+}
+
+/* the keyboard and mouse into st, with port's control style for the action keys; always connected */
+static int read_keys(int port, PADStatus* st, int owned) {
+    int sx = 0, sy = 0, i, keys_used = 0;
+    if (!keys_live()) return 1;
+    s_cur_keys = port_keys(port);
+    for (i = 0; i < IN_BUTTONS; i++)
+        if (input_key(i)) {
+            st->button |= s_in_bits[i];
+            keys_used = 1;
+        }
+    {
+        int sc = pc_pad_scheme(port);
+        if (sc < 0 || sc > 3) sc = 0;
+        for (i = 0; i < 5; i++)
+            if (input_key(IN_QUICK + i)) {
+                st->button |= s_action_bits[sc][i];
+                keys_used = 1;
+            }
+    }
+    if (st->button & PAD_TRIGGER_L) st->triggerLeft = 0xFF;
+    if (st->button & PAD_TRIGGER_R) st->triggerRight = 0xFF;
+    if (owned) aim_mode_key(input_key(IN_AIMMODE));
+    /* keys push the stick all the way (a run, not a walk); PADClamp limits it as the console does */
+    if (input_key(IN_SUP)) sy = 127, keys_used = 1;
+    if (input_key(IN_SDOWN)) sy = -127, keys_used = 1;
+    if (input_key(IN_SLEFT)) sx = -127, keys_used = 1;
+    if (input_key(IN_SRIGHT)) sx = 127, keys_used = 1;
+    s_cur_keys = s_ctl.keys;
+    st->stickX = (s8)sx;
+    st->stickY = (s8)sy;
+    if (keys_used) {
+        pc_mouse_note_pad();
+        if (port == 0) s_style = PAD_STYLE_KEYBOARD;
+    }
+    return 1;
+}
+
+/* headless -devsim "F:k,F:1,F:1-,F:2+": at frame F device k (keyboard) or 1-4 presses Start (2 frames), "-" is
+   unplugged, "+" plugged in without a press; a device is there from its first mention */
+static int sim_device(int d, int port, PADStatus* st) {
+    const char* p = g_host.devsim;
+    int now = host_frame_number(), conn = 0, f, n, dev;
+    char c, op;
+    while (*p) {
+        n = 0;
+        if (sscanf(p, "%d:%c%n", &f, &c, &n) < 2 || n == 0) break;
+        p += n;
+        op = (*p == '-' || *p == '+') ? *p++ : 0;
+        dev = c == 'k' ? 0 : c - '0';
+        if (dev == d && f <= now) {
+            if (op == '-') {
+                conn = 0;
+            } else {
+                conn = 1;
+                if (!op && now - f < 2) st->button |= PAD_BUTTON_START;
+                else st->button &= ~PAD_BUTTON_START;
+            }
+        }
+        while (*p && *p != ',') p++;
+        if (*p == ',') p++;
+    }
+    if (conn && d < 2) {   /* -input plays on the keyboard, -input2 on controller 1 */
+        const char* script = d == 0 ? g_host.input : g_host.input2;
+        if (script[0]) {
+            if (d == 0) s_script_aim = 0;
+            st->button |= scripted_buttons(script, now, &st->stickX, &st->stickY);
+            if (st->button & PAD_TRIGGER_L) st->triggerLeft = 0xFF;
+            if (st->button & PAD_TRIGGER_R) st->triggerRight = 0xFF;
+            if (d == 0 && s_owner[0] >= 0) aim_mode_key(s_script_aim);
+        }
+    }
+    if (conn && d < 2 && g_host.keysim[0]) {   /* -keysim: through the real key and button mapping */
+        if (d == 0) read_keys(port, st, s_owner[0] >= 0);
+        else read_controller(d, port, st);
+    }
+    return conn;
+}
+
+static int read_device(int d, int port, PADStatus* st) {
+    if (g_host.headless) return sim_device(d, port, st);
+    if (d == 0) return read_keys(port, st, s_owner[0] >= 0);
+    return read_controller(d, port, st);
+}
+
+/* every device read once; each player's port gets its own device */
+static u32 read_players(PADStatus* status) {
+    u32 mask = 0;
+    int d, p, guests = 1;
+    double now = host_seconds();
+    for (p = 0; p < 4; p++)
+        if (s_wait[p] || port_device(p) >= 0 || pc_port_active(p)) guests = 0;   /* somebody is here already */
+    for (d = 0; d < NDEV; d++) {
+        PADStatus s;
+        int o = s_owner[d], conn, start;
+        memset(&s, 0, sizeof s);
+        conn = read_device(d, o >= 0 ? o : 0, &s);
+        start = conn && (s.button & PAD_BUTTON_START) != 0;
+        if (!conn) {
+            if (o >= 0) {
+                s_owner[d] = -1;
+                s_wait[o] = 1;
+                if (s_cap.port == o) s_cap.active = 0;   /* was setting a bind: cancelled */
+                if (pc_port_in_play(o)) s_inject[o] = 1;
+                host_log("input: player %d lost %s: Start on any free device takes over\n", o + 1, dev_name(d));
+            }
+        } else if (o >= 0) {
+            if (s_cap.active && s_cap.port == o) {   /* setting a bind: this device's presses go there only */
+                capture_step(d);
+                memset(&s, 0, sizeof s);
+                start = 0;
+            }
+            if (!start) s_swallow[d] = 0;
+            if (s_swallow[d]) s.button &= ~PAD_BUTTON_START;
+            status[o] = s;
+            mask |= PAD_CHAN0_BIT >> o;
+        } else if (start && !s_start_prev[d]) {
+            p = claim_port();
+            if (p >= 0) {
+                if (s_wait[p] && pc_port_in_play(p)) {
+                    s_swallow[d] = 1;
+                    s.button &= ~PAD_BUTTON_START;
+                }
+                s_owner[d] = p;
+                s_wait[p] = 0;
+                s_idle[p] = 0;
+                status[p] = s;
+                mask |= PAD_CHAN0_BIT >> p;
+                host_log("input: %s is now player %d\n", dev_name(d), p + 1);
+            }
+        } else if (guests) {   /* nobody plays yet (the movies, the title): any device skips and answers as before */
+            status[0].button |= s.button & ~PAD_BUTTON_START;
+            mask |= PAD_CHAN0_BIT;
+        }
+        s_start_prev[d] = start;
+    }
+    for (p = 0; p < 4; p++) {
+        if (s_wait[p]) {   /* still in the game: no device for now, but not unplugged either */
+            if (!pc_port_active(p)) {
+                s_wait[p] = 0;
+            } else {
+                mask |= PAD_CHAN0_BIT >> p;
+                if (s_inject[p]) status[p].button |= PAD_BUTTON_START;   /* pause */
+                s_inject[p] = 0;
+            }
+        }
+        if (port_device(p) >= 0 && !pc_port_active(p)) {   /* the player left the game (or never joined) */
+            if (s_idle[p] == 0) s_idle[p] = now;
+            else if (now - s_idle[p] > 1.5) {
+                release_port(p, "is not in the game");
+                s_hb[p].custom = 0;   /* the next hero brings its own mapping */
+                s_idle[p] = 0;
+            }
+        } else {
+            s_idle[p] = 0;
+        }
+    }
+    for (p = 0; p < 4; p++) {
+        if (!(mask & (PAD_CHAN0_BIT >> p))) continue;
+        status[p].err = PAD_ERR_NONE;
+        if (status[p].button & PAD_BUTTON_A) status[p].analogA = 0xFF;
+        if (status[p].button & PAD_BUTTON_B) status[p].analogB = 0xFF;
+    }
+    return mask;
+}
+
+u32 PADRead(PADStatus* status) {
+    int i;
+    for (i = 0; i < 4; i++) {
+        memset(&status[i], 0, sizeof status[i]);
+        status[i].err = PAD_ERR_NO_CONTROLLER;
+    }
+    if (g_host.headless && g_host.padtest) { /* the controller layer without a window: log what it sees */
+        static unsigned last[4];
+        GamepadState g;
+        if (!s_ctl.loaded) {
+            gamepad_init();
+            ctl_load();
+        }
+        gamepad_update();
+        for (i = 0; i < 4; i++) {
+            unsigned now = gamepad_get(i + 1, &g) ? (g.buttons | 0x80000000u) : 0;
+            if (now != last[i])
+                host_log("padtest: slot %d %s buttons %05X style %d lx %d ly %d\n", i + 1, now ? "on" : "off",
+                         g.buttons, g.style, g.lx, g.ly);
+            last[i] = now;
+        }
+    }
+    if (g_host.input[0] && !g_host.devsim[0]) {
+        u32 mask = 0;
+        s_script_aim = 0;
+        for (i = 0; i < 2; i++) {
+            const char* script = i == 0 ? g_host.input : g_host.input2;
+            u16 b;
+            int port;
+            if (!script[0]) continue;
+            port = i == 0 ? net_first_slot() : i;
+            b = scripted_buttons(script, host_frame_number(), &status[port].stickX, &status[port].stickY);
+            status[port].err = PAD_ERR_NONE;
+            status[port].button = b;
+            if (b & PAD_TRIGGER_L) status[port].triggerLeft = 0xFF;
+            if (b & PAD_TRIGGER_R) status[port].triggerRight = 0xFF;
+            mask |= PAD_CHAN0_BIT >> port;
+        }
+        aim_mode_key(s_script_aim);
+        return mask;
+    }
+    if (!g_host.headless || g_host.devsim[0]) {
+        if (!s_ctl.loaded) {
+            if (!g_host.headless) gamepad_init();
+            ctl_load();
+        }
+        if (!g_host.headless) gamepad_update();
+        return read_players(status);
+    }
+    return 0;
+}
+
+/* ---- PADClamp: the Nintendo SDK's, so the sticks and triggers read as on the console ---- */
+static void clamp_stick(s8* px, s8* py, int max, int xy, int min) {
+    int x = *px, y = *py, sx = 1, sy = 1, d;
+    if (x < 0) sx = -1, x = -x;
+    if (y < 0) sy = -1, y = -y;
+    x = x <= min ? 0 : x - min;
+    y = y <= min ? 0 : y - min;
+    if (x == 0 && y == 0) {
+        *px = *py = 0;
+        return;
+    }
+    if (xy * y <= xy * x) {
+        d = xy * x + (max - xy) * y;
+        if (xy * max < d) {
+            x = xy * max * x / d;
+            y = xy * max * y / d;
+        }
+    } else {
+        d = xy * y + (max - xy) * x;
+        if (xy * max < d) {
+            x = xy * max * x / d;
+            y = xy * max * y / d;
+        }
+    }
+    *px = (s8)(sx * x);
+    *py = (s8)(sy * y);
+}
+static void clamp_trigger(u8* t, int min, int max) {
+    int v = *t;
+    if (v <= min) v = 0;
+    else {
+        if (v > max) v = max;
+        v -= min;
+    }
+    *t = (u8)v;
+}
+void PADClamp(PADStatus* status) {
+    int i;
+    for (i = 0; i < 4; i++) {
+        PADStatus* s = &status[i];
+        if (s->err != PAD_ERR_NONE) continue;
+        clamp_stick(&s->stickX, &s->stickY, 72, 40, 15);
+        clamp_stick(&s->substickX, &s->substickY, 59, 31, 15);
+        clamp_trigger(&s->triggerLeft, 30, 180);
+        clamp_trigger(&s->triggerRight, 30, 180);
+    }
+}
+
+/* how hard the next rumble on a pad is: the game's vibe level (controls.c do_vibe -> scePadSetActDirect) */
+static float s_rumble_level[4] = {1, 1, 1, 1};
+void pc_pad_rumble_level(int chan, float level) {
+    if (chan >= 0 && chan < 4 && level > 0) s_rumble_level[chan] = level;
+}
+void PADControlMotor(s32 chan, u32 command) {
+    if (chan < 0 || chan >= 4 || !s_ctl.loaded) return;
+    {
+        int d = port_device(chan);   /* the player's own controller, if it plays with one */
+        if (d >= 1) gamepad_rumble(d, command == PAD_MOTOR_RUMBLE ? s_rumble_level[chan] : 0);
+    }
+    if (g_host.menulog && command == PAD_MOTOR_RUMBLE) host_log("rumble: pad %d at %.1f\n", (int)chan, s_rumble_level[chan]);
+}
+void PADControlAllMotors(const u32* commandArray) {
+    int i;
+    for (i = 0; i < 4; i++) PADControlMotor(i, commandArray[i]);
+}

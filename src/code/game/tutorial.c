@@ -413,6 +413,12 @@ int NewHelp(int num, int pnum, void *pos) {
     int mode;
     int unused2;
 
+#ifdef PLATFORM_PC
+    {
+        int net_no_help(void);
+        if (net_no_help()) return 0;   /* online: a hint would hold everybody up */
+    }
+#endif
     if (num < 0 || num >= num_helps) return 0;
     if (e->msg < 0) return 0;
     if (trig_cam_active != 0) return 0;

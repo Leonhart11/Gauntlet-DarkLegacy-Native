@@ -287,3 +287,11 @@ void MBCameraUpdate(f32* pos, f32* uvs)
     view3[3][1] = view3[0][1] * y + view3[1][1] * x + view3[2][1] * z;
     view3[3][2] = view3[0][2] * y + view3[1][2] * x + view3[2][2] * z;
 }
+
+#ifdef PLATFORM_PC
+/* the 2D size MBWorldToScreen's results are in (controls.c mouse aiming) */
+void pc_screen_virtual(f32* w, f32* h) {
+    *w = (f32)pbg->frame_p->virtual_width;
+    *h = (f32)pbg->frame_p->virtual_height;
+}
+#endif

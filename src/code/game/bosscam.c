@@ -11,6 +11,9 @@
 #include "code/mb/mb_window.h"
 #include "code/mb/mb_blit.h"
 #include "code/game/newcam.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/party.h"
+#endif
 #include "code/game/gauntworld.h"
 #include "code/game/items.h"
 #include "code/game/sfx.h"
@@ -263,6 +266,11 @@ s32 CameraLimitPlayerDpos(s32 pidx, f32 *dpos, s32 slideok) {
             dpos[1] = dy;
         }
     } else if (newcam_mode == 2) {
+#ifdef PLATFORM_PC
+        if (party_leaves(pidx, dpos)) {
+            return 1; /* Party Cameras: this hero goes on with a window of their own */
+        }
+#endif
         result = StdCamLimitPlayerDpos((struct NcPlayer *)obj, dpos, slideok);
     } else {
         result = screen_limitation(*obj, dpos);

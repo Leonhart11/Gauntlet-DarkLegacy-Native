@@ -49,6 +49,11 @@ MBUVScaleAdd MB_tex_shift_node[64];
 MBTexScroll MB_tex_shift_tex[64];
 
 const char sTooManyUVScaleAddStr[] = "Too many UV Scale Add nodes active\n";
+#ifdef PLATFORM_PC
+#define MB_NODE_LIMIT 0x7000 /* room for Veteran Mode's enemies */
+#else
+#define MB_NODE_LIMIT 0x3000
+#endif
 const char sTooManyNodesStr[] = "Too many nodes";
 
 static f32 MBTreePoolHugeFloat(void)
@@ -699,7 +704,7 @@ void MBRemoveNodeChild(mbnode* child)
         node = AllocMem(0x80); \
         node->id = MBNumNodes; \
         MBNumNodes++; \
-        if (MBNumNodes >= 0x3000) \
+        if (MBNumNodes >= MB_NODE_LIMIT) \
             FatalErrorC(sTooManyNodesStr, 0x804000); \
     } \
     return node; \

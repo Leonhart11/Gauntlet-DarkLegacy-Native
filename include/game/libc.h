@@ -14,6 +14,9 @@
 extern "C" {
 #endif
 
+#ifdef PLATFORM_PC
+/* PC version: the C library's own declarations (port/include/pc_prelude.h) */
+#else
 f32 sin(f32 x);
 f32 cos(f32 x);
 f32 atan2(f32 y, f32 x);
@@ -46,6 +49,7 @@ void *bsearch(const void *key, const void *base, size_t num, size_t size,
               int (*cmp)(const void *, const void *));
 int printf(const char *fmt, ...);
 s32 toupper(s32 c);
+#endif
 
 #ifdef __cplusplus
 }

@@ -32,6 +32,9 @@ typedef struct AtreeVec {
 #define NODE_OBJ(n) ((mbnode *)(n)->node)
 
 static inline u32 swap32(u32 value) {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return value;
+#endif
     u32 result;
     u8 *src = (u8 *) &value;
     u8 *dst = (u8 *) &result;
@@ -995,6 +998,9 @@ void AtreeAlloc(s32 anodemax, s32 animmax) {
     if (AtreeNodeList == NULL) {
         if (anodemax < 0) {
             anodemax = 0xE00;
+#ifdef PLATFORM_PC
+            anodemax = 0x3000; /* room for Veteran Mode's enemies and a split party's */
+#endif
         }
         AnodeMax = anodemax;
         AtreeNodeList = AllocMem(anodemax * sizeof(anode));
@@ -1002,6 +1008,9 @@ void AtreeAlloc(s32 anodemax, s32 animmax) {
     if (AnimDataList == NULL) {
         if (animmax < 0) {
             animmax = 0xC00;
+#ifdef PLATFORM_PC
+            animmax = 0x2800;
+#endif
         }
         AnimDataMax = animmax;
         AnimDataList = AllocMem(animmax * sizeof(animdata));

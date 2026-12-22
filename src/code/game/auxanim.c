@@ -38,6 +38,9 @@ static inline u32 OAnimSwapWord(u32 value)
     u8* source = (u8*)&value;
     u8* destination = (u8*)&result;
 
+#ifdef PLATFORM_PC /* the PC is little-endian too: nothing to swap */
+    return value;
+#endif
     destination[0] = source[3];
     destination[1] = source[2];
     destination[2] = source[1];
@@ -77,6 +80,13 @@ void DoSpecialTexmods(void)
     u32 rate;
     int tex;
 
+#ifdef PLATFORM_PC
+    /* above 30 fps AFrame stays the same for several frames: "AFrame % rate == 0" (or rate 0) would step the
+       animation on each of them */
+    if (!pc_aframe_stepped) {
+        return;
+    }
+#endif
     for (i = 0; i < special_texmod_num; i++) {
         tm = &special_texmods[i];
         rate = tm->rate;
@@ -232,6 +242,11 @@ void DoTexModSub(TEXMOD* texmod)
     if ((int)rate > 0 && AFrame % rate != 0) {
         return;
     }
+#ifdef PLATFORM_PC
+    if (!pc_aframe_stepped) {
+        return;   /* see DoSpecialTexmods */
+    }
+#endif
 
     texmod->frame++;
     mode = texmod->nframes;

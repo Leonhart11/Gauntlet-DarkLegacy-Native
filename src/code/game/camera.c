@@ -50,6 +50,9 @@
 #include "code/game/attract.h"
 #include "code/game/gamemain.h"
 #include "game/worlddata.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/coop.h"
+#endif
 /*
  * The camera supervisor block.
  *
@@ -131,7 +134,13 @@ typedef struct CameraStateHead {
     f32 start_wpos[3];
     f32 start_attn[3];
 } CameraStateHead;
+#ifdef PLATFORM_PC
+u8 gCameraStateBlock[sizeof(CameraStateView)] __attribute__((aligned(16)));
+#define gCameraState (*(CameraStateHead *)gCameraStateBlock)
+typedef char camera_block_layout_check[(sizeof(Camera) * 6 == 0x948 && sizeof(CameraStateView) == 0xD58) ? 1 : -1];
+#else
 CameraStateHead gCameraState;
+#endif
 
 /* .sdata */
 s32 LockCamEnable = 1; /* do_camera clears it while a player is on a moving object */
@@ -573,6 +582,9 @@ void change_camera_mode(s32 num)
             case 0:
             case 1:
                 vb_elapsed = 1;
+#ifdef PLATFORM_PC
+                vb_elapsed_f = 1.0f;
+#endif
                 cam->mode++;
                 break;
             default:
@@ -660,7 +672,12 @@ void change_camera_mode(s32 num)
 
 /* Used before its definition with the .bss block at the end of the file
  * (P9: the definition stays there). */
+#ifdef PLATFORM_PC
+#define CAMERA_TARGETS ((CameraTarget *)(gCameraStateBlock + 0xA10))
+#else
 extern CameraTarget target[15];
+#define CAMERA_TARGETS target
+#endif
 
 
 
@@ -776,7 +793,7 @@ void move_camera(s32 num) {
                     if ((f64)rate < 0.15) {
                         rate = 0.15f;
                     }
-                    cam->radius += rate * (f32)vb_elapsed;
+                    cam->radius += rate * (f32)VB_SMOOTH(vb_elapsed);
                     if ((f64)cam->radius >= 15.0) {
                         cam->radius = 15.0f;
                     }
@@ -803,7 +820,7 @@ void move_camera(s32 num) {
                     (0.5 * guess * (3.0 - guess * guess * distance)));
                 distance = rootVector;
             }
-            stepDouble = 0.3 * (f64)vb_elapsed;
+            stepDouble = 0.3 * (f64)VB_SMOOTH(vb_elapsed);
             divisor = distance;
             if ((f64)distance >= stepDouble) {
                 if ((f64)distance > 12.0) {
@@ -1120,6 +1137,9 @@ void move_camera(s32 num) {
 
 
 
+#ifdef PLATFORM_PC /* this unit's own static copy, apart from controls.c's sqrtf (controls.h) */
+#define sqrtf camera_sqrtf
+#endif
 static inline f32 sqrtf(f32 x) {
     volatile f32 y;
     if (x > 0.0f) {
@@ -1450,10 +1470,10 @@ void StandardCamera(s32 num)
     targetExtent = ScreenUsageRatio;
     ts_old = trans_speed;
     if (targetExtent < 0.6) {
-        trans_speed = (f32)(0.7 * vb_elapsed);
+        trans_speed = (f32)(0.7 * VB_SMOOTH(vb_elapsed));
         ld_max = 16.0f;
     } else if (targetExtent >= 0.9) {
-        trans_speed = (f32)(0.25 * vb_elapsed);
+        trans_speed = (f32)(0.25 * VB_SMOOTH(vb_elapsed));
         ld_max = 24.5f;
     } else {
         f64 extentDelta = 0.9 - targetExtent;
@@ -1463,7 +1483,7 @@ void StandardCamera(s32 num)
     }
 
     if (OnRotator < 0 && targetExtent >= 1.0) {
-        trans_speed = targetExtent * (f32)vb_elapsed;
+        trans_speed = targetExtent * (f32)VB_SMOOTH(vb_elapsed);
         ld_max = 10.0f;
     } else {
         previousSpeed = ts_old;
@@ -1688,7 +1708,7 @@ void FirstPersonCamera(s32 num) {
         case 2:
             turn = cam->pyr[0];
             if (0.0 != turn) {
-                step = 0.05 * (u32)(s32)vb_elapsed;
+                step = 0.05 * VB_SMOOTH((u32)(s32)vb_elapsed);
                 if (turn < 0.0f) {
                     cam->pyr[0] = AddAngle(turn, step);
                     if (cam->pyr[0] >= 0.0) {
@@ -1703,7 +1723,7 @@ void FirstPersonCamera(s32 num) {
             }
             diff = FixAngle(cam->pyr[1] - base);
             if (0.0 != diff) {
-                step = (3.141592654 / 90.0) * (u32)(s32)vb_elapsed;
+                step = (3.141592654 / 90.0) * VB_SMOOTH((u32)(s32)vb_elapsed);
                 if (diff < 0.0f) {
                     cam->pyr[1] = AddAngle(cam->pyr[1], step);
                     if (FixAngle(cam->pyr[1] - base) >= 0.0) {
@@ -1765,10 +1785,10 @@ static inline f64 speedRange(void) { return 24.5 - 16.0; }
 static inline void calc_cam_speed(void) {
     f64 t;
     if (ScreenUsageRatio < 0.6) {
-        trans_speed = 0.7 * vb_elapsed;
+        trans_speed = 0.7 * VB_SMOOTH(vb_elapsed);
         ld_max = 16.0f;
     } else if (ScreenUsageRatio >= 0.9) {
-        trans_speed = 0.25 * vb_elapsed;
+        trans_speed = 0.25 * VB_SMOOTH(vb_elapsed);
         ld_max = 24.5f;
     } else {
         t = 0.9 - ScreenUsageRatio;
@@ -1776,7 +1796,7 @@ static inline void calc_cam_speed(void) {
         ld_max = 24.5 - 3.33333333 * (t * speedRange());
     }
     if (OnRotator < 0 && ScreenUsageRatio >= 1.0) {
-        trans_speed = ScreenUsageRatio * vb_elapsed;
+        trans_speed = ScreenUsageRatio * VB_SMOOTH(vb_elapsed);
         ld_max = 10.0f;
     }
 }
@@ -2241,6 +2261,9 @@ void init_game_cam(s32 skip_initview)
     }
 
     NumEnemies = cd->enemax;
+#ifdef PLATFORM_PC
+    NumEnemies = coop_enemy_slots(NumEnemies);
+#endif
     if ((s8)cd->limits_start_event[0] == 0) { /* Xbox char limits: signed */
         margin[0] = 8.0f;
         margin[1] = 0.0f;
@@ -2639,13 +2662,13 @@ void rotate_camera(s32 num) {
             return;
         }
         if (rot_dir > 0) {
-            yaw_dest = old + 0.05235987756666667 * vb_elapsed;
+            yaw_dest = old + 0.05235987756666667 * VB_SMOOTH(vb_elapsed);
             if (old < tbl[yaw_mode] && yaw_dest >= tbl[yaw_mode]) {
                 yaw_dest = tbl[yaw_mode];
                 cam_wait = 0;
             }
         } else {
-            yaw_dest = old - 0.05235987756666667 * vb_elapsed;
+            yaw_dest = old - 0.05235987756666667 * VB_SMOOTH(vb_elapsed);
             switch (yaw_mode) {
             case 2:
                 if (old > -3.141592654 && yaw_dest <= -3.141592654) {
@@ -2689,7 +2712,7 @@ void rotate_camera(s32 num) {
         if (diff < 0.004363323130555556) {
             diff = 0.004363323f;
         }
-        step = diff * vb_elapsed;
+        step = diff * VB_SMOOTH(vb_elapsed);
         if (rot_dir > 0 && cam->pyr[1] != yaw_dest) {
             cam->pyr[1] += step;
             cam->pyr[1] = cam->pyr[1] > 3.141592654 ? cam->pyr[1] - 6.283185308
@@ -3107,7 +3130,7 @@ f32 turn_wsel_cam(Camera *c_ptr, f32 desty) {
         wrapped = raw;
     }
     delta = (f32)wrapped;
-    maxdy = (f32)(0.034906585044444445 * (f64)vb_elapsed);
+    maxdy = (f32)(0.034906585044444445 * (f64)VB_SMOOTH(vb_elapsed));
     if ((f64)delta >= 0.0) {
         if ((f64)delta <= (f64)maxdy) {
             snap = 1;
@@ -3174,7 +3197,7 @@ void MoveCam_walk(s32 num) {
         s = sin(cam->num1);
         y = 0.0f;
         c = getCos(cam->num1);
-        step = 0.1 * vb_elapsed;
+        step = 0.1 * VB_SMOOTH(vb_elapsed);
         s *= step;
         y *= step;
         c *= step;
@@ -3244,7 +3267,7 @@ f32 cam_turn(f32 cury, f32 desty) {
     if (fabsf_inline(d) <= 0.017453292522222223) {
         done = 1;
     } else {
-        maxdy = 0.017453292522222223 * vb_elapsed;
+        maxdy = 0.017453292522222223 * VB_SMOOTH(vb_elapsed);
         if (d >= 0.0f) {
             if (d <= maxdy) {
                 done = 1;
@@ -3332,8 +3355,8 @@ void MoveCam_flyby_mode(s32 num) {
     }
     switch (attract_cam_mode) {
     case 0:
-        spd = 0.2 * vb_elapsed;
-        cam->radius -= (f32)(vb_elapsed * (0.00833333 * (cam->radius - cam->num1)));
+        spd = 0.2 * VB_SMOOTH(vb_elapsed);
+        cam->radius -= (f32)(VB_SMOOTH(vb_elapsed) * (0.00833333 * (cam->radius - cam->num1)));
         radius_changed = 1;
         cam->vel[0] = -spd;
         if (cam->wpos[1] < cam->num2) {
@@ -3346,7 +3369,7 @@ void MoveCam_flyby_mode(s32 num) {
         }
         break;
     case 1:
-        cam->pyr[1] += (f32)(0.0026179938783333335 * vb_elapsed);
+        cam->pyr[1] += (f32)(0.0026179938783333335 * VB_SMOOTH(vb_elapsed));
         cam->pyr[1] = WRAP_PI(cam->pyr[1]);
         svec[0] = 0.0f;
         svec[1] = 0.0f;
@@ -3364,7 +3387,7 @@ void MoveCam_flyby_mode(s32 num) {
     case -1:
     default:
         stop = 0;
-        spd = 0.2 * vb_elapsed;
+        spd = 0.2 * VB_SMOOTH(vb_elapsed);
         cam->pyr[0] = -cam->pyr[0];
         att_rotate_camera(num);
         cam->pyr[0] = -cam->pyr[0];
@@ -3411,7 +3434,7 @@ void MoveCam_flyby_mode(s32 num) {
                 if (att_move_pitch_vel < CAM_PI / 360.0) {
                     att_move_pitch_vel += 0.05 * CAM_PI / 180.0;
                 }
-                att_move_pitch += att_move_pitch_vel * vb_elapsed;
+                att_move_pitch += att_move_pitch_vel * VB_SMOOTH(vb_elapsed);
                 if (att_move_pitch >= adp) {
                     stop = 1;
                 }
@@ -3419,7 +3442,7 @@ void MoveCam_flyby_mode(s32 num) {
                 if (att_move_pitch_vel > -CAM_PI / 360.0) {
                     att_move_pitch_vel -= 0.05 * CAM_PI / 180.0;
                 }
-                att_move_pitch += att_move_pitch_vel * vb_elapsed;
+                att_move_pitch += att_move_pitch_vel * VB_SMOOTH(vb_elapsed);
                 if (att_move_pitch <= adp) {
                     stop = 1;
                 }
@@ -3436,7 +3459,7 @@ void MoveCam_flyby_mode(s32 num) {
             done = 0;
             diff = ady - att_move_yaw;
             diff = WRAP_PI(diff);
-            step = att_move_yaw_vel * vb_elapsed;
+            step = att_move_yaw_vel * VB_SMOOTH(vb_elapsed);
             if (diff > 0.0f) {
                 if (att_move_yaw_vel < CAM_PI / 360.0) {
                     att_move_yaw_vel += 0.05 * CAM_PI / 180.0;
@@ -3480,7 +3503,7 @@ void MoveCam_flyby_mode(s32 num) {
         cam->pyr_delta[0] = 0.0f;
         cam->pyr_delta[1] = 0.0f;
         cam->pyr_delta[2] = 0.0f;
-        step = att_unit_dp * vb_elapsed;
+        step = att_unit_dp * VB_SMOOTH(vb_elapsed);
         if (dest_pitch - default_pitch > 0.0f) {
             default_pitch += step;
             if (dest_pitch <= default_pitch) {
@@ -3532,7 +3555,7 @@ void att_rotate_camera(s32 num) {
     mgr->yaw_hist[0] = prev;
     att_receive_yaw(num);
     diff = fabsf_inline2(yaw_dest - cam->pyr[1]);
-    step = att_unit_dy * vb_elapsed;
+    step = att_unit_dy * VB_SMOOTH(vb_elapsed);
     if (rot_dir > 0 && cam->pyr[1] != yaw_dest) {
         cam->pyr[1] += step;
         cam->pyr[1] = cam->pyr[1] > 3.141592654 ? cam->pyr[1] - 6.283185308
@@ -3918,7 +3941,7 @@ s32 MoveCam_startstage(s32 num) {
             if (dist > 200.0f) {
                 dist = 200.0f;
             }
-            t = vb_elapsed / (f64)dist;
+            t = VB_SMOOTH(vb_elapsed) / (f64)dist;
             if (t > 1.0) {
                 t = 1.0f;
             }
@@ -3938,7 +3961,7 @@ s32 MoveCam_startstage(s32 num) {
         len = Length(ex, ey, ez);
         if (len >= 0.3) {
             len = len > 20.0 ? 20.0f : len;
-            t = vb_elapsed / (f64)len;
+            t = VB_SMOOTH(vb_elapsed) / (f64)len;
             if (t > 1.0) {
                 t = 1.0f;
             }
@@ -3991,7 +4014,7 @@ void write_stage_info(s32 timer) {
     u32 flags;
 
     scale = stage_scale;
-    stage_scale = 0.025 * vb_elapsed + scale;
+    stage_scale = 0.025 * VB_SMOOTH(vb_elapsed) + scale;
     if (timer <= 1 || stage_scale > 2.0) {
         stage_scale = 2.0f;
     }
@@ -4109,7 +4132,7 @@ void get_rotation_for_multiplayer(s32 num, s32 directly) {
     } else {
         if (found_transmitter != 0) {
             target = dest_pitch;
-            rate = 0.0020943951026666666 * vb_elapsed;
+            rate = 0.0020943951026666666 * VB_SMOOTH(vb_elapsed);
             step = 0.02 * cam_fabsf(target - default_pitch);
             if (step < rate) {
                 step = rate;
@@ -4423,7 +4446,7 @@ f32 get_cam_dist(s32 num) {
     minx = minZ = 10000000.0f;
     maxx = maxZ = -10000000.0f;
     result = obj->radius;
-    box = target;
+    box = CAMERA_TARGETS;
     for (i = 0; i < 15; i++, box++) {
         if (box->active > 0) {
             x = box->projectedTop[0];
@@ -4799,7 +4822,7 @@ void del_target(void *gp) {
     s32 found = 0;
 
     if (num_targets != 0) {
-        for (i = 0, p = target; i < 15; i++, p++) {
+        for (i = 0, p = CAMERA_TARGETS; i < 15; i++, p++) {
             if (p->active != 0 && (struct OBJGRP *)gp == p->object) {
                 p->active = 0;
                 found = 1;
@@ -4866,7 +4889,7 @@ void init_targets(void) {
     CameraTarget *p;
     s32 i;
 
-    for (i = 0, p = target; i < 15; i++, p++) {
+    for (i = 0, p = CAMERA_TARGETS; i < 15; i++, p++) {
         p->active = 0;
         p->object = NULL;
         p->position[0] = 0.0f;
@@ -5494,6 +5517,9 @@ void InitCamera(s32 lock)
             } else {
                 camera_data* hdr = level_data->camera;
                 NumEnemies = hdr->enemax;
+#ifdef PLATFORM_PC
+                NumEnemies = coop_enemy_slots(NumEnemies);
+#endif
                 attract_cam_mode = hdr->attcam;
                 if (attract_cam_mode < 0 && StartAttTransmitter == 0) {
                     attract_cam_mode = 0;
@@ -5702,6 +5728,9 @@ void InitCamera(s32 lock)
             max_radius = hdr->maxrad;
             AutoUnlockReset = 18000;
             NumEnemies = hdr->enemax;
+#ifdef PLATFORM_PC
+            NumEnemies = coop_enemy_slots(NumEnemies);
+#endif
             uiFov = scrH == 256 ? 42 : 64;
             ((CameraStateView*)cs)->cameras[0].state = 1;
         }
@@ -6101,8 +6130,10 @@ void debug_camera_pos(void) {
 }
 
 /* .bss: the rest of the supervisor block, defined in reverse address order. */
+#ifndef PLATFORM_PC /* PC: part of gCameraStateBlock */
 CameraTarget target[15];
 Camera Cam[6];
 f32 posbuf[9][3];
 f32 lenbuf[7];
 f32 SuperWpos[3];
+#endif

@@ -30,6 +30,7 @@ extern "C" {
  */
 
 struct Critter;
+struct CritterDamageDef;
 struct mbnode;   /* include/game/mbnode.h */
 struct LOOKOUT; /* include/code/game/items.h (Xbox struct LOOKOUT) */
 struct item;       /* include/code/game/items.h */

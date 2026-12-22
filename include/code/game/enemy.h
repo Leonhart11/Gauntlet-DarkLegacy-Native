@@ -196,7 +196,13 @@ typedef struct EnemyTypeName {
 } EnemyTypeName;
 
 /* -- module globals (GC GUNE5D) -- */
-extern Enemy enemies[25];  /* 0x80251C18 active enemy records */
+#ifdef PLATFORM_PC
+#define ENEMY_SLOTS 124 /* 25 for each part of a split party, or more in Veteran Mode (port/host/party.c, coop.c);
+                         * a generator keeps a slot number in an s8, so never above 127 */
+#else
+#define ENEMY_SLOTS 25
+#endif
+extern Enemy enemies[ENEMY_SLOTS];  /* 0x80251C18 active enemy records */
 extern s32 NumEnemies;     /* 0x80344744 usable slots (level's maxenemies) */
 extern u32 enemy_anim[45];
 extern s32 enedir[256];

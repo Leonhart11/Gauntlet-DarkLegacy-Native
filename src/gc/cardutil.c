@@ -118,6 +118,13 @@ void cardStart(void* stack, u32 stackSize, s32 priority) {
     OSCreateThread((OSThread*)gCardBuf, (void* (*)(void*))cardThreadMain, NULL,
                    stack, stackSize, priority, 1);
     OSResumeThread((OSThread*)gCardBuf);
+#ifdef PLATFORM_PC
+    /* the GameCube's worker runs first (higher priority) and its first pass leaves command at -1 (idle);
+       on the PC wait for that, or the next command is taken as "busy" and dropped */
+    while (*(volatile s32*)&gCardMgr.command != -1) {
+        VIWaitForRetrace();
+    }
+#endif
     do {
         VIWaitForRetrace();
     } while (gCardMgr.result == -1);

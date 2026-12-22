@@ -77,7 +77,7 @@ void PlayerDoWeapTrail(Player *pp) {
     u32 object;
 
     lastIndex = pp->weap_trail_max;
-    if (pp->node == NULL || vb_elapsed == 0) {
+    if (pp->node == NULL || VB_SMOOTH(vb_elapsed) == 0) {
         return;
     }
 
@@ -92,7 +92,7 @@ void PlayerDoWeapTrail(Player *pp) {
                 } else {
                     alpha = 0;
                 }
-                alpha += weaptrail_dalpha * vb_elapsed;
+                alpha += weaptrail_dalpha * VB_SMOOTH(vb_elapsed);
                 if (alpha >= 255) {
                     alpha = 255;
                     *slot = MBRemoveNode(node, 1);
@@ -809,6 +809,9 @@ void ClearPlyrData(s32 index) {
 #define TAG(s) (((s)[0] << 24) | ((s)[1] << 16) | ((s)[2] << 8) | (s)[3])
 
 static inline u32 swap32(u32 value) {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return value;
+#endif
     u32 result;
     u8 *src = (u8 *) &value;
     u8 *dst = (u8 *) &result;

@@ -4,6 +4,9 @@
 #include "code/game/gamedefs.h"
 #include "code/game/gamemain.h"
 #include "code/game/options.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 /* .bss 0x80257590 (0x30 bytes), the whole of this TU's .bss in splits.txt. */
 OPTIONS Options;
@@ -17,6 +20,9 @@ void SetNumPlayers(s32 nplayers, s32 gameplayers, s32 liveplayers)
         gameplayers = 4;
     }
     NumInGamePlayers = gameplayers;
+#ifdef PLATFORM_PC
+    nplayers = net_party(nplayers);   /* online: the level is made for the host's party */
+#endif
     if (Options.players == 0) {
         NumVirtualPlayers = nplayers;
     } else {

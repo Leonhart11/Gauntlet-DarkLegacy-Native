@@ -709,8 +709,13 @@ s32 sceClose(s32 fd) {
  * main.dol changes. Name from Xbox fakelib.obj, whose DMAChannel is 0x5A0 apart
  * from the next object (CurHandler) too. Element type unknown (no Xbox type). */
 static u8 DMAChannel[0x5A0];
-static StreamEntry sStreams[1];
-static u8 sStreamBuffers[1][0x4020];
+#ifdef PLATFORM_PC
+#define STREAMS 4   /* a hero who joins loads at once, also while something else is loading in the background */
+#else
+#define STREAMS 1
+#endif
+static StreamEntry sStreams[STREAMS];
+static u8 sStreamBuffers[STREAMS][0x4020];
 
 /* Stand-in PS2 memory no code here uses: two 8 KB scratchpad blocks
  * (pb_mem.c's spaddr_mem), the 16-byte target of the register pointers
@@ -741,12 +746,12 @@ s32 sceOpen(char *path, u32 flags, ...) {
     if (!(flags & 1)) {
         return -1;
     }
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < STREAMS; i++) {
         if (!sStreams[i].used) {
             break;
         }
     }
-    if (i == 1) {
+    if (i == STREAMS) {
         return -1;
     }
     *(StreamEntry **)&e = &sStreams[i];
@@ -840,6 +845,12 @@ s32 scePadSetActAlign(s32 port, s32 slot, u8* data) {
 }
 
 s32 scePadSetActDirect(s32 port, s32 slot, u8 *data) {
+#ifdef PLATFORM_PC
+    {
+        void pc_pad_rumble_level(int chan, float level);
+        pc_pad_rumble_level(slot + port * 4, data[1] / 255.0f);
+    }
+#endif
     G3DSetRumble(data[0] != 0, data[1] / 255.0f, slot + port * 4);
     return 1;
 }

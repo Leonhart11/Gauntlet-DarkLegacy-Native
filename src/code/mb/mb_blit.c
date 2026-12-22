@@ -123,7 +123,11 @@ typedef struct BlitGsAlpha {
 } BlitGsAlpha;
 
 /* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
+#ifdef PLATFORM_PC /* one definition for the whole PC build (port/sdk/runtime.c) takes a double */
+s32 __cvt_fp2unsigned(f64 x);
+#else
 s32 __cvt_fp2unsigned(f32 x);
+#endif
 s32 pbTexLoaded(u32 model, u16 index, s32 mask); /* see pb_texture.h */
 
 /* .sdata */
@@ -760,7 +764,13 @@ void MBStartBlits(void) {
 /* Dolphin SDK GXSetChanMatColor(GXChannelID, GXColor) takes the colour by
  * value; the callers here pass the address of their own copy (see the
  * include block above). */
+#ifdef PLATFORM_PC
+/* PC: the colour goes by address to a function that takes it so (port/sdk/gx.c) */
+extern "C" void pc_GXSetChanMatColorPtr(GXChannelID chan, GXColor *mat_color);
+#define GXSetChanMatColor pc_GXSetChanMatColorPtr
+#else
 void GXSetChanMatColor(GXChannelID chan, GXColor *mat_color);
+#endif
 
 void DrawBlitFlatQuad(void *quad) {
     MBBlitLetter *o = (MBBlitLetter *)quad;

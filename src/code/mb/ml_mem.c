@@ -151,6 +151,9 @@ typedef struct MbSwapWorkspace {
     MbSwapPair pair[6];
 } MbSwapWorkspace;
 
+#ifdef PLATFORM_PC /* PC data is little-endian already: copy, no swap */
+#define MB_SWAP32_AT(output, value, swap) do { (output) = (value); } while (0)
+#else
 #define MB_SWAP32_AT(output, value, swap) do { \
     (swap).src.word = (value); \
     (swap).dst.byte[0] = (swap).src.byte[3]; \
@@ -159,6 +162,7 @@ typedef struct MbSwapWorkspace {
     (swap).dst.byte[3] = (swap).src.byte[0]; \
     (output) = (swap).dst.word; \
 } while (0)
+#endif
 
 u8 MBSetupWad(void* wad, char* base)
 {

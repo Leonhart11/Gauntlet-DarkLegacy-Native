@@ -3,6 +3,17 @@
  * the Xbox order; the three small helpers at the end correspond to the first
  * Xbox SHOP.OBJ functions. Players are typed through code/game/player.h. */
 #include "common.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/menu_pc.h"
+#include "../../../port/host/net_game.h"
+/* a left click over this player's quarter of the screen, for the shop's "press A to continue" pages */
+static s32 pc_shop_click(s32 player) {
+    const PcMouse* m;
+    pc_menu_owns_mouse();
+    m = pc_mouse();
+    return m->lclick && m->inside && m->x >= player * 128 && m->x < player * 128 + 128;
+}
+#endif
 #include "code/game/shop.h"
 #include "code/game/controls.h"
 #include "code/game/player.h"
@@ -88,6 +99,9 @@ static s32 shop_bg[4][5];
 
 /* The first part name doubles as the .rodata base the functions index. */
 const char sShpGold[12] = "SHP_GOLD";
+#ifdef PLATFORM_PC
+extern const char sShopText[0x98];
+#endif
 ShopMisc shop_misctab[6] = {
     { (char *)sShpGold, 0, 0x140, -10 },
     { "SHP_BONES", 0, 0x140, -10 },
@@ -216,7 +230,11 @@ s32 do_shop(void) {
                     case 2:
                     case 3:
                         if (show_piles(i) == 0) {
+#ifdef PLATFORM_PC
+                            if (PlayerControl[p->index].edges & 0x2000000 || pc_shop_click(p->index)) {
+#else
                             if (PlayerControl[p->index].edges & 0x2000000) {
+#endif
                                 AudioCursorSelect();
                                 hide_piles(i);
                                 p->shop_x = 4;
@@ -271,7 +289,11 @@ s32 do_shop(void) {
                         break;
                     case 10:
                         draw_inventory_panel(i);
+#ifdef PLATFORM_PC
+                        if (PlayerControl[i].edges & 0x2000000 || pc_shop_click(i)) {
+#else
                         if (PlayerControl[i].edges & 0x2000000) {
+#endif
                             AudioCursorSelect();
                             end_inventory_panel(i);
                             p->shop_x++;
@@ -331,7 +353,11 @@ s32 do_shop(void) {
 
 s32 shop_show_final_stats(Player *pp)
 {
+#ifdef PLATFORM_PC /* the strings are reached as offsets from the start of .rodata (sShpGold); sShopText starts at +0x44 */
+    char *str = (char *)sShopText - 0x44;
+#else
     char *str = (char *)sShpGold;
+#endif
     s32 t;
     s32 left;
     s32 lx = shop_lx[pp->index] + 8;
@@ -419,7 +445,11 @@ s32 shop_show_final_stats(Player *pp)
         done = 1;
     }
     if (done) {
+#ifdef PLATFORM_PC
+        if (PlayerControl[pp->index].edges & 0x02000000 || pc_shop_click(pp->index)) {
+#else
         if (PlayerControl[pp->index].edges & 0x02000000) {
+#endif
             AudioCursorSelect();
             pp->shop_sub = 0;
             return 1;
@@ -456,7 +486,11 @@ s32 shop_show_lv(Player *pp, s32 arg)
 
     kScale = 0.48f;
     exps = &pp->save_backup.atts[pp->character];
+#ifdef PLATFORM_PC
+    fmts = (char *)sShopText - 0x44;
+#else
     fmts = (char *)sShpGold;
+#endif
     lx = shop_lx[pp->index] + 8;
     rx = shop_lx[pp->index] + 88;
     xcol = shop_cx[pp->index];
@@ -617,7 +651,11 @@ s32 shop_show_lv(Player *pp, s32 arg)
         done = 1;
     }
     if (done != 0) {
+#ifdef PLATFORM_PC
+        if (PlayerControl[pp->index].edges & 0x2000000 || pc_shop_click(pp->index)) {
+#else
         if (PlayerControl[pp->index].edges & 0x2000000) {
+#endif
             AudioCursorSelect();
             pp->shop_sub = 0;
             return 1;
@@ -1025,6 +1063,9 @@ void init_shop(s32 frommenu) {
     skip_shop = 0;
     shop_did_setup = 0;
     if (frommenu != 0) {
+#ifdef PLATFORM_PC
+        net_menu_screen();
+#endif
         TowerSetStartPos();
         PlayersRestoreHealth();
     }
@@ -1128,6 +1169,59 @@ static inline void calculate_player_shopping_parametersCopy(s32 player) {
     }
 }
 
+#ifdef PLATFORM_PC
+/* The shop on PC, over this player's quarter of the screen: a click on an item chooses it (the list then slides
+   to centre it), a left click on the chosen item buys it (as A), a right click sells it, the wheel moves the
+   cursor. pc_shop_row holds where write_shop_menu drew each row this frame. */
+static s32 pc_shop_row[4][0x40];
+static s32 pc_shop_rows_ok[4];
+static s32 pc_shop_up, pc_shop_dn, pc_shop_buy, pc_shop_sell;
+static s32 pc_shop_anchor_item[4] = { -1, -1, -1, -1 }, pc_shop_anchor_x[4], pc_shop_anchor_y[4];
+static void pc_shop_mouse(s32 player, Player* p) {
+    const PcMouse* m;
+    s32 i, hit = -1;
+    pc_menu_owns_mouse();
+    m = pc_mouse();
+    pc_shop_up = pc_shop_dn = pc_shop_buy = pc_shop_sell = 0;
+    if (!m->inside || m->x < player * 128 || m->x >= player * 128 + 128) {
+        return;
+    }
+    if (pc_shop_rows_ok[player] && m->y >= shop_topy - 0x18 && m->y < shop_boty + 0x18) {
+        for (i = 0; i < ITEMTAB_NUM && i < 0x40; i++) {
+            s32 top = pc_shop_row[player][i];
+            s32 bot = i + 1 < ITEMTAB_NUM && i + 1 < 0x40 ? pc_shop_row[player][i + 1] : top + 0x28;
+            if (m->y >= top && m->y < bot) {
+                hit = skipitem_flag[player][i] ? -1 : i;
+                break;
+            }
+        }
+    }
+    pc_shop_up = m->wheel > 0;
+    pc_shop_dn = m->wheel < 0;
+    /* after a click chose an item the list slides it away from the pointer; until the pointer moves, clicks
+       still mean that item (so a second click buys it) */
+    if (pc_shop_anchor_item[player] == p->shop_y && abs(m->x - pc_shop_anchor_x[player]) <= 4 &&
+        abs(m->y - pc_shop_anchor_y[player]) <= 4) {
+        hit = p->shop_y;
+    } else {
+        pc_shop_anchor_item[player] = -1;
+    }
+    if (scroll_flag[player] || hit < 0 || !(m->lclick || m->rclick)) {
+        return; /* no clicks while the list is still sliding */
+    }
+    if (hit != p->shop_y) { /* the list centres the chosen item, so the first click only chooses it */
+        p->shop_y = hit;
+        AudioClick2(player, 0);
+        pc_shop_anchor_item[player] = hit;
+        pc_shop_anchor_x[player] = m->x;
+        pc_shop_anchor_y[player] = m->y;
+        return;
+    }
+    pc_shop_buy = m->lclick;
+    pc_shop_sell = m->rclick;
+}
+#endif
+
 s32 do_shopping(s32 player) {
     s32 done = 0;
     s32 speed;
@@ -1151,10 +1245,17 @@ s32 do_shopping(s32 player) {
     if (curfreeze[player] != 0) {
         speed = curfreeze[player];
     }
+#ifdef PLATFORM_PC
+    pc_shop_mouse(player, p);
+#endif
     cursor_y[player] = p->shop_y - top_y[player];
 
     do {
+#ifdef PLATFORM_PC
+        if (new_down(player) || pc_shop_dn) {
+#else
         if (new_down(player)) {
+#endif
             if (!played) {
                 AudioClick2(player, 0);
                 played = 1;
@@ -1169,7 +1270,11 @@ s32 do_shopping(s32 player) {
                 top_y[player] = 0;
             }
         }
+#ifdef PLATFORM_PC
+        if (new_up(player) || pc_shop_up) {
+#else
         if (new_up(player)) {
+#endif
             if (!played) {
                 AudioClick2(player, 1);
                 played = 1;
@@ -1195,6 +1300,10 @@ s32 do_shopping(s32 player) {
     if (curfreeze[player] == 0) {
         buy = new_ctrl(0x02000000, player);
         sell = new_ctrl(0x01000000, player);
+#ifdef PLATFORM_PC
+        buy = buy || pc_shop_buy;
+        sell = sell || pc_shop_sell;
+#endif
     } else {
         buy = 0;
         sell = 0;
@@ -1544,6 +1653,12 @@ s32 write_shop_menu(s32 player, s32 speed) {
             }
             MBBlitSetY((MBBlit *)obj, y);
         }
+#ifdef PLATFORM_PC
+        if (i < 0x40) {
+            pc_shop_row[player][i] = y;
+            pc_shop_rows_ok[player] = 1;
+        }
+#endif
 
         if (y < shop_topy - shop_dim_dy) {
             alpha = 0x100;
@@ -1687,6 +1802,9 @@ typedef union ShopSwap32 {
 } ShopSwap32;
 
 static inline u32 swap32(u32 v) {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return v;
+#endif
     u32 out;
     u8 *src = (u8 *)&v;
     u8 *dst = (u8 *)&out;

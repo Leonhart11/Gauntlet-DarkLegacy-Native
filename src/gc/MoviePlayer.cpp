@@ -68,6 +68,9 @@ s32 gMovieAllocCount;
 MoviePlayer* gMovieStreamState __attribute__((aligned(8)));
 
 /* .bss */
+#ifdef PLATFORM_PC
+extern "C" void pc_GXInitTexObjNativeEndian(GXTexObj* obj);   /* port/sdk/gx.c */
+#endif
 GXTexObj gMovieTexObj;
 char gMovieAudioCallback[0x18];
 struct RingBuf;
@@ -978,12 +981,18 @@ static inline void MovieFreeCopy(void *p) throw() {
     }
 }
 
-inline void *operator new[](unsigned long size) {
+#ifdef PLATFORM_PC /* C++ linkage, which CodeWarrior did not insist on */
+extern "C++" {
+#endif
+inline void *operator new[](size_t size) {
     void *p;
     gMovieAllocCount++;
     p = AllocHiMem(size);
     return p;
 }
+#ifdef PLATFORM_PC
+}
+#endif
 
 static inline void SetupMovieTexDraw(GXTexObj *t) {
     GXColor color;
@@ -1078,7 +1087,7 @@ public:
     /* 0x0C */ s32 readPos;
     /* 0x10 */ s32 blockSize;
     /* 0x14 */ u8 active;
-    void* operator new(unsigned long size) { return MovieAllocCopy3(size); }
+    void* operator new(size_t size) { return MovieAllocCopy3(size); }
     MovieAudioStateObj() {
         streamBuffer = aud_stream_set_buffer(0xC000);
         buffer = (u8*)MovieAllocCopy3(0xC000);
@@ -1303,7 +1312,11 @@ s32 MoviePlayer::Open(char* name) {
     return 1;
 }
 /* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
+#ifdef PLATFORM_PC /* port/sdk/runtime.c takes a double: a float argument would be read wrong on x86 */
+u32 __cvt_fp2unsigned(f64);
+#else
 u32 __cvt_fp2unsigned(f32);
+#endif
 bool MoviePlayer::Update(void* buf, f32 dt) {
     MovieChunk* e;
     Codec* c;
@@ -1384,8 +1397,14 @@ void MoviePlayer::Close() {
     fd = 0;
 }
 #include "gc/movie_delete_arr.h"
+#ifdef PLATFORM_PC
+extern "C" int pc_skip_movies(void); /* port/host/host.c: -nomovies */
+#endif
 extern "C" void PlayVQMovie(char *name)
 {
+#ifdef PLATFORM_PC
+  if (pc_skip_movies()) return;
+#endif
   u8 unused[0x20];
   void *buf;
   void *mem;
@@ -1432,6 +1451,11 @@ extern "C" void PlayVQMovie(char *name)
   buf = MovieAllocCopy2(size);
   memset(buf, 0, size);
   GXInitTexObj(&gMovieTexObj, buf, gMovieStreamState->fileFormat.width, texHeight, GX_TF_RGB565, GX_REPEAT, GX_REPEAT, GX_FALSE);
+#ifdef PLATFORM_PC
+  { /* the decoder writes the pixels as the CPU's own (little-endian) 16-bit words */
+    pc_GXInitTexObjNativeEndian(&gMovieTexObj);
+  }
+#endif
   SetupMovieTexDraw(&gMovieTexObj);
   pads = G3DGetPadStatusBuffer();
   for (int i = 0; i < 4; i++)

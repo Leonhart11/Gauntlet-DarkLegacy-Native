@@ -1,0 +1,44 @@
+/* Graphics settings: graphics.ini beside the program, shared with the Gauntlet Launcher.
+ * [Graphics] keys, all whole numbers (see settings.c for ranges):
+ *   DisplayMode    0 windowed, 1 fullscreen (borderless, the monitor's own resolution)
+ *   Monitor        0 the main monitor, 1.. a monitor by number
+ *   WindowWidth/WindowHeight  the window's inside size at start
+ *   ScaleMode      0 fit 4:3, 1 whole-number steps (pixel perfect), 2 stretch to the window
+ *   UpscaleFilter  0 smooth, 1 sharp (nearest)
+ *   RenderScale    percent of the on-screen picture the game is drawn at (25-400; above 100 = supersampling)
+ *   MSAA           0, 2, 4 or 8 samples
+ *   TextureFilter  0 original (as the GameCube), 1 smooth (bilinear), 2 smooth with mipmaps (trilinear)
+ *   Anisotropy     1, 2, 4, 8 or 16 (with TextureFilter 2)
+ *   SharpText      1 the sharpened font pages, 0 the original glyphs
+ *   VSync          0 off, 1 on
+ *   Brightness, Contrast, Saturation  percent (100 = original)
+ *   Gamma          percent (100 = original; 120 = brighter mid-tones)
+ *   ShowFPS        1: frames per second in the window title
+ *   FrameRate      30 (the original), 60, 90, 120, 144, 165, 240, ... or 0 unlimited; above 30 the game keeps its
+ *                  30 Hz timing and the screen shows blended in-between pictures
+ *   Widescreen     1: the 3D view fills the window's shape (more to the sides); HUD and 2D screens stay 4:3 */
+#ifndef PORT_SETTINGS_H
+#define PORT_SETTINGS_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct GfxSettings {
+    int display_mode, monitor, win_w, win_h, scale_mode, upscale_filter, render_scale, msaa;
+    int tex_filter, aniso, sharp_text, vsync, brightness, contrast, saturation, gamma, show_fps;
+    int widescreen, frame_rate, ui_scale;
+} GfxSettings;
+
+extern GfxSettings g_gfx;
+
+void gfx_settings_load(void);   /* defaults, then graphics.ini, then -gfx "Key=Value,..." */
+void gfx_settings_save(void);
+void gfx_settings_clamp(GfxSettings* s);
+void gfx_settings_defaults(void);
+int gfx_monitor_count(void);
+void gfx_settings_apply(void);  /* gfx_gl.c: puts changed settings into effect (from the in-game page) */
+
+#ifdef __cplusplus
+}
+#endif
+#endif

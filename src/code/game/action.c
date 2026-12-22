@@ -23,6 +23,9 @@
 #include "code/game/gauntworld.h"
 #include "code/game/sfx.h"
 #include "code/game/controls.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 #ifndef offsetof
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
@@ -666,6 +669,13 @@ void DoPlayerAction(Player* pp)
                 MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
+#ifdef PLATFORM_PC
+        /* stopping while attacking: the weapon just left the hand, so the throw recovers first, as between two
+           standing throws; going straight into a new one shot twice within 0.15 s */
+        if (daction == P_THROW || daction == P_THROWQ) {
+            nextaction = P_THROW_RECOVER;
+        }
+#endif
         break;
     case P_STRAFE_ATKF2:
     case P_STRAFE_ATKB2:
@@ -682,6 +692,13 @@ void DoPlayerAction(Player* pp)
                 MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
+#ifdef PLATFORM_PC
+        /* stopping while attacking: the weapon just left the hand, so the throw recovers first, as between two
+           standing throws; going straight into a new one shot twice within 0.15 s */
+        if (daction == P_THROW || daction == P_THROWQ) {
+            nextaction = P_THROW_RECOVER;
+        }
+#endif
         break;
     case P_STRAFE_ATKL:
     case P_STRAFE_ATKR:
@@ -698,6 +715,13 @@ void DoPlayerAction(Player* pp)
                 MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
+#ifdef PLATFORM_PC
+        /* stopping while attacking: the weapon just left the hand, so the throw recovers first, as between two
+           standing throws; going straight into a new one shot twice within 0.15 s */
+        if (daction == P_THROW || daction == P_THROWQ) {
+            nextaction = P_THROW_RECOVER;
+        }
+#endif
         break;
     case P_STRAFE_ATKL2:
     case P_STRAFE_ATKR2:
@@ -714,6 +738,13 @@ void DoPlayerAction(Player* pp)
                 MBTreeClearFlags(pp->weaphold_node, 2, 0);
             }
         }
+#ifdef PLATFORM_PC
+        /* stopping while attacking: the weapon just left the hand, so the throw recovers first, as between two
+           standing throws; going straight into a new one shot twice within 0.15 s */
+        if (daction == P_THROW || daction == P_THROWQ) {
+            nextaction = P_THROW_RECOVER;
+        }
+#endif
         break;
     case P_PIVOTL:
     case P_PIVOTR:
@@ -1345,6 +1376,11 @@ void DoPlayerAction(Player* pp)
         break;
     }
 
+#ifdef PLATFORM_PC
+    if (net_puppet_action(pp->index, cur, &nextaction)) {   /* online: another PC's hero does what it does there */
+        interrupt = 2;
+    }
+#endif
     /* resolve the sequence: the low power attacks fall back to P_ATTACK_PWRA_CLOSE(_R)
      * (0x23/0x24) when the model has no animation for them */
     action = nextaction;

@@ -45,8 +45,13 @@ typedef struct CollisionPoint {
 
 /* Used before their definitions at the end of the file; defining them here
  * changes main.dol (P9). */
+#ifdef PLATFORM_PC /* one real block: see worldcol.h */
+#define col_pos (*(u8(*)[0x10])(gWorldColBlock + 0x000))
+#define cam_col (*(f32(*)[18])(gWorldColBlock + 0x010))
+#else
 extern u8 col_pos[0x10];
 extern f32 cam_col[18];
+#endif
 /* Typed view of the .bss block. WorldCollide keeps `u8* wb = col_pos`:
  * initialising wb from WCHAN, typed or cast back to u8*, changes main.dol. */
 #define WCHAN ((WorldCollisionResult*)col_pos)
@@ -898,8 +903,13 @@ f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt) {
 /* This file's .bss (0x8023CA40..0x8023CBA0), in reverse address order (MWCC
  * allocates .bss in reverse order of definition). Defined after the code:
  * defining them before it changes main.dol. */
+#ifdef PLATFORM_PC
+u8 gWorldColBlock[sizeof(WorldCollisionResult)] __attribute__((aligned(16)));
+typedef char worldcol_block_layout_check[(sizeof(worldcol) == 0x48 && sizeof(WorldCollisionResult) == 0x15C) ? 1 : -1];
+#else
 u8 water_col[0x78];
 worldcol floor_col;
 worldcol wall_col;
 f32 cam_col[18];
 u8 col_pos[0x10];
+#endif

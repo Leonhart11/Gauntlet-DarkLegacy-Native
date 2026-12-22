@@ -1,6 +1,11 @@
 /* code/game/attract.c: .text 0x800137BC-0x8001516C (Xbox ATTRACT.OBJ). */
 #include "common.h"
 #include "code/game/attract.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/menu_pc.h"
+s32 assign_controller(s32 ctrl);     /* controls.c */
+int pc_pad_claim_keyboard(void);    /* port/sdk/pad.c */
+#endif
 #include "code/mb/ml_text.h"
 #include "code/mb/ml_error.h"
 #include "code/mb/ml_fmath.h"
@@ -9,6 +14,24 @@
 #include "code/game/main.h"
 #include "code/mb/mb_window.h"
 #include "code/mb/mb_model.h"
+
+#ifdef PLATFORM_PC
+/* title "Press Start" names the device's own Start button (prompts.c) */
+static const char* pc_press_start(void) {
+    const char* prompt_start_name(void);
+    const char* n = prompt_start_name();
+    if (n == NULL) return "Press Start";
+    if (n[0] == 'M') return "Press Menu";
+    if (n[0] == 'O') return "Press Options";
+    if (n[0] == 'P') return "Press Plus";
+    if (n[0] == 'E') return "Press Enter";
+    return "Press Start";
+}
+#define PC_PRESS_START pc_press_start()
+#else
+#define PC_PRESS_START "Press Start"
+#endif
+
 #include "code/mb/mb_font.h"
 #include "code/mb/mb_blit.h"
 #include "code/mb/pb_texture.h"
@@ -356,6 +379,16 @@ void do_titlescreen(void) {
         alldone = 0;
     }
     ret = controls_first_active_player();
+#ifdef PLATFORM_PC
+    if (ret < 0 && optmenu_active == 0 && titlemenu_startgame == 0) {
+        const PcMouse* pc_m = pc_mouse();
+        if (pc_m->lclick && pc_m->inside && pc_pad_claim_keyboard() >= 0) {
+            /* "Press Enter": a left click goes on too. It joins the keyboard-and-mouse player as Start does: the
+               menu closes at once for a player who has not joined */
+            ret = assign_controller(pc_pad_claim_keyboard());
+        }
+    }
+#endif
     if (ret < 0) {
         new_start(-1);
     }
@@ -364,7 +397,7 @@ void do_titlescreen(void) {
         TitleMenuInit(ret);
     }
     if (optmenu_active == 0 && titlemenu_startgame == 0) {
-        DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
+        DrawGlowText(1.0f, -0x100, 0x140, PC_PRESS_START);
         if ((AuxLevels & 0x10) && (JoyAnyLevel & 0x0F000000)) {
             titlescreen_timeout = 0;
         }
@@ -761,7 +794,7 @@ void do_flyby(void) {
         MBSetTexMipK(v - 4);
     }
     if (exit_attract == 0) {
-        DrawGlowText(1.0f, -0x100, 0x140, "Press Start");
+        DrawGlowText(1.0f, -0x100, 0x140, PC_PRESS_START);
     }
 }
 

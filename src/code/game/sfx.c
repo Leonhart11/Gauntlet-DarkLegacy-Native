@@ -108,11 +108,11 @@ typedef struct SfxData {
  * declaration: the (void) references at the top of SetSkinFX give the real
  * 0x80285018.. order (EffectHeaders, the two per-enemy tables, Effects); TextureDeath
  * ends up last either way. */
-s32 TextureDeath[6];
-Effect Effects[64];                     /* 0x80285BB8 */
-s32 GenHitEffects[45];                   /* per-wad "GENHIT" custom fx type (InitEffects) */
-s32 GenDieEffects[45];                   /* per-wad "GENDIE" custom fx type (InitEffects) */
-EffectHeader EffectHeaders[218];        /* 0x80285018 */
+s32 TextureDeath[6] GC_ORDERED_BSS(gdlsfx, 05);
+Effect Effects[64] GC_ORDERED_BSS(gdlsfx, 04);                     /* 0x80285BB8 */
+s32 GenHitEffects[45] GC_ORDERED_BSS(gdlsfx, 03);                   /* per-wad "GENHIT" custom fx type (InitEffects) */
+s32 GenDieEffects[45] GC_ORDERED_BSS(gdlsfx, 02);                   /* per-wad "GENDIE" custom fx type (InitEffects) */
+EffectHeader EffectHeaders[218] GC_ORDERED_BSS(gdlsfx, 01);        /* 0x80285018 */
 
 /* code/mb/ml_fmath.c: not via code/mb/ml_fmath.h, because this file needs its own
  * Round (below) and WYawMat3/WPitchMat3 with the angle first (in header order
@@ -123,8 +123,15 @@ extern f32 unitmat[16];
 extern f32 NormalVector(f32* v); /* normalizes v in place, returns its length */
 void CopyMat3(void *src, void *dst);
 void CopyMat4(void *src, void *dst);
+#ifdef PLATFORM_PC   /* there the order on the call counts */
+void (WYawMat3)(void *mat, f32 ang);
+void (WPitchMat3)(void *mat, f32 ang);
+#define WYawMat3(ang, mat) (WYawMat3)(mat, ang)
+#define WPitchMat3(ang, mat) (WPitchMat3)(mat, ang)
+#else
 void WYawMat3(f32 ang, void *mat); /* arg order as the original's call sites evaluate it */
 void WPitchMat3(f32 ang, void *mat);
+#endif
 void YawMat3(void *mat, f32 ang);
 extern f32 uvector[3];
 extern f32 fvector[3];
@@ -145,8 +152,8 @@ s32 RandInt(s32 limit);
 
 /* .data from 0x80122088, in Xbox SFX.OBJ's .data order: fw_color, light_color,
  * pclr_idx, mclr_idx, EffectInfo (see sfx.h). */
-s32 fw_color[6] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF };
-f32 light_color[7][3] = {
+s32 fw_color[6] GC_ORDERED_DATA(gdlsfxd, 01) = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF };
+f32 light_color[7][3] GC_ORDERED_DATA(gdlsfxd, 02) = {
     { 2.0f, 0.0f, 0.0f },
     { 0.0f, 2.0f, 0.0f },
     { 0.0f, 0.0f, 2.0f },
@@ -155,9 +162,9 @@ f32 light_color[7][3] = {
     { 0.0f, 2.0f, 2.0f },
     { 1.0f, 1.0f, 1.0f },
 };
-s32 pclr_idx[4] = { 3, 2, 0, 1 };
-s32 mclr_idx[5] = { 6, 0, 6, 3, 1 };
-EffectInfoRow EffectInfo[80] = {
+s32 pclr_idx[4] GC_ORDERED_DATA(gdlsfxd, 03) = { 3, 2, 0, 1 };
+s32 mclr_idx[5] GC_ORDERED_DATA(gdlsfxd, 04) = { 6, 0, 6, 3, 1 };
+EffectInfoRow EffectInfo[80] GC_ORDERED_DATA(gdlsfxd, 05) = {
     { "NULLFX", 0, 0 },
     { "SPARKS", 0xFFFFFF80, 96 },
     { "HITCOL", 0xFFFFFF80, 96 },
@@ -239,20 +246,20 @@ EffectInfoRow EffectInfo[80] = {
     { "GETGARG", 0xFFFFFE00, 0 },
     { "GETRUNE", 0xFFFFFE00, 0 },
 };
-s32 WallHitEffects[5] = { 1, 10, 13, 16, 19 }; /* FX_*HIT by damage class (damagetype & 0xF) */
-s32 DamageHitEffects[5] = { 2, 11, 14, 17, 20 }; /* FX_*DMG by damage class (AddItemHitCol) */
-s32 KillHitEffects[5] = { 3, 12, 15, 18, 21 }; /* FX_*DIE by damage class (AddItemHitCol, die != 0) */
-s32 DamageBloodEffects[5] = { 4, 11, 14, 17, 20 }; /* fw_color+0xD4C: AddPlayerHitCol/AddEnemyHitCol default */
-s32 KillBloodEffects[5] = { 5, 12, 15, 18, 21 }; /* fw_color+0xD60: same, die variant */
-s32 DamageAltEffects[5] = { 84, 11, 14, 17, 20 }; /* fw_color+0xD74: AddEnemyHitCol, enemy types 11/21 */
-s32 KillAltEffects[5] = { 85, 12, 15, 18, 21 }; /* fw_color+0xD88: same, die variant */
-s32 MagicEffects[5] = { 35, 35, 36, 37, 38 }; /* fw_color+0xD9C: StartMagicFX */
-s32 ThrowMagicEffects[5] = { 43, 43, 44, 45, 46 }; /* fw_color+0xDB0: StartThrowMagicFX */
-s32 ShieldEffects[5] = { 39, 39, 40, 41, 42 }; /* fw_color+0xDC4: StartShieldFX */
-s32 LevelUpEffects[4] = { 57, 58, 59, 60 }; /* FX_LEVELUP_* by Player.class_id */
-s32 ComboEffects[5] = { 62, 63, 64, 65, 61 }; /* fw_color+0xDE8: StartComboFX */
-s32 fam_dmg_type[5] = { 0, 0, 0, 0, 17 }; /* fw_color+0xDFC: StartFamiliarFireBall damage type */
-f32 pyrvel[3] = { 31.415926f, 0.0f, 0.0f }; /* Xbox SFX.OBJ pyrvel; fw_color+0xE10: StartThrowMagicFX */
+s32 WallHitEffects[5] GC_ORDERED_DATA(gdlsfxd, 06) = { 1, 10, 13, 16, 19 }; /* FX_*HIT by damage class (damagetype & 0xF) */
+s32 DamageHitEffects[5] GC_ORDERED_DATA(gdlsfxd, 07) = { 2, 11, 14, 17, 20 }; /* FX_*DMG by damage class (AddItemHitCol) */
+s32 KillHitEffects[5] GC_ORDERED_DATA(gdlsfxd, 08) = { 3, 12, 15, 18, 21 }; /* FX_*DIE by damage class (AddItemHitCol, die != 0) */
+s32 DamageBloodEffects[5] GC_ORDERED_DATA(gdlsfxd, 09) = { 4, 11, 14, 17, 20 }; /* fw_color+0xD4C: AddPlayerHitCol/AddEnemyHitCol default */
+s32 KillBloodEffects[5] GC_ORDERED_DATA(gdlsfxd, 10) = { 5, 12, 15, 18, 21 }; /* fw_color+0xD60: same, die variant */
+s32 DamageAltEffects[5] GC_ORDERED_DATA(gdlsfxd, 11) = { 84, 11, 14, 17, 20 }; /* fw_color+0xD74: AddEnemyHitCol, enemy types 11/21 */
+s32 KillAltEffects[5] GC_ORDERED_DATA(gdlsfxd, 12) = { 85, 12, 15, 18, 21 }; /* fw_color+0xD88: same, die variant */
+s32 MagicEffects[5] GC_ORDERED_DATA(gdlsfxd, 13) = { 35, 35, 36, 37, 38 }; /* fw_color+0xD9C: StartMagicFX */
+s32 ThrowMagicEffects[5] GC_ORDERED_DATA(gdlsfxd, 14) = { 43, 43, 44, 45, 46 }; /* fw_color+0xDB0: StartThrowMagicFX */
+s32 ShieldEffects[5] GC_ORDERED_DATA(gdlsfxd, 15) = { 39, 39, 40, 41, 42 }; /* fw_color+0xDC4: StartShieldFX */
+s32 LevelUpEffects[4] GC_ORDERED_DATA(gdlsfxd, 16) = { 57, 58, 59, 60 }; /* FX_LEVELUP_* by Player.class_id */
+s32 ComboEffects[5] GC_ORDERED_DATA(gdlsfxd, 17) = { 62, 63, 64, 65, 61 }; /* fw_color+0xDE8: StartComboFX */
+s32 fam_dmg_type[5] GC_ORDERED_DATA(gdlsfxd, 18) = { 0, 0, 0, 0, 17 }; /* fw_color+0xDFC: StartFamiliarFireBall damage type */
+f32 pyrvel[3] GC_ORDERED_DATA(gdlsfxd, 19) = { 31.415926f, 0.0f, 0.0f }; /* Xbox SFX.OBJ pyrvel; fw_color+0xE10: StartThrowMagicFX */
 s32 StartFXSub(s32 type, f32 *pos, s32 flags, s32 mbflags, f32 maxlen);
 s32 StartFXTree(void *atreehdr, f32 *pos, s32 flags, s32 mbflags, f32 maxlen);
 void DmgFxNodeUpdate(u8 *obj, s32 vis, f32 rad, f32 range, f32 pitch, f32 yaw);
@@ -285,7 +292,11 @@ void SetSkinFX(skinfx *skinfx, s32 texidx, s32 nframes, s32 repeat, f32 rate) {
 
 s32 ProcessSkinFX(skinfx *skinfx, mbnode *node, mbnode *undo) {
     if (skinfx->nframes > 0.0f) {
+#ifdef PLATFORM_PC
+        skinfx->frame += skinfx->rate * vb_elapsed_f * 0.5f;   /* >> 1 is 0 above 30 fps (1 tick or less a frame) */
+#else
         skinfx->frame += skinfx->rate * (f32)(vb_elapsed >> 1);
+#endif
         if (skinfx->frame >= skinfx->nframes) {
             if (skinfx->repeat != 0) {
                 skinfx->frame = 0.0f;
@@ -884,6 +895,12 @@ s32 StartBagFX(f32 *pos, struct item *item, f32 speed) {
     f32 vel[4];
     BagFxVec pyrvel;
 
+#ifdef PLATFORM_PC
+    {
+        void net_item_bag(struct item *item, const float *pos);
+        net_item_bag(item, pos);
+    }
+#endif
     if (speed <= 0.0) {
         speed = 20.0f;
     }
@@ -2510,6 +2527,22 @@ void ProcessEffects(void)
         return;
     }
 
+#ifdef PLATFORM_PC
+    {
+        int pc_fxlog(void);
+        void host_log(const char* fmt, ...);
+        static int pc_fxframe;
+        if (pc_fxlog() && (pc_fxframe++ % 30) == 0) {
+            for (i = 0; i < NumEffects; i++) {
+                Effect* le = &Effects[i];
+                if (le->endtime <= 0.0 || le->node == NULL) continue;
+                host_log("fx %d: type %d flags %08x end %.2f now %.2f max %.2f web %.2f vel %.1f %.1f %.1f owner %d hits %d\n", i,
+                         (int)le->type, le->flags, le->endtime, ATime, le->maxtime, le->webtime, le->vel[0], le->vel[1],
+                         le->vel[2], le->owner, le->hitcount);
+            }
+        }
+    }
+#endif
     camz = Cam[0].mat[2];
     info90 = &EffectHeaders[FX_LEGEND1];
     wn = wall_col.mat[1];
@@ -4222,3 +4255,16 @@ s32 NumEffects;                        /* pool high-water mark */
 s32 NumCustomEffects;                      /* count of registered custom fx defs */
 struct mbnode* SfxParentNode;           /* parent node of effects started with flag 0x800 (StartFXTree) */
 s32 sfx_ene_bloodidx; /* Xbox SFX.OBJ's only .bss data name; alternates AddEnemyHitCol's effect 4/5 -> 6/7, 8/9 */
+
+#ifdef PLATFORM_PC
+void OSPanic(const char* file, int line, const char* msg, ...);
+/* EffectPage / SfxData views reach these as offsets from EffectHeaders / fw_color. */
+__attribute__((constructor)) static void pc_check_sfx_blocks(void) {
+    if (!GC_AT_OFFSET(EffectHeaders, 0xA38, GenDieEffects) ||
+        !GC_AT_OFFSET(EffectHeaders, 0xAEC, GenHitEffects) ||
+        !GC_AT_OFFSET(EffectHeaders, 0xBA0, Effects) ||
+        !GC_AT_OFFSET(fw_color, 0xD4C, DamageBloodEffects) ||
+        !GC_AT_OFFSET(fw_color, 0xE10, pyrvel))
+        OSPanic("sfx.c", 0, "effect table layout differs from the GameCube");
+}
+#endif

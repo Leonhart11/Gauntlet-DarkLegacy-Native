@@ -147,6 +147,9 @@ u32 NextKey(u32* keys, s32 first, s32 numframes);
 /* Byte-swap a word through memory (anim data is little-endian). */
 static inline u32 SwapWord(const u32* input)
 {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return *input;
+#endif
     union {
         u32 w;
         u8 b[4];
@@ -166,6 +169,9 @@ static inline u32 SwapWord(const u32* input)
  * loads and stores in order (the union form of SwapWord interleaves them). */
 static inline u32 SwapKeyWord(const u32* input)
 {
+#ifdef PLATFORM_PC /* the files are little-endian (PS2 tools), as the PC is: nothing to swap */
+    return *input;
+#endif
     u32 s, d;
     u8* sp = (u8*)&s;
     u8* dp = (u8*)&d;

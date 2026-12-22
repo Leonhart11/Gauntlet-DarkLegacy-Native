@@ -49,6 +49,9 @@
 #include "dolphin/ai.h"
 #include "dolphin/ax.h"
 #include "dolphin/mtx.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 
 void InitDolphinHardware(void);
 void test_movies(void);
@@ -232,6 +235,9 @@ void main(void) {
     bp_error_rgb = 0xFF0000;
     pbMeasureLoad = 1;
 
+#ifdef PLATFORM_PC
+    net_start();
+#endif
     for (;;) {
         pbPulseTime();
         srand(pbGetCPUTime() >> 3);
@@ -250,6 +256,12 @@ void main(void) {
         if (DoOptions() != 0) {
             paused = 1;
         }
+#ifdef PLATFORM_PC
+        net_input();
+        if (net_on()) {
+            paused = 0;   /* online nobody stops the game for the others */
+        }
+#endif
         main_state = 5;
         AudioQueUpdate();
         AudioPoll(1);
@@ -311,6 +323,9 @@ void main(void) {
                 }
             }
             UpdateCompass();
+#ifdef PLATFORM_PC
+            net_frame_end();
+#endif
         }
         if (doprint != 0) {
             TimerPrint();

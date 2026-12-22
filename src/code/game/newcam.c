@@ -10,6 +10,10 @@
 #include "code/mb/mb_window.h"
 #include "code/mb/mb_tree.h"
 #include "code/mb/pb_window.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/party.h"
+#include "../../../port/host/net_game.h"
+#endif
 #include "code/game/gauntworld.h"
 #include "code/game/items.h"
 #include "code/game/clock.h"
@@ -391,7 +395,7 @@ s32 UpdateCam(struct newcam *cam) {
 s32 StdCamUpdate(void) {
     s32 skipUpdate;
 
-    if (paused != 0 || vb_elapsed == 0) {
+    if (paused != 0 || VB_SMOOTH(vb_elapsed) == 0) {
         return 1;
     }
     if (StdCam == NULL) {
@@ -422,6 +426,9 @@ s32 StdCamUpdate(void) {
         return 1;
     }
     UpdateCam(StdCam);
+#ifdef PLATFORM_PC
+    party_frame();
+#endif
     return 1;
 }
 
@@ -605,6 +612,11 @@ inline f32 CalcDistPlaneDist(f32 *p, NcVec3 *n, f32 bd, f32 inv) {
 
 inline s32 CalcDistPlayerValid(NcPlayer *p) {
     s32 ok = 0;
+#ifdef PLATFORM_PC
+    if (party_apart(p - (NcPlayer *)players) || net_camera_skips(p - (NcPlayer *)players)) {
+        return 0;
+    }
+#endif
     if (!(p->ncflags & 0x20) && CalcDistPlayerStateLive(p)) {
         ok = 1;
     }
@@ -822,6 +834,9 @@ void StdCamInit(s32 comeback) {
 }
 
 
+#ifdef PLATFORM_PC /* this unit's own static copy, apart from controls.c's sqrtf (controls.h) */
+#define sqrtf newcam_sqrtf
+#endif
 static inline f32 sqrtf(f32 x) {
     static const f64 _half = .5;
     static const f64 _three = 3.0;
@@ -975,6 +990,11 @@ inline s32 CamIsPlayerStateLive(s32 t) {
 
 inline s32 CamIsPlayerValid(NcPlayer *pp) {
     s32 ok = 0;
+#ifdef PLATFORM_PC
+    if (party_apart(pp - (NcPlayer *)players) || net_camera_skips(pp - (NcPlayer *)players)) {
+        return 0;
+    }
+#endif
     if (!(pp->ncflags & 0x20) && CamIsPlayerStateLive(pp->state)) {
         ok = 1;
     }

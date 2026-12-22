@@ -114,6 +114,12 @@ static inline f32 mbSqrtFAccurate(f32 x)
 void mbInitInvSqrtTable(void);
 f32 mbInvSqrtLookup(f64 x);
 
+#ifdef PLATFORM_PC
+extern "C" int gfx_paces_frames(void);
+extern "C" int gfx_game_fps(void);
+extern "C" void gfx_frame_wait(void);
+extern "C" void party_draw(void);
+#endif
 /* Present the last frame, wait until 0x22 sSeconds ticks have passed since the
  * previous present, then set up and render the next frame (pbTreeTraverse). */
 void MBEndFrame(void) {
@@ -122,6 +128,15 @@ void MBEndFrame(void) {
 
     DEMOSwapBuffers();
     /* frame pacing: at least 0x22 ticks since the last present */
+#ifdef PLATFORM_PC
+    /* above 30 fps the PC's DEMOSwapBuffers shows blended pictures until the game's next frame is due */
+    if (gfx_paces_frames()) {
+        pbPulseTime();
+    } else if (gfx_game_fps() != 30) {   /* real 60 fps: the PC's own frame clock */
+        gfx_frame_wait();
+        pbPulseTime();
+    } else
+#endif
     while ((u32)(sSeconds - LastFrame) < 0x22) {
         pbPulseTime();
     }
@@ -186,6 +201,9 @@ void MBEndFrame(void) {
     pbResetTextures();
     InitFrontFaceYaw(&MboxWinPtr->worldcammat.mat[8]);
     pbTreeTraverse();
+#ifdef PLATFORM_PC
+    party_draw(); /* Party Cameras: the windows of heroes away from the main view */
+#endif
     MBClearText();
     MBResetBlits();
     pbGetTime();

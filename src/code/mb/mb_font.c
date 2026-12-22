@@ -450,9 +450,44 @@ MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str) {
     return e;
 }
 
+#ifdef PLATFORM_PC
+/* "START" in the game's text names the device's own button (prompts.c): MENU, OPTIONS, +, ENTER */
+static const char* pc_start_text(const char* str) {
+    const char* prompt_start_name(void);
+    static char buf[256];
+    const char* name;
+    const char* p = strstr(str, "START");
+    char* d;
+    if (p == NULL || (name = prompt_start_name()) == NULL || strlen(str) > 200) {
+        return str;
+    }
+    d = buf;
+    for (p = str; *p != 0;) {
+        if (strncmp(p, "START", 5) == 0 && (p == str || !isalpha((u8)p[-1])) && !isalpha((u8)p[5])) {
+            if (strcmp(name, "ENTER") == 0 && strncmp(p, "START BUTTON", 12) == 0) {
+                strcpy(d, "ENTER KEY");
+                d += 9;
+                p += 12;
+                continue;
+            }
+            strcpy(d, name);
+            d += strlen(name);
+            p += 5;
+            continue;
+        }
+        *d++ = *p++;
+    }
+    *d = 0;
+    return buf;
+}
+#endif
+
 MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     s32 len;
     MBTextMsg* e;
+#ifdef PLATFORM_PC
+    str = pc_start_text(str);
+#endif
 
     if (message_count >= 499) {
         Errorf("TOO MANY DRAWTEXT MESSAGES: %d", message_count);
@@ -507,6 +542,36 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max) {
     invwidth = 0.125f;
     tex = NULL;
     invheight = invwidth;
+#ifdef PLATFORM_PC
+    {
+        /* the PC draws font pages from a sharpened 4x copy (port/host/gfx_gl.c) */
+        void gfx_mark_text_texture(const void* start, int bytes);
+        /* the font and the copies of it the menus draw with (glow, parchment, gargoyle burn-in) */
+        static const char* const variants[] = {"%s", "%s_GLOW", "%s_PARCH", "%sGAR0", "%sGAR1", "%sGAR2",
+                                               "%sGAR3", "%sGAR4", "%sGAR5"};
+        char vname[48];
+        s32 glyphs = 0, page, v, texidx, bytes;
+        for (c = font_info->glyphs; glyphs < font_max && c->code != 0; c++) {
+            glyphs++;
+        }
+        for (v = 0; v < (s32)(sizeof variants / sizeof variants[0]); v++) {
+            snprintf(vname, sizeof vname, variants[v], font_info->texname);
+            tex = NULL;
+            texidx = MBOX_FindTexture_Err(vname, &tex, 0);
+            if (tex == NULL) {
+                continue;
+            }
+            bytes = tex->Width * tex->Height * 2 + 1024;
+            for (page = 0; blit_max > 0 && page <= (v == 0 ? (glyphs - 1) / blit_max : 0); page++) {
+                MBRomTexture* rom = MBRomTexPtr(texidx + page);
+                if (rom != NULL && rom->data != NULL) {
+                    gfx_mark_text_texture(rom->data, bytes);
+                }
+            }
+        }
+        tex = NULL;
+    }
+#endif
     blit = MBNewBlit(0, MBOX_FindTexture_Err(font_info->texname, &tex, 1), 0, 0, -1, -1);
     if (blit == NULL) {
         FatalErrorC("MBNewFont: MBNewBlit failed", 0x800000);

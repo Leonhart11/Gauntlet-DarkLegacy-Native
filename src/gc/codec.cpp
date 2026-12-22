@@ -83,6 +83,12 @@ u32 gDTextInitCount;
 }
 
 extern "C" {
+#ifdef PLATFORM_PC
+/* little-endian reads: the PC is little-endian itself, so these are plain (unaligned) loads */
+u32 ReadF32LE(u8* src) { u32 v; memcpy(&v, src, 4); return v; }
+u32 ReadU32LE(u8* src) { u32 v; memcpy(&v, src, 4); return v; }
+u16 ReadU16LE(u8* src) { u16 v; memcpy(&v, src, 2); return v; }
+#else
 u32 ReadF32LE(u8* src) {
     u32 val;
     u8* dst = (u8*)&val;
@@ -113,6 +119,7 @@ u16 ReadU16LE(u8* src) {
     dst[1] = src[0];
     return val;
 }
+#endif
 }
 
 Codec::Codec() {
