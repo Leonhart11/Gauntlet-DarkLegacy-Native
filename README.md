@@ -1,24 +1,91 @@
-# Gauntlet - Dark Legacy (GUNE5D) decompilation
+# Gauntlet: Dark Legacy, native PC version
 
-[![Progress](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d.svg)](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d)
+This project preserves the GameCube version of Gauntlet: Dark Legacy and builds a native Windows version on top of it,
+with quality of life improvements and modern multiplayer, while keeping the spirit of the original game.
 
-A matching decompilation of the GameCube version of Gauntlet - Dark Legacy (USA, Revision 1), built with
-[decomp.wtf](https://decomp.wtf) on [dtk-template](https://github.com/encounter/dtk-template), the layout
-GameCube and Wii decomps use. Every build rebuilds `main.dol` from C/C++ source and checks it against your
-copy of the game, byte for byte.
+It is a fork of [TechLovin's matching decompilation](https://github.com/TechLovin/gauntlet-dark-legacy-gune5d), which
+turned the whole game back into C/C++ source code. The PC version is that source code compiled for Windows, not an
+emulator.
+
+**You need your own copy of the game** (GameCube, USA, Revision 1, disc ID `GUNE5D`). No game files are included here.
 
 ## Status
 
-Complete: all 275 units are linked and all 2990 functions match. Code and data are 100% linked, and the
-rebuilt `main.dol` is identical to the original. It is a base for ports and mods.
+- **PC version: in development.** There is no public release yet, so for now you build it yourself (see below). Expect
+  bugs.
+- **Online play: early.** It works, but has had little testing between real homes.
+- **Decompilation: complete.** The GameCube build still produces a `main.dol` identical to the original, byte for byte.
 
-## Working on it
+## What the PC version adds
+
+**Picture**
+- Windowed or fullscreen, widescreen 3D view, and render scale up to 400%
+- Frame rates from 30 to 240 or unlimited. The game keeps its original 30 Hz timing and the frames in between are blended
+- Anti-aliasing, texture filtering, VSync, UI scale, brightness, contrast, saturation and gamma
+
+**Controls**
+- Keyboard and mouse, with the hero facing the pointer or the direction of movement
+- Xbox, PlayStation, Switch Pro and most other controllers, with rumble
+- Button mapping in the game and in the launcher, button prompts that match your device, and mouse support in the menus
+- Players join with Start on any free device, and can change device from the pause menu
+
+**Co-op for up to 4 players** (each of these can be switched off)
+- Party Cameras: in local co-op, a hero who walks away from the group gets their own window instead of being stopped at
+  the edge of the screen
+- Player Markers: arrows point to heroes who are out of view
+- Veteran Mode: more heroes bring stronger enemies and better rewards
+- Revive, Shared Loot and Shared XP: optional rules, off by default
+
+**Online co-op for up to 4 players**
+- Host a match, browse open matches, quick join, or join with an invite code or address
+- Optional passwords, a waiting room, messages, and muting or removing players
+- Matches run directly between the players' PCs. A small lobby service only helps them find each other, and the game tries
+  to connect through home routers without port forwarding. Some connections will not get through yet
+
+**Launcher**
+- Builds the game from your own disc, starts it, and sets up the controls
+
+## Planned
+
+- A first public release
+- Support for 8 players
+- A relay for online connections that can't be made directly
+
+## Building the PC version
+
+You need 64-bit Windows, [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and your own disc as a `.iso`,
+`.gcm` or `.ciso` image, or as an extracted folder.
+
+1. Build the launcher: `launcher\build.cmd <llvm-mingw folder>`.
+2. Run `launcher\dist\GauntletLauncher.exe`, open **Set up** and choose your disc. It extracts the disc, downloads the
+   tools it needs, and compiles the game.
+
+Do not share the game you build: it contains data from your disc.
+
+To compile only the program while working on the code, put your `main.dol` in place as described in
+[Building the GameCube version](#building-the-gamecube-version), then run
+`python port/build_pc.py --toolchain <llvm-mingw folder>`. Changes to the game's source for the PC stay behind
+`#ifdef PLATFORM_PC`, so the GameCube build still matches.
+
+- `port/`: the PC replacement for the GameCube's SDK, plus graphics, input, co-op and online play
+- `launcher/`: the launcher and the setup ([controls file format](launcher/CONTROLS.md))
+
+## The decompilation
+
+[![Progress](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d.svg)](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d)
+
+A matching decompilation of the GameCube version (USA, Revision 1) by TechLovin, built with
+[decomp.wtf](https://decomp.wtf) on [dtk-template](https://github.com/encounter/dtk-template), the layout GameCube and
+Wii decomps use. Every build rebuilds `main.dol` from C/C++ source and checks it against your copy of the game, byte for
+byte. All 275 units are linked and all 2990 functions match; code and data are 100% linked.
+
+### Working on it
 
 - [`docs/HANDBOOK.md`](docs/HANDBOOK.md): how to make changes safely, what is left to make the source
   readable and faithful, and how the game engine works.
 - [`AGENTS.md`](AGENTS.md): the same plan for AI coding agents, as rules, task specifications and commands.
 
-## Building
+### Building the GameCube version
 
 1. Put your own copy of the game in `orig/GUNE5D/` (never commit it). The build only reads
    `orig/GUNE5D/sys/main.dol`; extract it from your disc image with `dtk` or Dolphin.
@@ -29,20 +96,20 @@ Three assets embedded in `main.dol` (the "static" model, its animation set and t
 from your copy at build time (`extract:` in `config/GUNE5D/config.yml`) and included by
 `src/gc/staticdata.c`; they are not in the repository.
 
-## Progress
+### Progress
 
-The badge above is from [ByteMatch](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d), which reads
-objdiff's `build/GUNE5D/report.json`. CI cannot build it without the original `main.dol`, so the maintainer uploads
+The badge above follows the original project and is from [ByteMatch](https://bytematch.dev/TechLovin/gauntlet-dark-legacy-gune5d), which reads
+objdiff's `build/GUNE5D/report.json`. CI cannot build it without the original `main.dol`, so its maintainer uploads
 it after pushing: `BYTEMATCH_TOKEN=bm_... python3 tools/upload_report.py` (builds the report with `ninja`, checks
 that the commit is on `origin/main`, then uploads; `--dry-run` does the checks only).
 
-## Compilers
+### Compilers
 
 Each library uses the CodeWarrior version its original was built with (`mw_version` per object in
 `configure.py`): the game and the C/C++ runtime use GC/1.2.5, the Dolphin SDK GC/1.2.5n, and MetroTRK GC/1.1p1.
 The linker is GC/1.2.5.
 
-## Layout
+### Layout
 
 The game sources follow the original source tree, as the Xbox build's PDB records it (`c:\proj\gauntlet\...`),
 one file per original translation unit:
@@ -59,7 +126,7 @@ one file per original translation unit:
   several units in `include/game/`, and the SDK and library headers
 - `config/GUNE5D/`: splits, symbols and build config for `dtk`
 
-## Notes
+### Notes
 
 - A few constructs reproduce the original bytes without being certain recoveries of the original source; they
   are marked `GUESS` in the source and in the commit messages (`git log --grep=GUESS`).
@@ -70,3 +137,11 @@ one file per original translation unit:
   build leaves them as the original compiled them.
 - `objdiff` scores data below 100% in some units because its labels for compiler-generated objects (strings,
   pools) differ from the original's; the linked bytes are identical.
+
+## Credits and license
+
+- [TechLovin](https://github.com/TechLovin) for the decompilation this project is built on.
+- The repository is under [CC0 1.0](LICENSE). The launcher's fonts (Inter and JetBrains Mono) are under the SIL Open Font
+  License, in `launcher/fonts/`, and the stb libraries carry their own terms in `launcher/third_party/`.
+- That license does not cover Gauntlet: Dark Legacy itself, which belongs to its owners. This is an unofficial fan project
+  and is not affiliated with them.
