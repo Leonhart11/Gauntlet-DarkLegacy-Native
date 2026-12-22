@@ -11,7 +11,7 @@ emulator.
 
 ## Status
 
-- **PC version: in development.** There is no public release yet, so for now you build it yourself (see below). Expect
+- **PC version: beta.** Get it from [Releases](https://github.com/Leonhart11/Gauntlet-DarkLegacy-Native/releases). Expect
   bugs.
 - **Online play: early.** It works, but has had little testing between real homes.
 - **Decompilation: complete.** The GameCube build still produces a `main.dol` identical to the original, byte for byte.
@@ -47,11 +47,24 @@ emulator.
 
 ## Planned
 
-- A first public release
 - Support for 8 players
 - A relay for online connections that can't be made directly
 
-## Building the PC version
+## Installing
+
+You need 64-bit Windows 10 or 11, a graphics card with OpenGL 3.3, about 2.5 GB of free space and your own disc (USA,
+Revision 1) as a `.iso`, `.gcm` or `.ciso` image, or as an extracted folder. Convert `.rvz` and `.gcz` to ISO in Dolphin
+first.
+
+1. Download the zip from [Releases](https://github.com/Leonhart11/Gauntlet-DarkLegacy-Native/releases) and unpack all of
+   it into a folder of its own.
+2. Start `GauntletLauncher.exe`. Windows may warn about it because it is not signed.
+3. On **Set up**, choose your disc and press **START SETUP**. It downloads a compiler once and builds the game on your PC.
+4. Press **PLAY**.
+
+Share the release zip, never the game folder it makes: that contains data from your disc.
+
+## Building the PC version from the repository
 
 You need 64-bit Windows, [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and your own disc as a `.iso`,
 `.gcm` or `.ciso` image, or as an extracted folder.
@@ -67,6 +80,7 @@ To compile only the program while working on the code, put your `main.dol` in pl
 `python port/build_pc.py --toolchain <llvm-mingw folder>`. Changes to the game's source for the PC stay behind
 `#ifdef PLATFORM_PC`, so the GameCube build still matches.
 
+- `port\tools\package.ps1 -Llvm <llvm-mingw folder>` builds the release zip.
 - `port/`: the PC replacement for the GameCube's SDK, plus graphics, input, co-op and online play
 - `launcher/`: the launcher and the setup ([controls file format](launcher/CONTROLS.md))
 

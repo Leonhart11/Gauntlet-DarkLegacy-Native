@@ -446,14 +446,14 @@ static void setup_page(void) {
         if (button(605, x, y + 250, 190, 46, "Game files", 0, 1)) ui_set_page(P_FILES);
         return;
     }
-    TWRAP(F_REG, 16, 26, x, y + 78, w, C_TEXT2, "The game is built on this PC from your own disc (USA, GUNE5D). It extracts the disc, downloads the compiler once (about 180 MB) and compiles the game from its source code: a few minutes on a fast PC, longer on a slow laptop, and about 2.5 GB of space. Saves and settings are kept when you run it again.");
+    TWRAP(F_REG, 16, 26, x, y + 78, w, C_TEXT2, "The game is built on this PC from your own disc (USA, Revision 1). It extracts the disc, downloads the compiler once (about 180 MB) and compiles the game from its source code: a few minutes on a fast PC, longer on a slow laptop, and about 2.5 GB of space. Saves and settings are kept when you run it again.");
     setup_dir(g, dir, sizeof dir); ini_gets(g_cfg, g->id, "Disc", "", disc, sizeof disc);
     float yy = y + 200;
     R(x, yy, w, 216, 4, HEX(0x19171c, 225)); FR(x, yy, w, 216, 4, 1, HEX(0x37333e, 255));
     eyebrow(x + 24, yy + 20, "YOUR DISC (.ISO, .GCM, .CISO, OR SYS\\MAIN.DOL OF AN EXTRACTED DISC)");
     path_box(x + 24, yy + 46, w - 184, disc, "No disc chosen");
     if (button(600, x + w - 144, yy + 46, 120, 44, "Browse...", 0, !su.on)) { char f[PATHMAX];
-        if (plat_pick_file(f, sizeof f, "Choose your Gauntlet Dark Legacy (USA) disc", "GameCube disc (*.iso, *.gcm, *.ciso) or extracted disc (sys\\main.dol)", "*.iso;*.gcm;*.ciso;main.dol")) ini_set(g_cfg, g->id, "Disc", f); }
+        if (plat_pick_file(f, sizeof f, "Choose your Gauntlet Dark Legacy (USA, Revision 1) disc", "GameCube disc (*.iso, *.gcm, *.ciso) or extracted disc (sys\\main.dol)", "*.iso;*.gcm;*.ciso;main.dol")) ini_set(g_cfg, g->id, "Disc", f); }
     eyebrow(x + 24, yy + 118, "GAME FOLDER");
     path_box(x + 24, yy + 144, w - 184, dir, "");
     if (button(601, x + w - 144, yy + 144, 120, 44, "Change...", 0, !su.on)) { char f[PATHMAX - 24], d[PATHMAX];

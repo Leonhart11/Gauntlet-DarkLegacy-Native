@@ -17,14 +17,16 @@ Legends and Seven Sorrows have slots ready for when native builds exist. It is t
   reads settings of its own, so the launcher never shows a setting the game ignores.
 - Play starts `GauntletDL.exe` in the game folder, with `-log` while the Log page's switch is on.
 - Set up runs `setup\setup.ps1` beside the launcher (the game built on the player's PC from their own disc) and reads its
-  progress lines: `[ 42%] text | time left`, problems as `error: text`. The script is not written yet; until it exists
-  the page says so and points to Game files. The setup must also put `SDL2.dll` (SDL2 2.32.10 win32-x86, from
+  progress lines: `[ 42%] text | time left`, problems as `error: text`. The setup also puts `SDL2.dll` (SDL2 2.32.10 win32-x86, from
   https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x86.zip) beside
   `GauntletDL.exe`: the game reads non-Xbox controllers through it.
 
 ## Files next to the exe
 
     GauntletLauncher.exe
+    Setup.cmd               the setup without the launcher
+    setup\                  setup.ps1, gc_extract.py
+    source\                 the game's source code (in a release; inside the repository the setup uses the repository)
     fonts\*.ttf
     gldata\gauntlet.ini     launcher settings: each game's folder, last game, text size, logs
     gldata\art\<game>\      art taken from your own game files
@@ -34,6 +36,7 @@ game folder, or beside a `GauntletDL-Native` folder, it finds the game by itself
 
 ## Building
 
+- The release zip: `port\tools\package.ps1` (version: `port\version.txt`).
 - Windows: `build.cmd [llvm-mingw folder]` (default: `%GDL_LLVM_MINGW%`, then the MOH kit's llvm-mingw) -> `dist\`.
 - Linux test: `./build_linux_test.sh <game folder>` renders every page to `test_shots\` (a folder with
   `GauntletDL.exe`, `game\files\check.txt` and `game\files\Gauntlet\TITLE` and `SELECT` is enough).

@@ -1,0 +1,71 @@
+Gauntlet: Dark Legacy, native PC version (beta)
+================================================
+
+The GameCube game as a Windows program, built on your PC from your own disc. It is not an emulator.
+No game files are included.
+
+Project page, source code and new versions:
+https://github.com/Leonhart11/Gauntlet-DarkLegacy-Native
+
+
+WHAT YOU NEED
+- Windows 10 or 11, 64-bit, and a graphics card with OpenGL 3.3
+- Gauntlet: Dark Legacy for GameCube, USA, Revision 1 (GUNE5D), as an .iso, .gcm or .ciso image, or extracted with
+  Dolphin. Convert .rvz and .gcz files to ISO in Dolphin first. Other versions of the disc are refused.
+- About 2.5 GB of free space, and an internet connection for the first setup. It downloads Python, a compiler (about
+  180 MB) and SDL2 from their official sites and checks each download.
+
+
+INSTALLING
+1. Unpack the whole zip into a folder of its own, one you can write to (not Program Files).
+2. Start GauntletLauncher.exe. Windows may warn about it because it is not signed: More info, then Run anyway.
+3. On the Set up page choose your disc and press START SETUP. A fast PC needs a few minutes, a slow laptop longer.
+4. Press PLAY on the Play page.
+
+Without the launcher: drop your disc image on Setup.cmd, then start GauntletDL-Native\GauntletDL.exe.
+
+Share the release zip, never the GauntletDL-Native folder: the game built there contains data from your disc.
+
+
+PLAYING
+These are the default controls. Change them in the game or on the launcher's Controls page.
+
+                     Keyboard and mouse                  Controller (Xbox names)
+  Move               W A S D                             Left stick
+  Attack / accept    J, Space, left mouse button         A
+  Heavy attack       I, right mouse button               Y
+  Magic              L, middle mouse button              X
+  Turbo / block      K, mouse back button                B
+  Charge             Q, mouse forward button             LT
+  Strafe             E                                   RT
+  Team combo         U                                   RB or Back
+  Items              Arrow keys                          D-pad
+  Pause / join       Enter or Esc                        Start
+  Aim mode           T (at the pointer, or where you move)
+  Fullscreen         F11 or Alt+Enter
+
+Co-op: up to 4 players. Press Start on a free controller or keyboard to join.
+Online: up to 4 players. Everyone in a match needs the same version of the game.
+Matches run directly between the players' PCs, so players in a match can see each other's internet address.
+
+
+SAVES AND SETTINGS
+They are in the GauntletDL-Native folder (save\ and the .ini files). Running the setup again keeps them.
+To update, unpack the new version over this folder and run the setup again.
+
+
+KNOWN ISSUES
+- This is a beta. Expect bugs, and back up the save folder.
+- Online play has had little testing between different homes, and some connections can't get through yet.
+- The menus use the game's original pictures, which look soft on large screens.
+
+Reporting a bug: turn on the log on the launcher's Log page, make the bug happen again, and include gdl.log and
+gdl_game.log from the GauntletDL-Native folder. If the setup failed, include setup.log. The logs can contain folder
+names from your PC, so look through them before you post them.
+
+
+CREDITS AND LICENSE
+Built on TechLovin's decompilation: https://github.com/TechLovin/gauntlet-dark-legacy-gune5d
+The project's own work is under CC0 1.0 (LICENSE.txt). Other people's parts are listed in THIRD-PARTY.txt.
+Neither covers Gauntlet: Dark Legacy itself, which belongs to its owners. This is an unofficial fan project, not
+affiliated with or endorsed by Warner Bros. Games, Midway or Nintendo.

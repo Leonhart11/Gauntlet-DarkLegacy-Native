@@ -39,3 +39,6 @@ compile_commands.json
 
 # Local machine config (contains personal paths)
 .decomp.wtf.json
+
+# Release packages (port/tools/package.ps1)
+dist/

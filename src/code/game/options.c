@@ -587,20 +587,20 @@ static const char *const pc_fps_n[8] = {"30", "60", "90", "120", "144", "165", "
 static s32 pc_wsize_idx;   /* the Window Size line edits this; -1: a size from graphics.ini not in the list */
 static s32 pc_monitor_dummy;
 
-#define PC_GFX_DISPLAY_ROWS 9
-#define PC_GFX_PICTURE_ROWS 10
+#define PC_GFX_DISPLAY_ROWS 8
+#define PC_GFX_PICTURE_ROWS 11
 static PcGfxRow pc_gfx_rows[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
     {"Display Mode", &g_gfx.display_mode, pc_v01, pc_dmode, 2},
     {"Monitor", &pc_monitor_dummy, 0, 0, 0},     /* filled in from the monitor count */
     {"Window Size", &pc_wsize_idx, 0, 0, 0},
     {"Widescreen", &g_gfx.widescreen, pc_v01, pc_offon, 2},
-    {"Scaling", &g_gfx.scale_mode, pc_v012, pc_scalem, 3},
     {"Frame Rate", &g_gfx.frame_rate, pc_fps, pc_fps_n, 8},
     {"VSync", &g_gfx.vsync, pc_v01, pc_offon, 2},
     {"Show FPS", &g_gfx.show_fps, pc_v01, pc_offon, 2},
     {"UI Scale", &g_gfx.ui_scale, pc_uiscale, 0, 7},
     {"Render Scale", &g_gfx.render_scale, pc_rscale, 0, 8},
     {"Scaling Filter", &g_gfx.upscale_filter, pc_v01, pc_upf, 2},   /* UpscaleFilter: only used below 100% */
+    {"Scaling", &g_gfx.scale_mode, pc_v012, pc_scalem, 3},
     {"Anti Aliasing", &g_gfx.msaa, pc_msaa, pc_msaa_n, 4},
     {"Textures", &g_gfx.tex_filter, pc_v012, pc_texf, 3},
     {"Anisotropic", &g_gfx.aniso, pc_aniso, pc_aniso_n, 5},
@@ -613,8 +613,8 @@ static PcGfxRow pc_gfx_rows[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
 static char pc_gfx_text[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS][48];
 static OPTMENU_ENTRY pc_gfx_display_entries[PC_GFX_DISPLAY_ROWS + 1];
 static OPTMENU_ENTRY pc_gfx_picture_entries[PC_GFX_PICTURE_ROWS + 1];
-static OPTMENU pc_gfx_display = {41, 1.2f, "Display", 112, 106, -1, -1, pc_gfx_display_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-static OPTMENU pc_gfx_picture = {42, 1.2f, "Picture", 112, 106, -1, -1, pc_gfx_picture_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_gfx_display = {41, 1.2f, "Display", 112, 106, -1, -1, pc_gfx_display_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.7f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_gfx_picture = {42, 1.2f, "Picture", 112, 106, -1, -1, pc_gfx_picture_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.56f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 
 /* does the menu font have this letter (some, like '+', are missing) */
 static s32 pc_font_has(s32 c) {
@@ -697,9 +697,9 @@ static void pc_gfx_labels(void) {
     /* lines that do nothing with the other settings are greyed and skipped */
     pc_gfx_display_entries[1].sel = nmon > 1 ? 0 : -1;
     pc_gfx_display_entries[2].sel = g_gfx.display_mode == 0 ? 0 : -1;
-    pc_gfx_display_entries[4].sel = g_gfx.widescreen ? -1 : 0;   /* Scaling: the 4:3 picture only */
     pc_gfx_picture_entries[1].sel = g_gfx.render_scale < 100 ? 0 : -1;   /* Scaling Filter: only when enlarging */
-    pc_gfx_picture_entries[4].sel = g_gfx.tex_filter == 2 ? 0 : -1;
+    pc_gfx_picture_entries[2].sel = g_gfx.widescreen ? -1 : 0;   /* Scaling: the 4:3 picture only */
+    pc_gfx_picture_entries[5].sel = g_gfx.tex_filter == 2 ? 0 : -1;
 }
 
 /* one step of a line; wrap: A/click go round, left/right stop at the ends */

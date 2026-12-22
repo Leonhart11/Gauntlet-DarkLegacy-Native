@@ -6,7 +6,9 @@
 #define LH 960
 #define PATHMAX 1024
 #define MAXSHOTS 8   /* pictures a game can show on the Play page */
-#define LAUNCHER_VERSION "0.1.0"
+#ifndef LAUNCHER_VERSION
+#define LAUNCHER_VERSION "dev"   /* the builds pass port/version.txt */
+#endif
 
 /* ---- ini files (Windows GetPrivateProfile-compatible text format) ---- */
 int ini_geti(const char *file, const char *sec, const char *key, int def);

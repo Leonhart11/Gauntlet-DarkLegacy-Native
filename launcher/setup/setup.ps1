@@ -42,7 +42,7 @@ $Pins = @{
     sdl2   = @{ Url = 'https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x86.zip'
                 Sha = 'd72b0728a315ab25ad43123b89baa2ab6fd7c335a43f737213685d29fd2aa4fe'; Dir = 'sdl2'; What = 'SDL2 for controllers (about 0.5 MB)' }
 }
-# Gauntlet Dark Legacy, USA (GUNE5D): the source matches this exact program.
+# Gauntlet Dark Legacy, USA Revision 1 (GUNE5D): the source matches this exact program.
 $GameId = 'GUNE5D'
 $DolSha1 = '7cba77aa496eb0fc5ffec60efd9680aa9635d679'   # sys\main.dol (config\GUNE5D\build.sha1)
 
@@ -114,7 +114,7 @@ if ($discRoot) {
         Fail "$discRoot is not an extracted disc: it needs sys\main.dol and files\." }
     if ((Test-Path -LiteralPath "$discRoot\sys\boot.bin") -and (Read-Id "$discRoot\sys\boot.bin") -ne $GameId) {
         Fail "This disc is $(Read-Id "$discRoot\sys\boot.bin"), not Gauntlet Dark Legacy USA ($GameId)." }
-    if ((Sha1 "$discRoot\sys\main.dol") -ne $DolSha1) { Fail 'This disc''s game program (main.dol) is not the USA release this source matches.' }
+    if ((Sha1 "$discRoot\sys\main.dol") -ne $DolSha1) { Fail 'This disc''s game program (main.dol) is not from the USA Revision 1 disc, the only one this version works with (or the image is damaged).' }
     Pct 6 'Copying the game''s files from your extracted disc (about 1.2 GB)'
     New-Item -ItemType Directory -Force -Path "$game\files" | Out-Null
     Native { & robocopy.exe "$discRoot\files" "$game\files" /MIR /NFL /NDL /NJH /NJS /NP | Out-Null }
@@ -123,7 +123,7 @@ if ($discRoot) {
     Set-Content -LiteralPath "$game\.extracted-from" -Value $Disc
 } else {
     $ext = [IO.Path]::GetExtension($Disc).ToLower()
-    if ($ext -notin '.iso', '.gcm', '.ciso') { Fail "$Disc is not a .iso, .gcm or .ciso image. Convert other formats (.rvz, .gcz, .nkit) to ISO in Dolphin first." }
+    if ($ext -notin '.iso', '.gcm', '.ciso') { Fail "$Disc is not a .iso, .gcm or .ciso image. Convert other formats (.rvz, .gcz) to ISO in Dolphin first." }
     $mark = "$game\.extracted-from"
     $have = (Test-Path -LiteralPath "$game\files\check.txt") -and (Test-Path -LiteralPath $dol) -and (Sha1 $dol) -eq $DolSha1
     if (-not ($have -and (Test-Path -LiteralPath $mark) -and (Get-Content -LiteralPath $mark -Raw).Trim() -eq $Disc)) {
@@ -145,7 +145,7 @@ if ($discRoot) {
         if ($code -eq 2) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue; Fail "$Disc is not a GameCube disc image." }
         if ($code -eq 3) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue; Fail "This disc is not Gauntlet Dark Legacy USA ($GameId)." }
         if ($code -ne 0 -or -not (Test-Path -LiteralPath "$tmp\files\check.txt")) { Fail 'Could not extract that disc image (details in setup.log).' }
-        if ((Sha1 "$tmp\sys\main.dol") -ne $DolSha1) { Remove-Item -LiteralPath $tmp -Recurse -Force; Fail 'This disc''s game program (main.dol) is not the USA release this source matches.' }
+        if ((Sha1 "$tmp\sys\main.dol") -ne $DolSha1) { Remove-Item -LiteralPath $tmp -Recurse -Force; Fail 'This disc''s game program (main.dol) is not from the USA Revision 1 disc, the only one this version works with (or the image is damaged).' }
         Move-Item -LiteralPath "$tmp\sys\main.dol" -Destination $dol -Force
         New-Item -ItemType Directory -Force -Path $game | Out-Null
         if (Test-Path -LiteralPath "$game\files") { Remove-Item -LiteralPath "$game\files" -Recurse -Force }   # the disc's own files only

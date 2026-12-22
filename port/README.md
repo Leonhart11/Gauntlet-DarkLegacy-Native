@@ -1,4 +1,4 @@
-# Native PC version (work in progress)
+# Native PC version
 
 This folder holds the native PC version of the game: the game's own source, compiled for 32-bit Windows,
 with a PC replacement for the Nintendo SDK. The GameCube build (`configure.py`, `ninja`) does not use
@@ -13,10 +13,13 @@ anything here and still has to end with `build/GUNE5D/main.dol: OK`.
   `rand`, `sprintf`, `sqrtf` and friends apart from the C library's) and `__va_arg.h` (the C library's
   `va_list`).
 - `sdk/`: the PC version of the Nintendo SDK calls the game makes (GX, OS, DVD, PAD, AX/AR/AI, CARD,
-  VI/DEMO, MTX) and the CodeWarrior runtime names it calls directly. Most are still stubs.
+  VI/DEMO, MTX) and the CodeWarrior runtime names it calls directly.
+- `host/`: the program around the game: window and OpenGL graphics, controllers, settings and menus, co-op and online play.
+- `assets/`: button prompt pictures, drawn by `tools/gen_prompt_art.py`.
+- `tools/package.ps1`: builds the release zip; `release/` holds its README and third-party notices, `version.txt` its version.
 
 Changes to the game's source for the PC are behind `#ifdef PLATFORM_PC` (the PC build also defines
 `NON_MATCHING`), so the GameCube build is unchanged. `include/types.h` defines `AT_ADDRESS(addr)` for
 variables at fixed GameCube addresses, which the PC build keeps as plain variables.
 
-Status: phase 1 of the port plan (it compiles and links; nothing runs yet).
+The game is playable. See the main README for its features and status.

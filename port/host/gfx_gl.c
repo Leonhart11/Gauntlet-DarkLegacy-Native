@@ -1809,7 +1809,7 @@ static double s_loop_end, s_work = 0.006;   /* when the blending loop gave the g
 static double s_next_game = 0;              /* when the game's next frame should be shown */
 int gfx_paces_frames(void) { return s_recording && !s_headless; }
 
-static int interp_wanted(void) {   /* blended frames: only the -interp test (Jesus wants real frames) */
+static int interp_wanted(void) {   /* blended frames: only the -interp test */
     return s_headless && g_host.interp_test;
 }
 

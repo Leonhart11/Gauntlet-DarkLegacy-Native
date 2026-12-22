@@ -3572,7 +3572,7 @@ void load_player_geo(s32 num) {
 
 
 #ifdef PLATFORM_PC
-/* autosave (Jesus): each hero has a save file: the one it was loaded from or last saved to, or for a new hero the
+/* autosave: each hero has a save file: the one it was loaded from or last saved to, or for a new hero the
    first free one (never another hero's); -1: none yet */
 static s32 pc_hero_file[4] = {-1, -1, -1, -1};
 s32 pc_autosaving; /* message.c: no "Accessing Memory Card" scroll for an autosave (errors still ask) */
