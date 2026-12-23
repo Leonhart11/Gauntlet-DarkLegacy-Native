@@ -17,6 +17,7 @@ copy /y fonts\*.ttf dist\fonts\ >nul
 copy /y fonts\*LICENSE.txt dist\fonts\ >nul
 if not exist dist\setup mkdir dist\setup
 copy /y setup\setup.ps1 dist\setup\ >nul
+copy /y setup\update.ps1 dist\setup\ >nul
 copy /y setup\gc_extract.py dist\setup\ >nul
 copy /y setup\Setup.cmd dist\ >nul
 echo built dist\GauntletLauncher.exe

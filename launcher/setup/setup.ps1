@@ -8,6 +8,7 @@
 # player's own files in the game folder (save\, controls.ini, game.ini, graphics.ini, coop.ini, logs).
 #   -Root  the launcher's folder (setup\ and source\ inside)          -Data  the game folder
 #   -Disc  .iso/.gcm/.ciso, or an extracted disc's folder (with sys\main.dol and files\) or its sys\main.dol
+#             (not needed again once the disc was extracted: an update rebuilds from the game folder's copy)
 #   -Rebuild  compile everything again
 #   -Python / -Toolchain / -Sdl2  use these instead of downloading (python.exe, an llvm-mingw folder, SDL2.dll)
 # Progress lines are "[ 42%] text | time left", problems "error: text"; the launcher reads them. Everything is also in
@@ -72,6 +73,7 @@ function Get-Pinned([string]$key, [int]$at) {
     try { Invoke-WebRequest $p.Url -OutFile $zip -UseBasicParsing } catch { Fail "Could not download $($p.Url): $($_.Exception.Message)" }
     if ((Sha256 $zip) -ne $p.Sha) { Remove-Item -LiteralPath $zip; Fail "The download of $($p.Url) failed its checksum." }
     if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
+    if ($key -eq 'llvm' -and (Test-Path -LiteralPath "$src\build\pc")) { Remove-Item -LiteralPath "$src\build\pc" -Recurse -Force }   # no mix of two compilers' objects
     $tmp = "$dl\$key.x"
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
@@ -97,12 +99,20 @@ if ((Test-Path -LiteralPath $exe) -and -not (Test-Path -LiteralPath "$Data\.made
     Say "$Data already holds a game; its saves and settings are kept and GauntletDL.exe is replaced."
 }
 
+if (@(Get-Process -Name GauntletDL -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }).Count) { Fail 'The game is running. Close it and try again.' }
+
 # ---------------------------------------------------------------- Python
 if ($Python) { $py = (Resolve-Path -LiteralPath $Python).Path } else { $py = "$(Get-Pinned 'python' 2)\python.exe" }
 if (-not (Test-Path -LiteralPath $py)) { Fail "Python is missing: $py" }
 
 # ---------------------------------------------------------------- the disc
 Pct 5 'Reading your disc'
+$mark = "$game\.extracted-from"
+$have = (Test-Path -LiteralPath "$game\files\check.txt") -and (Test-Path -LiteralPath $mark) -and (Test-Path -LiteralPath $dol) -and (Sha1 $dol) -eq $DolSha1
+if ($have -and (-not $Disc -or -not (Test-Path -LiteralPath $Disc))) {
+    Say 'The disc is not there any more; using the files extracted from it before.'
+    $Disc = (Get-Content -LiteralPath $mark -Raw).Trim()
+} else {
 if (-not $Disc) { Fail 'No disc chosen.' }
 if (-not (Test-Path -LiteralPath $Disc)) { Fail "The disc $Disc is not there any more. Choose it again." }
 $Disc = (Resolve-Path -LiteralPath $Disc).Path
@@ -124,9 +134,7 @@ if ($discRoot) {
 } else {
     $ext = [IO.Path]::GetExtension($Disc).ToLower()
     if ($ext -notin '.iso', '.gcm', '.ciso') { Fail "$Disc is not a .iso, .gcm or .ciso image. Convert other formats (.rvz, .gcz) to ISO in Dolphin first." }
-    $mark = "$game\.extracted-from"
-    $have = (Test-Path -LiteralPath "$game\files\check.txt") -and (Test-Path -LiteralPath $dol) -and (Sha1 $dol) -eq $DolSha1
-    if (-not ($have -and (Test-Path -LiteralPath $mark) -and (Get-Content -LiteralPath $mark -Raw).Trim() -eq $Disc)) {
+    if (-not ($have -and (Get-Content -LiteralPath $mark -Raw).Trim() -eq $Disc)) {
         $tmp = "$Data\game.new"
         if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
         Pct 6 'Extracting your disc (about 1.2 GB)'
@@ -154,6 +162,7 @@ if ($discRoot) {
         Set-Content -LiteralPath $mark -Value $Disc
     }
 }
+}
 Set-Content -LiteralPath "$work\disc.txt" -Value $Disc
 
 # ---------------------------------------------------------------- tools
@@ -163,9 +172,19 @@ if ($Sdl2) { $sdlDll = (Resolve-Path -LiteralPath $Sdl2).Path } else { $sdlDll =
 
 # ---------------------------------------------------------------- compile
 Pct 40 'Copying the source code'
+# By content, and a changed file gets the time of now: build_pc.py compares times, and a new release's file can be older
+# than what was compiled here from the last one.
 foreach ($d in 'src', 'include', 'port', 'config') {
-    Native { & robocopy.exe "$srcFrom\$d" "$src\$d" /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }
-    if ($LASTEXITCODE -ge 8) { Fail "Could not copy the source code ($d)." }
+    $want = @{}
+    foreach ($f in Get-ChildItem -LiteralPath "$srcFrom\$d" -Recurse -File) {
+        $r = $f.FullName.Substring("$srcFrom\$d".Length); if ($r -match '\\__pycache__\\') { continue }
+        $want[$r] = 1; $to = "$src\$d$r"
+        if ((Test-Path -LiteralPath $to) -and (Get-Item -LiteralPath $to).Length -eq $f.Length -and (Sha1 $to) -eq (Sha1 $f.FullName)) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+        Copy-Item -LiteralPath $f.FullName -Destination $to -Force
+        $c = Get-Item -LiteralPath $to; $c.IsReadOnly = $false; $c.LastWriteTime = Get-Date
+    }
+    Get-ChildItem -LiteralPath "$src\$d" -Recurse -File | Where-Object { -not $want[$_.FullName.Substring("$src\$d".Length)] } | Remove-Item -Force
 }
 $obj = "$src\build\pc\obj"
 if ($Rebuild -and (Test-Path -LiteralPath "$src\build\pc")) { Remove-Item -LiteralPath "$src\build\pc" -Recurse -Force }
@@ -203,6 +222,7 @@ try { Copy-Item -LiteralPath $built -Destination "$exe.new" -Force; Move-Item -L
 catch { Remove-Item -LiteralPath "$exe.new" -ErrorAction SilentlyContinue; Fail 'Could not replace GauntletDL.exe. Close the game and run the setup again.' }
 Copy-Item -LiteralPath $sdlDll -Destination "$Data\SDL2.dll" -Force
 if (Test-Path -LiteralPath "$src\build\pc\prompts.png") { Copy-Item -LiteralPath "$src\build\pc\prompts.png" -Destination "$Data\prompts.png" -Force }
+Copy-Item -LiteralPath "$src\port\version.txt" -Destination "$Data\version.txt" -Force      # the launcher compares it with its own
 Set-Content -LiteralPath "$Data\.made-by-setup" -Value "setup $(Get-Date -Format s)"
 Pct 100 'The game is ready to play'
 exit 0

@@ -182,7 +182,7 @@ static void heroes(float x, float y, Game *g) {
 }
 
 /* ---- pages ---- */
-static int setup_have(void);
+static int setup_have(void); static int setup_update(Game *g, char *have, char *want, int cap);
 static char *log_args(char *out, int cap) { snprintf(out, cap, "%s", ini_geti(g_cfg, "Launcher", "Logs", 0) ? "-log" : ""); return out; }
 static void play_page(void) {
     Game *g = &g_games[g_sel];
@@ -203,7 +203,8 @@ static void play_page(void) {
     }
     y += TWRAP(F_REG, 16.5f, 27, ix, y, 640, C_TEXT2, g->blurb) + 18;
     float cx = ix;
-    if (g->state == G_READY) { chip(&cx, y, "Game files found", C_OK); if (ini_geti(g_cfg, "Launcher", "Logs", 0)) chip(&cx, y, "Writing logs", C_WARN); }
+    if (g->state == G_READY) { chip(&cx, y, "Game files found", C_OK); if (ini_geti(g_cfg, "Launcher", "Logs", 0)) chip(&cx, y, "Writing logs", C_WARN);
+        char a[64], b[64]; if (setup_update(g, a, b, sizeof a)) chip(&cx, y, "Update not finished: see Set up", C_WARN); }
     else if (g->state == G_NEEDS_FOLDER) chip(&cx, y, setup_have() ? "Not set up yet" : "Game folder not set", C_WARN);
     else chip(&cx, y, "Not supported yet", C_DIM);
 
@@ -560,6 +561,17 @@ static void graphics_page(void) {
 static struct { int on, pct, code, done; char msg[256], left[64], err[400]; } su;
 static int setup_have(void) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/setup/setup.ps1", g_root); return plat_exists(p); }
 static int setup_made(const char *dir) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/.made-by-setup", dir); return dir[0] && plat_exists(p); }
+static void read_line(const char *dir, const char *rel, char *out, int cap) {
+    char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/%s", dir, rel); out[0] = 0;
+    FILE *f = fopen(p, "rb"); if (!f) return; if (!fgets(out, cap, f)) out[0] = 0; fclose(f);
+    out[strcspn(out, "\r\n")] = 0; if (!strncmp(out, "\xEF\xBB\xBF", 3)) memmove(out, out + 3, strlen(out + 3) + 1);   /* (PowerShell's byte order mark) */
+}
+/* the game was built from another release than this launcher's (source\ is only in releases) */
+static int setup_update(Game *g, char *have, char *want, int cap) {
+    if (strcmp(g->id, "darklegacy") || g->state != G_READY || !setup_have() || !setup_made(g->install)) return 0;
+    read_line(g->install, "version.txt", have, cap); read_line(g_root, "source/port/version.txt", want, cap);
+    return want[0] && strcmp(have, want);
+}
 /* the game goes into a folder beside the launcher unless the player picks another */
 static void setup_default_dir(char *out, int cap) { snprintf(out, cap, "%s%sGauntletDL-Native", g_root, strchr(g_root, '/') ? "/" : "\\"); }
 static void setup_dir(Game *g, char *out, int cap) {
@@ -585,6 +597,52 @@ static void setup_start(Game *g, const char *disc, const char *dir) {
     if (!proc_start(cmd, g_root, err, sizeof err)) { status("%s", err); return; }
     ini_set(g_cfg, g->id, "SetupFolder", dir); su.on = 1;
 }
+/* the disc chosen here, or the one the game was made from */
+static void setup_disc(Game *g, const char *dir, char *disc, int cap) {
+    ini_gets(g_cfg, g->id, "Disc", "", disc, cap); if (!disc[0]) read_line(dir, "setup-files/disc.txt", disc, cap);
+}
+
+/* ---- updates (setup\update.ps1): look for a newer release on GitHub, swap it in, restart, and run the setup ---- */
+static struct { int on, quiet, pct; char msg[256], err[300], ver[40]; } up;      /* on: 1 looking, 2 installing */
+static int update_have(void) { char p[PATHMAX + 64], v[64]; snprintf(p, sizeof p, "%s/setup/update.ps1", g_root); read_line(g_root, "source/port/version.txt", v, sizeof v); return v[0] && plat_exists(p); }
+static int update_run(const char *script, const char *what, char *err, int cap) {
+    char cmd[PATHMAX * 3], root[PATHMAX]; snprintf(root, sizeof root, "%s", g_root);
+#ifdef _WIN32
+    for (char *q = root; *q; q++) if (*q == '/') *q = '\\';
+    snprintf(cmd, sizeof cmd, "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%s\\%s\\update.ps1\" -Root \"%s\" %s", root, script, root, what);
+#else
+    snprintf(cmd, sizeof cmd, "\"%s/%s/update_test.sh\" %s", root, script, what);
+#endif
+    return proc_start(cmd, g_root, err, cap);
+}
+static void update_start(int install, int quiet) {   /* quiet: the look at the launcher's start says nothing unless there is a new version */
+    char err[256];
+    if (proc_running()) { if (!quiet) status("Wait until the current task is done.", 0); return; }
+    up.pct = 0; up.err[0] = 0; up.quiet = quiet; snprintf(up.msg, sizeof up.msg, "Starting the update...");
+    if (!update_run("setup", install ? "-Install" : "-Check", err, sizeof err)) { if (!quiet) status("%s", err); return; }
+    up.on = install ? 2 : 1; if (install) { su.done = 0; ui_set_page(P_SETUP); }
+}
+static void update_poll(void) {
+    if (!up.on) return;
+    int run = proc_running(), p; char l[600];
+    while (proc_read_line(l, sizeof l)) {
+        if (!strncmp(l, "error:", 6)) { if (!up.err[0]) snprintf(up.err, sizeof up.err, "%s", l + 7); }
+        else if (!strncmp(l, "new: ", 5)) snprintf(up.ver, sizeof up.ver, "%s", l + 5);
+        else if (!strcmp(l, "none")) up.ver[0] = 0;
+        else if (l[0] == '[' && sscanf(l + 1, "%d%%", &p) == 1) { const char *b = strchr(l, ']'); up.pct = p < 0 ? 0 : p > 100 ? 100 : p; if (b && b[1]) snprintf(up.msg, sizeof up.msg, "%s", b + 2); }
+    }
+    if (run) return;
+    int was = up.on, bad = proc_exit_code() || up.err[0]; up.on = 0;
+    if (was == 1) {
+        if (up.ver[0]) status("Version %s is available.", up.ver);
+        else if (!up.quiet) status(!bad ? "You have the newest version." : up.err[0] ? up.err : "Couldn't look for updates.", 0);
+        up.err[0] = 0; return; }
+    if (bad) { if (!up.err[0]) snprintf(up.err, sizeof up.err, "The update was stopped."); return; }
+    if (up.pct < 100) { status("You have the newest version.", 0); return; }          /* (taken back meanwhile) */
+    char exe[PATHMAX + 64], err[256]; snprintf(exe, sizeof exe, "%s/GauntletLauncher.exe", g_root);
+    ini_seti(g_cfg, "Launcher", "AfterUpdate", 1);
+    if (plat_run(exe, "", g_root, err, sizeof err)) g_quit = 1; else snprintf(up.err, sizeof up.err, "Updated. Close the launcher and start it again.");
+}
 static void setup_poll(void) {
     if (!su.on) return;
     int run = proc_running(); char l[600]; while (proc_read_line(l, sizeof l)) setup_line(l);
@@ -599,7 +657,7 @@ static void path_box(float x, float y, float w, const char *path, const char *no
     gfx_clip((int)X(x + 8), (int)X(y), (int)X(w - 16), (int)X(44)); T(F_MONO, 13, 0, x + 14, y + 13, path[0] ? C_TEXT2 : C_DIM, path[0] ? path : none); gfx_noclip(C);
 }
 static void setup_page(void) {
-    Game *g = &g_games[0]; float x = 276, y = 44, w = LW - 276 - 56; char disc[PATHMAX], dir[PATHMAX];
+    Game *g = &g_games[0]; float x = 276, y = 44, w = LW - 276 - 56; char disc[PATHMAX], dir[PATHMAX], v0[64], v1[64];
     eyebrow(x, y, "DARK LEGACY  ·  SETUP"); T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Set up the game");
     if (!setup_have()) {
         TWRAP(F_REG, 16, 26, x, y + 78, 860, C_TEXT2, "The game will be built on this PC from your own disc (USA, GUNE5D): the setup extracts the disc, downloads the compiler once and compiles the game from its source code. It comes with the first release of the launcher.\n\nUntil then, choose a folder that already holds GauntletDL.exe and the game's files on the Game files page.");
@@ -607,7 +665,7 @@ static void setup_page(void) {
         return;
     }
     TWRAP(F_REG, 16, 26, x, y + 78, w, C_TEXT2, "The game is built on this PC from your own disc (USA, Revision 1). It extracts the disc, downloads the compiler once (about 180 MB) and compiles the game from its source code: a few minutes on a fast PC, longer on a slow laptop, and about 2.5 GB of space. Saves and settings are kept when you run it again.");
-    setup_dir(g, dir, sizeof dir); ini_gets(g_cfg, g->id, "Disc", "", disc, sizeof disc);
+    setup_dir(g, dir, sizeof dir); setup_disc(g, dir, disc, sizeof disc);
     float yy = y + 200;
     R(x, yy, w, 216, 4, HEX(0x19171c, 225)); FR(x, yy, w, 216, 4, 1, HEX(0x37333e, 255));
     eyebrow(x + 24, yy + 20, "YOUR DISC (.ISO, .GCM, .CISO, OR SYS\\MAIN.DOL OF AN EXTRACTED DISC)");
@@ -622,16 +680,34 @@ static void setup_page(void) {
             if (setup_made(f) || (L > 17 && !strcmp(f + L - 17, "GauntletDL-Native"))) snprintf(d, sizeof d, "%s", f); else snprintf(d, sizeof d, "%s\\GauntletDL-Native", f);
             ini_set(g_cfg, g->id, "SetupFolder", d); } }
     yy += 236;
+    int upd = setup_update(g, v0, v1, sizeof v0);
+    if (up.on == 2 || (up.err[0] && !up.on && !su.on)) {
+        char lb[64]; snprintf(lb, sizeof lb, up.on ? "UPDATING  ·  %d%%" : "UPDATE NOT FINISHED", up.pct); eyebrow(x, yy + 4, lb);
+        R(x, yy + 32, w - 220, 8, 4, C_WELL); if (up.pct > 0) RH(x, yy + 32, (w - 220) * up.pct / 100.f, 8, 4, acc2, acc);
+        TWRAP(F_MONO, 12.5f, 20, x, yy + 54, w - 220, up.err[0] ? C_WARN : C_TEXT2, up.err[0] ? up.err : up.msg);
+        if (!up.on && button(604, x + w - 190, yy, 190, 54, "OK", 0, 1)) up.err[0] = 0;
+        return;
+    }
     if (su.on) { if (button(603, x + w - 190, yy, 190, 54, "Stop", 0, 1)) proc_kill(); }
-    else if (button(602, x + w - 190, yy, 190, 54, setup_made(dir) && g->state == G_READY ? "RUN AGAIN" : "START SETUP", 1, disc[0] && !proc_running())) setup_start(g, disc, dir);
+    else if (button(602, x + w - 190, yy, 190, 54, upd ? "UPDATE GAME" : setup_made(dir) && g->state == G_READY ? "RUN AGAIN" : "START SETUP", 1, (disc[0] || upd) && !proc_running())) setup_start(g, disc, dir);
     if (su.on || su.done) {
         char lb[64]; snprintf(lb, sizeof lb, su.on ? "WORKING  ·  %d%%" : su.code ? "STOPPED  ·  %d%%" : "FINISHED", su.pct); eyebrow(x, yy + 4, lb);
         if (su.on && su.left[0]) T(F_SEMI, 15, 0, x + w - 220 - TW(F_SEMI, 15, 0, su.left), yy + 2, C_PAPER, su.left);
         R(x, yy + 32, w - 220, 8, 4, C_WELL); if (su.pct > 0) RH(x, yy + 32, (w - 220) * su.pct / 100.f, 8, 4, acc2, acc);
-        TWRAP(F_MONO, 12.5f, 20, x, yy + 54, w - 220, su.err[0] ? C_WARN : C_TEXT2, su.err[0] ? su.err : su.msg);
-    } else T(F_REG, 14, 0, x, yy + 18, C_DIM, "The built game contains the game's own program: keep it to yourself and share this release instead.");
+        float eh = TWRAP(F_MONO, 12.5f, 20, x, yy + 54, w - 220, su.err[0] ? C_WARN : C_TEXT2, su.err[0] ? su.err : su.msg);
+        if (su.done && su.code && upd) T(F_REG, 14, 0, x, yy + 66 + eh, C_DIM, "Your old version of the game still works.");
+    } else if (upd) { char t[200]; snprintf(t, sizeof t, v0[0] ? "This launcher is version %s; your game was built from %s." : "Your game was built from an older version than %s.", v1, v0); T(F_MED, 15, 0, x, yy + 18, C_WARN, t); }
+    else T(F_REG, 14, 0, x, yy + 18, C_DIM, "The built game contains the game's own program: keep it to yourself and share this release instead.");
 }
-void ui_first_page(void) { Game *g = &g_games[0]; if (g->state != G_READY && setup_have()) g_page = P_SETUP; }
+void ui_first_page(void) {
+    Game *g = &g_games[0]; if (g->state != G_READY && setup_have()) g_page = P_SETUP;
+    char v0[64], v1[64], dir[PATHMAX], disc[PATHMAX]; int after = ini_geti(g_cfg, "Launcher", "AfterUpdate", 0);
+    if (after) ini_seti(g_cfg, "Launcher", "AfterUpdate", 0);
+    if (after && setup_update(g, v0, v1, sizeof v0)) {              /* the game follows by itself */
+        snprintf(dir, sizeof dir, "%s", g->install); setup_disc(g, dir, disc, sizeof disc);
+        ui_set_page(P_SETUP); setup_start(g, disc, dir);
+    } else if (update_have() && ini_geti(g_cfg, "Launcher", "CheckUpdates", 1)) update_start(0, 1);
+}
 
 static void simple_page(const char *eb, const char *title, const char *body) {
     float x = 276, y = 44; eyebrow(x, y, eb); T(F_BOLD, 40, 0, x, y + 22, C_PAPER, title);
@@ -679,6 +755,8 @@ static void sidebar(void) {
         if (hov) { hot_id = 100 + i; if (mclick) ui_set_page(i); }
         y += 42;
     }
+    if (update_have()) { char lb[64]; snprintf(lb, sizeof lb, up.on == 2 ? "Updating..." : up.on == 1 && !up.quiet ? "Checking..." : up.ver[0] ? "Get %s" : "Check for updates", up.ver);
+      if (button(20, 26, 854, 166, 36, lb, up.ver[0] && !up.on, !up.on && !proc_running())) update_start(up.ver[0] != 0, 0); }
     T(F_REG, 12, 0, 26, 902, C_DIM, "Unofficial fan project."); T(F_REG, 12, 0, 26, 918, C_DIM, "Your own disc required.");
 }
 
@@ -722,12 +800,13 @@ void ui_select_game(int i) {
 }
 void ui_set_page(int p) { if (p >= 0 && p < P_COUNT) g_page = p; cap.kind = 0; }
 int ui_should_quit(void) { return g_quit; }
+int ui_busy(void) { return up.on != 1; }
 int ui_next_ms(void) {   /* how long the window may sleep before the picture changes by itself */
     long long now = plat_now_ms(), best = -1;
     Game *g = &g_games[g_sel];
     if (g_page == P_PLAY && g->n_shots > 1 && g_shot_t) best = 5000 - (now - g_shot_t);
     if (g_status[0] && now - g_status_t < 5000) { long long s = 5000 - (now - g_status_t); if (best < 0 || s < best) best = s; }
-    if (su.on) { if (best < 0 || best > 200) best = 200; }
+    if (su.on || up.on) { if (best < 0 || best > 200) best = 200; }
     if (best < 0) return -1; return best < 1 ? 1 : (int)best;
 }
 
@@ -735,6 +814,8 @@ void ui_init(const char *root, const char *data) {
     snprintf(g_root, sizeof g_root, "%s", root); snprintf(g_data, sizeof g_data, "%s", data);
     plat_mkdir(g_data);
     snprintf(g_cfg, sizeof g_cfg, "%s/gauntlet.ini", g_data);
+    { char p[PATHMAX + 64], err[256]; snprintf(p, sizeof p, "%s/update/swap.txt", g_root);      /* an update was cut off: the old files go back first */
+      if (plat_exists(p) && update_run("update", "-Recover", err, sizeof err)) while (proc_running()) plat_sleep(20); }
     static const char *fn[F_COUNT] = { "Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf", "JetBrainsMono-Regular.ttf" };
     for (int i = 0; i < F_COUNT; i++) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/fonts/%s", g_root, fn[i]); if (!font_load(i, p)) fprintf(stderr, "font missing: %s\n", p); }
     text_size_load();
@@ -767,7 +848,7 @@ void ui_event(const Event *e) {
     }
     if (e->type == EV_KEY && !e->key) return;
     if (e->type == EV_KEY) {
-        if (e->key == K_ESC) { if (proc_running()) status("Still working: stop it first, or close the window.", 0); else g_quit = 1; }
+        if (e->key == K_ESC) { if (proc_running() && ui_busy()) status("Still working: stop it first, or close the window.", 0); else g_quit = 1; }
         if (e->key == K_DOWN) ui_set_page((g_page + 1) % P_COUNT);
         if (e->key == K_UP) ui_set_page((g_page + P_COUNT - 1) % P_COUNT);
         if (e->key == K_LEFT && g_page == P_PLAY) ui_select_game((g_sel + g_ngames - 1) % g_ngames);
@@ -780,7 +861,7 @@ int ui_frame(Image *canvas, float scale) {
     gfx_clear(C, C_BG);
     hot_id = 0;
     background();
-    setup_poll();
+    setup_poll(); update_poll();
     switch (g_page) {
     case P_PLAY: play_page(); break;
     case P_CONTROLS: controls_page(); break;
@@ -793,7 +874,9 @@ int ui_frame(Image *canvas, float scale) {
     case P_LOG: log_page(); break;
     case P_LAUNCHER: {
         static const Setting ts = { "Text size", "How large the launcher's text is", "Launcher", "TextSize", S_CHOICE, 1, 0, 3, n_text };
+        static const Setting cu = { "Look for updates at start", "Asks GitHub for a newer version when the launcher starts. Nothing is installed until you press the button.", "Launcher", "CheckUpdates", S_TOGGLE, 1 };
         setting_row(1300, 276, 300, LW - 276 - 56, &ts); text_size_load();
+        if (update_have()) setting_row(1301, 276, 366, LW - 276 - 56, &cu);
         simple_page("LAUNCHER", "Launcher", "Gauntlet Launcher starts the native PC versions of the Gauntlet games. Its own settings and the art pulled from your game files are kept in the gldata folder next to the launcher; the game's saves are in the game folder.\n\nThis is an unofficial fan project, not affiliated with or endorsed by Warner Bros. Games, Midway or Nintendo. You need your own copy of each game."); break; }
     }
     sidebar();

@@ -20,11 +20,19 @@ Legends and Seven Sorrows have slots ready for when native builds exist. It is t
   https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x86.zip) beside
   `GauntletDL.exe`: the game reads non-Xbox controllers through it.
 
+- Updates (`setup\update.ps1`): at its start and from the sidebar button the launcher asks GitHub for the project's releases
+  (pre-releases count, unless this version is a finished one) and offers the highest version. The zip must match GitHub's
+  SHA-256; then each top-level file and folder of the release is swapped by renaming, with the old ones in `update\old\`.
+  A swap that fails is taken back at once, one that is cut off is taken back at the next start (`update\swap.txt`). The new
+  launcher then starts and runs the setup, which rebuilds the game; the old `GauntletDL.exe` stays until the new one is
+  built. The release's tag must be `v<port/version.txt>` and its zip the name `package.ps1` gives it.
+
 ## Files next to the exe
 
     GauntletLauncher.exe
     Setup.cmd               the setup without the launcher
-    setup\                  setup.ps1, gc_extract.py
+    setup\                  setup.ps1, update.ps1, gc_extract.py
+    update\                 made by an update: the old version's files, until the next one
     source\                 the game's source code (in a release; inside the repository the setup uses the repository)
     fonts\*.ttf
     gldata\gauntlet.ini     launcher settings: each game's folder, last game, text size, logs

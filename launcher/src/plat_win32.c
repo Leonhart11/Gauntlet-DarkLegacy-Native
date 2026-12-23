@@ -24,6 +24,7 @@ static void w_to_u8(const wchar_t *w, char *s, int cap) { WideCharToMultiByte(CP
 int plat_mkdir(const char *p) { wchar_t w[PATHMAX]; u8_to_w(p, w, PATHMAX); return CreateDirectoryW(w, NULL) || GetLastError() == ERROR_ALREADY_EXISTS; }
 int plat_exists(const char *p) { wchar_t w[PATHMAX]; u8_to_w(p, w, PATHMAX); return GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES; }
 long long plat_now_ms(void) { return (long long)GetTickCount64(); }
+void plat_sleep(int ms) { Sleep(ms); }
 void plat_open_folder(const char *p) { wchar_t w[PATHMAX]; u8_to_w(p, w, PATHMAX); ShellExecuteW(NULL, L"open", w, NULL, NULL, SW_SHOWNORMAL); }
 
 int plat_run(const char *exe, const char *args, const char *cwd, char *err, int cap) {
@@ -172,7 +173,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         }
         EndPaint(w, &ps); return 0; }
     case WM_CLOSE:
-        if (proc_running() && MessageBoxW(w, L"The setup is still running. Stop it and close the launcher?", L"Gauntlet Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
+        if (proc_running() && ui_busy() && MessageBoxW(w, L"The setup or an update is still running. Stop it and close the launcher?", L"Gauntlet Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
         proc_kill(); DestroyWindow(w); return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;
     }

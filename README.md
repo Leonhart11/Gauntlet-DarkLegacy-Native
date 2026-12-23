@@ -51,6 +51,8 @@ emulator.
 **Launcher**
 - Builds the game from your own disc and starts it
 - Has the game's own settings: controls, audio, graphics, co-op rules and game options
+- Updates itself and the game from this repository's releases. It looks for a new version when it starts and installs one only
+  when you ask
 
 ## Planned
 
@@ -68,6 +70,9 @@ first.
 2. Start `GauntletLauncher.exe`. Windows may warn about it because it is not signed.
 3. On **Set up**, choose your disc and press **START SETUP**. It downloads a compiler once and builds the game on your PC.
 4. Press **PLAY**.
+
+When a new version is out, press the **Get** button at the bottom left of the launcher. It updates itself and rebuilds the game,
+and keeps your saves and settings.
 
 Share the release zip, never the game folder it makes: that contains data from your disc.
 
@@ -87,7 +92,9 @@ To compile only the program while working on the code, put your `main.dol` in pl
 `python port/build_pc.py --toolchain <llvm-mingw folder>`. Changes to the game's source for the PC stay behind
 `#ifdef PLATFORM_PC`, so the GameCube build still matches.
 
-- `port\tools\package.ps1 -Llvm <llvm-mingw folder>` builds the release zip.
+- `port\tools\package.ps1 -Llvm <llvm-mingw folder>` builds the release zip. The launcher's updates need the release's tag to be
+  `v` plus `port/version.txt`, and the zip published as it is, under its own name. Never replace a published zip: raise the
+  version instead.
 - `port/`: the PC replacement for the GameCube's SDK, plus graphics, input, co-op and online play
 - `launcher/`: the launcher and the setup ([controls file format](launcher/CONTROLS.md))
 

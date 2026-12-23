@@ -57,7 +57,9 @@ game version, nothing about players or matches.
 
 SAVES AND SETTINGS
 They are in the GauntletDL-Native folder (save\ and the .ini files). Running the setup again keeps them.
-To update, unpack the new version over this folder and run the setup again.
+The launcher looks for a new version on GitHub when it starts (you can turn that off on its Launcher page). Press the
+"Get ..." button at the bottom left to install it: the launcher replaces its own files, restarts and builds the new game.
+Your saves, settings and the files from your disc are kept, and you don't need the disc image again.
 
 
 KNOWN ISSUES

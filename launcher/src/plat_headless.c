@@ -41,6 +41,7 @@ unsigned plat_pad_buttons(void) { return 0; }
 int plat_monitor_count(void) { return 2; }
 static long long fake_ms = 100000;
 long long plat_now_ms(void) { return fake_ms; }
+void plat_sleep(int ms) { usleep(ms * 1000); }
 
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: hl_test root data out [install]\n"); return 1; }

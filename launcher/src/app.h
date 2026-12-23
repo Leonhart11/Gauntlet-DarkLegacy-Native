@@ -53,6 +53,7 @@ int plat_pick_folder(char *out, int cap, const char *title);
 int plat_pick_file(char *out, int cap, const char *title, const char *what, const char *patterns); /* patterns: "*.iso;*.gcm" */
 void plat_open_folder(const char *path);
 long long plat_now_ms(void);
+void plat_sleep(int ms);
 /* one background tool at a time, with its output captured line by line */
 int proc_start(const char *cmdline, const char *cwd, char *err, int errcap);
 int proc_running(void);
@@ -74,6 +75,7 @@ void ui_init(const char *rootdir, const char *datadir);
 void ui_event(const Event *e);         /* coordinates in logical units */
 int ui_frame(Image *canvas, float scale); /* draws; returns 1 while animating */
 int ui_should_quit(void);
+int ui_busy(void);      /* the running task is work to finish, not just a look for updates */
 int ui_next_ms(void);   /* -1 = sleep until input */
 void ui_set_page(int page);
 void ui_select_game(int i);

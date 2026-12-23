@@ -70,8 +70,9 @@ def main():
     if a.clean and os.path.exists(OUT):
         shutil.rmtree(OUT)
     inc = os.path.join(OUT, "include")
-    if not os.path.exists(os.path.join(inc, "assets", "static_model.inc")):
-        subprocess.run([sys.executable, os.path.join(ROOT, "port", "extract_static.py"), a.dol, inc], check=True)
+    model, extract = os.path.join(inc, "assets", "static_model.inc"), os.path.join(ROOT, "port", "extract_static.py")
+    if not os.path.exists(model) or os.path.getmtime(extract) > os.path.getmtime(model):
+        subprocess.run([sys.executable, extract, a.dol, inc], check=True)
     with open(os.path.join(ROOT, "port", "version.txt")) as f:
         text = '#define GAME_VERSION "%s"\n' % re.sub(r"[^\w.+-]", "", f.read())
     header = os.path.join(inc, "game_version.h")

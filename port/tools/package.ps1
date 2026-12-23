@@ -40,7 +40,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'launcher build failed' }
 } finally { Pop-Location; Remove-Item -LiteralPath "$Out\gauntlet_res.o" -ErrorAction SilentlyContinue }
 Put "$repo\launcher\fonts" 'fonts' '*.ttf', '*-LICENSE.txt'
-Put "$repo\launcher\setup" 'setup' 'setup.ps1', 'gc_extract.py'
+Put "$repo\launcher\setup" 'setup' 'setup.ps1', 'update.ps1', 'gc_extract.py'
 Put "$repo\launcher\setup" '.' 'Setup.cmd'
 Put "$repo\port\release" '.' 'README.txt', 'THIRD-PARTY.txt'
 Copy-Item -LiteralPath "$repo\LICENSE" -Destination "$stage\LICENSE.txt"
