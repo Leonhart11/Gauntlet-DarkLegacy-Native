@@ -15,7 +15,7 @@ static int s_local_only;
 
 void host_log(const char* fmt, ...);
 
-#define MAGIC 0x324C4447u        /* "GDL3": change it when the messages change, so different versions refuse each other */
+#define MAGIC 0x344C4447u        /* "GDL4": change it when the messages change, so different versions refuse each other */
 #define PACKET 1280
 #define CHUNK 1000               /* reliable messages travel in pieces of this size */
 #define WINDOW 64                /* pieces under way */

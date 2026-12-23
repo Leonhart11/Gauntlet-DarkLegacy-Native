@@ -1114,6 +1114,7 @@ static inline void print_edges(void) {
 }
 
 #ifdef PLATFORM_PC
+void pc_prefs_frame(void);
 #include "../../../port/host/menu_pc.h"
 #include "../../../port/host/party.h"
 #include "../../../port/host/net_game.h"
@@ -1505,6 +1506,9 @@ void ReadControls(void) {
         }
     }
 
+#ifdef PLATFORM_PC
+    pc_prefs_frame();   /* options.c: each player's Rumble, Auto Aim and Auto Attack */
+#endif
     JoyAnyRepEdge = 0;
     delta = vb_elapsed_ctl;
     JoyAnyLevel = 0;

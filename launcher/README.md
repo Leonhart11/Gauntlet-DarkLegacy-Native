@@ -10,11 +10,10 @@ Legends and Seven Sorrows have slots ready for when native builds exist. It is t
   When a game's folder is set, the launcher pulls that game's art from the player's own game files into
   `gldata\art\<game>\` (`src/darklegacy.c`): the title screen (logo and background) and the eight heroes' portraits
   from the character select.
-- Pages: Play, Controls, Set up, Game files, Log and Launcher. Controls writes `controls.ini` in the game folder
+- Pages: Play, Controls, Audio, Graphics, Coop Rules, Game Options (the game's own settings: game.ini, graphics.ini and
+  coop.ini, formats in port/host/settings.h and coop.h), Set up, Game files, Log and Launcher. Controls writes `controls.ini` in the game folder
   (format in `CONTROLS.md`): which player uses the keyboard and which controller, and up to three keys or mouse
-  buttons per input (including five actions that follow the in-game control style) and two controller buttons.
-  Other settings pages (graphics, audio) come once the PC port
-  reads settings of its own, so the launcher never shows a setting the game ignores.
+  buttons per input (including the five attack actions) and two controller buttons.
 - Play starts `GauntletDL.exe` in the game folder, with `-log` while the Log page's switch is on.
 - Set up runs `setup\setup.ps1` beside the launcher (the game built on the player's PC from their own disc) and reads its
   progress lines: `[ 42%] text | time left`, problems as `error: text`. The setup also puts `SDL2.dll` (SDL2 2.32.10 win32-x86, from

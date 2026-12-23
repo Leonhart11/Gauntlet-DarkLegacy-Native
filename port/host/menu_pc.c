@@ -27,7 +27,8 @@ static int phys_button(int right) {
     return (GetAsyncKeyState(vk) & 0x8000) != 0;
 }
 
-/* -mouse "300:256+200,310:L,320:U": at frame 300 move to (256,200), at 310 left click, at 320 wheel up */
+/* -mouse "300:256+200,310:L,320:U": at frame 300 move to (256,200), at 310 left click, at 320 wheel up;
+ * P presses the left button and O lets it go */
 static void scripted(int frame, PcMouse* m) {
     const char* p = g_host.mouse;
     while (*p) {
@@ -48,9 +49,11 @@ static void scripted(int frame, PcMouse* m) {
             if (*p == ',') p++;
             continue;
         }
-        if (*p == 'L' || *p == 'R' || *p == 'U' || *p == 'D') {
+        if (*p == 'L' || *p == 'R' || *p == 'U' || *p == 'D' || *p == 'P' || *p == 'O') {
             if (at == frame) {
                 if (*p == 'L') m->lclick = 1;
+                if (*p == 'P') m->lclick = m->ldown = 1;
+                if (*p == 'O') m->ldown = 0;
                 if (*p == 'R') m->rclick = 1;
                 if (*p == 'U') m->wheel = 1;
                 if (*p == 'D') m->wheel = -1;
@@ -87,6 +90,7 @@ const PcMouse* pc_mouse(void) {
         lb = gfx_focused() && phys_button(0);
         rb = gfx_focused() && phys_button(1);
         s_m.lclick = lb && !s_lb;
+        s_m.ldown = lb;
         s_m.rclick = rb && !s_rb;
         s_lb = lb;
         s_rb = rb;

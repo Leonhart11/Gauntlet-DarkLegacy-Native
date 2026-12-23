@@ -74,7 +74,7 @@ enum {
 #pragma pack(push, 1)
 typedef NetHead Head;
 /* from: the level this one is left from, when everybody goes there together (0: come at once); quit: given up from the menu */
-typedef struct { Head h; u16 from; u8 quit; s8 quest; s32 wave; u32 seed; u8 party, revive, shared_loot, shared_xp, veteran; NetProgress progress; } MLevel;
+typedef struct { Head h; u16 from; u8 quit; s8 quest; s32 wave; u32 seed; u8 party, revive, shared_loot, shared_xp, veteran, multiplayer; NetProgress progress; } MLevel;
 typedef struct {
     f32 health;
     s32 exp, gold, keys, potions, level, potion_type[9], npowerups;
@@ -777,6 +777,7 @@ static void level_message(MLevel* m) {
     m->shared_loot = (u8)g_coop.shared_loot;
     m->shared_xp = (u8)g_coop.shared_xp;
     m->veteran = (u8)g_coop.veteran;
+    m->multiplayer = (u8)g_coop.multiplayer;
 }
 
 static void forget_enemies(void) {
@@ -2024,8 +2025,9 @@ static void got_message(int peer, const u8* data, int size) {
         g_coop.shared_loot = m->shared_loot;
         g_coop.shared_xp = m->shared_xp;
         g_coop.veteran = m->veteran;
+        g_coop.multiplayer = m->multiplayer > 2 ? 0 : m->multiplayer;
         s_pend_size = 0;
-        host_log("online: the host is in level %03X, number %d\n", (int)m->wave, s_target);
+        host_log("online: the host is in level %03X, number %d, multiplayer mode %d\n", (int)m->wave, s_target, g_coop.multiplayer);
         break;
     }
     case K_HERO:

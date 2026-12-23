@@ -342,6 +342,8 @@ SavedFileInfo *pc_dir_entry(s32 i) {
     return &pc_dir[i];
 }
 
+void pc_prefs_apply(PREFS *p);
+
 static void pc_opts_apply(PREFS *p) {
     static PcOptsFile o;
     if (pc_opts_read(&o, sizeof(o)) && memcmp(o.magic, "GDLO", 4) == 0 && o.size == sizeof(PREFS)) {
@@ -743,6 +745,9 @@ void InitPreferences(void) {
         LogfilePrintf(msg + i);
         gSaveImageSrc = 0;
         p->mono_stereo = soundModeIsStereo();
+#ifdef PLATFORM_PC
+        pc_prefs_apply(p);   /* options.c: game.ini has the last word */
+#endif
     }
 }
 
@@ -1037,6 +1042,9 @@ s32 check_prefs_loaded(s32 port, s32 slot) {
         restoreCardHeapAndCache();
         LogfilePrintf(sFinishSaveCache);
         GamePrefs.mono_stereo = resetImageSrcIsStereo();
+#ifdef PLATFORM_PC
+        pc_prefs_apply(&GamePrefs);   /* options.c: game.ini has the last word */
+#endif
     }
     return ret;
 }

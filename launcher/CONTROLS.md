@@ -9,9 +9,8 @@ below are for this page only: the launcher writes none, and GetPrivateProfileStr
 ; No [PlayerN] sections: the game gives devices to players as they join (Start on the title screen is player 1,
 ; Start on a free device during play joins the next player, the pause menu's Change Input moves a player). Older
 ; files may still have [Player1]-[Player4] Keyboard=/Controller=; the game ignores them.
-; The jobs after each key are those of the Default control style (src/code/game/controls.c special_btn_masks,
-; pmotion.c, player.c mini_inventory_update); Arcade, Robotron and One Handed move attack, magic, turbo and charge.
-; The Controls page shows these jobs as the row names; the keys keep the GameCube names the game reads.
+; The game's other control styles (Arcade, Robotron, One Handed) are not used on the PC: the jobs after each key are those of
+; the Default style. The Controls page shows these jobs as the row names; the keys keep the GameCube names the game reads.
 [Keyboard]        ; Windows virtual-key codes, decimal; up to three per input, comma-separated; empty: unbound
                   ; mouse buttons too, physical ones (a swapped-buttons setting is honoured):
                   ; 1 left, 2 right, 4 middle, 5 back side button, 6 forward side button
@@ -20,12 +19,11 @@ StickUp=87        ; W   (the control stick, full tilt)
 StickDown=83      ; S
 StickLeft=65      ; A
 StickRight=68     ; D
-; the actions: each presses whichever GameCube button the player's in-game control style (Default, Arcade, Robotron,
-; One Handed) gives it, so a key does the same job in every style. Keys and mouse buttons share the row.
+; the actions: each presses the GameCube button that does it. Keys and mouse buttons share the row.
 QuickAttack=74,32,1  ; J, Space, left mouse      attack; accept in menus (always the A button)
 HeavyAttack=73,2     ; I, right mouse            heavy attack
 Magic=76,4           ; L, middle mouse           magic
-Turbo=75,5           ; K, mouse back             turbo (hold with attack), block
+Turbo=69,5           ; E, mouse back             turbo (hold with attack), block
 Charge=81,6          ; Q, mouse forward          charge
 ; GameCube buttons the keyboard binds only through the actions above: the launcher writes them empty so the game's
 ; own defaults for them stay off. A file from before this change that binds them has their keys moved into the
@@ -35,13 +33,13 @@ B=
 X=
 Y=
 L=
-Z=85              ; U             team combo (power bar half full, next to another hero)
-R=69              ; E             strafe (Default and Arcade styles; turbo in Robotron and One Handed)
+Z=67              ; C             team combo (power bar half full, next to another hero)
+R=16              ; Shift         strafe
 Start=13,27       ; Enter, Esc    pause menu (Enter accepts and Esc goes back in menus)
-DUp=38            ; Up arrow      item bar: open, then use the chosen item
-DDown=40          ; Down arrow    item bar: close
-DLeft=37          ; Left arrow    previous item
-DRight=39         ; Right arrow   next item
+DUp=82            ; R             item bar: open, then use the chosen item
+DDown=70          ; F             item bar: close
+DLeft=49          ; 1             previous item
+DRight=50         ; 2             next item
 ; aiming, keyboard and mouse only (no [Controller] entry)
 AimMode=84        ; T             switches between cursor aim and movement aim
 CursorAim=1       ; 1: cursor aim (the hero faces and attacks toward the pointer), 0: movement aim (attacks go

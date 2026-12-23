@@ -6,6 +6,7 @@
 #define LH 960
 #define PATHMAX 1024
 #define MAXSHOTS 8   /* pictures a game can show on the Play page */
+#define ART_MARK "done2.txt"   /* in a game's art folder once its pictures are made; another name makes them again */
 #ifndef LAUNCHER_VERSION
 #define LAUNCHER_VERSION "dev"   /* the builds pass port/version.txt */
 #endif
@@ -62,6 +63,7 @@ void proc_kill(void);
 #define PADB_LT 0x10000
 #define PADB_RT 0x20000
 unsigned plat_pad_buttons(void);
+int plat_monitor_count(void);
 
 /* ---- UI ---- */
 typedef enum { EV_NONE, EV_MOVE, EV_DOWN, EV_UP, EV_WHEEL, EV_KEY } EvType;

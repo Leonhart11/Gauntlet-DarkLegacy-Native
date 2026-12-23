@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
+#include "settings.h"
 #include "online.h"
 #include "net.h"
 #include "gamepad.h"
@@ -262,6 +263,7 @@ int pc_menulog(void) { return g_host.menulog; }
 
 void host_quit(void) {
     host_log("quit to desktop\n");
+    game_settings_save();
     gamepad_rumble_all_off();
     online_exit();
     ExitProcess(0);

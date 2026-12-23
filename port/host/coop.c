@@ -452,6 +452,16 @@ static void test_frame(void) {
         }
         PlayerGiveLegendItem(-1, 3);
     }
+    if (g_coop_test_prompts) {
+        DrawTextScaled(120, 80, 6, 0xFFFFFF, 1.0f, "A *X B *T X *O Y *S");
+    }
+    if (test_due(&g_coop_test_scroll)) {
+        s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound);
+        s32 FindScrollMessage(s32 a, char* name);
+        host_log("coop test: scroll, frame %d\n", host_frame_number());
+        ScrollMessageBox(-1, FindScrollMessage(0, "AllCoins"), 0, -1);
+        host_log("coop test: scroll closed, frame %d\n", host_frame_number());
+    }
     if (test_due(&g_coop_test_quit)) {
         quit_game = 1;
     }

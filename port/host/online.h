@@ -31,8 +31,8 @@ typedef struct OnlineMatch {
     unsigned char rules;             /* ON_RULE_ bits */
 } OnlineMatch;
 
-enum { ON_RULE_REVIVE = 1, ON_RULE_LOOT = 2, ON_RULE_XP = 4, ON_RULE_VETERAN = 8 };
-#define ONLINE_VERSION "3"
+enum { ON_RULE_REVIVE = 1, ON_RULE_LOOT = 2, ON_RULE_XP = 4, ON_RULE_VETERAN = 8, ON_RULE_STUN = 16, ON_RULE_HURT = 32 };
+#define ONLINE_VERSION "4"
 
 enum { ON_OFF, ON_FINDING, ON_CONNECTING, ON_LOBBY, ON_PLAYING, ON_FAILED };
 

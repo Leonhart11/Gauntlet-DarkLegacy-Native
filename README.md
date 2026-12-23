@@ -20,13 +20,15 @@ emulator.
 
 **Picture**
 - Windowed or fullscreen, widescreen 3D view, and render scale up to 400%
-- Frame rates from 30 to 240 or unlimited. The game keeps its original 30 Hz timing and the frames in between are blended
+- Real frame rates from 30 to 240, or unlimited, with the game running at its original speed
 - Anti-aliasing, texture filtering, VSync, UI scale, brightness, contrast, saturation and gamma
 
 **Controls**
 - Keyboard and mouse, with the hero facing the pointer or the direction of movement
 - Xbox, PlayStation, Switch Pro and most other controllers, with rumble
-- Button mapping in the game and in the launcher, button prompts that match your device, and mouse support in the menus
+- Button mapping in the game and in the launcher, and button prompts that match your device and your own keys
+- Mouse support in the menus, including volume bars you can drag, with a gauntlet pointer in your hero's color and a choice
+  of four finishes
 - Players join with Start on any free device, and can change device from the pause menu
 
 **Co-op for up to 4 players** (each of these can be switched off)
@@ -35,6 +37,8 @@ emulator.
 - Player Markers: arrows point to heroes who are out of view
 - Veteran Mode: more heroes bring stronger enemies and better rewards
 - Revive, Shared Loot and Shared XP: optional rules, off by default
+- The original's Multiplayer Mode (shots do nothing to other heroes, stun them or hurt them) is on the same page, and online
+  everyone follows the host's choice
 
 **Online co-op for up to 4 players**
 - Host a match, browse open matches, quick join, or join with an invite code or address
@@ -45,7 +49,8 @@ emulator.
   those two numbers per day and game version, nothing about players or matches
 
 **Launcher**
-- Builds the game from your own disc, starts it, and sets up the controls
+- Builds the game from your own disc and starts it
+- Has the game's own settings: controls, audio, graphics, co-op rules and game options
 
 ## Planned
 

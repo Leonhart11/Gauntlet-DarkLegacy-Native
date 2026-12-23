@@ -130,6 +130,8 @@ unsigned plat_pad_buttons(void) {
     return b;
 }
 
+int plat_monitor_count(void) { int n = GetSystemMetrics(SM_CMONITORS); return n > 0 ? n : 1; }
+
 static void to_logical(LPARAM lp, Event *e) {
     RECT r; GetClientRect(g_wnd, &r);
     float ox = (r.right - g_cv.w) / 2.f, oy = (r.bottom - g_cv.h) / 2.f;

@@ -54,7 +54,7 @@ void game_load_art(Game *g, const char *datadir) {
     if (g->state != G_READY || !g->extract_art) return;
     char dir[PATHMAX], p[PATHMAX + 64], mark[PATHMAX + 64], err[256];
     snprintf(dir, sizeof dir, "%s/art/%s", datadir, g->id);
-    snprintf(mark, sizeof mark, "%s/done.txt", dir);
+    snprintf(mark, sizeof mark, "%s/" ART_MARK, dir);
     if (!plat_exists(mark)) {
         char art[PATHMAX]; snprintf(art, sizeof art, "%s/art", datadir); plat_mkdir(datadir); plat_mkdir(art); plat_mkdir(dir);
         if (!g->extract_art(g->install, dir, err, sizeof err)) { fprintf(stderr, "art: %s\n", err); return; }

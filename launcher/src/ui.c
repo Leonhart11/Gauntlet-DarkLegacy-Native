@@ -16,14 +16,14 @@ static const Color C_BTN = HEX(0x201e25, 255), C_BTN_HOV = HEX(0x2a2731, 255), C
 static Color acc, acc2, accd;   /* current game's accent (defaults: torch amber) */
 static const Color A_DEF = HEX(0xd08a35, 255), A_DEF2 = HEX(0xa96a22, 255), A_DEFD = HEX(0x45301a, 255);
 
-enum { P_PLAY, P_CONTROLS, P_SETUP, P_FILES, P_LOG, P_LAUNCHER, P_COUNT };
-static const char *page_names[P_COUNT] = { "Play", "Controls", "Set up", "Game files", "Log", "Launcher" };
+enum { P_PLAY, P_CONTROLS, P_AUDIO, P_GRAPHICS, P_RULES, P_OPTIONS, P_SETUP, P_FILES, P_LOG, P_LAUNCHER, P_COUNT };
+static const char *page_names[P_COUNT] = { "Play", "Controls", "Audio", "Graphics", "Coop Rules", "Game Options", "Set up", "Game files", "Log", "Launcher" };
 
 static char g_root[PATHMAX], g_data[PATHMAX], g_cfg[PATHMAX + 32];
 static int g_page, g_sel, g_quit;
 static float S = 1;              /* current scale */
 static Image *C;                 /* current canvas */
-static float mx = -1, my = -1; static int mdown, mclick; static float wheel;
+static float mx = -1, my = -1; static int mdown, mclick, mpress; static float wheel;
 static int hot_id, active_id;    /* widget ids under the mouse / being dragged */
 static char g_status[256]; static long long g_status_t;
 static Image g_default_bg;
@@ -164,19 +164,21 @@ static void heroes(float x, float y, Game *g) {
     if (now - g_shot_t > 5000) { g_shot = (g_shot + 1) % g->n_shots; g_shot_t = now; }
     float t = (now - g_shot_t) / 600.f; if (t > 1) t = 1;
     int n = g->n_shots, cur = g_shot, prev = (g_shot + n - 1) % n;
-    float W = 210, H = 420;
-    /* the arch behind them */
-    gfx_shadow(C, X(x + 20), X(y + 30), X(W + 60), X(H + 10), X(120), X(40), HEX(0x000000, 140));
-    RV(x + 10, y, W + 80, H + 20, 140, alpha(accd, 200), HEX(0x110f12, 230));
-    FR(x + 10, y, W + 80, H + 20, 140, 1.5f, alpha(acc, 120));
-    if (t < 1) gfx_image(C, &g->art_shots[prev], X(x + 50 - 30 * t), X(y + 10), X(W), X(H), 1 - t);
-    gfx_image(C, &g->art_shots[cur], X(x + 50 + 30 * (1 - t)), X(y + 10), X(W), X(H), t);
+    /* the whole picture, its own shape kept, in a plain frame: nothing of it is cut off */
+    const Image *im = &g->art_shots[cur];
+    float H = 550, W = H * im->w / im->h, fx = x + 155 - W / 2;
+    if (W > 290) { W = 290; H = W * im->h / im->w; fx = x + 10; }
+    gfx_shadow(C, X(fx), X(y + 10), X(W), X(H), X(4), X(40), HEX(0x000000, 140));
+    R(fx, y, W, H, 0, HEX(0x110f12, 230));
+    if (t < 1) gfx_image(C, &g->art_shots[prev], X(fx), X(y), X(W), X(H), 1);
+    gfx_image(C, im, X(fx), X(y), X(W), X(H), t);
+    FR(fx - 2, y - 2, W + 4, H + 4, 3, 1.5f, alpha(acc, 150));
     const char *cap = g->shot_caps[cur] && g->shot_caps[cur][0] ? g->shot_caps[cur] : "";
     if (cap[0]) { char up[64]; snprintf(up, sizeof up, "%s", cap); upper(up);
-        float cw = TW(F_MONO, 13, 3, up) + 28, cx = x + 10 + (W + 80 - cw) / 2;
-        R(cx, y + H - 4, cw, 32, 2, HEX(0x000000, 170)); FR(cx, y + H - 4, cw, 32, 2, 1, alpha(acc, 160)); T(F_MONO, 13, 3, cx + 14, y + H + 3, C_PAPER, up); }
+        float cw = TW(F_MONO, 13, 3, up) + 28, cx = x + 155 - cw / 2;
+        T(F_MONO, 13, 3, cx + 14, y + H + 12, C_PAPER, up); }
     /* which hero: a dot each */
-    for (int i = 0; i < n; i++) gfx_circle(C, X(x + 10 + (W + 80) / 2 + (i - (n - 1) / 2.f) * 16), X(y + H + 52), X(i == cur ? 4 : 3), i == cur ? acc : alpha(C_DIM, 120));
+    for (int i = 0; i < n; i++) gfx_circle(C, X(x + 155 + (i - (n - 1) / 2.f) * 16), X(y + H + 42), X(i == cur ? 4 : 3), i == cur ? acc : alpha(C_DIM, 120));
 }
 
 /* ---- pages ---- */
@@ -258,7 +260,7 @@ static void files_page(void) {
                     game_set_install(s, f); ui_select_game(i);
                     status(s->state == G_READY ? "Found %s." : "That folder doesn't hold %s: it needs GauntletDL.exe and game\\files.", s->title); } }
             if (s->state == G_READY && button(320 + i, x + w - 300, yy + 22, 140, 46, "Refresh art", 0, 1)) {
-                char m[PATHMAX + 64]; snprintf(m, sizeof m, "%s/art/%s/done.txt", g_data, s->id); remove(m); s->art_loaded = 0; game_load_art(s, g_data); bg_key = -1; status("Art for %s refreshed.", s->title); }
+                char m[PATHMAX + 64]; snprintf(m, sizeof m, "%s/art/%s/" ART_MARK, g_data, s->id); remove(m); s->art_loaded = 0; game_load_art(s, g_data); bg_key = -1; status("Art for %s refreshed.", s->title); }
             if (s->state == G_READY && button(340 + i, x + w - 430, yy + 22, 120, 46, "Open", 0, 1)) plat_open_folder(s->install);
         }
         yy += h + 12;
@@ -359,9 +361,9 @@ static void controls_page(void) {
     yy += 16; eyebrow(x, yy + 8, "KEYBOARD AND MOUSE  ·  MOVING");
     if (button(2100, x + w - 180, yy, 180, 34, "Reset keyboard", 0, !cap.kind)) ctl_reset(g, 0);
     yy += 44;
-    /* groups of ctl_keys: moving, the buttons, the item bar, then the attack keys that follow the control style */
+    /* groups of ctl_keys: moving, the attacks, the other buttons, the item bar, aiming */
     static const struct { int from, to; const char *title; } grp[] = {
-        { 0, 4, NULL }, { 4, 9, "ATTACKS AND MAGIC  ·  SAME JOB IN EVERY IN-GAME CONTROL STYLE" }, { 9, 12, "OTHER BUTTONS" },
+        { 0, 4, NULL }, { 4, 9, "ATTACKS AND MAGIC" }, { 9, 12, "OTHER BUTTONS" },
         { 12, 16, "ITEM BAR" },
         { 16, 17, "AIMING  ·  CURSOR AIM: THE HERO FACES THE POINTER  ·  MOVEMENT AIM: ATTACKS GO WHERE THE HERO FACES" } };
     for (int q = 0; q < 5; q++) {
@@ -378,12 +380,12 @@ static void controls_page(void) {
         for (int i = grp[q].from; i < grp[q].to && i < ctl_nkeys; i++) { int j = i - grp[q].from; bind_row(g, 2200 + i * 4, x + (j & 1) * (cw + 16), yy + (j / 2) * 56, cw, 0, i); }
         yy += (grp[q].to - grp[q].from + 1) / 2 * 56 + 16;
     }
-    eyebrow(x, yy + 8, "CONTROLLER  ·  LEFT STICK MOVES  ·  BUTTONS AS THE DEFAULT CONTROL STYLE USES THEM");
+    eyebrow(x, yy + 8, "CONTROLLER  ·  LEFT STICK MOVES");
     if (button(2101, x + w - 180, yy, 180, 34, "Reset controller", 0, !cap.kind)) ctl_reset(g, 1);
     yy += 44;
     for (int i = 0; i < ctl_npad; i++) bind_row(g, 2400 + i * 4, x + (i & 1) * (cw + 16), yy + (i / 2) * 56, cw, 1, i);
     yy += (ctl_npad + 1) / 2 * 56;
-    TWRAP(F_REG, 13, 20, x, yy + 6, w, C_DIM, "Xbox, PlayStation, Switch Pro and most other controllers work; buttons are named by where they sit on an Xbox controller (A is the bottom face button). The launcher hears Xbox-style controllers when you press a button; for others, pick the position from the bar that opens. The jobs shown are those of the Default control style; the Arcade, Robotron and One Handed styles (Options > Controls in the game) move attack, magic, turbo and charge to other buttons.");
+    TWRAP(F_REG, 13, 20, x, yy + 6, w, C_DIM, "Xbox, PlayStation, Switch Pro and most other controllers work; buttons are named by where they sit on an Xbox controller (A is the bottom face button). The launcher hears Xbox-style controllers when you press a button; for others, pick the position from the bar that opens.");
     yy += 64 + 80;                                        /* room to scroll the last rows above that bar */
     total = yy - y0; mclick = click; gfx_noclip(C);
     if (cap.kind == 2) {                                  /* or pick the position: for controllers the launcher can't hear */
@@ -394,6 +396,164 @@ static void controls_page(void) {
             if (button(2600 + i, bx, by + 12, bw, 36, nm, 0, 1)) { ctl_assign(g, nm); break; }
         }
     }
+}
+
+/* ---- the game's own settings: the same pages as its Options menu, in the files it reads at start (port/host/settings.h, coop.h):
+ * game.ini, coop.ini and graphics.ini in the game folder. Keys, ranges and defaults here must stay equal to port/host/settings.c ---- */
+enum { GS_SWITCH, GS_PICK, GS_STEP, GS_SLIDE, GS_SIZE };   /* on/off, buttons side by side, < value >, a bar, the window's size (two keys) */
+typedef struct {
+    const char *label, *help, *file, *sec, *key; int kind, def;
+    int lo, hi, step;                                       /* GS_SLIDE; step 0: 0-255 shown as percent */
+    const int *vals; const char *const *names; int n;       /* GS_PICK, GS_STEP; names NULL: percent */
+} GSet;
+static const int v0123[] = { 0, 1, 2, 3 };
+static const int gs_sizes[][2] = { { 640, 480 }, { 800, 600 }, { 1024, 768 }, { 1280, 720 }, { 1280, 960 }, { 1600, 900 }, { 1600, 1200 }, { 1920, 1080 }, { 1920, 1440 }, { 2560, 1440 }, { 3840, 2160 } };
+static char *gs_file(const GSet *s, char *out) { snprintf(out, PATHMAX + 64, "%s/%s", g_games[g_sel].install, s->file); return out; }
+static int gs_get(const GSet *s) { char f[PATHMAX + 64]; return ini_geti(gs_file(s, f), s->sec, s->key, s->def); }
+static void gs_put(const GSet *s, int v) { char f[PATHMAX + 64]; if (!ini_seti(gs_file(s, f), s->sec, s->key, v)) status("Couldn't write %s", f); }
+static int gs_arrow(int id, float x, float y, int right, int enabled) {
+    int hv = enabled && inside(x, y, 32, 32); if (hv) hot_id = id;
+    R(x, y, 32, 32, 3, hv ? C_BTN_HOV : C_BTN); FR(x, y, 32, 32, 3, 1, hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+    float cx = x + 16, cy = y + 16, d = right ? 3.5f : -3.5f; Color c = enabled ? C_TEXT2 : alpha(C_DIM, 120);
+    gfx_line(C, X(cx - d), X(cy - 6), X(cx + d), X(cy), 2 * S, c); gfx_line(C, X(cx + d), X(cy), X(cx - d), X(cy + 6), 2 * S, c);
+    return hv && mclick;
+}
+static float gs_row(int id, float x, float y, float w, const GSet *s, int enabled) {
+    int v = gs_get(s), hov = inside(x, y, w, 58); float h = 66, cy = y + 29, rx = x + w - 18;
+    if (hov) hot_id = id;
+    R(x, y, w, 58, 4, HEX(0x19171c, 225)); FR(x, y, w, 58, 4, 1, C_BOX_LINE);
+    T(F_MED, 15, 0, x + 18, y + (s->help ? 10 : 19), enabled ? C_PAPER : alpha(C_DIM, 150), s->label);
+    if (s->help) T(F_REG, 12.5f, 0, x + 18, y + 32, enabled ? C_DIM : alpha(C_DIM, 120), s->help);
+    if (s->kind == GS_SWITCH) {
+        RH(rx - 46, cy - 13, 46, 26, 13, v ? acc : HEX(0x38343f, 255), v ? acc2 : HEX(0x2c2a30, 255));
+        gfx_circle(C, X(v ? rx - 13 : rx - 33), X(cy), X(10), HEX(0xf1eadb, 255));
+        if (hov && mclick && enabled) gs_put(s, !v);
+    } else if (s->kind == GS_PICK) {
+        float bw = 112, bx = rx + 6 - s->n * bw;
+        for (int i = 0; i < s->n; i++) {
+            int on = v == s->vals[i]; float px = bx + i * bw; int hv = enabled && inside(px, cy - 16, bw - 6, 32);
+            R(px, cy - 16, bw - 6, 32, 3, on && enabled ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, cy - 16, bw - 6, 32, 3, 1, on && enabled ? acc : C_BTN_LINE);
+            float tw = TW(F_REG, 13.5f, 0, s->names[i]); T(F_REG, 13.5f, 0, px + (bw - 6 - tw) / 2, cy - 9, !enabled ? alpha(C_DIM, 150) : on ? HEX(0xffffff, 255) : C_TEXT2, s->names[i]);
+            if (hv && mclick) gs_put(s, s->vals[i]);
+        }
+    } else if (s->kind == GS_SLIDE) {
+        int step = s->step ? s->step : 1; char t[16]; float bw = w > 900 ? 420 : 240, bx = rx - 62 - bw;
+        if (enabled && mpress && inside(bx - 12, y, bw + 24, 58)) active_id = id;
+        if (active_id == id || (enabled && mpress && inside(bx - 12, y, bw + 24, 58))) {
+            float p = (mx - bx) / bw; p = p < 0 ? 0 : p > 1 ? 1 : p;
+            int nv = s->lo + (int)(p * (s->hi - s->lo) / step + .5f) * step;
+            if (nv != v) { gs_put(s, nv); v = nv; }
+        }
+        float p = (v - s->lo) / (float)(s->hi - s->lo); p = p < 0 ? 0 : p > 1 ? 1 : p;
+        R(bx, cy - 4, bw, 8, 4, C_WELL); FR(bx, cy - 4, bw, 8, 4, 1, C_BTN_LINE); if (p > 0) RH(bx, cy - 4, bw * p, 8, 4, acc2, acc);
+        gfx_circle(C, X(bx + bw * p), X(cy), X(active_id == id ? 11 : 9.5f), HEX(0xf1eadb, 255));
+        snprintf(t, sizeof t, "%d%%", s->step ? v : (v * 100 + 127) / 255);
+        T(F_REG, 14, 0, rx - TW(F_REG, 14, 0, t), cy - 9, C_TEXT2, t);
+    } else {                                                /* GS_STEP, GS_SIZE */
+        int n = s->n, at = -1; char t[32]; float bw = 170;
+        if (s->kind == GS_SIZE) {
+            GSet hh = *s; hh.key = "WindowHeight"; hh.def = 960; int vh = gs_get(&hh); n = sizeof gs_sizes / sizeof gs_sizes[0];
+            for (int i = 0; i < n; i++) if (gs_sizes[i][0] == v && gs_sizes[i][1] == vh) at = i;
+            snprintf(t, sizeof t, "%d x %d", v, vh);
+            int go = 0; if (gs_arrow(id + 1, rx - bw - 72, cy - 16, 0, enabled && at != 0)) go = -1; if (gs_arrow(id + 2, rx - 32, cy - 16, 1, enabled && at != n - 1)) go = 1;
+            if (go) { if (at < 0) { for (at = 0; at < n - 1 && gs_sizes[at][0] * gs_sizes[at][1] < v * vh; at++) {} if (go < 0 && at > 0) at--; } else at += go;   /* a size of one's own: the listed one next to it */
+                gs_put(s, gs_sizes[at][0]); gs_put(&hh, gs_sizes[at][1]); }
+        } else {
+            for (int i = 0; i < n; i++) if (s->vals[i] == v) at = i;
+            if (at >= 0 && s->names) snprintf(t, sizeof t, "%s", s->names[at]); else snprintf(t, sizeof t, s->names ? "%d" : "%d%%", v);
+            int go = 0; if (gs_arrow(id + 1, rx - bw - 72, cy - 16, 0, enabled && at != 0)) go = -1; if (gs_arrow(id + 2, rx - 32, cy - 16, 1, enabled && at != n - 1)) go = 1;
+            if (go) { if (at < 0) { for (at = n - 1; at > 0 && s->vals[at] > v; at--) {} if (go > 0 && at < n - 1) at++; } else at += go; gs_put(s, s->vals[at]); }
+        }
+        R(rx - bw - 36, cy - 16, bw, 32, 3, C_WELL); FR(rx - bw - 36, cy - 16, bw, 32, 3, 1, C_BTN_LINE);
+        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, rx - 36 - bw + (bw - tw) / 2, cy - 9, enabled ? C_TEXT2 : alpha(C_DIM, 150), t);
+    }
+    return h;
+}
+/* the title of a settings page; 0 when there is no game folder yet */
+static int gs_head(const char *title, const char *text) {
+    Game *g = &g_games[g_sel]; float x = 276, y = 44; char eb[96]; snprintf(eb, sizeof eb, "%s  ·  %s", g->title, title); upper(eb); eyebrow(x, y, eb);
+    T(F_BOLD, 40, 0, x, y + 22, C_PAPER, title);
+    if (g->state != G_READY) { T(F_REG, 15, 0, x, y + 78, C_WARN, "Choose the game folder on the Game files page first."); return 0; }
+    T(F_REG, 15, 0, x, y + 78, C_TEXT2, text); return 1;
+}
+#define GS_APPLY "Changes apply the next time the game starts."
+static void audio_page(void) {
+    static const char *const n_st[] = { "Mono", "Stereo" };
+    static const GSet s[] = {
+        { "Music volume", NULL, "game.ini", "Audio", "MusicVolume", GS_SLIDE, 128, 0, 255, 0 },
+        { "Sfx volume", "Everything but the music", "game.ini", "Audio", "SfxVolume", GS_SLIDE, 128, 0, 255, 0 },
+        { "Sound", NULL, "game.ini", "Audio", "Stereo", GS_PICK, 1, 0, 0, 0, v0123, n_st, 2 } };
+    if (!gs_head("Audio", GS_APPLY)) return;
+    float y = 160; for (int i = 0; i < 3; i++) y += gs_row(3000 + i * 4, 276, y, LW - 276 - 56, &s[i], 1);
+}
+static void rules_page(void) {
+    static const char *const n_mp[] = { "Normal", "Shots stun", "Shots hurt" };
+    static const GSet s[] = {
+        { "Party cameras", "Leave the group and get your own window", "coop.ini", "Coop", "PartyCameras", GS_SWITCH, 1 },
+        { "Player markers", "Arrows point to heroes out of view", "coop.ini", "Coop", "PlayerMarkers", GS_SWITCH, 1 },
+        { "Revive", "Stand by a fallen hero to bring them back", "coop.ini", "Coop", "Revive", GS_SWITCH, 0 },
+        { "Shared loot", "Gold is split evenly between all heroes", "coop.ini", "Coop", "SharedLoot", GS_SWITCH, 0 },
+        { "Shared XP", "XP from each kill is split evenly", "coop.ini", "Coop", "SharedXP", GS_SWITCH, 0 },
+        { "Veteran mode", "More heroes, stronger foes, richer rewards", "coop.ini", "Coop", "VeteranMode", GS_SWITCH, 1 },
+        { "Multiplayer mode", "What your shots do to other heroes", "coop.ini", "Coop", "MultiplayerMode", GS_PICK, 0, 0, 0, 0, v0123, n_mp, 3 } };
+    if (!gs_head("Coop Rules", GS_APPLY " Online, the host's rules count.")) return;
+    float y = 160; for (int i = 0; i < 7; i++) y += gs_row(3100 + i * 4, 276, y, LW - 276 - 56, &s[i], 1);
+}
+static void options_page(void) {
+    static const char *const n_df[] = { "Easy", "Medium", "Hard" }, *const n_cur[] = { "Steel", "Gilded", "Blackened", "Painted" };
+    static const GSet s[] = {
+        { "Difficulty", NULL, "game.ini", "Game", "Difficulty", GS_PICK, 1, 0, 0, 0, v0123, n_df, 3 },
+        { "Compass", "Shows the way in the levels", "game.ini", "Game", "Compass", GS_SWITCH, 0 },
+        { "Cursor", "The gauntlet pointer's finish; its color follows your hero", "graphics.ini", "Graphics", "Cursor", GS_PICK, 0, 0, 0, 0, v0123, n_cur, 4 } };
+    static const char *const sec[] = { "Player1", "Player2", "Player3", "Player4" };
+    GSet p[] = {
+        { "Rumble", NULL, "game.ini", NULL, "Rumble", GS_SWITCH, 1 },
+        { "Auto aim", NULL, "game.ini", NULL, "AutoAim", GS_SWITCH, 1 },
+        { "Auto attack", NULL, "game.ini", NULL, "AutoAttack", GS_SWITCH, 1 } };
+    static int who; float x = 276, w = LW - 276 - 56, y = 160;
+    if (!gs_head("Game Options", GS_APPLY)) return;
+    for (int i = 0; i < 3; i++) y += gs_row(3200 + i * 4, x, y, w, &s[i], 1);
+    y += 16; eyebrow(x, y + 8, "EACH PLAYER'S OWN");
+    for (int i = 0; i < 4; i++) {
+        char t[16]; float px = x + w - (4 - i) * 112 + 6; int hv = inside(px, y, 106, 32); if (hv) hot_id = 3240 + i; snprintf(t, sizeof t, "Player %d", i + 1);
+        R(px, y, 106, 32, 3, i == who ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, y, 106, 32, 3, 1, i == who ? acc : C_BTN_LINE);
+        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, px + (106 - tw) / 2, y + 7, i == who ? HEX(0xffffff, 255) : C_TEXT2, t);
+        if (hv && mclick) who = i;
+    }
+    y += 44;
+    for (int i = 0; i < 3; i++) { p[i].sec = sec[who]; y += gs_row(3260 + i * 4, x, y, w, &p[i], 1); }
+}
+static void graphics_page(void) {
+    static const char *const n_dm[] = { "Windowed", "Fullscreen" }, *const n_sc[] = { "Fit", "Pixel perfect", "Stretch" }, *const n_uf[] = { "Smooth", "Sharp" },
+        *const n_ms[] = { "Off", "2x", "4x", "8x" }, *const n_tx[] = { "Original", "Smooth", "Smooth mipmaps" }, *const n_an[] = { "Off", "2x", "4x", "8x", "16x" },
+        *const n_fr[] = { "30", "60", "90", "120", "144", "165", "240", "Unlimited" },
+        *const n_mo[] = { "Main", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
+    static const int v_fr[] = { 30, 60, 90, 120, 144, 165, 240, 0 }, v_ui[] = { 50, 75, 100, 125, 150, 175, 200 }, v_rs[] = { 50, 75, 100, 150, 200, 250, 300, 400 },
+        v_ms[] = { 0, 2, 4, 8 }, v_an[] = { 1, 2, 4, 8, 16 }, v_mo[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+#define G(label, key, kind, def, ...) { label, NULL, "graphics.ini", "Graphics", key, kind, def, __VA_ARGS__ }
+    static GSet s[] = {
+        G("Display mode", "DisplayMode", GS_PICK, 0, 0, 0, 0, v0123, n_dm, 2), G("Monitor", "Monitor", GS_STEP, 0, 0, 0, 0, v_mo, n_mo, 1),
+        G("Window size", "WindowWidth", GS_SIZE, 1280, 0), G("Widescreen", "Widescreen", GS_SWITCH, 1, 0),
+        G("Scaling", "ScaleMode", GS_PICK, 0, 0, 0, 0, v0123, n_sc, 3), G("Frame rate", "FrameRate", GS_STEP, 60, 0, 0, 0, v_fr, n_fr, 8),
+        G("VSync", "VSync", GS_SWITCH, 0, 0), G("Show FPS", "ShowFPS", GS_SWITCH, 0, 0), G("UI scale", "UIScale", GS_STEP, 100, 0, 0, 0, v_ui, NULL, 7),
+        G("Render scale", "RenderScale", GS_STEP, 100, 0, 0, 0, v_rs, NULL, 8), G("Scaling filter", "UpscaleFilter", GS_PICK, 0, 0, 0, 0, v0123, n_uf, 2),
+        G("Anti-aliasing", "MSAA", GS_STEP, 0, 0, 0, 0, v_ms, n_ms, 4), G("Textures", "TextureFilter", GS_STEP, 0, 0, 0, 0, v0123, n_tx, 3),
+        G("Anisotropic", "Anisotropy", GS_STEP, 1, 0, 0, 0, v_an, n_an, 5), G("HD interface", "SharpText", GS_SWITCH, 1, 0),
+        G("Brightness", "Brightness", GS_SLIDE, 100, 50, 150, 5), G("Contrast", "Contrast", GS_SLIDE, 100, 50, 150, 5),
+        G("Saturation", "Saturation", GS_SLIDE, 100, 0, 200, 10), G("Gamma", "Gamma", GS_SLIDE, 100, 50, 200, 5) };
+#undef G
+    enum { N = sizeof s / sizeof s[0], DISPLAY = 9 };
+    float x = 276, w = LW - 276 - 56, cw = (w - 16) / 2, y = 160; int nm = plat_monitor_count(); if (nm > 16) nm = 16;
+    if (!gs_head("Graphics", GS_APPLY)) return;
+    s[1].n = nm + 1;
+    int en[N]; for (int i = 0; i < N; i++) en[i] = 1;       /* as the game's pages: lines that do nothing with the others are greyed */
+    en[1] = nm > 1; en[2] = gs_get(&s[0]) == 0; en[4] = !gs_get(&s[3]); en[10] = gs_get(&s[9]) < 100; en[13] = gs_get(&s[12]) == 2;
+    eyebrow(x, y, "DISPLAY"); eyebrow(x + cw + 16, y, "PICTURE");
+    if (button(3399, x + w - 150, 60, 150, 36, "Defaults", 0, 1)) {
+        for (int i = 0; i < N; i++) gs_put(&s[i], s[i].def);
+        GSet hh = s[2]; hh.key = "WindowHeight"; gs_put(&hh, 960);
+        status("Graphics are back to the defaults.", 0); }
+    for (int i = 0; i < N; i++) { int c = i >= DISPLAY; gs_row(3300 + i * 4, x + c * (cw + 16), y + 26 + (c ? i - DISPLAY : i) * 66, cw, &s[i], en[i]); }
 }
 
 /* ---- setup: the game built on this PC from the player's own disc (setup\setup.ps1 beside the launcher, in a release) ---- */
@@ -595,7 +755,7 @@ void ui_event(const Event *e) {
         char b[16]; snprintf(b, sizeof b, "%d", e->vk ? e->vk : 1); ctl_assign(&g_games[g_sel], b); eat_up = 1; return; }
     if (e->type == EV_UP && eat_up) { eat_up = 0; mdown = 0; return; }
     if (e->type == EV_MOVE || e->type == EV_DOWN || e->type == EV_UP) { mx = e->x; my = e->y; }
-    if (e->type == EV_DOWN) { mdown = 1; }
+    if (e->type == EV_DOWN) { mdown = 1; mpress = 1; }
     if (e->type == EV_UP) { if (mdown) mclick = 1; mdown = 0; active_id = 0; }
     if (e->type == EV_WHEEL) wheel += e->wheel;
     if (e->type == EV_KEY && cap.kind) {                  /* the Controls page is waiting for an input */
@@ -624,6 +784,10 @@ int ui_frame(Image *canvas, float scale) {
     switch (g_page) {
     case P_PLAY: play_page(); break;
     case P_CONTROLS: controls_page(); break;
+    case P_AUDIO: audio_page(); break;
+    case P_GRAPHICS: graphics_page(); break;
+    case P_RULES: rules_page(); break;
+    case P_OPTIONS: options_page(); break;
     case P_SETUP: setup_page(); break;
     case P_FILES: files_page(); break;
     case P_LOG: log_page(); break;
@@ -638,7 +802,7 @@ int ui_frame(Image *canvas, float scale) {
         R(LW - 56 - w, 20, w, 40, 4, HEX(0x201e25, 240)); FR(LW - 56 - w, 20, w, 40, 4, 1, alpha(acc, 200));
         T(F_REG, 14, 0, LW - 56 - w + 20, 31, C_PAPER, g_status);
     }
-    mclick = 0; wheel = 0;
+    mclick = 0; mpress = 0; wheel = 0;
     Game *g = &g_games[g_sel];
     long long now = plat_now_ms();
     return (g_page == P_PLAY && g->n_shots > 1 && now - g_shot_t < 650) || active_id || cap.kind == 2;

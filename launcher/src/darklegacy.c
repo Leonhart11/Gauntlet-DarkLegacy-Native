@@ -174,15 +174,28 @@ int gdl_extract_art(const char *install, const char *out, char *err, int errcap)
     if (model_open(&m, files, "SELECT")) {
         for (int i = 0; i < (int)(sizeof heroes / sizeof heroes[0]) && shot < MAXSHOTS; i++) {
             Image h = model_texture(&m, heroes[i].tex); if (!h.w) continue;
-            clean_alpha(&h);
-            Image b = img_scaled(&h, h.w * 2, h.h * 2); img_free(&h);
+            /* as on the character select: the hero, 28 down, on that class's stone panel of 128x320. Some pictures end
+             * at their own edge (the Archer's bow), so they need a panel exactly as wide behind them */
+            char wn[32]; snprintf(wn, sizeof wn, "S12_WEAP_%.3s", heroes[i].tex + 4);
+            Image w = model_texture(&m, wn), b;
+            if (w.w == h.w && h.h + 28 <= 320) {
+                Image c = img_scaled(&w, w.w, 320);
+                for (int k = 0; k < c.w * c.h; k++) c.px[k] |= 0xFF000000u;
+                for (int y = 0; y < h.h; y++) for (int x = 0; x < h.w; x++) {
+                    uint32_t q = h.px[y * h.w + x], *o = &c.px[(y + 28) * c.w + x]; int a = q >> 24, r = 255 - a;
+                    *o = RGBA((((q >> 16) & 255) * a + ((*o >> 16) & 255) * r) / 255, (((q >> 8) & 255) * a + ((*o >> 8) & 255) * r) / 255,
+                              ((q & 255) * a + (*o & 255) * r) / 255, 255);
+                }
+                b = img_scaled(&c, c.w * 2, c.h * 2); img_free(&c);
+            } else { clean_alpha(&h); b = img_scaled(&h, h.w * 2, h.h * 2); }
+            img_free(&w); img_free(&h);
             char nm[32]; snprintf(nm, sizeof nm, "shot%d.png", shot);
             if (save(&b, out, nm)) { if (caps) fprintf(caps, "%d=%s\r\n", shot, heroes[i].name); shot++; }
         }
         model_free(&m);
     }
     if (caps) fclose(caps);
-    snprintf(p, sizeof p, "%s/done.txt", out);
-    FILE *d = fopen(p, "wb"); if (d) { fputs("art v1\n", d); fclose(d); }
+    snprintf(p, sizeof p, "%s/" ART_MARK, out);
+    FILE *d = fopen(p, "wb"); if (d) { fputs("art v2\n", d); fclose(d); }
     return 1;
 }

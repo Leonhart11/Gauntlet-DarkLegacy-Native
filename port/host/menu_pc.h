@@ -10,6 +10,7 @@ typedef struct PcMouse {
     int inside;          /* over the game picture */
     int moved;           /* moved this frame */
     int lclick, rclick;  /* pressed this frame */
+    int ldown;           /* the left button is held */
     int wheel;           /* notches this frame, + = up */
 } PcMouse;
 

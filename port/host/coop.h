@@ -1,12 +1,14 @@
 /* Co-op rules: the PC's own additions to the couch game, on the Coop Rules page (Options).
- * coop.ini beside the program, [Coop], each 0 or 1 (0: as the original game):
+ * coop.ini beside the program, [Coop], each 0 or 1 (0: as the original game) but MultiplayerMode:
  *   Revive      a fallen hero can be brought back by a teammate who stands at the spot, and returns at the next level
  *   SharedLoot  gold is split evenly between the heroes in play; everything else stays with who picks it up
  *   SharedXP    the experience for each kill is split evenly between the heroes still standing
  *   PartyCameras  (on by default) a hero who walks out of the shared view gets a window of their own (party.h)
  *   PlayerMarkers (on by default) arrows on the edge of the screen point to heroes who are out of view (party.c)
  *   VeteranMode (on by default) each hero beyond the first adds 35% enemy health, 25% enemy damage, 25% spawn rate and most enemies at
- *               once, and 35% experience and gold (heroes are counted when a level starts) */
+ *               once, and 35% experience and gold (heroes are counted when a level starts)
+ *   MultiplayerMode  the original's own option: 0 normal, 1 shots stun other heroes, 2 shots hurt them; GamePrefs.multiplayer
+ *               follows it (options.c pc_prefs_frame) */
 #ifndef PORT_COOP_H
 #define PORT_COOP_H
 #ifdef __cplusplus
@@ -14,7 +16,7 @@ extern "C" {
 #endif
 
 typedef struct CoopSettings {
-    int revive, shared_loot, shared_xp, veteran, party_cameras, player_markers;
+    int revive, shared_loot, shared_xp, veteran, party_cameras, player_markers, multiplayer;
 } CoopSettings;
 extern CoopSettings g_coop;
 /* headless tests, -coop "TestKill=<frame>,...": at that frame strike down player 2 (Kill), put gold, a key and food by
@@ -28,6 +30,8 @@ extern int g_coop_test_find;    /* TestFind=<frame>: finds a crystal, a golden c
 extern int g_coop_test_boss;    /* TestBoss=N, online: from N frames into a boss level the heroes hit the boss (net_game.c) */
 extern int g_coop_test_weak;    /* TestWeak: the hero brings the weakener for the boss of TestWave */
 extern int g_coop_test_secret;  /* TestSecret=N, online: N frames into its first level the host goes to a secret level */
+extern int g_coop_test_prompts; /* TestPrompts=1: the A, B, X and Y prompts on screen during play */
+extern int g_coop_test_scroll;  /* TestScroll=<frame>: a message on a scroll */
 extern int g_coop_test_quit;    /* TestQuit=<frame>: Quit Game */
 extern int g_coop_test_join;    /* TestJoin: -join waits until this frame */
 extern int g_coop_test_door, g_coop_test_open;   /* TestDoor, TestOpen: the host closes and opens the room at these frames */

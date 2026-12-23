@@ -334,6 +334,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
             DrawPrompt(xblit);
 #ifdef PLATFORM_PC
             PC_KEEP_HUD();   /* a scroll or the inventory over play: the panels keep their UI Scale */
+            pc_menu_owns_mouse(); /* from the first frame, so the prompt shows Esc at once */
 #endif
             MBEndFrame();
             if (delay <= 0) {
@@ -348,7 +349,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
                     }
                 }
 #ifdef PLATFORM_PC
-                pc_menu_owns_mouse(); /* a click closes the scroll, as the button does */
+                /* a click closes the scroll, as the button does */
                 if (pc_mouse()->lclick || pc_mouse()->rclick) {
                     flags |= 0x08000000;
                 }

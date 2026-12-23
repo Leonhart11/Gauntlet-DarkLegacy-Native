@@ -183,6 +183,7 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     case WM_CLOSE:
         host_log("window closed, quitting\n");
         gamepad_rumble_all_off();
+        game_settings_save();
         online_exit();
         ExitProcess(0);
     case WM_SIZE:
@@ -756,6 +757,7 @@ typedef struct {
     int prompt_key;        /* a button picture: which device's picture it holds (prompts.c), 0: the game's */
     int mips;              /* mipmaps made (TextureFilter 2) */
     unsigned fgen;         /* the filter settings it was given (s_fgen) */
+    unsigned char* ink;    /* a page of letters: its own opacity, a byte a texel (letter_room) */
     GLuint tex;
 } TexEntry;
 #define TEX_CACHE 4096
@@ -1094,6 +1096,7 @@ static void sharp_upload(TexEntry* e, SharpJob* j) {
     e->wrap_s = e->wrap_t = e->linear = -1;
 }
 
+static TexEntry* s_last_tex;   /* what get_texture gave last */
 static GLuint get_texture(const GfxTex* t) {
     TexEntry* e = NULL;
     int i, free_i = -1;
@@ -1114,7 +1117,7 @@ static GLuint get_texture(const GfxTex* t) {
     } else {
         if (!e) {
             if (s_ntex == TEX_CACHE) {   /* full: start over */
-                for (i = 0; i < s_ntex; i++) glDeleteTextures(1, &s_tex[i].tex);
+                for (i = 0; i < s_ntex; i++) { glDeleteTextures(1, &s_tex[i].tex); free(s_tex[i].ink); }
                 s_ntex = 0;
             }
             (void)free_i;
@@ -1134,6 +1137,8 @@ static GLuint get_texture(const GfxTex* t) {
         letter_swizzle(0);
         e->sharp = 0;
         e->prompt_key = 0;
+        free(e->ink);
+        e->ink = NULL;
         e->wrap_s = e->wrap_t = e->linear = -1;
         if (prompt_of(t->data) >= 0) {
             static unsigned char pic[PROMPT_SIZE * PROMPT_SIZE * 4];
@@ -1149,6 +1154,8 @@ static GLuint get_texture(const GfxTex* t) {
             SharpJob* j = hd >= 0 || is_text_texture(t->data) ? sharp_job(e->hash, t->w, t->h, s_rgba, hd) : NULL;
             if (j && j->state == 2 && j->big) sharp_upload(e, j);
             else if (j) e->sharp = -1;
+            if (j && (is_text_texture(t->data) || (hd >= 0 && hdart_is_text(hd))) && (e->ink = (unsigned char*)malloc((size_t)t->w * t->h)))
+                for (i = 0; i < t->w * t->h; i++) e->ink[i] = s_rgba[i * 4 + 3];
         }
         if (e->sharp != 1) {
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, t->w, t->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, s_rgba);
@@ -1156,6 +1163,7 @@ static GLuint get_texture(const GfxTex* t) {
             if (g_gfx.tex_filter == 2) { glGenerateMipmap(GL_TEXTURE_2D); e->mips = 1; }
         }
     }
+    s_last_tex = e;
     glBindTexture(GL_TEXTURE_2D, e->tex);
     if (e->sharp == -1) {
         SharpJob* j = sharp_job(e->hash, t->w, t->h, NULL, -1);
@@ -1536,8 +1544,61 @@ static int is_cut_bar(const GfxVtx* v, int n, const GfxState* st, const GfxTex t
     return (top <= 1 && bot <= 120) || (bot >= 479 && top >= 360);
 }
 
+/* The game draws a letter from the middle of its first texel to the middle of its last, which cuts half a texel off a side
+ * the letter touches: fine with the blocky original, but on a sharp copy the smooth outline is there ("10/15" lost its
+ * top). So such a side moves out to the letter's true edge, and by LETTER_ROOM more unless another letter is behind it. */
+#define LETTER_ROOM 0.75f
+static int ink_line(const TexEntry* e, int x, int y, int dx, int dy, int n) {
+    int m = 0;
+    if (x < 0 || y < 0 || x + dx * (n - 1) >= e->w || y + dy * (n - 1) >= e->h) return -1;
+    for (; n > 0; n--, x += dx, y += dy)
+        if (e->ink[y * e->w + x] > m) m = e->ink[y * e->w + x];
+    return m;
+}
+static const GfxVtx* letter_room(const GfxVtx* v, int n, const TexEntry* e, int c) {
+    static GfxVtx out[6];
+    float u0 = 1e9f, u1 = -1e9f, v0 = 1e9f, v1 = -1e9f, au, av, bu, bv, det, gu[4];
+    int i, k, x0, x1, y0, y1;
+    if (n != 6) return v;
+    for (i = 0; i < 6; i++) {
+        float a = v[i].tc[c][0], b = v[i].tc[c][1];
+        if (a < u0) u0 = a;
+        if (a > u1) u1 = a;
+        if (b < v0) v0 = b;
+        if (b > v1) v1 = b;
+    }
+    x0 = (int)floorf(u0 * e->w + 0.05f); x1 = (int)ceilf(u1 * e->w - 0.05f);
+    y0 = (int)floorf(v0 * e->h + 0.05f); y1 = (int)ceilf(v1 * e->h - 0.05f);
+    if (x0 < 0 || y0 < 0 || x1 > e->w || y1 > e->h || x1 <= x0 || y1 <= y0) return v;
+    for (i = 0; i < 6; i++)   /* only plain boxes */
+        if ((v[i].tc[c][0] != u0 && v[i].tc[c][0] != u1) || (v[i].tc[c][1] != v0 && v[i].tc[c][1] != v1)) return v;
+#define SIDE(edge, in, past) (ink_line in <= 64 ? 0 : (edge) + ((k = ink_line past) >= 0 && k < 16 ? LETTER_ROOM : 0))
+    gu[0] = -SIDE(u0 * e->w - x0, (e, x0, y0, 0, 1, y1 - y0), (e, x0 - 1, y0, 0, 1, y1 - y0)) / e->w;
+    gu[1] = SIDE(x1 - u1 * e->w, (e, x1 - 1, y0, 0, 1, y1 - y0), (e, x1, y0, 0, 1, y1 - y0)) / e->w;
+    gu[2] = -SIDE(v0 * e->h - y0, (e, x0, y0, 1, 0, x1 - x0), (e, x0, y0 - 1, 1, 0, x1 - x0)) / e->h;
+    gu[3] = SIDE(y1 - v1 * e->h, (e, x0, y1 - 1, 1, 0, x1 - x0), (e, x0, y1, 1, 0, x1 - x0)) / e->h;
+#undef SIDE
+    if (e->h <= 16) gu[0] = gu[1] = 0;   /* the health digits are set side by side with no space to spare */
+    if (gu[0] == 0 && gu[1] == 0 && gu[2] == 0 && gu[3] == 0) return v;
+    au = v[1].tc[c][0] - v[0].tc[c][0]; av = v[1].tc[c][1] - v[0].tc[c][1];
+    bu = v[2].tc[c][0] - v[0].tc[c][0]; bv = v[2].tc[c][1] - v[0].tc[c][1];
+    det = au * bv - av * bu;
+    if (det == 0) return v;
+    for (i = 0; i < 6; i++) {
+        float du = v[i].tc[c][0] == u0 ? gu[0] : gu[1], dv = v[i].tc[c][1] == v0 ? gu[2] : gu[3];
+        float s = (du * bv - dv * bu) / det, t = (dv * au - du * av) / det;
+        out[i] = v[i];
+        out[i].tc[c][0] += du;
+        out[i].tc[c][1] += dv;
+        for (k = 0; k < 3; k++) out[i].pos[k] += s * (v[1].pos[k] - v[0].pos[k]) + t * (v[2].pos[k] - v[0].pos[k]);
+    }
+    return out;
+}
+
 static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS]) {
-    int i, used = 0;
+    int i, used = 0, hud, letters;
+    const TexEntry* page = NULL;
+    GfxState soft;
     if (!s_sub_on) {
         if (is_cut_bar(v, n, st, tex)) return;
         if (hud_defer(prim, v, n, st, tex)) return;
@@ -1546,12 +1607,30 @@ static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, co
         if (st->order[i][1] < GFX_MAPS) used |= 1 << st->order[i][1];
     for (i = 0; i < GFX_MAPS; i++) {
         glActiveTexture(GL_TEXTURE0 + i);
+        s_last_tex = NULL;
         glBindTexture(GL_TEXTURE_2D, (used & (1 << i)) ? get_texture(&tex[i]) : s_white);
+        if (used == (1 << i)) page = s_last_tex;
     }
     glActiveTexture(GL_TEXTURE0);
-    apply(st, s_sub_on ? 0 : is_fill(v, n, st, used) | (is_hud(v, n, st) ? 2 : 0));
+    hud = s_sub_on ? 0 : is_fill(v, n, st, used) | (is_hud(v, n, st) ? 2 : 0);
+    letters = page && page->ink && page->sharp == 1 && prim == GFX_TRIS && st->mvp_proj[15] != 0 && st->order[0][0] < 2;
+    if (letters) v = letter_room(v, n, page, st->order[0][0]);
+    /* a glow drawn behind the letters afterwards (hero stats) must reach under their soft edge: that edge leaves no depth */
+    letters = letters && st->z_on && st->z_upd;
+    if (letters) {
+        soft = *st;
+        soft.z_upd = 0;
+    }
+    apply(letters ? &soft : st, hud);
     glBufferData(GL_ARRAY_BUFFER, n * sizeof(GfxVtx), v, GL_STREAM_DRAW);
     glDrawArrays(prim == GFX_TRIS ? GL_TRIANGLES : prim == GFX_LINES ? GL_LINES : GL_POINTS, 0, n);
+    if (letters) {   /* the solid part's depth: alpha >= 160 */
+        soft = *st;
+        soft.color_upd = 0;
+        soft.ac[0] = 6; soft.ac[1] = 160; soft.ac[2] = 0; soft.ac[3] = 7; soft.ac[4] = 0;
+        apply(&soft, hud);
+        glDrawArrays(GL_TRIANGLES, 0, n);
+    }
     s_draws++;
     s_verts += n;
 }

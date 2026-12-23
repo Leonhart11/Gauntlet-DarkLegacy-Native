@@ -69,7 +69,7 @@ static u16 scripted_buttons(const char* p, int frame, s8* sx, s8* sy) {
 /* the GameCube inputs controls.ini names, in this order */
 enum { IN_A, IN_B, IN_X, IN_Y, IN_Z, IN_L, IN_R, IN_START, IN_DUP, IN_DDOWN, IN_DLEFT, IN_DRIGHT, IN_BUTTONS,
        IN_SUP = IN_BUTTONS, IN_SDOWN, IN_SLEFT, IN_SRIGHT,
-       /* game actions: they press whichever GameCube button the player's control style (Options > Controls)
+       /* game actions: they press whichever GameCube button the player's control style (always Default since the Style page went)
           gives that action, so the mouse keeps light/heavy attack in every style */
        IN_QUICK, IN_HEAVY, IN_MAGIC, IN_TURBO, IN_CHARGE,
        IN_AIMMODE,   /* switches cursor aim / movement aim (not a game button) */
@@ -107,19 +107,19 @@ static struct {
 static int s_style = PAD_STYLE_KEYBOARD; /* the device player 1 used last, for the button prompts */
 int pc_input_style(void) { return g_host.style > 0 ? g_host.style - 1 : s_style; }
 static void ctl_load(void);
-/* the first key bound to a GameCube button (0 A, 1 B, 2 X, 3 Y), for the button prompts */
-int pc_pad_key_for(int input) {
-    if (!s_ctl.loaded) ctl_load();
-    return input >= 0 && input < IN_BUTTONS ? s_ctl.keys[input][0] : 0;
-}
+/* a face button (0 A, 1 B, 2 X, 3 Y) nothing is bound to, asked for by a prompt on screen: the key that prompt shows
+   works while it is up (pc_prompt_vk and pc_prompt_pad below) */
+static struct { int vk, key_frame, pad_frame; } s_lent[4] = {{0, -10, -10}, {0, -10, -10}, {0, -10, -10}, {0, -10, -10}};
+static const unsigned s_face_bits[4] = {GP_A, GP_B, GP_X, GP_Y};
+static int lent(int frame) { return host_frame_number() - frame <= 2; }
 
 static void ctl_defaults(void) {
     static const int keys[IN_ALL][KEYS_PER_INPUT] = {
         /* one bind per action (as the launcher writes it): the attack keys sit on the actions, not on A/B/X/Y/L */
-        {0}, {0}, {0}, {0}, {'U'},
-        {0}, {'E'}, {VK_RETURN, VK_ESCAPE}, {VK_UP}, {VK_DOWN}, {VK_LEFT}, {VK_RIGHT},
+        {0}, {0}, {0}, {0}, {'C'},
+        {0}, {VK_SHIFT}, {VK_RETURN, VK_ESCAPE}, {'R'}, {'F'}, {'1'}, {'2'},
         {'W'}, {'S'}, {'A'}, {'D'},
-        {'J', VK_SPACE, VK_LBUTTON}, {'I', VK_RBUTTON}, {'L', VK_MBUTTON}, {'K', VK_XBUTTON1}, {'Q', VK_XBUTTON2},
+        {'J', VK_SPACE, VK_LBUTTON}, {'I', VK_RBUTTON}, {'L', VK_MBUTTON}, {'E', VK_XBUTTON1}, {'Q', VK_XBUTTON2},
         {'T'}};
     static const unsigned xb[IN_BUTTONS] = {GP_A, GP_B, GP_X, GP_Y, GP_RB | GP_BACK, GP_LT, GP_RT, GP_START,
                                             GP_DUP, GP_DDOWN, GP_DLEFT, GP_DRIGHT};
@@ -261,9 +261,9 @@ static int input_key(int in) {
         }
         if (key(vk)) return 1;
     }
-    if (in == IN_B) return menu_key(menu, VK_ESCAPE, &s_esc_armed);
-    if (in == IN_A) return menu_key(menu, VK_RETURN, &s_enter_armed);
-    return 0;
+    if (in == IN_B && menu_key(menu, VK_ESCAPE, &s_esc_armed)) return 1;
+    if (in == IN_A && menu_key(menu, VK_RETURN, &s_enter_armed)) return 1;
+    return in <= IN_Y && lent(s_lent[in].key_frame) && key(s_lent[in].vk);
 }
 /* controller axis to the raw GameCube range (about +-110 at full tilt); PADClamp then applies the GameCube's own
    dead zone and octagon, as the console does */
@@ -436,6 +436,56 @@ void pc_pad_hero_binds_save(int port, int file) {
     if (!pc_hero_binds_write(file, &f, sizeof f)) host_log("binds: can't save hero file %d's mapping\n", file);
 }
 
+static int is_mouse(int vk) {
+    return vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2;
+}
+/* the key or mouse button to show for a face button (0 A, 1 B, 2 X, 3 Y): one that presses it on this screen, with the
+   keyboard player's own mapping. The attack keys sit on the actions, so those are looked through as well */
+int pc_prompt_vk(int which) {
+    static const char spare[] = "JEKUOPGHBNMVZXY";
+    static const int first[4] = {'J', 'E', 'L', 'I'};
+    int port = s_owner[0] >= 0 ? s_owner[0] : 0, menu = pc_menu_mouse_owned(), sc = pc_pad_scheme(port), i, k, n;
+    int (*keys)[KEYS_PER_INPUT];
+    if (!s_ctl.loaded) ctl_load();
+    if (which < 0 || which > IN_Y) return 0;
+    if (menu && which == IN_A) return VK_RETURN;   /* these two always work in menus (input_key) */
+    if (menu && which == IN_B) return VK_ESCAPE;
+    if (sc < 0 || sc > 3) sc = 0;
+    keys = port_keys(port);
+    for (i = -1; i < 5; i++) {
+        if (i >= 0 && s_action_bits[sc][i] != s_in_bits[which]) continue;
+        for (k = 0; k < KEYS_PER_INPUT; k++) {
+            int vk = keys[i < 0 ? which : IN_QUICK + i][k];
+            if (vk > 0 && vk < 256 && !(menu && is_mouse(vk))) return vk;   /* in menus the mouse points instead */
+        }
+    }
+    for (n = -1; n < (int)sizeof spare - 1; n++) {   /* no key at all: lend it one that has no other job */
+        int vk = n < 0 ? first[which] : spare[n], used = 0;
+        for (i = 0; i < IN_ALL; i++)
+            for (k = 0; k < KEYS_PER_INPUT; k++) used |= keys[i][k] == vk;
+        for (i = 0; i < 4; i++) used |= i != which && lent(s_lent[i].key_frame) && s_lent[i].vk == vk;
+        if (used) continue;
+        s_lent[which].vk = vk;
+        s_lent[which].key_frame = host_frame_number();
+        return vk;
+    }
+    return 0;
+}
+/* the same for player 1's controller: a GP_ mask */
+unsigned pc_prompt_pad(int which) {
+    unsigned m;
+    int i;
+    if (!s_ctl.loaded) ctl_load();
+    if (which < 0 || which > IN_Y) return 0;
+    m = (pc_menu_mouse_owned() ? s_ctl.xbtn : port_xbtn(0))[which];
+    if (m & s_face_bits[which]) return s_face_bits[which];
+    for (i = 0; i < 4; i++)
+        if (m & s_face_bits[i]) return s_face_bits[i];
+    if (m) return m & (0u - m);
+    s_lent[which].pad_frame = host_frame_number();
+    return s_face_bits[which];
+}
+
 /* the mapping page's rows: kind 0 the keyboard and mouse (by game action), kind 1 a controller (by button) */
 static const struct { int in; const char* name; } s_rows_kb[] = {
     {IN_SUP, "Move Up"}, {IN_SDOWN, "Move Down"}, {IN_SLEFT, "Move Left"}, {IN_SRIGHT, "Move Right"},
@@ -457,7 +507,7 @@ const char* pc_pad_bind_name(int port, int kind, int row) {
     if (!kind) return s_rows_kb[row].name;
     in = s_rows_pad[row].in;
     if (sc < 1 || sc > 3 || in == IN_Z || in >= IN_START || (sc == 1 && in == IN_R)) return s_rows_pad[row].name;
-    for (i = 0; i < 5; i++)   /* another control style (Settings > Controls) has other jobs on these buttons */
+    for (i = 0; i < 5; i++)   /* another control style has other jobs on these buttons */
         if (s_action_bits[sc][i] == s_in_bits[in]) return actions[i];
     return "Unused";
 }
@@ -468,7 +518,7 @@ int pc_pad_bind_device(int port) {
     if (g_host.headless && !g_host.devsim[0]) return port == 0 ? 0 : -1;
     return d < 0 ? -1 : d == 0 ? 0 : 1;
 }
-static void vk_name(int vk, char* out, int n) {
+void pc_vk_name(int vk, char* out, int n) {
     UINT sc;
     LONG lp;
     switch (vk) {
@@ -495,7 +545,7 @@ void pc_pad_bind_label(int port, int kind, int row, char* out, int n) {
             char name[48];
             int vk = keys[s_rows_kb[row].in][k];
             if (!vk) continue;
-            vk_name(vk, name, sizeof name);
+            pc_vk_name(vk, name, sizeof name);
             len += snprintf(out + len, n - len, "%s%s", len ? " or " : "", name);
         }
     } else {
@@ -626,7 +676,7 @@ static int read_controller(int slot, int port, PADStatus* st) {
         if (menu) xbtn = s_ctl.xbtn;
     }
     for (i = 0; i < IN_BUTTONS; i++)
-        if (b & xbtn[i]) st->button |= s_in_bits[i];
+        if (b & (i <= IN_Y && !xbtn[i] && lent(s_lent[i].pad_frame) ? s_face_bits[i] : xbtn[i])) st->button |= s_in_bits[i];
     /* a trigger moved to another button sends no analog L/R any more */
     if (xbtn[IN_L] & GP_LT) st->triggerLeft = (u8)g.lt;
     if (xbtn[IN_R] & GP_RT) st->triggerRight = (u8)g.rt;

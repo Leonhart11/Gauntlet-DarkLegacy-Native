@@ -14,7 +14,9 @@
 #include "prompts.h"
 
 int pc_input_style(void);        /* port/sdk/pad.c: the device player 1 used last */
-int pc_pad_key_for(int input);   /* port/sdk/pad.c: the first key bound to this GameCube button (0 A .. 3 Y) */
+int pc_prompt_vk(int which);           /* port/sdk/pad.c: the key that presses this GameCube button (0 A .. 3 Y) on this screen */
+unsigned pc_prompt_pad(int which);     /* ... and the controller button, a GP_ mask */
+void pc_vk_name(int vk, char* out, int n);
 
 #define CELL PROMPT_SIZE
 #define ATLAS_W (CELL * 8)
@@ -94,17 +96,25 @@ static const char* key_label(int vk, char* buf) {
         wsprintfA(buf, "N%d", vk - VK_NUMPAD0);
         return buf;
     }
-    {
-        UINT sc = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
-        if (sc && GetKeyNameTextA((LONG)(sc << 16), buf, 16) > 0) return buf;
-    }
-    return "?";
+    pc_vk_name(vk, buf, 16);
+    return buf;
+}
+
+/* a button other than A, B, X and Y (the player moved the job there), by each controller family's name for it */
+static const char* pad_label(int style, unsigned bit) {
+    static const struct { unsigned bit; const char* name[3]; } n[] = {
+        {GP_LB, {"LB", "L1", "L"}}, {GP_RB, {"RB", "R1", "R"}}, {GP_LT, {"LT", "L2", "ZL"}}, {GP_RT, {"RT", "R2", "ZR"}},
+        {GP_LS, {"LS", "L3", "LS"}}, {GP_RS, {"RS", "R3", "RS"}}, {GP_BACK, {"VIEW", "SHARE", "-"}},
+        {GP_START, {"MENU", "OPT", "+"}}, {GP_DUP, {"UP", "UP", "UP"}}, {GP_DDOWN, {"DOWN", "DOWN", "DOWN"}},
+        {GP_DLEFT, {"LEFT", "LEFT", "LEFT"}}, {GP_DRIGHT, {"RIGHT", "RIGHT", "RIGHT"}}};
+    int i;
+    for (i = 0; i < (int)(sizeof n / sizeof n[0]); i++)
+        if (n[i].bit == bit) return n[i].name[style - PAD_STYLE_XBOX];
+    return "";
 }
 
 /* a key cap with its label, drawn with Windows' own bold font into the cap */
-static void key_icon(int vk, unsigned char* out) {
-    char buf[32];
-    const char* label = key_label(vk, buf);
+static void key_icon(const char* label, unsigned char* out) {
     int len = (int)strlen(label), x, y, size = len == 1 ? CELL * 34 / 64 : CELL * 22 / 64;
     BITMAPINFO bi;
     void* bits = NULL;
@@ -166,33 +176,39 @@ static void key_icon(int vk, unsigned char* out) {
     DeleteDC(dc);
 }
 
-/* the key (or mouse button) to show for this GameCube button on keyboard and mouse */
-static int keyboard_vk(int which) {
-    if (pc_menu_mouse_owned()) { /* menus: Enter accepts, Esc goes back */
-        if (which == PROMPT_A) return VK_RETURN;
-        if (which == PROMPT_B) return VK_ESCAPE;
-    }
-    return pc_pad_key_for(which);
-}
-
 int prompt_key(int which) {
     int style = pc_input_style();
     load_atlas();
     if (!s_atlas || style == PAD_STYLE_GAMECUBE) return 0;
-    if (style == PAD_STYLE_KEYBOARD) return 0x1000 | keyboard_vk(which);
-    return style << 4 | which;
+    if (style == PAD_STYLE_KEYBOARD) return 0x1000 | pc_prompt_vk(which);
+    return style << 24 | pc_prompt_pad(which);
 }
 
 int prompt_image(int which, unsigned char* rgba) {
-    int style = pc_input_style(), vk;
+    int style = pc_input_style(), vk, i;
+    char buf[32];
     load_atlas();
     if (!s_atlas || which < 0 || which >= PROMPT_COUNT) return 0;
+    if (style == PAD_STYLE_KEYBOARD) {
+        vk = pc_prompt_vk(which);
+        host_log("prompts: frame %d button %c shows key %d%s\n", host_frame_number(), "ABXY"[which], vk, pc_menu_mouse_owned() ? " (menu)" : "");
+    }
     switch (style) {
-    case PAD_STYLE_XBOX: copy_icon(IC_XBOX + which, rgba); return 1;
-    case PAD_STYLE_PLAYSTATION: copy_icon(IC_PS + which, rgba); return 1;
-    case PAD_STYLE_NINTENDO: copy_icon(IC_NIN + which, rgba); return 1;
+    case PAD_STYLE_XBOX:
+    case PAD_STYLE_PLAYSTATION:
+    case PAD_STYLE_NINTENDO: {
+        static const unsigned face[4] = {GP_A, GP_B, GP_X, GP_Y};
+        unsigned bit = pc_prompt_pad(which);
+        for (i = 0; i < 4; i++)
+            if (bit == face[i]) {
+                copy_icon((style == PAD_STYLE_XBOX ? IC_XBOX : style == PAD_STYLE_PLAYSTATION ? IC_PS : IC_NIN) + i, rgba);
+                return 1;
+            }
+        key_icon(pad_label(style, bit), rgba);
+        return 1;
+    }
     case PAD_STYLE_KEYBOARD:
-        vk = keyboard_vk(which);
+        vk = pc_prompt_vk(which);
         switch (vk) {
         case VK_LBUTTON: copy_icon(IC_MOUSE_L, rgba); return 1;
         case VK_RBUTTON: copy_icon(IC_MOUSE_R, rgba); return 1;
@@ -200,7 +216,7 @@ int prompt_image(int which, unsigned char* rgba) {
         case VK_XBUTTON1: copy_icon(IC_MOUSE_4, rgba); return 1;
         case VK_XBUTTON2: copy_icon(IC_MOUSE_5, rgba); return 1;
         }
-        key_icon(vk, rgba);
+        key_icon(key_label(vk, buf), rgba);
         return 1;
     }
     return 0;

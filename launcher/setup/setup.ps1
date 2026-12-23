@@ -5,7 +5,7 @@
 # Nothing from the game is in the launcher's release, and the built game must not be shared: it holds the disc's data.
 #
 # Started by GauntletLauncher.exe (Set up page). Safe to run again: it only redoes what changed and never touches the
-# player's own files in the game folder (save\, controls.ini, graphics.ini, coop.ini, logs).
+# player's own files in the game folder (save\, controls.ini, game.ini, graphics.ini, coop.ini, logs).
 #   -Root  the launcher's folder (setup\ and source\ inside)          -Data  the game folder
 #   -Disc  .iso/.gcm/.ciso, or an extracted disc's folder (with sys\main.dol and files\) or its sys\main.dol
 #   -Rebuild  compile everything again

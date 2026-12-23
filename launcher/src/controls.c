@@ -7,15 +7,14 @@
 /* The game's inputs, in the order the Controls page lists them. The ini keys keep the GameCube names the game
  * reads (controls.ini stays as it was); the labels say what each one does, as the game's code has it
  * (src/code/game/controls.c special_btn_masks, pmotion.c, player.c mini_inventory_update). The button jobs are
- * those of the Default control style; the in-game Options > Controls styles move some of them. */
+ * those of the Default control style, the only one the PC version uses. */
 const CtlAction ctl_keys[] = {
     { "StickUp", "Move up", "87" }, { "StickDown", "Move down", "83" }, { "StickLeft", "Move left", "65" }, { "StickRight", "Move right", "68" },
-    /* the actions: each presses whichever GameCube button the player's in-game control style gives it, so one row
-     * does the same job in every style (QuickAttack presses A, which is also accept in menus) */
+    /* the actions: each presses the GameCube button that does it (QuickAttack presses A, which is also accept in menus) */
     { "QuickAttack", "Attack / accept", "74,32,1" }, { "HeavyAttack", "Heavy attack", "73,2" }, { "Magic", "Magic", "76,4" },
-    { "Turbo", "Turbo / block", "75,5" }, { "Charge", "Charge", "81,6" },
-    { "Z", "Team combo", "85" }, { "R", "Strafe", "69" }, { "Start", "Pause menu", "13,27" },
-    { "DUp", "Item bar: open / use", "38" }, { "DDown", "Item bar: close", "40" }, { "DLeft", "Previous item", "37" }, { "DRight", "Next item", "39" },
+    { "Turbo", "Turbo / block", "69,5" }, { "Charge", "Charge", "81,6" },
+    { "Z", "Team combo", "67" }, { "R", "Strafe", "16" }, { "Start", "Pause menu", "13,27" },
+    { "DUp", "Item bar: open / use", "82" }, { "DDown", "Item bar: close", "70" }, { "DLeft", "Previous item", "49" }, { "DRight", "Next item", "50" },
     /* keyboard and mouse only: flips [Keyboard] CursorAim (1 cursor aim, 0 movement aim), which the game writes too */
     { "AimMode", "Switch aim mode", "84" },
 };

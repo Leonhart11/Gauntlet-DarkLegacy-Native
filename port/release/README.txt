@@ -28,21 +28,25 @@ Share the release zip, never the GauntletDL-Native folder: the game built there 
 
 
 PLAYING
-These are the default controls. Change them in the game or on the launcher's Controls page.
+These are the default controls. Change them in the game (Options, Button Mapping) or on the launcher's Controls page.
+Audio, graphics, co-op rules and game options are in the game's Options menu and in the launcher too. What you change in
+the launcher applies the next time the game starts.
 
                      Keyboard and mouse                  Controller (Xbox names)
   Move               W A S D                             Left stick
   Attack / accept    J, Space, left mouse button         A
   Heavy attack       I, right mouse button               Y
   Magic              L, middle mouse button              X
-  Turbo / block      K, mouse back button                B
+  Turbo / block      E, mouse back button                B
   Charge             Q, mouse forward button             LT
-  Strafe             E                                   RT
-  Team combo         U                                   RB or Back
-  Items              Arrow keys                          D-pad
+  Strafe             Shift                               RT
+  Team combo         C                                   RB or Back
+  Items              R use, F close, 1 and 2 choose      D-pad
   Pause / join       Enter or Esc                        Start
   Aim mode           T (at the pointer, or where you move)
   Fullscreen         F11 or Alt+Enter
+
+The mouse works in the menus too. The pointer is a gauntlet in your hero's color; choose its finish in Game Options.
 
 Co-op: up to 4 players. Press Start on a free controller or keyboard to join.
 Online: up to 4 players. Everyone in a match needs the same version of the game.

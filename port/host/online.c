@@ -169,15 +169,16 @@ static int players_here(void) {
 
 static int own_rules(void) {
     return (g_coop.revive ? ON_RULE_REVIVE : 0) | (g_coop.shared_loot ? ON_RULE_LOOT : 0) | (g_coop.shared_xp ? ON_RULE_XP : 0) |
-           (g_coop.veteran ? ON_RULE_VETERAN : 0);
+           (g_coop.veteran ? ON_RULE_VETERAN : 0) | (g_coop.multiplayer == 1 ? ON_RULE_STUN : g_coop.multiplayer == 2 ? ON_RULE_HURT : 0);
 }
 
 static void match_info(char* out, int size) {
     char place[24];
     int playing = net_place(place, sizeof place);
     int r = own_rules();
-    snprintf(out, size, "%c%s%s%s%s%s %s", playing || s_started ? 'G' : 'W', g_online.password[0] ? "P" : "", r & ON_RULE_REVIVE ? "R" : "",
-             r & ON_RULE_LOOT ? "L" : "", r & ON_RULE_XP ? "X" : "", r & ON_RULE_VETERAN ? "V" : "", place);
+    snprintf(out, size, "%c%s%s%s%s%s%s %s", playing || s_started ? 'G' : 'W', g_online.password[0] ? "P" : "", r & ON_RULE_REVIVE ? "R" : "",
+             r & ON_RULE_LOOT ? "L" : "", r & ON_RULE_XP ? "X" : "", r & ON_RULE_VETERAN ? "V" : "",
+             r & ON_RULE_STUN ? "S" : r & ON_RULE_HURT ? "H" : "", place);
 }
 
 /* for a player who wanted to join through it: there is another way. About 50 letters fit on the page */
@@ -392,7 +393,7 @@ static void read_list(const char* text) {
         m->playing = strchr(f[5], 'G') != NULL;
         m->locked = strchr(f[5], 'P') != NULL;
         m->rules = (strchr(f[5], 'R') ? ON_RULE_REVIVE : 0) | (strchr(f[5], 'L') ? ON_RULE_LOOT : 0) | (strchr(f[5], 'X') ? ON_RULE_XP : 0) |
-                   (strchr(f[5], 'V') ? ON_RULE_VETERAN : 0);
+                   (strchr(f[5], 'V') ? ON_RULE_VETERAN : 0) | (strchr(f[5], 'S') ? ON_RULE_STUN : 0) | (strchr(f[5], 'H') ? ON_RULE_HURT : 0);
         m->ping = k > 6 ? atoi(f[6]) : 0;
         snprintf(m->version, sizeof m->version, "%s", k > 7 ? f[7] : ONLINE_VERSION);
         m->same = k > 8 ? atoi(f[8]) : 1;
@@ -794,6 +795,7 @@ void online_message(int peer, const void* data, int size) {
         g_coop.shared_loot = (m->rules & ON_RULE_LOOT) != 0;
         g_coop.shared_xp = (m->rules & ON_RULE_XP) != 0;
         g_coop.veteran = (m->rules & ON_RULE_VETERAN) != 0;
+        g_coop.multiplayer = m->rules & ON_RULE_HURT ? 2 : m->rules & ON_RULE_STUN ? 1 : 0;
         s_told = 1;
         s_started = m->started;
         s_max = m->max;
