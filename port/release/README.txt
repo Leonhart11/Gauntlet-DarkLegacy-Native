@@ -47,6 +47,8 @@ These are the default controls. Change them in the game or on the launcher's Con
 Co-op: up to 4 players. Press Start on a free controller or keyboard to join.
 Online: up to 4 players. Everyone in a match needs the same version of the game.
 Matches run directly between the players' PCs, so players in a match can see each other's internet address.
+The match list also counts how many joins connect and how many get no answer. It keeps only those two numbers per day and
+game version, nothing about players or matches.
 
 
 SAVES AND SETTINGS

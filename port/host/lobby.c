@@ -81,6 +81,121 @@ static void run(LobbyReq *r)
     }
     if (q) WinHttpCloseHandle(q); if (k) WinHttpCloseHandle(k); WinHttpCloseHandle(s);
 }
+/* the live connection. Its WebSocket functions came with Windows 8, so they are looked up: older ones just use heartbeats */
+#define PING_MS 40000                               /* the lobby forgets a host after 110 s without one */
+#define LIVE_TEXT 1024
+struct LobbyLive {
+    volatile LONG refs; volatile int state, closing;
+    CRITICAL_SECTION lock; HANDLE wake;             /* wake: something to send, or closing */
+    HINTERNET ses, con, req, ws; char url[400];
+    char out[300]; int out_due; char in[LIVE_TEXT];
+};
+static struct {
+    HINTERNET (WINAPI *upgrade)(HINTERNET, DWORD_PTR);
+    DWORD (WINAPI *send)(HINTERNET, int, PVOID, DWORD);
+    DWORD (WINAPI *receive)(HINTERNET, PVOID, DWORD, DWORD *, int *);
+    DWORD (WINAPI *shut)(HINTERNET, USHORT, PVOID, DWORD);
+} s_ws;
+static int ws_there(void)
+{
+    HMODULE h = GetModuleHandleA("winhttp.dll"); if (!h) return 0;
+    s_ws.upgrade = (void *)GetProcAddress(h, "WinHttpWebSocketCompleteUpgrade"); s_ws.send = (void *)GetProcAddress(h, "WinHttpWebSocketSend");
+    s_ws.receive = (void *)GetProcAddress(h, "WinHttpWebSocketReceive"); s_ws.shut = (void *)GetProcAddress(h, "WinHttpWebSocketShutdown");
+    return s_ws.upgrade && s_ws.send && s_ws.receive && s_ws.shut;
+}
+static void live_release(LobbyLive *l)
+{
+    if (InterlockedDecrement(&l->refs)) return;
+    if (l->ws) WinHttpCloseHandle(l->ws);
+    if (l->req) WinHttpCloseHandle(l->req);
+    if (l->con) WinHttpCloseHandle(l->con);
+    if (l->ses) WinHttpCloseHandle(l->ses);
+    CloseHandle(l->wake); DeleteCriticalSection(&l->lock); free(l);
+}
+static int live_connect(LobbyLive *l)
+{
+    wchar_t wurl[400], host[256], path[400]; MultiByteToWideChar(CP_UTF8, 0, l->url, -1, wurl, 400);
+    URL_COMPONENTS c; memset(&c, 0, sizeof c); c.dwStructSize = sizeof c;
+    c.lpszHostName = host; c.dwHostNameLength = 256; c.lpszUrlPath = path; c.dwUrlPathLength = 400;
+    if (!WinHttpCrackUrl(wurl, 0, 0, &c)) return 0;
+    wchar_t ua[64]; MultiByteToWideChar(CP_UTF8, 0, LOBBY_AGENT, -1, ua, 64);
+    if (!(l->ses = WinHttpOpen(ua, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0))) return 0;
+    WinHttpSetTimeouts(l->ses, 5000, 5000, 5000, 6000);
+    if (!(l->con = WinHttpConnect(l->ses, host, c.nPort, 0))) return 0;
+    if (!(l->req = WinHttpOpenRequest(l->con, L"GET", path, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, c.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0))) return 0;
+    DWORD st = 0, sl = sizeof st, quiet = PING_MS + 20000;   /* every ping is answered, so a longer silence is a dead line */
+    if (!WinHttpSetOption(l->req, 114 /* WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET */, NULL, 0) ||
+        !WinHttpSendRequest(l->req, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) || !WinHttpReceiveResponse(l->req, NULL)) return 0;
+    WinHttpQueryHeaders(l->req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &st, &sl, WINHTTP_NO_HEADER_INDEX);
+    if (st != 101) return 0;
+    WinHttpSetOption(l->req, WINHTTP_OPTION_RECEIVE_TIMEOUT, &quiet, sizeof quiet);
+    if (!(l->ws = s_ws.upgrade(l->req, 0))) return 0;
+    WinHttpSetOption(l->ws, WINHTTP_OPTION_RECEIVE_TIMEOUT, &quiet, sizeof quiet);
+    return 1;
+}
+static DWORD WINAPI live_sender(LPVOID p)
+{
+    LobbyLive *l = p;
+    while (!l->closing && l->state == LOBBY_LIVE_OPEN) {
+        char t[300] = "ping";
+        DWORD w = WaitForSingleObject(l->wake, PING_MS);
+        if (l->closing || l->state != LOBBY_LIVE_OPEN) break;
+        if (w != WAIT_TIMEOUT) {
+            EnterCriticalSection(&l->lock); int due = l->out_due; l->out_due = 0; if (due) strcpy(t, l->out); LeaveCriticalSection(&l->lock);
+            if (!due) continue;
+        }
+        if (s_ws.send(l->ws, 2 /* text */, t, (DWORD)strlen(t)) != NO_ERROR) break;
+    }
+    if (l->closing) s_ws.shut(l->ws, 1000, NULL, 0);   /* the lobby answers, which ends the other thread's wait */
+    live_release(l); return 0;
+}
+static DWORD WINAPI live_thread(LPVOID p)
+{
+    LobbyLive *l = p; char b[512]; DWORD got; int kind;
+    if (!l->closing && live_connect(l) && !l->closing) {
+        l->state = LOBBY_LIVE_OPEN; InterlockedIncrement(&l->refs);
+        HANDLE h = CreateThread(NULL, 0, live_sender, l, 0, NULL);
+        if (h) { CloseHandle(h); SetEvent(l->wake); } else { InterlockedDecrement(&l->refs); l->state = LOBBY_LIVE_ENDED; }
+        /* kinds: 2 a whole text, 3 a piece of one, 4 the lobby closes */
+        while (l->state == LOBBY_LIVE_OPEN && s_ws.receive(l->ws, b, sizeof b, &got, &kind) == NO_ERROR && (kind == 2 || kind == 3)) {
+            EnterCriticalSection(&l->lock);
+            size_t n = strlen(l->in);
+            if (n + got < LIVE_TEXT) { memcpy(l->in + n, b, got); l->in[n + got] = 0; }
+            LeaveCriticalSection(&l->lock);
+        }
+    }
+    l->state = LOBBY_LIVE_ENDED; SetEvent(l->wake); live_release(l); return 0;
+}
+LobbyLive *lobby_live_open(const char *path)
+{
+    const char *u = lobby_url(); if (!u[0] || !ws_there()) return NULL;
+    LobbyLive *l = calloc(1, sizeof *l); if (!l) return NULL;
+    snprintf(l->url, sizeof l->url, "%s%s%sgame=" LOBBY_GAME, u, path, strchr(path, '?') ? "&" : "?");
+    InitializeCriticalSection(&l->lock); l->wake = CreateEventA(NULL, FALSE, FALSE, NULL); l->refs = 2;
+    HANDLE h = CreateThread(NULL, 0, live_thread, l, 0, NULL);
+    if (h) CloseHandle(h); else { l->state = LOBBY_LIVE_ENDED; l->refs = 1; }
+    return l;
+}
+int lobby_live_state(LobbyLive *l) { return l ? l->state : LOBBY_LIVE_ENDED; }
+void lobby_live_send(LobbyLive *l, const char *body)
+{
+    if (!l) return;
+    EnterCriticalSection(&l->lock); snprintf(l->out, sizeof l->out, "%s", body[0] == '&' ? body + 1 : body); l->out_due = 1; LeaveCriticalSection(&l->lock);
+    SetEvent(l->wake);
+}
+int lobby_live_read(LobbyLive *l, char *out, int cap)
+{
+    int ok = 0; if (!l) return 0;
+    EnterCriticalSection(&l->lock);
+    for (char *e; !ok && (l->in[0]) != 0; ) {
+        if (!strncmp(l->in, "pong", 4)) { memmove(l->in, l->in + 4, strlen(l->in + 4) + 1); continue; }
+        if (!(e = strchr(l->in, '\n'))) break;
+        *e = 0; snprintf(out, (size_t)cap, "%s", l->in); memmove(l->in, e + 1, strlen(e + 1) + 1); ok = out[0] != 0;
+    }
+    LeaveCriticalSection(&l->lock); return ok;
+}
+void lobby_live_close(LobbyLive *l) { if (l) { l->closing = 1; SetEvent(l->wake); live_release(l); } }
+
 static DWORD WINAPI thread(LPVOID p) { LobbyReq *r = p; run(r); __atomic_store_n(&r->done, 1, __ATOMIC_RELEASE); release(r); return 0; }
 static int spawn(LobbyReq *r) { HANDLE h = CreateThread(NULL, 0, thread, r, 0, NULL); if (!h) return 0; CloseHandle(h); return 1; }
 #else
@@ -99,6 +214,11 @@ static void run(LobbyReq *r)                        /* curl -s -m 6 -w '\n%{http
 }
 static void *thread(void *p) { LobbyReq *r = p; run(r); __atomic_store_n(&r->done, 1, __ATOMIC_RELEASE); release(r); return NULL; }
 static int spawn(LobbyReq *r) { pthread_t t; if (pthread_create(&t, NULL, thread, r)) return 0; pthread_detach(t); return 1; }
+LobbyLive *lobby_live_open(const char *path) { (void)path; return NULL; }   /* (heartbeats only) */
+int lobby_live_state(LobbyLive *l) { (void)l; return LOBBY_LIVE_ENDED; }
+void lobby_live_send(LobbyLive *l, const char *body) { (void)l; (void)body; }
+int lobby_live_read(LobbyLive *l, char *out, int cap) { (void)l; (void)out; (void)cap; return 0; }
+void lobby_live_close(LobbyLive *l) { (void)l; }
 #endif
 
 LobbyReq *lobby_send(const char *method, const char *path, const char *body)

@@ -30,6 +30,7 @@ extern int g_coop_test_weak;    /* TestWeak: the hero brings the weakener for th
 extern int g_coop_test_secret;  /* TestSecret=N, online: N frames into its first level the host goes to a secret level */
 extern int g_coop_test_quit;    /* TestQuit=<frame>: Quit Game */
 extern int g_coop_test_join;    /* TestJoin: -join waits until this frame */
+extern int g_coop_test_door, g_coop_test_open;   /* TestDoor, TestOpen: the host closes and opens the room at these frames */
 extern int g_coop_test_party;   /* TestParty: Veteran Mode counts this many heroes */
 
 void coop_settings_load(void);   /* settings.c: coop.ini, then -coop "Key=Value,..." */

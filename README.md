@@ -41,6 +41,8 @@ emulator.
 - Optional passwords, a waiting room, messages, and muting or removing players
 - Matches run directly between the players' PCs. A small lobby service only helps them find each other, and the game tries
   to connect through home routers without port forwarding. Some connections will not get through yet
+- The lobby counts how many joins connect and how many get no answer, to decide whether a relay is needed. It keeps only
+  those two numbers per day and game version, nothing about players or matches
 
 **Launcher**
 - Builds the game from your own disc, starts it, and sets up the controls

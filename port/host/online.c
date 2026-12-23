@@ -6,6 +6,7 @@
 #include <string.h>
 #include "host.h"
 #include "coop.h"
+#include "game_version.h"       /* made by build_pc.py from port/version.txt */
 #include "lobby.h"
 #include "net.h"
 #include "net_game.h"
@@ -14,9 +15,11 @@
 #undef sprintf
 
 #define BUILD "gdl-" ONLINE_VERSION            /* only equal builds see each other: change it with net.c's MAGIC */
+/* The lobby is one small free server for everybody, so the game asks it for little. A host keeps one quiet connection open
+ * (lobby_live_*), over which it hears of a joiner at once; only without that does it send beats. */
 #define BEAT_OPEN 8.0            /* the host hears of a joiner with the next beat, and opens its router then */
 #define BEAT_FULL 20.0
-#define LIST_TIME 10.0
+#define LIST_TIME 10.0           /* the list on the screen; less often when somebody leaves it open (list_wait) */
 #define MATCHES 50
 
 OnlineSettings g_online;
@@ -45,6 +48,8 @@ static int s_quick;              /* Quick Join waits for the list */
 static char s_quick_code[3][8];  /* ... then tries these in turn */
 static int s_quick_n;
 
+static int s_count_join;         /* this join goes over the internet: count_join() when it is known how it went */
+
 static LobbyReq* s_find;
 static int s_find_wait;          /* the public address is being looked up first */
 
@@ -53,11 +58,17 @@ static int s_reg;
 static LobbyReq* s_reg_req;
 static double s_reg_at;
 static char s_reg_id[16], s_reg_token[40], s_reg_code[8], s_reg_problem[100], s_reg_info[28];
+static int s_reg_said;           /* players and open, as the lobby last heard */
+static double s_reg_wait;        /* the lobby is in trouble: seconds until the next try, longer each time */
+static double s_reg_again;       /* REG_FAIL: when to try again, 0 never */
+static LobbyLive* s_live;
+static int s_live_open;
+static double s_live_at, s_live_wait;   /* when to try the next connection, and how long to wait after that */
 
 static LobbyReq* s_list_req;
 static OnlineMatch s_list[MATCHES];
 static int s_list_n, s_list_state;
-static double s_list_at;
+static double s_list_at, s_list_wait, s_list_since;
 static char s_list_problem[100];
 
 #pragma pack(push, 1)
@@ -117,11 +128,26 @@ static void add_number(char* body, int size, const char* key, int value) {
     lobby_enc(body, size, key, v);
 }
 
+/* about this many seconds, a little different on every PC, so that many games never ask in step */
+static double about(double seconds) {
+    static unsigned x;
+    if (x == 0) x = GetTickCount() * 2654435761u ^ GetCurrentProcessId() << 12 | 1;
+    x = x * 1664525u + 1013904223u;
+    return seconds * (0.8 + 0.4 * (x >> 8) / 16777216.0);
+}
+
+/* the lobby itself is in trouble (gone, too busy, over its day's limit), which is worth another try later */
+static int lobby_down(LobbyReq* r) {
+    char e[8];
+    int st = lobby_status(r);
+    return st == 0 || st >= 500 || (st == 429 && !lobby_get(lobby_text(r), "error", e, sizeof e));
+}
+
 /* its own sentence, or ours; without the full stop, as the game's font draws it large */
 static void lobby_problem(LobbyReq* r, char* out, int size) {
     int n;
-    if (!lobby_get(lobby_text(r), "error", out, size))
-        snprintf(out, size, lobby_status(r) ? "The match list gave an unexpected answer" : "The match list could not be reached");
+    if (lobby_down(r)) snprintf(out, size, lobby_status(r) ? "The match list is too busy right now" : "The match list could not be reached");
+    else if (!lobby_get(lobby_text(r), "error", out, size)) snprintf(out, size, "The match list gave an unexpected answer");
     n = (int)strlen(out);
     if (n > 0 && out[n - 1] == '.') out[n - 1] = 0;
 }
@@ -154,11 +180,62 @@ static void match_info(char* out, int size) {
              r & ON_RULE_LOOT ? "L" : "", r & ON_RULE_XP ? "X" : "", r & ON_RULE_VETERAN ? "V" : "", place);
 }
 
+/* for a player who wanted to join through it: there is another way. About 50 letters fit on the page */
+static void join_problem(LobbyReq* r, char* out, int size) {
+    char* p;
+    lobby_problem(r, out, size);
+    if (lobby_down(r)) snprintf(out, size, lobby_status(r) ? "Match list too busy. You can join by address" : "Match list offline. You can join by address");
+    else if (strlen(out) > 50 && (p = strstr(out, ". ")) != NULL) *p = 0;   /* its first sentence says enough */
+}
+
+static void hear_of_joiner(const char* address) {
+    host_log("online: a player is on the way\n");
+    net_punch(address);
+}
+
+/* the live connection; 1: it is open, so no beats are needed */
+static int live_tick(double now) {
+    char line[64], path[100] = "/v1/live?";
+    if (s_live == NULL) {
+        if (now < s_live_at) return 0;
+        lobby_enc(path, sizeof path, "id", s_reg_id);
+        lobby_enc(path, sizeof path, "token", s_reg_token);
+        s_live = lobby_live_open(path);
+        s_live_open = 0;
+        if (s_live == NULL) s_live_at = now + 1e9;   /* not on this Windows */
+        return 0;
+    }
+    while (lobby_live_read(s_live, line, sizeof line)) {
+        if (!strncmp(line, "join=", 5)) hear_of_joiner(line + 5);
+        else if (!strcmp(line, "gone=1")) s_reg = REG_WAIT;
+    }
+    switch (lobby_live_state(s_live)) {
+    case LOBBY_LIVE_OPEN:
+        if (!s_live_open) {
+            host_log("online: live connection to the match list\n");
+            s_live_open = 1;
+            s_live_wait = 0;
+            s_reg_info[0] = 0;   /* say how things are now */
+            s_reg_at = 0;
+        }
+        return 1;
+    case LOBBY_LIVE_ENDED:
+        if (s_live_open) host_log("online: the live connection to the match list ended\n");
+        lobby_live_close(s_live);
+        s_live = NULL;
+        s_live_wait = s_live_wait == 0 ? 10 : s_live_wait < 150 ? s_live_wait * 2 : 300;
+        s_live_at = now + about(s_live_wait);
+    }
+    return 0;
+}
+
 static void register_tick(void) {
     char body[700] = "", info[28];
     double now = host_seconds();
     switch (s_reg) {
     case REG_WAIT:
+        lobby_live_close(s_live);
+        s_live = NULL;
         if (net_finding_public()) break;
         lobby_enc(body, sizeof body, "build", BUILD);
         lobby_enc(body, sizeof body, "ver", ONLINE_VERSION);
@@ -176,6 +253,7 @@ static void register_tick(void) {
         s_reg = REG_SENT;
         if (s_reg_req == NULL) {
             s_reg = REG_FAIL;
+            s_reg_again = 0;
             strcpy(s_reg_problem, "No match list is set");
         }
         break;
@@ -186,42 +264,64 @@ static void register_tick(void) {
         if (lobby_status(s_reg_req) == 200 && lobby_get(t, "id", s_reg_id, sizeof s_reg_id) &&
             lobby_get(t, "token", s_reg_token, sizeof s_reg_token) && lobby_get(t, "code", s_reg_code, sizeof s_reg_code)) {
             s_reg = REG_ON;
-            s_reg_at = now;
+            s_reg_at = s_open ? now : 0;   /* the lobby takes a new match for open: a closed room says so at once */
+            s_reg_said = -1;
+            s_reg_wait = 0;
+            s_reg_problem[0] = 0;
             s_party_due = 1;
+            {
+                char live[4];
+                s_live_wait = 0;
+                s_live_at = lobby_get(t, "live", live, sizeof live) ? now : now + 1e9;   /* an older lobby has none */
+            }
             host_log("online: in the match list with code %s\n", s_reg_code);
         } else {
             s_reg = REG_FAIL;
             lobby_problem(s_reg_req, s_reg_problem, sizeof s_reg_problem);
+            s_reg_wait = s_reg_wait == 0 ? 30 : s_reg_wait < 150 ? s_reg_wait * 2 : 300;
+            s_reg_again = lobby_down(s_reg_req) ? now + about(s_reg_wait) : 0;
             host_log("online: not in the match list: %s\n", s_reg_problem);
         }
         lobby_drop(s_reg_req);
         s_reg_req = NULL;
         break;
     }
+    case REG_FAIL:
+        if (s_reg_again != 0 && now > s_reg_again) s_reg = REG_WAIT;
+        break;
     case REG_ON: {
-        int open = s_open && players_here() < s_max;
+        int open = s_open && players_here() < s_max, said = players_here() * 2 + open, live;
         if (s_reg_req != NULL) {
             char a[32];
             const char* p;
             if (!lobby_check(s_reg_req)) break;
-            for (p = lobby_text(s_reg_req); (p = lobby_next(p, "join", a, sizeof a)) != NULL;) {
-                host_log("online: a player is on the way\n");
-                net_punch(a);
-            }
+            for (p = lobby_text(s_reg_req); (p = lobby_next(p, "join", a, sizeof a)) != NULL;) hear_of_joiner(a);
             if (lobby_status(s_reg_req) == 404) s_reg = REG_WAIT;   /* it forgot us: we were cut off for a minute */
+            s_reg_wait = !lobby_down(s_reg_req) ? 0 : s_reg_wait == 0 ? 20 : s_reg_wait < 150 ? s_reg_wait * 2 : 300;
+            if (s_reg_wait > 0) s_reg_at = now + about(s_reg_wait) - BEAT_OPEN;
             lobby_drop(s_reg_req);
             s_reg_req = NULL;
             break;
         }
+        live = live_tick(now);
+        if (s_reg != REG_ON) break;
         match_info(info, sizeof info);
-        if (now - s_reg_at < (open ? BEAT_OPEN : BEAT_FULL) && (strcmp(info, s_reg_info) == 0 || now - s_reg_at < 5.0)) break;
+        if (strcmp(info, s_reg_info) == 0 && said == s_reg_said) {
+            if (live || now - s_reg_at < (open ? BEAT_OPEN : BEAT_FULL)) break;
+        } else if (now - s_reg_at < 5.0) {
+            break;
+        }
         strcpy(s_reg_info, info);
-        lobby_enc(body, sizeof body, "id", s_reg_id);
-        lobby_enc(body, sizeof body, "token", s_reg_token);
+        s_reg_said = said;
+        if (!live) {
+            lobby_enc(body, sizeof body, "id", s_reg_id);
+            lobby_enc(body, sizeof body, "token", s_reg_token);
+        }
         add_number(body, sizeof body, "players", players_here());
         add_number(body, sizeof body, "open", open);
         lobby_enc(body, sizeof body, "info", info);
-        s_reg_req = lobby_send("POST", "/v1/beat", body);
+        if (live) lobby_live_send(s_live, body);
+        else s_reg_req = lobby_send("POST", "/v1/beat", body);
         s_reg_at = now;
         break;
     }
@@ -238,15 +338,21 @@ static LobbyReq* unregister(void) {
     }
     lobby_drop(s_reg_req);
     s_reg_req = NULL;
+    lobby_live_close(s_live);
+    s_live = NULL;
+    s_reg_wait = 0;
     s_reg = REG_OFF;
     s_reg_code[0] = s_reg_problem[0] = 0;
     return r;
 }
 
 /* ---- the list ---- */
-void online_list_fetch(void) {
+static void list_ask(void) {
+    double open;
     if (s_list_req != NULL) return;
     s_list_at = host_seconds();
+    open = s_list_at - s_list_since;
+    s_list_wait = about(open < 60 ? LIST_TIME : open < 180 ? 2 * LIST_TIME : 4 * LIST_TIME);
     s_list_req = lobby_send("GET", "/v1/list?more=1&build=" BUILD, NULL);
     if (s_list_req == NULL) {
         s_list_state = 2;
@@ -255,6 +361,11 @@ void online_list_fetch(void) {
     } else if (s_list_state == 2) {
         s_list_state = 0;
     }
+}
+
+void online_list_fetch(void) {
+    s_list_since = host_seconds();
+    list_ask();
 }
 
 static void read_list(const char* text) {
@@ -296,15 +407,15 @@ int online_list_state(void) {
             read_list(lobby_text(s_list_req));
             s_list_state = 1;
         } else {
-            lobby_problem(s_list_req, s_list_problem, sizeof s_list_problem);
+            join_problem(s_list_req, s_list_problem, sizeof s_list_problem);
             s_list_n = 0;
             s_list_state = 2;
         }
         host_log("online: match list: %s, %d matches\n", s_list_state == 1 ? "ok" : s_list_problem, s_list_n);
         lobby_drop(s_list_req);
         s_list_req = NULL;
-    } else if (s_list_req == NULL && s_list_state != 2 && host_seconds() - s_list_at > LIST_TIME) {
-        online_list_fetch();
+    } else if (s_list_req == NULL && s_list_state != 2 && host_seconds() - s_list_at > s_list_wait) {
+        list_ask();
     }
     return s_list_state;
 }
@@ -452,6 +563,35 @@ static void quick_tick(void) {
     else quick_next();
 }
 
+/* ---- how many joins connect: the lobby adds one to today's "worked" or "failed" for this version. Nothing else is sent:
+ * no code, name or address. Only what a relay could change is counted: a refusal by the host (password, full, version) or a
+ * join given up is neither, and a host on the same home network says nothing about the way through the internet ---- */
+static int same_home(const char* host, const char* own) {
+    unsigned a = 0, b = 0;
+    size_t n = strcspn(own, ":");
+    if (n > 0 && !strncmp(host, own, n) && host[n] == ':') return 1;   /* the same public address */
+    sscanf(host, "%u.%u", &a, &b);
+    return a == 10 || a == 127 || (a == 172 && b >= 16 && b < 32) || (a == 192 && b == 168) || (a == 169 && b == 254);
+}
+
+static void count_join(int worked) {
+    static struct { char target[64]; int worked; } told[8];   /* trying the same match again and again is one join */
+    static int next;
+    char body[64] = "";
+    int i;
+    s_count_join = 0;
+    for (i = 0; i < 8; i++) {
+        if (!strcmp(told[i].target, s_target) && told[i].worked == worked) return;
+    }
+    strcpy(told[next].target, s_target);
+    told[next].worked = worked;
+    next = (next + 1) % 8;
+    lobby_enc(body, sizeof body, "ver", GAME_VERSION);
+    lobby_enc(body, sizeof body, "ok", worked ? "1" : "0");
+    lobby_drop(lobby_send("POST", "/v1/joined", body));   /* the answer does not matter */
+    host_log("online: counted a join that %s\n", worked ? "worked" : "failed");
+}
+
 static void find_tick(void) {
     char body[200] = "", a[40], code[8];
     if (s_find_wait) {
@@ -470,14 +610,17 @@ static void find_tick(void) {
     }
     if (!lobby_check(s_find)) return;
     if (lobby_status(s_find) == 200 && lobby_get(lobby_text(s_find), "addr", a, sizeof a)) {
+        char wan[40];
         s_phase = ON_OFF;
         if (!net_join(a)) {
             failed(net_problem(), 0);
             net_stop();
+        } else {   /* (test copies all run on one PC, and only ever talk to a test lobby) */
+            s_count_join = g_host.headless || (!lobby_get(lobby_text(s_find), "wan", wan, sizeof wan) && !same_home(a, own_address()));
         }
     } else {
         char why[100];
-        lobby_problem(s_find, why, sizeof why);
+        join_problem(s_find, why, sizeof why);
         net_stop();
         failed(why, 0);
     }
@@ -490,6 +633,7 @@ void online_leave(void) {
     s_find = NULL;
     s_find_wait = 0;
     s_quick = s_quick_n = s_was_quick = 0;
+    s_count_join = 0;
     lobby_drop(unregister());
     if (net_state() != NET_OFF || s_menu) net_stop();
     forget();
@@ -526,6 +670,11 @@ int online_open(void) { return s_open; }
 void online_set_open(int open) {
     s_open = open;
     net_close_door(!open);
+    /* the host is looking at it, so the match list hears of it now, also when we were waiting to try again */
+    s_reg_wait = s_reg_at = s_live_wait = 0;
+    if (s_live == NULL && s_live_at < host_seconds() + 1e6) s_live_at = 0;
+    if (s_reg == REG_FAIL && open) s_reg = REG_WAIT;
+    host_log("online: the room is %s\n", open ? "open" : "closed to new players");
 }
 void online_new_password(void) {
     if (net_state() == NET_HOSTING) net_password(g_online.password);
@@ -568,7 +717,7 @@ const char* online_code(void) {
     if (strlen(c) == 6) snprintf(out, sizeof out, "%.3s-%.3s", c, c + 3);
     return out;
 }
-const char* online_code_problem(void) { return s_reg == REG_FAIL ? s_reg_problem : ""; }
+const char* online_code_problem(void) { return s_reg != REG_ON ? s_reg_problem : ""; }
 int online_here(int slot) {
     if (net_guest() || !net_on()) return s_here >> slot & 1;
     return slot == 0 || net_connected(slot);
@@ -679,6 +828,8 @@ void online_peer(int peer, int here) {
 void online_tick(void) {
     double now = host_seconds();
     int st = net_state();
+    if (g_host.headless && g_coop_test_door && host_frame_number() == g_coop_test_door) online_set_open(0);
+    if (g_host.headless && g_coop_test_open && host_frame_number() == g_coop_test_open) online_set_open(1);
     if (s_phase == ON_FINDING) {
         if (s_quick) quick_tick();
         else find_tick();
@@ -687,6 +838,11 @@ void online_tick(void) {
     if (s_phase == ON_FAILED && s_quick_n > 0) {
         quick_next();
         st = net_state();
+    }
+    if (s_count_join && st == NET_JOINED) count_join(1);
+    else if (s_count_join && st == NET_LOST) {
+        if (net_no_answer()) count_join(0);
+        s_count_join = 0;
     }
     if (st == NET_LOST && s_menu && s_phase == ON_OFF) {
         int password = net_needs_password();

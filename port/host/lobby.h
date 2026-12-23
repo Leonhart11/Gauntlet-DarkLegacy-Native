@@ -13,4 +13,14 @@ void lobby_drop(LobbyReq *r);                               /* done with it (a r
 int lobby_get(const char *text, const char *key, char *out, int cap);          /* the first "key=" line's value; 0: none */
 const char *lobby_next(const char *text, const char *key, char *out, int cap); /* the "key=" lines in turn: lobby_next(t, k, ...) then lobby_next(<what it returned>, ...); NULL at the end */
 void lobby_enc(char *o, int cap, const char *key, const char *val);            /* appends "&key=val", url-encoded */
+/* a host's live connection (a WebSocket): the lobby tells of a joiner at once, and the host only speaks when something
+ * changed, so a waiting match costs the lobby almost nothing. path as for lobby_send. NULL: not possible here (no lobby, or
+ * not Windows): use heartbeats. It pings by itself; after LOBBY_LIVE_ENDED use heartbeats and try again later. */
+typedef struct LobbyLive LobbyLive;
+enum { LOBBY_LIVE_OPENING, LOBBY_LIVE_OPEN, LOBBY_LIVE_ENDED };
+LobbyLive *lobby_live_open(const char *path);
+int lobby_live_state(LobbyLive *l);
+void lobby_live_send(LobbyLive *l, const char *body);       /* the newest replaces one that has not gone out yet */
+int lobby_live_read(LobbyLive *l, char *out, int cap);      /* the next line the lobby sent ("key=value"); 0: none */
+void lobby_live_close(LobbyLive *l);                        /* done with it; never waits */
 #endif

@@ -72,6 +72,12 @@ def main():
     inc = os.path.join(OUT, "include")
     if not os.path.exists(os.path.join(inc, "assets", "static_model.inc")):
         subprocess.run([sys.executable, os.path.join(ROOT, "port", "extract_static.py"), a.dol, inc], check=True)
+    with open(os.path.join(ROOT, "port", "version.txt")) as f:
+        text = '#define GAME_VERSION "%s"\n' % re.sub(r"[^\w.+-]", "", f.read())
+    header = os.path.join(inc, "game_version.h")
+    if not os.path.exists(header) or open(header).read() != text:   # left alone when it is the same, so nothing is rebuilt
+        with open(header, "w") as f:
+            f.write(text)
     objdir = os.path.join(OUT, "obj")
     os.makedirs(objdir, exist_ok=True)
     # objects from before the header lists included include/ (-MMD left it out) are all rebuilt once

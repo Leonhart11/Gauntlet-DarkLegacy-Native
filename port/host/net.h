@@ -29,6 +29,7 @@ void net_kick(int peer);                  /* the match is over for them */
 void net_remove(int peer);                /* ... and they can't come back this session */
 void net_password(const char* password);  /* before net_host or net_join; NULL or "": none. Capitals and small letters are the same */
 int net_needs_password(void);             /* the join was refused for want of the right password */
+int net_no_answer(void);                  /* the join failed because nothing came back from the host */
 void net_close_door(int closed);          /* host: nobody new comes in */
 
 /* meeting through the lobby (online.c) */

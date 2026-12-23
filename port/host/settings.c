@@ -101,7 +101,7 @@ void gfx_settings_save(void) {
 
 /* ---- coop.ini (coop.h) ---- */
 CoopSettings g_coop;
-int g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next, g_coop_test_wave, g_coop_test_party, g_coop_test_god, g_coop_test_tour, g_coop_test_join, g_coop_test_exit, g_coop_test_far, g_coop_test_find, g_coop_test_quit, g_coop_test_boss, g_coop_test_weak, g_coop_test_secret;
+int g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next, g_coop_test_wave, g_coop_test_party, g_coop_test_god, g_coop_test_tour, g_coop_test_join, g_coop_test_exit, g_coop_test_far, g_coop_test_find, g_coop_test_quit, g_coop_test_boss, g_coop_test_weak, g_coop_test_secret, g_coop_test_door, g_coop_test_open;
 static const struct { const char* key; int* v; } s_coop_keys[] = {
     {"Revive", &g_coop.revive}, {"SharedLoot", &g_coop.shared_loot}, {"SharedXP", &g_coop.shared_xp},
     {"VeteranMode", &g_coop.veteran},   /* "Veteran" and "Scaling" were its keys while it was off by default: not read any more */
@@ -137,6 +137,8 @@ void coop_settings_load(void) {
             if (!_stricmp(p, "TestGod")) g_coop_test_god = v;
             if (!_stricmp(p, "TestTour")) g_coop_test_tour = v;
             if (!_stricmp(p, "TestJoin")) g_coop_test_join = v;
+            if (!_stricmp(p, "TestDoor")) g_coop_test_door = v;
+            if (!_stricmp(p, "TestOpen")) g_coop_test_open = v;
             if (!_stricmp(p, "TestExit")) g_coop_test_exit = v;
             if (!_stricmp(p, "TestFar")) g_coop_test_far = v;
             if (!_stricmp(p, "TestFind")) g_coop_test_find = v;

@@ -111,6 +111,7 @@ static unsigned int s_token;
 static DWORD s_join_start, s_hello_at;
 static char s_password[24];
 static int s_need_password;      /* the refusal was about the password */
+static int s_no_answer;          /* nothing came back from the host */
 static int s_closed;             /* host: nobody new comes in */
 static unsigned long s_banned[16];   /* host: addresses of removed players, for this session */
 static int s_nbanned;
@@ -464,6 +465,7 @@ static void pump(DWORD t) {
     if (s_state == NET_JOINING) {
         if (t - s_join_start > JOIN_MS) {
             strcpy(s_problem, "No answer from the host");
+            s_no_answer = 1;
             s_state = NET_LOST;
             s_peer[0].on = 0;
         } else if (t - s_hello_at > HELLO_MS) {
@@ -625,6 +627,7 @@ int net_join(const char* address) {
     s_peer[0].token = s_token;
     s_peer[0].on = 1;
     s_slot = -1;
+    s_no_answer = 0;
     s_join_start = now_ms();
     s_hello_at = s_join_start - HELLO_MS - 1;
     s_state = NET_JOINING;
@@ -707,6 +710,7 @@ void net_password(const char* password) {
 }
 
 int net_needs_password(void) { return s_state == NET_LOST && s_need_password; }
+int net_no_answer(void) { return s_state == NET_LOST && s_no_answer; }
 
 void net_close_door(int closed) { s_closed = closed; }
 
