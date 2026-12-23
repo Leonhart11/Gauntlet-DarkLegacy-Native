@@ -89,7 +89,7 @@ static HWND s_wnd;
 static HDC s_dc;
 static int s_ok, s_headless, s_focus = 1, s_fullscreen;
 static int s_win_w, s_win_h;          /* window client size */
-static int s_mouse_x, s_mouse_y, s_mouse_wheel, s_cursor_on;
+static int s_mouse_x, s_mouse_y, s_mouse_wheel, s_cursor_on, s_cursor_colour;
 static unsigned s_mouse_moves;
 static int s_fb_w, s_fb_h;            /* the frame buffer (the game's 640x480 screen, at the render scale) */
 static int s_pic_x, s_pic_y, s_pic_w, s_pic_h; /* where the picture goes in the window (headless: the -res size) */
@@ -169,6 +169,15 @@ int gfx_text_pop(void) {
     return c;
 }
 
+/* the mouse pointer: 60 pixels on a 1080 line picture, in proportion on others (32 to 128) */
+static int pointer_px(void) { return s_pic_h * 60 / 1080; }
+static HCURSOR pointer_now(void) {
+    HCURSOR c;
+    if (!s_cursor_on) return NULL;
+    c = prompt_cursor(g_gfx.cursor, s_cursor_colour, pointer_px());
+    return c ? c : LoadCursor(NULL, IDC_ARROW);
+}
+
 static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     switch (m) {
     case WM_CLOSE:
@@ -197,7 +206,7 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_SETCURSOR:
         if (LOWORD(lp) == HTCLIENT) {
-            SetCursor(s_cursor_on ? (prompt_cursor() ? prompt_cursor() : LoadCursor(NULL, IDC_ARROW)) : NULL);
+            SetCursor(pointer_now());
             return TRUE;
         }
         break;
@@ -2017,6 +2026,7 @@ void gfx_present(const unsigned char clear_rgba[4], unsigned clear_z, int frame)
 }
 
 /* the in-game graphics page changed g_gfx: put it into effect and keep it */
+static void pointer_refresh(void);
 void gfx_settings_apply(void) {
     GfxSettings old = s_applied;
     gfx_settings_clamp(&g_gfx);
@@ -2040,6 +2050,7 @@ void gfx_settings_apply(void) {
         if (!s_headless && r.right && r.bottom) { s_win_w = r.right; s_win_h = r.bottom; }
         make_fb();
     }
+    if (g_gfx.cursor != old.cursor) pointer_refresh();
     gfx_settings_save();
     host_log("gfx settings applied\n");
 }
@@ -2051,13 +2062,39 @@ void gfx_mouse(GfxMouse* m) {
     m->wheel = s_mouse_wheel;
     s_mouse_wheel = 0;
 }
-void gfx_cursor_visible(int on) {
+/* show, hide or recolour the pointer now if it is over the game, not only at the next move */
+static void pointer_refresh(void) {
     POINT pt;
     RECT rc;
-    if (on == s_cursor_on || !s_wnd) return;
-    s_cursor_on = on;
-    /* show or hide it now if it is over the game, not only at the next move */
+    if (g_host.headless) { /* no window: build it and say what it is, for tests */
+        static const char* const names[5] = {"steel", "yellow", "blue", "red", "green"};
+        ICONINFO ii;
+        BITMAP bm;
+        HCURSOR c = prompt_cursor(g_gfx.cursor, s_cursor_colour, pointer_px());
+        memset(&bm, 0, sizeof bm);
+        if (c && GetIconInfo(c, &ii)) {
+            GetObject(ii.hbmColor, sizeof bm, &bm);
+            DeleteObject(ii.hbmColor);
+            DeleteObject(ii.hbmMask);
+            host_log("pointer: %s, style %d, %ldx%ld, points at %lu,%lu\n", names[s_cursor_colour], g_gfx.cursor, bm.bmWidth,
+                     bm.bmHeight, ii.xHotspot, ii.yHotspot);
+        } else {
+            host_log("pointer: %s, style %d FAILED\n", names[s_cursor_colour], g_gfx.cursor);
+        }
+        return;
+    }
+    if (!s_wnd) return;
     if (GetCursorPos(&pt) && ScreenToClient(s_wnd, &pt) && GetClientRect(s_wnd, &rc) && PtInRect(&rc, pt) &&
         GetForegroundWindow() == s_wnd)
-        SetCursor(on ? (prompt_cursor() ? prompt_cursor() : LoadCursor(NULL, IDC_ARROW)) : NULL);
+        SetCursor(pointer_now());
+}
+void gfx_cursor_visible(int on) {
+    if (on == s_cursor_on || !s_wnd) return;
+    s_cursor_on = on;
+    pointer_refresh();
+}
+void gfx_cursor_colour(int colour) {
+    if (colour == s_cursor_colour) return;
+    s_cursor_colour = colour;
+    pointer_refresh();
 }

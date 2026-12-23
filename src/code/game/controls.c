@@ -1133,6 +1133,27 @@ s32 pc_mouse_aimed[4]; /* this frame's fire angle came from the mouse: pmotion.c
 f32 pc_mouse_world_yaw[4]; /* that aim as a world heading (pmotion.c faces it exactly, whatever camera yaw it uses) */
 #define PC_AIM_HEIGHT 3.5f /* shots leave this far above the feet (measured) */
 float gfx_wide_factor(void);
+int pc_pad_keyboard_player(void);
+/* The colour of the mouse pointer (gfx_cursor_colour): the hero colour of the player on keyboard and mouse, class_id + 1,
+   followed live while they pick it; 0 while they are not in the game or have no hero yet. */
+int pc_mouse_hero_colour(void) {
+    s32 n, pad = pc_pad_keyboard_player();
+    for (n = 0; pad >= 0 && n < 4; n++) {
+        const Player* p = &players[n];
+        if (player_to_pad[n] != pad) {
+            continue;
+        }
+        if (p->state == 0) {
+            return 0;
+        }
+        /* choosing a hero for the first time: the first menu and the name come before the colour (motion_state 4) */
+        if (p->state == 2 && p->motion_state != 4 && p->motion_state != 1 && p->motion_state_save != 1 && p->intower == 0) {
+            return 0;
+        }
+        return (p->class_id & 3) + 1;
+    }
+    return 0;
+}
 static void pc_mouse_aim(s32 n, s32 chan, PLAYERCONTROL* e) {
     const PcMouse* m;
     Player* p = &players[n];

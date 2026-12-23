@@ -571,6 +571,8 @@ static const s32 pc_v01[2] = {0, 1};
 static const char *const pc_offon[2] = {"Off", "On"};
 static const char *const pc_dmode[2] = {"Windowed", "Fullscreen"};
 static const s32 pc_v012[3] = {0, 1, 2};
+static const s32 pc_v0123[4] = {0, 1, 2, 3};
+static const char *const pc_cursor_n[4] = {"Steel", "Gilded", "Blackened", "Painted"};
 static const char *const pc_scalem[3] = {"Fit", "Pixel Perfect", "Stretch"};
 static const char *const pc_upf[2] = {"Smooth", "Sharp"};
 static const s32 pc_rscale[8] = {50, 75, 100, 150, 200, 250, 300, 400};
@@ -587,7 +589,7 @@ static const char *const pc_fps_n[8] = {"30", "60", "90", "120", "144", "165", "
 static s32 pc_wsize_idx;   /* the Window Size line edits this; -1: a size from graphics.ini not in the list */
 static s32 pc_monitor_dummy;
 
-#define PC_GFX_DISPLAY_ROWS 9
+#define PC_GFX_DISPLAY_ROWS 10
 #define PC_GFX_PICTURE_ROWS 10
 static PcGfxRow pc_gfx_rows[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
     {"Display Mode", &g_gfx.display_mode, pc_v01, pc_dmode, 2},
@@ -599,6 +601,7 @@ static PcGfxRow pc_gfx_rows[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
     {"VSync", &g_gfx.vsync, pc_v01, pc_offon, 2},
     {"Show FPS", &g_gfx.show_fps, pc_v01, pc_offon, 2},
     {"UI Scale", &g_gfx.ui_scale, pc_uiscale, 0, 7},
+    {"Cursor", &g_gfx.cursor, pc_v0123, pc_cursor_n, 4},   /* the gauntlet pointer's finish */
     {"Render Scale", &g_gfx.render_scale, pc_rscale, 0, 8},
     {"Scaling Filter", &g_gfx.upscale_filter, pc_v01, pc_upf, 2},   /* UpscaleFilter: only used below 100% */
     {"Anti Aliasing", &g_gfx.msaa, pc_msaa, pc_msaa_n, 4},
@@ -613,7 +616,7 @@ static PcGfxRow pc_gfx_rows[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
 static char pc_gfx_text[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS][48];
 static OPTMENU_ENTRY pc_gfx_display_entries[PC_GFX_DISPLAY_ROWS + 1];
 static OPTMENU_ENTRY pc_gfx_picture_entries[PC_GFX_PICTURE_ROWS + 1];
-static OPTMENU pc_gfx_display = {41, 1.2f, "Display", 112, 106, -1, -1, pc_gfx_display_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.667f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_gfx_display = {41, 1.2f, "Display", 112, 106, -1, -1, pc_gfx_display_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 static OPTMENU pc_gfx_picture = {42, 1.2f, "Picture", 112, 106, -1, -1, pc_gfx_picture_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 
 /* does the menu font have this letter (some, like '+', are missing) */

@@ -14,7 +14,9 @@ int prompt_key(int which);
 /* that picture, PROMPT_SIZE square RGBA; 0 if the game's own should be drawn */
 #define PROMPT_SIZE 128
 int prompt_image(int which, unsigned char* rgba);
-HCURSOR prompt_cursor(void);              /* the menu pointer, or NULL */
+/* the mouse pointer, or NULL; style = the Cursor setting; colour 0 no hero yet, 1-4 yellow, blue, red, green
+   (class_id + 1); px = its size */
+HCURSOR prompt_cursor(int style, int colour, int px);
 const char* prompt_start_name(void);      /* what the Start button is called on this device, or NULL (GameCube) */
 
 #ifdef __cplusplus

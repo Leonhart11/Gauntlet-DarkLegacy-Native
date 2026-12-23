@@ -2,7 +2,7 @@
  * menu hint bars and in text; on PC those textures show the pictures of the controller family the player used
  * last (Xbox, PlayStation, Nintendo by position) or, on keyboard and mouse, the key or mouse button bound to it.
  * The pictures (port/assets/prompts.png, made by port/tools/gen_prompt_art.py) sit beside the program; key
- * labels are drawn here. The menu pointer comes from the same file. */
+ * labels are drawn here. The mouse pointer comes from the same file. */
 #define COBJMACROS
 #include <windows.h>
 #include <wincodec.h>
@@ -18,11 +18,10 @@ int pc_pad_key_for(int input);   /* port/sdk/pad.c: the first key bound to this 
 
 #define CELL PROMPT_SIZE
 #define ATLAS_W (CELL * 8)
-#define ATLAS_H (CELL * 3)
-enum { IC_XBOX = 0, IC_PS = 4, IC_NIN = 8, IC_KEYCAP = 12, IC_MOUSE_L, IC_MOUSE_R, IC_MOUSE_M, IC_MOUSE_4, IC_MOUSE_5 };
+#define ATLAS_H (CELL * 8)
+enum { IC_XBOX = 0, IC_PS = 4, IC_NIN = 8, IC_KEYCAP = 12, IC_MOUSE_L, IC_MOUSE_R, IC_MOUSE_M, IC_MOUSE_4, IC_MOUSE_5, IC_POINTER = 24 };
 static unsigned char* s_atlas;   /* RGBA */
 static int s_tried;
-static HCURSOR s_cursor;
 
 static void load_atlas(void) {
     IWICImagingFactory* f = NULL;
@@ -217,20 +216,23 @@ const char* prompt_start_name(void) {
     return NULL;
 }
 
-/* the gold pointer (atlas cell 23, 32x32 at its top left; tip at 1,1) */
-HCURSOR prompt_cursor(void) {
+/* The mouse pointer: a gauntlet with the hero's colour, atlas cells 24-63 (port/tools/gen_cursor_art.py): 4 styles, each
+   5 colours simplified for small sizes, then 5 in full detail. Reduced to px x px. The fingertip, at POINT, POINT of the
+   128x128 cell, is the spot that clicks and aims. */
+#define POINT 6
+#define SMALL_PX 80
+static HCURSOR make_cursor(int style, int colour, int px) {
     ICONINFO ii;
     BITMAPV5HEADER bh;
     void* bits = NULL;
     HDC dc;
     HBITMAP color, mask;
-    int y, x;
-    load_atlas();
-    if (s_cursor || !s_atlas) return s_cursor;
+    HCURSOR cur;
+    int x, y, cell = IC_POINTER + style * 10 + (px > SMALL_PX) * 5 + colour, ax = (cell % 8) * CELL, ay = (cell / 8) * CELL;
     memset(&bh, 0, sizeof bh);
     bh.bV5Size = sizeof bh;
-    bh.bV5Width = 32;
-    bh.bV5Height = -32;
+    bh.bV5Width = px;
+    bh.bV5Height = -px;
     bh.bV5Planes = 1;
     bh.bV5BitCount = 32;
     bh.bV5Compression = BI_BITFIELDS;
@@ -242,24 +244,52 @@ HCURSOR prompt_cursor(void) {
     color = CreateDIBSection(dc, (BITMAPINFO*)&bh, DIB_RGB_COLORS, &bits, NULL, 0);
     ReleaseDC(NULL, dc);
     if (!color || !bits) return NULL;
-    for (y = 0; y < 32; y++)
-        for (x = 0; x < 32; x++) {
-            const unsigned char* s = s_atlas + ((CELL * 2 + y) * ATLAS_W + CELL * 7 + x) * 4;
-            unsigned char* d = (unsigned char*)bits + (y * 32 + x) * 4;
-            d[0] = (unsigned char)(s[2] * s[3] / 255); /* premultiplied BGRA */
-            d[1] = (unsigned char)(s[1] * s[3] / 255);
-            d[2] = (unsigned char)(s[0] * s[3] / 255);
-            d[3] = s[3];
+    for (y = 0; y < px; y++)
+        for (x = 0; x < px; x++) { /* the average of the cell's pixels under this one, weighted by their overlap */
+            float sum[4] = {0, 0, 0, 0}, step = (float)CELL / px, area = step * step;
+            float x0 = x * step, x1 = x0 + step, y0 = y * step, y1 = y0 + step;
+            unsigned char* d = (unsigned char*)bits + (y * px + x) * 4;
+            int sx, sy, c;
+            for (sy = (int)y0; sy < CELL && sy < y1; sy++)
+                for (sx = (int)x0; sx < CELL && sx < x1; sx++) {
+                    const unsigned char* s = s_atlas + ((ay + sy) * ATLAS_W + ax + sx) * 4;
+                    float wx = (x1 < sx + 1 ? x1 : sx + 1) - (x0 > sx ? x0 : sx);
+                    float w = wx * ((y1 < sy + 1 ? y1 : sy + 1) - (y0 > sy ? y0 : sy)) * s[3];
+                    for (c = 0; c < 3; c++) sum[c] += s[c] * w;
+                    sum[3] += w;
+                }
+            for (c = 0; c < 3; c++) d[2 - c] = (unsigned char)(sum[3] > 0 ? sum[c] / sum[3] + 0.5f : 0); /* BGRA */
+            d[3] = (unsigned char)(sum[3] / area + 0.5f);
         }
-    mask = CreateBitmap(32, 32, 1, 1, NULL);
+    mask = CreateBitmap(px, px, 1, 1, NULL);
     memset(&ii, 0, sizeof ii);
     ii.fIcon = FALSE;
-    ii.xHotspot = 1;
-    ii.yHotspot = 1;
+    ii.xHotspot = ii.yHotspot = POINT * px / CELL;
     ii.hbmMask = mask;
     ii.hbmColor = color;
-    s_cursor = (HCURSOR)CreateIconIndirect(&ii);
+    cur = (HCURSOR)CreateIconIndirect(&ii);
     DeleteObject(mask);
     DeleteObject(color);
-    return s_cursor;
+    return cur;
+}
+
+HCURSOR prompt_cursor(int style, int colour, int px) {
+    static HCURSOR made[5];
+    static int made_as[5];   /* size and style */
+    HCURSOR old;
+    load_atlas();
+    if (!s_atlas) return NULL;
+    if (colour < 0 || colour > 4) colour = 0;
+    if (px < 32) px = 32;
+    if (px > CELL) px = CELL;
+    if (style < 0 || style > 3) style = 0;
+    if (made[colour] && made_as[colour] == px * 4 + style) return made[colour];
+    old = made[colour];
+    made[colour] = make_cursor(style, colour, px);
+    made_as[colour] = px * 4 + style;
+    if (old) { /* the window was resized, or another style picked */
+        if (GetCursor() == old) SetCursor(made[colour]);
+        DestroyCursor(old);
+    }
+    return made[colour];
 }

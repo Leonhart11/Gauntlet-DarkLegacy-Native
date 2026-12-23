@@ -16,6 +16,7 @@
  *   ShowFPS        1: frames per second in the window title
  *   FrameRate      30 (the original), 60, 90, 120, 144, 165, 240, ... or 0 unlimited; above 30 the game keeps its
  *                  30 Hz timing and the screen shows blended in-between pictures
+ *   Cursor         the gauntlet pointer's finish: 0 steel, 1 gilded, 2 blackened, 3 painted
  *   Widescreen     1: the 3D view fills the window's shape (more to the sides); HUD and 2D screens stay 4:3 */
 #ifndef PORT_SETTINGS_H
 #define PORT_SETTINGS_H
@@ -26,7 +27,7 @@ extern "C" {
 typedef struct GfxSettings {
     int display_mode, monitor, win_w, win_h, scale_mode, upscale_filter, render_scale, msaa;
     int tex_filter, aniso, sharp_text, vsync, brightness, contrast, saturation, gamma, show_fps;
-    int widescreen, frame_rate, ui_scale;
+    int widescreen, frame_rate, ui_scale, cursor;
 } GfxSettings;
 
 extern GfxSettings g_gfx;

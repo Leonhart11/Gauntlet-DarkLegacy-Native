@@ -1,7 +1,8 @@
 # Draws port/assets/prompts.png: button prompt pictures for each controller family, the key cap and mouse pictures
-# for keyboard and mouse, and the menu pointer, drawn in the style of the game's own BUTTON_* pictures (bevelled round face, gloss from the top
-# left, thin black outline, engraved symbol). Atlas 1024x384, 128x128 cells in this order (port/host/prompts.c):
-# Xbox A B X Y, PlayStation A B X Y, Nintendo A B X Y (by position), key cap, mouse L R M 4 5; pointer 32x32 at (896,256).
+# for keyboard and mouse, drawn in the style of the game's own BUTTON_* pictures (bevelled round face, gloss from the top
+# left, thin black outline, engraved symbol). Atlas 1024x1024, 128x128 cells in this order (port/host/prompts.c):
+# Xbox A B X Y, PlayStation A B X Y, Nintendo A B X Y (by position), key cap, mouse L R M 4 5.
+# The mouse pointer (cells 24-63) is added afterwards by gen_cursor_art.py.
 # Key labels are drawn by the game at run time. usage: python gen_prompt_art.py <out.png>  (needs Pillow)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 import sys
@@ -113,23 +114,6 @@ def mouse(btn):
         d.rounded_rectangle((body[0] - 4, y - 20, body[0] + 22, y + 20), 10, fill=hl, outline=(0, 0, 0, 255), width=5)
     return im.resize((N, N), Image.LANCZOS)
 
-def pointer():
-    # a gold arrow with a dark outline, 32x32, hot spot at the tip (1,1)
-    s = 128
-    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    p = [(4, 4), (4, 100), (30, 76), (48, 118), (66, 110), (48, 70), (84, 70)]
-    d.polygon(p, fill=(0, 0, 0, 255))
-    q = [(14, 22), (14, 78), (32, 60), (52, 104), (56, 102), (38, 60), (62, 60)]
-    g = Image.new("RGBA", (s, s))
-    gd = ImageDraw.Draw(g)
-    for y in range(s):
-        gd.line([(0, y), (s, y)], fill=lerp((255, 226, 120), (176, 104, 20), y / s) + (255,))
-    m = Image.new("L", (s, s), 0)
-    ImageDraw.Draw(m).polygon(q, fill=255)
-    im.paste(g, (0, 0), m)
-    return im.resize((32, 32), Image.LANCZOS)
-
 GREEN, RED, GREY = (40, 120, 60), (150, 30, 24), (115, 115, 132)
 icons = {}
 # by the GameCube input: A (bottom), B (right), X (left), Y (top)
@@ -152,10 +136,9 @@ vks = [c for c in range(65, 91)] + [48 + i for i in range(10)] + [13, 27, 32, 9,
 
 
 if __name__ == "__main__":
-    atlas = Image.new("RGBA", (N * 8, N * 3), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (N * 8, N * 8), (0, 0, 0, 0))
     for i, k in enumerate(icons):
         atlas.paste(icons[k], ((i % 8) * N, (i // 8) * N))
-    atlas.paste(pointer(), (7 * N, 2 * N))
     a = atlas.convert("RGBa").filter(ImageFilter.GaussianBlur(N / 128.0))  # a touch softer, like the game's own art
     atlas = a.convert("RGBA")
     atlas.save(sys.argv[1], optimize=True)

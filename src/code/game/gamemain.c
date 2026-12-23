@@ -816,6 +816,8 @@ void game_main(void)
     {
         void gfx_hud_frame(void);
         const void* pc_mouse(void);
+        int pc_mouse_hero_colour(void);
+        void gfx_cursor_colour(int colour);
         void gfx_hud_menu(void);
         if ((game_mode & MODE_GROUP_GAME) && optmenu_active != 0) {
             gfx_hud_frame();   /* a menu over play: the panels behind it keep their UI Scale, the menu does not */
@@ -840,6 +842,7 @@ void game_main(void)
             }
         }
         pc_mouse();   /* every frame: keeps the pointer shown or hidden (menu_pc.c) */
+        gfx_cursor_colour(pc_mouse_hero_colour());
     }
 #endif
     if (game_mode & MODE_GROUP_GAME) {

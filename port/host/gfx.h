@@ -69,6 +69,7 @@ typedef struct GfxMouse {
 void gfx_mouse(GfxMouse* m);
 int gfx_text_pop(void);        /* next typed character (WM_CHAR), 0 if none */
 void gfx_cursor_visible(int on);
+void gfx_cursor_colour(int colour);   /* the pointer's colour: 0 steel, 1-4 yellow, blue, red, green */
 void gfx_mark_text_texture(const void* start, int bytes); /* a font page: drawn sharp (4x copy) */
 void gfx_mark_prompt_texture(const void* data, int which); /* the game's A/B/X/Y picture (PROMPT_A..) */ /* the pointer shows over the game only while this is on */
 

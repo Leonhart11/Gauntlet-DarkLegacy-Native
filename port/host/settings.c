@@ -25,6 +25,7 @@ static const Key s_keys[] = {
     K("Saturation", saturation, 100, 0, 200),  K("Gamma", gamma, 100, 50, 200),
     K("ShowFPS", show_fps, 0, 0, 1),         K("Widescreen", widescreen, 1, 0, 1),
     K("FrameRate", frame_rate, 60, 0, 1000),  K("UIScale", ui_scale, 100, 50, 200),
+    K("Cursor", cursor, 0, 0, 3),
 };
 #define NKEYS (int)(sizeof s_keys / sizeof s_keys[0])
 #define FIELD(s, k) (*(int*)((char*)(s) + (k)->off))
