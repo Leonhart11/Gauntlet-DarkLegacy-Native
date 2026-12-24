@@ -646,6 +646,41 @@ static int make_mark(void) {
     return ok;
 }
 
+/* the sides of a widescreen picture, black or the kept picture (sides_draw) */
+static const char* SIDE_VS =
+    "#version 330 core\n"
+    "out vec2 vUv;\n"
+    "void main() {\n"
+    "  vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1);\n"
+    "  gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0);\n"
+    "}\n";
+static const char* SIDE_FS =
+    "#version 330 core\n"
+    "in vec2 vUv;\n"
+    "out vec4 oCol;\n"
+    "uniform sampler2D uPic;\n"
+    "uniform vec4 uSide;\n"   /* how black, 1: growing, 1: the kept picture, the 4:3 part's share of the width */
+    "void main() {\n"
+    "  float s = (abs(vUv.x * 2.0 - 1.0) - uSide.w) / (1.0 - uSide.w);\n"   /* 0 at the 4:3 part, 1 at the picture's edge */
+    "  float f = (1.0 - uSide.x) * 1.5;\n"
+    "  float a = uSide.y > 0.5 ? smoothstep(f - 0.5, f, s) : uSide.x;\n"
+    "  oCol = uSide.z > 0.5 ? vec4(texture(uPic, vUv).rgb * (1.0 - a), 1.0) : vec4(0.0, 0.0, 0.0, a);\n"
+    "}\n";
+static GLuint s_side_prog, s_side_tex;
+static GLint u_side;
+
+static int make_side(void) {
+    GLint ok = 0;
+    s_side_prog = glCreateProgram();
+    glAttachShader(s_side_prog, compile(GL_VERTEX_SHADER, SIDE_VS));
+    glAttachShader(s_side_prog, compile(GL_FRAGMENT_SHADER, SIDE_FS));
+    glLinkProgram(s_side_prog);
+    glGetProgramiv(s_side_prog, GL_LINK_STATUS, &ok);
+    u_side = glGetUniformLocation(s_side_prog, "uSide");   /* uPic stays 0: the first texture unit */
+    if (!ok) host_log("gfx: the shader for the sides did not link\n");
+    return ok;
+}
+
 /* ---- start-up ---- */
 typedef HGLRC(WINAPI* CreateCtxARB)(HDC, HGLRC, const int*);
 
@@ -1216,6 +1251,8 @@ static int s_hud_flushing;   /* the kept panel draws are being drawn (hud_flush)
 static int s_hud_menu;       /* a menu is up over the play screen (gfx_hud_menu) */
 static int s_hud_covered;    /* ... and its scroll was drawn: 2D in the panel band in front of it is the menu's */
 static float s_hud_cover_z;
+static int s_cut;            /* a camera cut's bottom bar came this frame (is_cut_bar): it is left out, and so are the */
+static float s_cut_z;        /* status panels it hides on the console; the cut's own text lies in front of it */
 
 /* a 2D draw's depth (its first vertex), as the game's depth test compares it */
 static float draw_depth(const GfxVtx* v, const GfxState* st) {
@@ -1471,10 +1508,104 @@ static GfxVtx* s_hud_v;
 static size_t s_hud_nv, s_hud_vcap;
 static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS]);
 
+static int behind_cut(const GfxVtx* v, const GfxState* st) {
+    float z = draw_depth(v, st);
+    return st->z_func == 6 || st->z_func == 4 ? z < s_cut_z : z > s_cut_z;
+}
+
+/* Widescreen: loading pictures, maps and the other 4:3 screens leave the sides black. The sides fade to black as such a
+ * screen comes and grow back outwards from its edges when the 3D view returns, by time, so alike at every frame rate.
+ * The game never waits for it. A screen that comes at once leaves nothing to fade, so the sides of the last 3D frame are
+ * kept and fade out beside it. */
+#define SIDE_CLOSE 0.5f   /* seconds */
+#define SIDE_OPEN 0.8f
+static float s_side;       /* 0 open, 1 black */
+static int s_side_grow;    /* it was black and grows back; else it fades */
+static int s_side_kept;    /* s_side_tex holds the last 3D frame */
+static int s_side_drawn;   /* done for this frame */
+static double s_frame_dt;
+static int s_recording;
+
+static void sides_step(float want) {   /* once a frame */
+    static double last;
+    double now = host_seconds(), dt = !s_headless ? now - last : gfx_game_fps() == 30 ? 0.034 : s_frame_dt;
+    last = now;
+    float was = s_side;
+    if (dt > 0.05) dt = 0.05;   /* a long load: no jump */
+    if (want > 1) want = 1;
+    if (s_side < want) {
+        s_side += (float)dt / SIDE_CLOSE;
+        if (s_side > want) s_side = want;
+    } else if (s_side > want) {
+        s_side -= (float)dt / SIDE_OPEN;
+        if (s_side < want) s_side = want;
+    }
+    if (s_side != was && (was <= 0 || was >= 1 || s_side <= 0 || s_side >= 1))
+        host_log("sides: %s at frame %d\n", was <= 0 ? "going black" : was >= 1 ? "growing back" : s_side <= 0 ? "open" : "black", host_frame_number() + 1);
+    if (s_side >= 1) s_side_grow = 1;
+    if (s_side <= 0) s_side_grow = 0;
+}
+
+static void sides_draw(void) {
+    static int made;
+    float want = pc_side_cover(), c;
+    int flat = want > 1, live;
+    if (s_side_drawn || s_recording) return;
+    s_side_drawn = 1;
+    sides_step(want);
+    if (!flat) s_side_kept = 0;
+    if (s_wide_k <= 1) { s_side_kept = flat; return; }
+    live = !flat;
+    if (flat && s_side < 1 && !s_side_kept) {   /* the frame that changes to a 4:3 screen still shows the 3D view: keep it */
+        if (!s_side_tex) color_texture(&s_side_tex, 1, 1);
+        if (s_samples) {
+            glDisable(GL_SCISSOR_TEST);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, s_ms_fbo);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s_fbo);
+            glBlitFramebuffer(0, 0, s_fb_w, s_fb_h, 0, 0, s_fb_w, s_fb_h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            glEnable(GL_SCISSOR_TEST);
+        }
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, s_fbo);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, s_side_tex);
+        glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 0, 0, s_fb_w, s_fb_h, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, s_draw_fbo);
+        live = 1;
+    }
+    if (flat) s_side_kept = 1;
+    if (s_side <= 0 || (!live && s_side >= 1)) return;
+    if (!made) made = make_side() ? 1 : -1;
+    if (made < 0) return;
+    c = s_side * s_side * (3 - 2 * s_side);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendEquation(GL_FUNC_ADD);
+    if (live) glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    else glBlendFunc(GL_ONE, GL_ONE);   /* onto the black, and players 5 to 8 may have columns there */
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, live ? s_white : s_side_tex);
+    glViewport(0, 0, s_fb_w, s_fb_h);
+    glUseProgram(s_side_prog);
+    glUniform4f(u_side, c, (float)s_side_grow, live ? 0.0f : 1.0f, 1 / s_wide_k);
+    {
+        int w = (int)((s_fb_w - s_fb_w / s_wide_k) / 2 + 0.5f);
+        glScissor(0, 0, w, s_fb_h);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glScissor(s_fb_w - w, 0, w, s_fb_h);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    glUseProgram(s_prog);
+    s_last_valid = 0;
+}
+
 static void hud_flush(void) {
     int i;
     float k = sub_scale();
     if (!s_hud_n) return;
+    if (k * pc_cols_panels() > 1) sides_draw();   /* the row of panels reaches into the sides: it lies over the black */
     /* the effects drawn before them left depth in the panels' band (trails lie at the front) and would cut holes in
      * them: back to the frame's own clear depth there */
     glScissor(0, 0, s_fb_w, (GLsizei)((480 - HUD_TOP) * k * s_fb_h / 480.0f + 1));
@@ -1482,7 +1613,10 @@ static void hud_flush(void) {
     glClear(GL_DEPTH_BUFFER_BIT);
     s_last_valid = 0;   /* apply() sets the scissor and depth mask again */
     s_hud_flushing = 1;
-    for (i = 0; i < s_hud_n; i++) render_draw(s_hud[i].prim, s_hud_v + s_hud[i].voff, s_hud[i].n, &s_hud[i].st, s_hud[i].tex);
+    for (i = 0; i < s_hud_n; i++) {
+        if (s_cut && behind_cut(s_hud_v + s_hud[i].voff, &s_hud[i].st)) continue;
+        render_draw(s_hud[i].prim, s_hud_v + s_hud[i].voff, s_hud[i].n, &s_hud[i].st, s_hud[i].tex);
+    }
     s_hud_flushing = 0;
     s_hud_n = 0;
     s_hud_nv = 0;
@@ -1547,7 +1681,12 @@ static int is_cut_bar(const GfxVtx* v, int n, const GfxState* st, const GfxTex t
     }
     if (lo > -0.99f || hi < 0.99f) return 0;
     draw_lines(v, n, st, &top, &bot);
-    return (top <= 1 && bot <= 120) || (bot >= 479 && top >= 360);
+    if (bot >= 479 && top >= 360) {
+        s_cut = 1;
+        s_cut_z = draw_depth(v, st);
+        return 1;
+    }
+    return top <= 1 && bot <= 120;
 }
 
 /* The game draws a letter from the middle of its first texel to the middle of its last, which cuts half a texel off a side
@@ -2043,10 +2182,13 @@ void gfx_present(const unsigned char clear_rgba[4], unsigned clear_z, int frame)
     int shown = 0;
     gfx_pump();
     if (!s_ok) return;
+    sides_draw();
     if (s_hud_n) hud_flush();
+    s_side_drawn = 0;
     if (s_hud_ok > 0) s_hud_ok--;   /* the game marks each play frame again */
     if (s_hud_menu > 0) s_hud_menu--;
     s_hud_covered = 0;
+    s_cut = 0;
     if (!s_recording) {
         show_frame(frame, "");
         clear_for_next(clear_rgba, clear_z);

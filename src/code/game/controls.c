@@ -1162,6 +1162,7 @@ void pc_prefs_frame(void);
 #include "../../../port/host/party.h"
 #include "../../../port/host/net_game.h"
 #include "code/mb/mb_camera.h"
+#include "code/game/enemy.h"
 #include "code/mb/mb_window.h"
 #include <math.h>
 int pc_pad_mouse_aim(int chan);
@@ -1214,16 +1215,21 @@ static void pc_mouse_aim(s32 n, s32 chan, PLAYERCONTROL* e) {
     }
     {   /* walking: the hero faces the way they walk; only an attack turns them to the pointer */
         static f32 attack_left[MAX_PLAYERS];   /* seconds of game time: covers the press until its attack action starts */
+        static u8 by_button[MAX_PLAYERS];      /* the attack going on was asked for with a button: Auto Attack's own swings stay on their enemy */
+        s32 attacking = p->action >= P_ATTACK_SLOW && p->action <= P_THROW_MAGIC_RELEASE;
         /* quick, slow and magic (held or pressed), the magic shield and throw, the team combo; not every edge: the
            stick's own directions are edges too (the low bits), and setting off would turn the hero to the pointer */
         if ((e->edges & 0x38700) || (e->levels & 0x700)) {
             attack_left[n] = 0.15f;
+            by_button[n] = 1;
         } else if (attack_left[n] > 0.0f) {
             attack_left[n] -= SPF;
+        } else if (!attacking) {
+            by_button[n] = 0;
         }
         /* the attack's own action counts to its end, so a weapon let go late in a throw still goes to the pointer */
         if (e->joymag > 0.0f && attack_left[n] <= 0.0f &&
-            !(p->action >= P_ATTACK_SLOW && p->action <= P_THROW_MAGIC_RELEASE && p->action != P_THROW_RECOVER &&
+            !(by_button[n] && attacking && p->action != P_THROW_RECOVER &&
               p->action != P_THROW2_RECOVER)) {
             return;
         }
@@ -1286,6 +1292,27 @@ static void pc_mouse_aim(s32 n, s32 chan, PLAYERCONTROL* e) {
         return;
     }
     yaw = atan2(u, v);
+    if (e->levels & 0x600) {   /* an enemy within arm's reach, roughly where the pointer is: the swing goes to it */
+        s32 i, best = -1;
+        f32 near_ = 1.0f + p->col_radius, len = sqrtf(u * u + v * v);
+        for (i = 0; i < NumEnemies; i++) {
+            const Enemy* en = &enemies[i];
+            f32 ex, ez, d;
+            if (en->state != 1 || en->objgrp.node == NULL || fabsf(en->objgrp.coll_pos[1] - p->pos[1]) > 8.0f) {
+                continue;
+            }
+            ex = en->objgrp.coll_pos[0] - p->pos[0];
+            ez = en->objgrp.coll_pos[2] - p->pos[2];
+            d = sqrtf(ex * ex + ez * ez);
+            if (d - en->rad < near_ && ex * u + ez * v > 0.26f * d * len) {   /* 75 degrees to each side */
+                near_ = d - en->rad;
+                best = i;
+            }
+        }
+        if (best >= 0) {
+            yaw = atan2(enemies[best].objgrp.coll_pos[0] - p->pos[0], enemies[best].objgrp.coll_pos[2] - p->pos[2]);
+        }
+    }
     pc_mouse_world_yaw[n] = yaw;
     {
         const f32* cammat = party_camera(n, MboxWinPtr->worldcammat.mat);
@@ -2186,6 +2213,14 @@ extern s32 game_mode;
 extern s32 optmenu_active;
 int pc_port_in_play(int port) {
     return pc_port_active(port) && game_mode == 0x4010 && optmenu_active == 0;
+}
+int pc_title_menu_open(void) { return game_mode == 0x8009 && optmenu_active != 0; }
+/* the hero pick: and_edges stops at the first press it finds, so Start pressed by a second player in the same frame as
+   anybody else's button was lost */
+void pc_assign_starts(void) {
+    int i;
+    for (i = 0; i < MAX_PLAYERS; i++)
+        if (pad_to_player[i] < 0 && (plr_edges[i] & 0x40000)) assign_controller(i);
 }
 
 /* Start on a free device while the party is in the tower or a shop, where no hero can be picked at that moment (a menu, a

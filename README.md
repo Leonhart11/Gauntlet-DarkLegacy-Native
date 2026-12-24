@@ -21,6 +21,7 @@ emulator.
 **Picture**
 - Windowed or fullscreen, widescreen 3D view, and render scale up to 400%
 - Real frame rates from 30 to 240, or unlimited, with the game running at its original speed
+- The camera trails the hero as in the original at every frame rate, or stays close with Camera: Tight in Game Options
 - Anti-aliasing, texture filtering, VSync, UI scale, brightness, contrast, saturation and gamma
 
 **Controls**
@@ -45,7 +46,7 @@ Each of these can be switched off:
 - Hero Collision: switch it off and heroes walk through each other
 - Veteran Mode: more heroes bring stronger enemies and better rewards
 - Revive, Shared Loot and Shared XP: optional rules, off by default
-- The original's Multiplayer Mode (shots do nothing to other heroes, stun them or hurt them) is on the same page, and online
+- Friendly Fire, the original's Multiplayer Mode (off, shots stun other heroes, or shots hurt them), is on the same page, and online
   everyone follows the host's choice
 
 **Online co-op**
@@ -95,7 +96,10 @@ loading pictures with sharper copies: [HD Interface Art](https://archive.org/det
 The game works without it. The art isn't in this repository or its releases, because it is made from the original game's
 pictures.
 
-Close the game and unpack the download. The game folder below is the one that holds `GauntletDL.exe`, normally
+**1.0.0-beta4 or newer:** open **HD Extras** in the launcher and press **Download** (83 MB). The page also checks the files, switches
+the art on and off, and lets you keep it in another folder.
+
+By hand: close the game and unpack the download. The game folder below is the one that holds `GauntletDL.exe`, normally
 `GauntletDL-Native` beside the launcher.
 
 - **1.0.0-beta2 or newer:** put the whole `HD Assets` folder into the game folder.

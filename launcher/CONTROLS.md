@@ -1,13 +1,13 @@
 # controls.ini: the game's controls
 
-Written by Gauntlet Launcher (Controls page) and read by the PC port at start (`port/sdk/pad.c`). It sits in the game
+Written by Gauntlet Launcher (Controls page) and by the game (main menu > Options > Controls), and read by the PC port at start (`port/sdk/pad.c`). It sits in the game
 folder, beside `GauntletDL.exe`. Windows ini format, UTF-8. Every key is optional: a missing file, section or key means
 the default below, which is the port's own layout, so the game plays as before until something is changed. The comments
 below are for this page only: the launcher writes none, and GetPrivateProfileString would not strip them.
 
 ```ini
 ; No [PlayerN] sections: the game gives devices to players as they join (Start on the title screen is player 1,
-; Start on a free device during play joins the next player, the pause menu's Change Input moves a player). Older
+; Start on a free device during play joins the next player, the pause menu's Switch Device moves a player). Older
 ; files may still have [Player1]-[Player4] Keyboard=/Controller=; the game ignores them.
 ; The game's other control styles (Arcade, Robotron, One Handed) are not used on the PC: the jobs after each key are those of
 ; the Default style. The Controls page shows these jobs as the row names; the keys keep the GameCube names the game reads.
@@ -68,6 +68,9 @@ DLeft DRight` (A is the bottom face button, Y the top one). The game reads Xbox,
 generic controllers through SDL2, with XInput as the fallback: `SDL2.dll` (SDL2 2.32.10, win32-x86) must sit beside
 `GauntletDL.exe`, and without it only XInput controllers work. The sticks are fixed: the left stick is the control
 stick and the right stick is the C-stick. Unknown names and codes are ignored.
+
+Both Controls pages show one kind of device at a time, Keyboard / Mouse first. The game changes only the section it shows
+and keeps lines it does not know. Controls in the pause menus change only that hero (kept with the hero's save), not this file.
 
 Which device a player uses is decided in the game as players join, not in this file.
 

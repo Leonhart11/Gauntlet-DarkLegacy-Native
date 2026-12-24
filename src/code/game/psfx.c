@@ -125,6 +125,12 @@ void PlayerDoWeapTrail(Player *pp) {
                 chosenIndex = maxi;
             }
             GetWorldMat(pp->weaphold_node, wmat, 0);
+#ifdef PLATFORM_PC
+            /* there are eight copies: with one on every picture they lasted less than half as long at 144 as at 60 */
+            if (mini <= lastIndex && pp->weap_trail_node[mini] != NULL && mina < weaptrail_dalpha - 4) {
+                return;
+            }
+#endif
             if (mini <= lastIndex) {
                 node = pp->weap_trail_node[mini];
                 if (node != NULL) {

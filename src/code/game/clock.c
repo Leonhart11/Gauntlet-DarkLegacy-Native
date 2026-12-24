@@ -45,6 +45,8 @@ f32 last_frame_time;
 #ifdef PLATFORM_PC
 f32 vb_elapsed_f;
 s32 pc_aframe_stepped = 1;
+f32 pc_frames30 = 1.0f;
+s32 pc_steps30 = 1;
 int gfx_game_fps(void);
 double gfx_frame_dt(void);
 #endif
@@ -160,6 +162,17 @@ void ClockOncePerFrame(void)
     {
         if (gfx_game_fps() != 30 && ticks_elapsed != 0) {
             ticks_elapsed = (u32)(vb_elapsed_f * 5000000.0f);
+        }
+    }
+    pc_frames30 = 1.0f;
+    pc_steps30 = 1;
+    if (gfx_game_fps() != 30) {
+        static f32 step_acc;
+        pc_frames30 = vb_elapsed_f < 2.0f ? vb_elapsed_f * 0.5f : 1.0f;
+        step_acc += pc_frames30;
+        pc_steps30 = step_acc >= 0.999f;
+        if (pc_steps30) {
+            step_acc = step_acc > 1.0f ? step_acc - 1.0f : 0.0f;
         }
     }
 #endif

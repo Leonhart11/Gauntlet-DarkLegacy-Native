@@ -10,16 +10,28 @@ Legends and Seven Sorrows have slots ready for when native builds exist. It is t
   When a game's folder is set, the launcher pulls that game's art from the player's own game files into
   `gldata\art\<game>\` (`src/darklegacy.c`): the title screen (logo and background) and the eight heroes' portraits
   from the character select.
-- Pages: Play, Controls, Audio, Graphics, Coop Rules, Game Options (the game's own settings: game.ini, graphics.ini and
-  coop.ini, formats in port/host/settings.h and coop.h), Set up, Game files, Log and Launcher. Controls writes `controls.ini` in the game folder
+- Pages: Play, Controls, Audio, Graphics, Coop Rules, Game Options, HD Extras (the game's own settings: game.ini, graphics.ini and
+  coop.ini, formats in port/host/settings.h and coop.h), Set up, Save files, Log and Launcher. The sidebar is the selected game's: a planned game has only Play and Launcher. Controls writes `controls.ini` in the game folder
   (format in `CONTROLS.md`): which player uses the keyboard and which controller, and up to three keys or mouse
   buttons per input (including the five attack actions) and two controller buttons.
 - Play starts `GauntletDL.exe` in the game folder, with `-log` while the Log page's switch is on.
 - Set up runs `setup\setup.ps1` beside the launcher (the game built on the player's PC from their own disc) and reads its
-  progress lines: `[ 42%] text | time left`, problems as `error: text`. The setup also puts `SDL2.dll` (SDL2 2.32.10 win32-x86, from
+  progress lines: `[ 42%] text | time left`, problems as `error: text`. The page's one game
+  folder is both where the setup builds and where Play looks for the game; choosing a folder that already holds a game uses it
+  at once. The launcher takes its art from the game again when the folder changes and when a build ends. The setup also puts `SDL2.dll` (SDL2 2.32.10 win32-x86, from
   https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x86.zip) beside
   `GauntletDL.exe`: the game reads non-Xbox controllers through it.
 
+- HD Extras (`src/hdpack.c`): the HD interface art, a separate download that is never in the repository or a release. The page has
+  its switch (`SharpText` in graphics.ini, the game's own HD Interface line), its folder (`HDAssetsFolder` there; empty: `HD Assets`
+  in the game folder), a check of the files against the SHA-256 list in `hdpack.c` (remembered in `gldata\hdart-check.txt`, so
+  unchanged files are read once) and the download from the Internet Archive. Changed files only give a warning. The download is
+  unpacked in `.download` inside the folder and renamed into place when everything matches. A new version of the art needs a new
+  address, sizes and checksums at the top of `hdpack.c`.
+- Save files (`src/saves.c`): the heroes in the game's `save\heroes` folder (the format is at the top of `saves.c`), backups and
+  restoring. A backup is a folder in `save\backups` named by its date, with plain copies of the heroes and their button mappings.
+  A restore first copies what it replaces to a `... replaced` folder there, puts a hero whose number another hero has by now
+  under a free number, and is refused while the game runs. Changes to the save format in the game need the same change here.
 - Updates (`setup\update.ps1`): at its start and from the sidebar button the launcher asks GitHub for the project's releases
   (pre-releases count, unless this version is a finished one) and offers the highest version. The zip must match GitHub's
   SHA-256; then each top-level file and folder of the release is swapped by renaming, with the old ones in `update\old\`.
@@ -36,6 +48,7 @@ Legends and Seven Sorrows have slots ready for when native builds exist. It is t
     source\                 the game's source code (in a release; inside the repository the setup uses the repository)
     fonts\*.ttf
     gldata\gauntlet.ini     launcher settings: each game's folder, last game, text size, logs
+    gldata\hdart-check.txt  checksums of the HD art files already read
     gldata\art\<game>\      art taken from your own game files
 
 A game folder holds `GauntletDL.exe` and `game\files\` (the disc's files, with `check.txt`). If the launcher sits in a

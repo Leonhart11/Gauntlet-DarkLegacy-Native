@@ -225,6 +225,33 @@ static inline f32 AnimFabs(f32 x)
 /* CalcAnimInfo @0x8000EF18 -- advance one animinfo along the game clock:
  * step/quantize the frame, honour looping/one-shot, and cross-fade the
  * transition fraction while the trans window is open. */
+#ifdef PLATFORM_PC
+int gfx_game_fps(void);
+
+/* The GameCube looked at an animation 30 times a second: one was over at the first of those looks at which its last
+ * half frame was reached, not in between. Above 30 fps the end came up to a look sooner, and every attack with it.
+ * Returns the seconds after its start at which the GameCube saw the end. */
+static f32 pc_anim_end(f32 nf, f32 timescale)
+{
+    return ceilf((nf - 0.5f) * timescale * 30.0f - 0.01f) / 30.0f;
+}
+
+/* the frame DoPlayerAction saw on the GameCube: the one of the look before */
+f32 pc_anim_seen_frame(animinfo* info)
+{
+    f32 step, f;
+    if (gfx_game_fps() == 30 || info->transtime > ATime) {
+        return info->frame;
+    }
+    step = floorf((ATime - info->starttime) * 30.0f + 0.01f) - 1.0f;
+    if (step < 0.0f) {
+        return 0.0f;
+    }
+    f = floorf(0.5f + step / (30.0f * info->seqscale * AnimTimeScale));
+    return f < info->frame ? f : info->frame;
+}
+#endif
+
 s32 CalcAnimInfo(animinfo* info)
 {
     f32 timescale;
@@ -279,6 +306,12 @@ s32 CalcAnimInfo(animinfo* info)
         timescale < AnimTimeScale) {
         frame = fl;
     }
+#ifdef PLATFORM_PC
+    if (gfx_game_fps() != 30 && (f64)frame >= 0.5 + (f64)(f32)(nf - 1) &&
+        info->atime - info->starttime < pc_anim_end((f32)nf, timescale) - 0.0005f) {
+        frame = (f32)(nf - 1);   /* stands at its last frame until the GameCube's next look */
+    }
+#endif
     if ((f64)frame >= 0.5 + (f64)(f32)(nf - 1)) {
         info->stage |= 0xFF;
         info->frame = (f32)(nf - 1);

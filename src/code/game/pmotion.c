@@ -656,6 +656,30 @@ static inline void UpdatePlayerShadow(Player *pp, f32 (*pmat)[4]) {
     }
 }
 
+#ifdef PLATFORM_PC
+/* A lever on a wall is reached only by the step into that wall. At 30 frames a second a step is long enough; at a higher
+ * frame rate the wall stopped the hero just short of the lever. So the switches are felt for as far as a 30 fps step goes. */
+static void pc_touch_switches(Player *pp, f32 *ppos, f32 *dpos, f32 rad, f32 hht) {
+    f32 to[3];
+    f32 longer;
+    s32 i;
+
+    if (SPF <= 0.0f || SPF >= 1.0f / 30.0f || (dpos[0] == 0.0f && dpos[2] == 0.0f)) {
+        return;
+    }
+    longer = 1.0f / 30.0f / SPF;
+    to[0] = ppos[0] + dpos[0] * longer;
+    to[1] = ppos[1] + dpos[1];
+    to[2] = ppos[2] + dpos[2] * longer;
+    StartItemGrid(to, rad);
+    while ((i = NextGridItem()) >= 0) {
+        if (Items[i].info->type == 5 && ItemCollSub(&Items[i], ppos, to, NULL, rad, hht) >= 0.0f) {
+            PlayerItemCollision(pp, &Items[i]);
+        }
+    }
+}
+#endif
+
 /* Per-frame player update, called from do_players: reads the pad
  * (GetPlayerDMotion), collides the move against enemies, players, walls,
  * floor and items, handles transporters and exits, knockback and attack
@@ -824,7 +848,12 @@ void PlayerMotion(Player* pp) {
         dpos[1] = pp->vel[1] * SPF;
         dpos[2] = pp->vel[2] * SPF;
         if (dpos[0] * dpos[0] + dpos[1] * dpos[1] +
-                dpos[2] * dpos[2] >= 0.0025000000000000005) {
+                dpos[2] * dpos[2] >=
+#ifdef PLATFORM_PC
+            0.0025f * pc_frames30 * pc_frames30) {   /* a push of 1.5 a second stops the hero's own steps against it */
+#else
+            0.0025000000000000005) {
+#endif
             angle = atan2(dpos[0], dpos[2]) - moveang; angle = PlayerMotion_WrapAngle(angle);
             if ((f64)angle < (-2.0943951026666667) ||
                 (f64)angle > 2.0943951026666667) {
@@ -914,6 +943,9 @@ void PlayerMotion(Player* pp) {
         npos[2] = ppos[2] + dpos[2];
         pp->special_collision_item = 0;
         newfloor = 0;
+#ifdef PLATFORM_PC
+        pc_touch_switches(pp, ppos, dpos, prad, phheight);
+#endif
         itemcol = PlayerCollideItems(
             pp, ppos, npos, npos, 0, &titem, prad, phheight);
         if (itemcol != 0) {
@@ -963,9 +995,18 @@ void PlayerMotion(Player* pp) {
                         op->light_vel[1] = 0.0f;
                         op->light_vel[2] = 0.0f;
                     }
+#ifdef PLATFORM_PC
+                    {   /* the pusher's step, as long as in a GameCube frame */
+                        f32 whole = pc_frames30 > 0.01f ? 1.0f / pc_frames30 : 0.0f;
+                        op->light_vel[0] += dpos[0] * whole;
+                        op->light_vel[1] += dpos[1] * whole;
+                        op->light_vel[2] += dpos[2] * whole;
+                    }
+#else
                     op->light_vel[0] = dpos[0] + op->light_vel[0];
                     op->light_vel[1] = dpos[1] + op->light_vel[1];
                     op->light_vel[2] = dpos[2] + op->light_vel[2];
+#endif
                     op->hud_flags = (s16)(op->hud_flags | 4);
                 }
                 dpos[0] = npos[0] - ppos[0];
@@ -1257,9 +1298,18 @@ void PlayerMotion(Player* pp) {
             targetAngle = faceang;
 
             kbyaw = faceang;
+#ifdef PLATFORM_PC
+            {   /* being pushed back wears off by time, so it goes as far at every frame rate */
+                f32 keep = 1.0f - 0.333f * (vb_elapsed_f < 2.0f ? vb_elapsed_f * 0.5f : 1.0f);
+                pp->vel[0] *= keep;
+                pp->vel[1] *= keep;
+                pp->vel[2] *= keep;
+            }
+#else
             pp->vel[0] = (f32)(0.667 * pp->vel[0]);
             pp->vel[1] = (f32)(0.667 * pp->vel[1]);
             pp->vel[2] = (f32)(0.667 * pp->vel[2]);
+#endif
             knockback = PlayerKnockback(pp, &kbyaw, pang);
 
             if (knockback < 300) {
@@ -1388,6 +1438,15 @@ void PlayerMotion(Player* pp) {
                 }
 
                 closeTarget = pp->coll_flags & 2;
+#ifdef PLATFORM_PC
+                /* aiming with the mouse while walking: the twin-stick moves only throw, so with an enemy as near as a
+                   walking hero would swing at (coll_flags below), swing */
+                if (pc_mouse_aimed[index & 7] && dmotion >= 17 && dmotion <= 20 && attdist < 3.0f + prad &&
+                    (enemyidx >= 0 || tgtitem != NULL)) {
+                    dmotion = (pctl->levels & 0x400) ? 16 : 15;
+                    movingBias = 1.0f;
+                }
+#endif
                 if ((pp->shield_flags & 0x80000) != 0 && enemy != NULL &&
                     (s32)enemy->type == 30 &&
                     (f64)fabsf_(pp->melee_yaw) < 1.570796327) {

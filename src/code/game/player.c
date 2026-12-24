@@ -89,6 +89,7 @@
 #include "../../../port/host/net_game.h"
 #include "../../../port/host/cols.h"
 #include "../../../port/host/recolor.h"
+static void pc_autosave_fallen(s32 pidx);
 
 /* Players 5 to 8 bring four more colours: teal, Tyrian purple, orange-red and white. The disc has no art for them, so
    each borrows the files, names and voices of one of the four old colours and its pictures are recoloured as they
@@ -1051,6 +1052,29 @@ void pc_late_panel(int num, int y, int icon, u32 color, const char *text) {
     } else {
         DrawTextScaled(-(compact ? box_lx[num] + PC_PANEL_W / 2 : box_cx[num]), y, 1, color, scale, (char *)text);
     }
+}
+/* net_game.c: the panel of another PC's player whose hero is not here: who it is and what they do; color -1: not known */
+void pc_away_panel(int num, int color, const char *name, const char *what) {
+    s32 compact = pc_cols_compact();
+    s32 mid = compact ? box_lx[num] + PC_PANEL_W / 2 : box_cx[num];
+    f32 scale = compact ? 0.6f : 0.667f, room = compact ? 84.0f : 114.0f, wide, oldz;
+    PC_COLS(compact ? PC_COLS_COMPACT : PC_COLS_PANEL);
+    if (PlayerWindowsHidden != 0) {
+        return;
+    }
+    oldz = MBSetFontZ(63990.0f);
+    wide = FontStringWidth((char *)name, 7, scale);
+    if (wide > room) {
+        scale *= room / wide;
+    }
+    DrawTextScaled(-mid, 0x14C, 7, color < 0 ? 0xFFFFFF : player_pal[color & (NUM_COLORS - 1)], scale, (char *)name);
+    scale = 1.2f;
+    wide = FontStringWidth((char *)what, 1, scale);
+    if (wide > room) {
+        scale *= room / wide;
+    }
+    DrawTextScaled(-mid, 0x161, 1, 0xD0D0D0, scale, (char *)what);
+    MBSetFontZ(oldz);
 }
 u32 pc_late_color(int color) { return player_pal[color & (NUM_COLORS - 1)]; }
 
@@ -2219,6 +2243,9 @@ s32 do_players(void) {
             case 0xB:
                 if (game_mode == MG_PLAY && r->motion_state == 1) {
                     if (PlayerControl[i].edges & 0x8000000) {
+#ifdef PLATFORM_PC
+                        pc_autosave_fallen(i);
+#endif
                         inactivate_player(i);
                     }
                     if (PlayerControl[i].edges & 0x2000000) {
@@ -2483,7 +2510,11 @@ void PlayerProcessSkinFX(Player *pp) {
 
     if (0.0 != pp->ambientadd) {
         rate = pp->ambientadd;
+#ifdef PLATFORM_PC
+        pp->ambientadd *= __builtin_powf(0.9f, pc_frames30);   /* fades by time, as long at every frame rate */
+#else
         pp->ambientadd *= 0.9;
+#endif
         if (fabsf_inline(pp->ambientadd) < 0.05) {
             rate = pp->ambientadd = 0.0f;
         }
@@ -3526,6 +3557,9 @@ void clear_player(s32 num, s32 clearsave) {
     p->sel_file_cursor = -1;
     p->hidden_code = NULL;
     clearPlayerPowerups(p);
+#ifdef PLATFORM_PC
+    memset(p->powerup_state, 0, sizeof p->powerup_state);   /* the last hero's: what they had on is not on for the next */
+#endif
     p->npowerups = 0;
     p->flags = 0;
     p->level = 1;
@@ -3754,6 +3788,7 @@ void load_player_geo(s32 num) {
 
 
 #ifdef PLATFORM_PC
+static const PlayerSave *pc_save_from;   /* autosave in a level: this is written, not the hero as they stand (pc_autosave_kept) */
 /* autosave: each hero has a save file: the one it was loaded from or last saved to, or for a new hero the
    first free one (never another hero's); -1: none yet */
 static s32 pc_hero_file[MAX_PLAYERS] = {-1, -1, -1, -1, -1, -1, -1, -1};
@@ -3761,6 +3796,7 @@ s32 pc_autosaving; /* message.c: no "Accessing Memory Card" scroll for an autosa
 void host_log(const char* fmt, ...);
 s32 pc_dir_count(void);
 SavedFileInfo *pc_dir_entry(s32 i);
+s32 pc_hero_file_free_for(s32 i, const char *name);
 void pc_pad_hero_binds_load(int port, int file);   /* port/sdk/pad.c: each hero's own button mapping */
 void pc_pad_hero_binds_save(int port, int file);
 void pc_pad_hero_binds_clear(int port);
@@ -3781,6 +3817,13 @@ s32 PlayerLoadSaveFile(s32 pidx, s32 file) {
     if (ret != 0 && check_prefs_loaded(p->sel_card_chan, p->sel_card_slot) != 0) {
         OptionsSetup();
     }
+#ifdef PLATFORM_PC
+    for (i = 0; i < 16; i++) {   /* saved while fallen (up to 1.0.0-beta3): without health the class would begin again at level 1 */
+        if (p->save.atts[i].exp > 1 && p->save.atts[i].health <= 0.0f) {
+            p->save.atts[i].health = 500.0f;
+        }
+    }
+#endif
     player_get_from_save(p, -1);
 #ifdef PLATFORM_PC
     if (ret != 0) {
@@ -3809,10 +3852,28 @@ s32 PlayerWriteSaveFile(s32 pidx, s32 file) {
     p->sel_file_cursor = file;
 #ifdef PLATFORM_PC
     t0 = host_seconds();
+    if (pc_save_from != NULL) {
+        static PlayerSave kept;
+        kept = *pc_save_from;
+        kept.saved = 0;
+        ret = saveSave(p->sel_card_chan, p->sel_card_slot, file, (SaveFileBlock *)&kept, 0x1434);
+        if (ret != 0) {
+            pc_hero_file[pidx] = file;
+            pc_pad_hero_binds_save(pidx, file);
+        }
+        host_log("save: %.8s as the level began to file %d: %s, %.1f ms\n", kept.name, (int)file, ret ? "ok" : "failed",
+                 (host_seconds() - t0) * 1000.0);
+        return ret;
+    }
 #endif
     player_store_in_save(p);
     do {
         ret = saveSave(p->sel_card_chan, p->sel_card_slot, p->sel_file_cursor, (SaveFileBlock *)&p->save, 0x1434);
+#ifdef PLATFORM_PC
+        if (ret == 0 && pc_autosaving) {
+            break;   /* a note says so (pc_autosave_told); the game goes on */
+        }
+#endif
         if (ret == 0 && !memCardErrorPrompt("Game save failed !!")) {
             break;
         }
@@ -3840,7 +3901,7 @@ void pc_hero_file_forget(s32 pidx) {
 
 int pc_hero_file_of(int num) { return num >= 0 && num < MAX_PLAYERS ? pc_hero_file[num] : -1; }
 
-/* the Button Mapping page changed this hero's mapping: kept with its save file at once (a new hero's goes with its
+/* the Controls page changed this hero's mapping: kept with its save file at once (a new hero's goes with its
    first save) */
 void pc_hero_binds_changed(s32 pidx) {
     if (pidx >= 0 && pidx < MAX_PLAYERS && pc_hero_file[pidx] >= 0) {
@@ -3848,22 +3909,39 @@ void pc_hero_binds_changed(s32 pidx) {
     }
 }
 
-/* autosave: called as each stage (the tower or a level) starts, right after PlayerSaveState stored the hero; writes
-   the hero's own file at once, with no prompts (gamemain.c) */
+/* the note about it, after every save (one for all heroes saved together) */
+static s32 pc_save_note;           /* 1 "Autosaved", 2 it failed: to be shown as soon as there is a picture for it */
+static double pc_save_note_until;
+static void pc_autosave_told(s32 ok) {
+    if (!ok || pc_save_note != 2) {
+        pc_save_note = ok ? 1 : 2;
+        pc_save_note_until = 0.0;
+    }
+}
+
+/* autosave: called as each stage (the tower or a level) starts, right after PlayerSaveState stored the hero, and by the
+   functions below; writes the hero's own file at once, with no prompts (gamemain.c) */
 static void pc_autosave_now(s32 pidx) {
     Player *p = &players[pidx];
     s32 f = pc_hero_file[pidx], i, k, n;
-    if (p->state == 0 || p->save.name[0] == 0 || DemoMode != 0 || vmu_exists() < 1) {
+    if (p->state == 0 || p->save.name[0] == 0 || DemoMode != 0 || net_remote(pidx) || vmu_exists() < 1) {
         return;
+    }
+    if (pc_save_from == NULL && (p->state == 8 || p->state == 0xB || p->health <= 0.0f)) {
+        return;   /* fallen: what they keep is only known in the tower, and a class saved without health begins again at level 1 */
     }
     if (get_vmu_directory(p->sel_card_chan, p->sel_card_slot) < 0) {   /* the list of files is only read when the load or save menu opens */
         host_log("autosave: player %d: the save list cannot be read\n", (int)pidx);
         return;
     }
+    if (f >= 0 && !pc_hero_file_free_for(f, p->save.name)) {
+        host_log("autosave: player %d: file %d holds another hero now, left alone\n", (int)pidx, (int)f);
+        f = -1;
+    }
     if (f < 0) {   /* a new hero: the first free file no other hero here uses (the list always ends with a free one) */
         n = pc_dir_count();
-        for (i = 0; i < n + 4 && f < 0; i++) {
-            if (pc_dir_entry(i)->level >= 0) {
+        for (i = 0; i < n + 1000 && f < 0; i++) {
+            if (pc_dir_entry(i)->level >= 0 || !pc_hero_file_free_for(i, NULL)) {
                 continue;
             }
             for (k = 0; k < MAX_PLAYERS; k++) {
@@ -3876,7 +3954,11 @@ static void pc_autosave_now(s32 pidx) {
             }
         }
     }
-    if (PlayerWriteSaveFile(pidx, f) != 0) {
+    if (f < 0 || PlayerWriteSaveFile(pidx, f) == 0) {
+        p->save.saved = 0;
+        pc_autosave_told(0);
+    } else {
+        pc_autosave_told(1);
         p->sel_save_file = f;
         add_vmu_file(p->sel_card_chan, p->sel_card_slot, f, p->save.name, p->save.leveltot, p->character);
         host_log("autosave: player %d %.8s file %d level %d\n", (int)pidx, p->save.name, (int)f, (int)p->save.leveltot);
@@ -3887,6 +3969,150 @@ void pc_autosave(s32 pidx) {
     pc_autosaving = 1;
     pc_autosave_now(pidx);
     pc_autosaving = 0;
+}
+
+/* in a level: the hero as Quit Level would leave them, which is how the level began and what counts for good since (online: what
+   the match found). The level's gold and experience come with its end */
+void pc_autosave_kept(s32 pidx) {
+    const PlayerSave *b = &players[pidx].save_backup;
+    if ((CurWorld == 5 || CurWorld == 6) && CurLevel == 1) {
+        return;   /* a boss's second half: the copy is from before the first, and the file is newer */
+    }
+    if (b->name[0] == 0 || b->last_alttype < 0 || b->last_alttype >= 16 || b->atts[b->last_alttype].health <= 0.0f) {
+        return;
+    }
+    pc_save_from = b;
+    pc_autosave(pidx);
+    pc_save_from = NULL;
+}
+
+/* saves as soon as something changes that a hero keeps: in the tower anything (a gate opened, another class, a new hero), in a
+   level what counts for good. Every frame of the game (gamemain.c) */
+static u32 pc_watch_sum[MAX_PLAYERS];
+static u8 pc_watch_known[MAX_PLAYERS];
+static double pc_watch_at[MAX_PLAYERS];
+static u32 pc_watch_add(u32 sum, const void *data, s32 size) {
+    const u8 *b = (const u8 *)data;
+    while (size-- > 0) {
+        sum = (sum ^ *b++) * 16777619u;
+    }
+    return sum;
+}
+static u32 pc_watch_hero(const Player *p) {
+    const PlayerCharSave *c = &p->save.stuff[p->character];
+    s32 now[8];
+    u32 sum = 2166136261u;
+    if (CurWorld != 13) {
+        return pc_watch_add(sum, &p->save_backup, sizeof(PlayerSave));
+    }
+    now[0] = p->character;   /* the hero as they stand, without health and running powerups */
+    now[1] = p->class_id;
+    now[2] = p->gold;
+    now[3] = p->keys;
+    now[4] = p->numpotions;
+    now[5] = p->exp;
+    now[6] = p->shards | c->shards;
+    now[7] = p->runes | c->runes;
+    sum = pc_watch_add(sum, now, sizeof(now));
+    sum = pc_watch_add(sum, p->save.name, sizeof(p->save.name));
+    sum = pc_watch_add(sum, &p->save.class_unlock, sizeof(p->save.class_unlock));
+    sum = pc_watch_add(sum, c->crystals, sizeof(c->crystals));
+    sum = pc_watch_add(sum, c->garg_items, sizeof(c->garg_items));
+    sum = pc_watch_add(sum, &c->legend_items, sizeof(c->legend_items));
+    return pc_watch_add(sum, p->save.waves[p->character], sizeof(p->save.waves[0]));
+}
+static s32 pc_watch_here(s32 pidx) {
+    const Player *p = &players[pidx];
+    return (p->state == 1 || p->state == 4 || (CurWorld != 13 && (p->state == 5 || p->state == 8 || p->state == 0xB))) && !net_remote(pidx) &&
+           p->save.name[0] != 0 && !(p->character == 2 && p->hidden_code == player_sumner_desc);
+}
+/* a level or the tower has just begun, and saved everybody (gamemain.c) */
+void pc_autosave_stage(void) {
+    s32 i;
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        pc_watch_at[i] = 0.0;
+        pc_watch_known[i] = pc_watch_here(i);
+        if (pc_watch_known[i]) {
+            pc_watch_sum[i] = pc_watch_hero(&players[i]);
+        }
+    }
+}
+void pc_autosave_watch(void) {
+    double host_seconds(void);
+    double now = host_seconds();
+    s32 i;
+    if (game_mode != MG_PLAY || DemoMode != 0 || start_of_stage != 0 || end_of_stage != 0 || optmenu_active != 0) {
+        return;
+    }
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        u32 sum;
+        if (!pc_watch_here(i)) {
+            pc_watch_known[i] = 0;
+            pc_watch_at[i] = 0.0;
+            continue;
+        }
+        sum = pc_watch_hero(&players[i]);
+        if (!pc_watch_known[i] || sum != pc_watch_sum[i]) {
+            pc_watch_at[i] = now + 1.0;   /* once it stays as it is */
+        }
+        pc_watch_known[i] = 1;
+        pc_watch_sum[i] = sum;
+        if (pc_watch_at[i] != 0.0 && now >= pc_watch_at[i]) {
+            pc_watch_at[i] = 0.0;
+            if (CurWorld == 13) {
+                pc_autosave(i);
+            } else {
+                pc_autosave_kept(i);
+            }
+        }
+    }
+}
+
+/* the shop is left: every hero here who is standing */
+void pc_autosave_all(void) {
+    s32 i;
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        Player *p = &players[i];
+        if ((p->state == 1 || p->state == 4 || p->state == 5) && !(p->character == 2 && p->hidden_code == player_sumner_desc)) {
+            pc_autosave(i);
+        }
+    }
+}
+
+/* a fallen player leaves the game: the hero is saved as the tower would have brought them back */
+static void pc_autosave_fallen(s32 pidx) {
+    Player *p = &players[pidx];
+    if (net_remote(pidx) || (p->character == 2 && p->hidden_code == player_sumner_desc)) {
+        return;
+    }
+    PlayerRestoreState(pidx);
+    p->state = 1;
+    pc_autosave(pidx);
+}
+
+/* a level is over (before its results, movie and shop). Whoever fell or gave it up is saved in the tower, with what the game
+   leaves them */
+void pc_autosave_level(void) {
+    pc_autosave_all();
+}
+
+/* gamemain.c, every frame of the game: the note, from the first moment there is a picture to show it on */
+void pc_autosave_draw(void) {
+    double host_seconds(void);
+    float gfx_panel_scale(void);
+    double now = host_seconds();
+    s32 y = 290 - (s32)(64.0f * (gfx_panel_scale() > 1.0f ? gfx_panel_scale() - 1.0f : 0.0f));   /* over the status panels, which UI Scale makes taller */
+    if (pc_save_note == 0 || !(game_mode == MG_PLAY || game_mode == MG_OVER || (game_mode == MG_SHOP && shop_did_setup))) {
+        return;
+    }
+    if (pc_save_note_until == 0.0) {
+        pc_save_note_until = now + (pc_save_note == 2 ? 8.0 : 3.5);
+        host_log("autosave: note %d\n", (int)pc_save_note);
+    } else if (now > pc_save_note_until) {
+        pc_save_note = 0;
+        return;
+    }
+    pc_draw_prompt(0.6f, (game_mode == MG_PLAY ? y : 290) - 6, 18, 0, pc_save_note == 2 ? "Could not save. Is the disk full?" : "Autosaved");
 }
 #endif
 
@@ -6162,6 +6388,7 @@ static inline void mini_inventory_set_selection_info(s32 player, s32 n) {
 
 #ifdef PLATFORM_PC
 int pc_items_open(int num) { return mini_inv[num].state != 0; }
+const char *pc_items_label(int num) { return mini_inv[num].label_string != NULL ? mini_inv[num].label_string : "-"; }
 #endif
 
 void mini_inventory_update(s32 plyr) {

@@ -20,6 +20,7 @@
  * (lobby_live_*), over which it hears of a joiner at once; only without that does it send beats. */
 #define BEAT_OPEN 8.0            /* the host hears of a joiner with the next beat, and opens its router then */
 #define BEAT_FULL 20.0
+#define PING_TIME 5.0            /* the pings on the screen change this often; the wire measures all the time */
 #define LIST_TIME 10.0           /* the list on the screen; less often when somebody leaves it open (list_wait) */
 #define MATCHES 50
 
@@ -34,6 +35,8 @@ static char s_name[ONLINE_PLAYERS][16];
 static int s_friends;      /* bits, as the host said: online_beside */
 static int s_here;               /* bits: whose PC is in the match (a guest: as the host says) */
 static int s_ping[ONLINE_PLAYERS];
+static int s_peer_ping[ONLINE_PLAYERS];     /* the host: each PC's ping as the menus show it */
+static double s_peer_ping_at;
 static int s_told;               /* guest: the host's K_LOBBY has come */
 static int s_named;              /* guest: our name went out */
 static int s_mute;              /* bits: players this PC hears no words from */
@@ -372,7 +375,8 @@ static void list_ask(void) {
 
 void online_list_fetch(void) {
     s_list_since = host_seconds();
-    list_ask();
+    if (s_list_state == 1 && s_list_since - s_list_at < 1.0) s_list_wait = about(LIST_TIME);   /* Refresh pressed again and again: this one is new enough */
+    else list_ask();
 }
 
 static void read_list(const char* text) {
@@ -434,6 +438,7 @@ const OnlineMatch* online_list(int index) { return &s_list[index]; }
 static void forget(void) {
     memset(s_name, 0, sizeof s_name);
     memset(s_ping, 0, sizeof s_ping);
+    memset(s_peer_ping, 0, sizeof s_peer_ping);
     s_here = s_told = s_named = s_mute = s_ready = 0;
     memset(s_talk, 0, sizeof s_talk);
     s_match[0] = s_code[0] = 0;
@@ -739,7 +744,16 @@ int online_beside(int slot) {
     return slot != 0 && online_here(slot) && (net_owner(slot) == 0 || net_extra_seat(slot));
 }
 const char* online_name(int slot) { return slot >= 0 && slot < ONLINE_PLAYERS ? s_name[slot] : ""; }
-int online_ping(int slot) { return net_guest() ? s_ping[slot] : net_ping(net_owner(slot)); }
+static int peer_ping(int peer) { return peer >= 0 && peer < ONLINE_PLAYERS ? s_peer_ping[peer] : 0; }
+int online_ping(int slot) { return net_guest() ? s_ping[slot] : peer_ping(net_owner(slot)); }
+
+/* a new number for everybody every few seconds; somebody who just came gets their first one at once */
+static void ping_tick(double now) {
+    int i, due = now - s_peer_ping_at >= PING_TIME;
+    if (due) s_peer_ping_at = now;
+    for (i = 1; i < ONLINE_PLAYERS; i++)
+        if (due || s_peer_ping[i] == 0) s_peer_ping[i] = net_connected(i) ? net_ping(i) : 0;
+}
 
 /* ---- the players tell each other who they are ---- */
 static void send_party(void) {
@@ -757,7 +771,7 @@ static void send_party(void) {
         if (online_here(i)) m.here |= 1 << i;
         if (online_beside(i)) m.friends |= 1 << i;
         memcpy(m.name[i], s_name[i], sizeof m.name[i]);
-        m.ping[i] = (unsigned short)net_ping(net_owner(i));
+        m.ping[i] = (unsigned short)peer_ping(net_owner(i));
     }
     net_send(-1, &m, sizeof m);
 }
@@ -882,6 +896,7 @@ void online_friend(int slot, int peer) {
 }
 
 void online_peer(int peer, int here) {
+    if (peer >= 0 && peer < ONLINE_PLAYERS) s_peer_ping[peer] = 0;
     if (!here) {
         s_name[peer][0] = 0;
         s_mute &= ~(1 << peer);
@@ -930,6 +945,7 @@ void online_tick(void) {
     if (st == NET_HOSTING) {
         if (s_name[0][0] == 0) snprintf(s_name[0], sizeof s_name[0], "%s", g_online.player);
         register_tick();
+        ping_tick(now);
         if (s_party_due || now - s_party_at > 2.0) {
             s_party_due = 0;
             s_party_at = now;

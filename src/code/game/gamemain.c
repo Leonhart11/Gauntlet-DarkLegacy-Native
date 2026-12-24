@@ -849,7 +849,7 @@ void game_main(void)
                 pc_draw_prompt(0.8f, 72, 24, 0, text);
             }
         }
-        if (game_mode & MODE_GROUP_GAME) {   /* Change Input, or a lost controller: say how to go on */
+        if (game_mode & MODE_GROUP_GAME) {   /* Switch Device, or a lost controller: say how to go on */
             int pc_pad_waiting(void);
             s32 wait = pc_pad_waiting();
             if (wait != 0) {
@@ -866,6 +866,12 @@ void game_main(void)
                 }
             }
         }
+        if (game_mode & MODE_GROUP_GAME) {
+            void pc_autosave_watch(void);
+            void pc_autosave_draw(void);
+            pc_autosave_watch();
+            pc_autosave_draw();
+        }
         pc_mouse();   /* every frame: keeps the pointer shown or hidden (menu_pc.c) */
         gfx_cursor_colour(pc_mouse_hero_colour());
     }
@@ -879,6 +885,10 @@ void game_main(void)
     }
     if (quit_game && OptionsDone()) {
 #ifdef PLATFORM_PC
+        if (game_mode == MG_PLAY && CurWorld == 13) {
+            void pc_autosave_level(void);
+            pc_autosave_level();   /* in a level the save stays as the level began (Quit Level gives the same) */
+        }
         net_quit_game();
 #endif
         quit_game = 0;
@@ -1137,6 +1147,7 @@ void game_main(void)
             void pc_exit_jump_frame(void);   /* port/host/exitjump.c: to a hero who waits on the exit */
             pc_late_join_frame();
             pc_exit_jump_frame();
+            net_draw_away();
         }
 #endif
         world_update();
@@ -1235,6 +1246,12 @@ void game_main(void)
 #endif
                 PlayersSetWaveFinished(PrevWorld, PrevLevel);
             }
+#ifdef PLATFORM_PC
+            if (c < 2 || c == 12 || c >= WORLD_OVERRIDE_BASE) {   /* not into a secret level or back from it: this level is only half done */
+                void pc_autosave_level(void);
+                pc_autosave_level();   /* before the results, the movie and the shop: whoever stops there keeps the level */
+            }
+#endif
             if (next != -2) {
                 if (next == TowerWave) {
                     init_shop(0);
@@ -1262,6 +1279,12 @@ void game_main(void)
         break;
     case MG_SHOP:
         c = do_shop();
+#ifdef PLATFORM_PC
+        if (c && !skip_shop) {
+            void pc_autosave_all(void);
+            pc_autosave_all();   /* what was bought and sold */
+        }
+#endif
         if (c) {
             if (c == 2 && !skip_shop) {
                 init_player_select(2);
@@ -1762,13 +1785,19 @@ void init_next_level(void)
                     }
                 }
 #ifdef PLATFORM_PC
-                {
+                if (CurWorld != 12) {   /* a secret level: the one it is reached from is half done, and counts as finished already */
                     void pc_autosave(s32 pidx);
                     pc_autosave(i);   /* the hero's own save file, at once */
                 }
 #endif
             }
         }
+#ifdef PLATFORM_PC
+        {
+            void pc_autosave_stage(void);
+            pc_autosave_stage();
+        }
+#endif
         init_game_cam(0);
         ExitState = 0;
         GetRightPath();

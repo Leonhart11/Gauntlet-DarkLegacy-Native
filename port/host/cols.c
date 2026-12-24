@@ -9,6 +9,10 @@
 extern u32 active_players;      /* bit n: player n + 1 is in the game */
 extern s32 game_mode;           /* gamemain.h: MG_STATS is the final tally, two players to a double column */
 float gfx_wide_factor(void);     /* the picture's width over its 4:3 part's */
+extern s32 end_of_stage;        /* gamemain.h */
+extern s32 BossType;            /* boss.h; 0x2C: the last boss, no picture then */
+extern void* TransitionBlit;    /* ... the picture that comes in over a level as it ends */
+extern f32 WorldEndTime, Time;  /* gauntworld.c do_world: when it began to */
 
 int pc_join_waiting(int port);   /* controls.c: a new player who picks a hero in their panel, or after the shop */
 
@@ -25,10 +29,22 @@ int pc_cols_now(void) { return s_kind; }
 int pc_cols_count(void) {
     int i, n = 4;
     for (i = 4; i < MAX_PLAYERS; i++)
-        if ((active_players & (1 << i)) || ((game_mode == MG_SHOP || game_mode == MG_PLAY) && pc_join_waiting(i)) || (game_mode == MG_PLAYER_SELECT && net_on() && online_here(i))) n = i + 1;
+        if ((active_players & (1 << i)) || ((game_mode == MG_SHOP || game_mode == MG_PLAY) && pc_join_waiting(i)) || ((game_mode == MG_PLAYER_SELECT || game_mode == MG_PLAY) && net_on() && online_here(i))) n = i + 1;
     if (n > 4 && game_mode == MG_STATS) n = (n + 1) & ~1;
     return n;
 }
+float pc_side_cover(void) {
+    float t;
+    switch (game_mode) {
+    case MG_MAPSCREEN: case MG_GAMEMOVIE: case MG_SHOP: case MG_PLAYER_SELECT: case MG_WORLD_SELECT: return 2;
+    case MG_PLAY: break;
+    default: return 0;
+    }
+    if (end_of_stage == 0 || WorldEndTime == 0 || TransitionBlit == NULL || BossType == 0x2C) return 0;
+    t = (Time - WorldEndTime) * 0.5f;   /* the picture takes 2 s to come in, and the sides go black along with it */
+    return t < 0 ? 0 : t > 1 ? 1 : t;
+}
+
 int pc_cols_mid(void) { return pc_cols_count() * 64; }
 int pc_cols_compact(void) { return pc_cols_count() > 4; }
 

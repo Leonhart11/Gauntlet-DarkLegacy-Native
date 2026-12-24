@@ -1,6 +1,8 @@
 /* Gauntlet Launcher: pages, widgets and theme. Layout is in logical units (1600 x 960) times the window scale. */
 #include "app.h"
 #include "controls.h"
+#include "hdpack.h"
+#include "saves.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,11 +18,13 @@ static const Color C_BTN = HEX(0x201e25, 255), C_BTN_HOV = HEX(0x2a2731, 255), C
 static Color acc, acc2, accd;   /* current game's accent (defaults: torch amber) */
 static const Color A_DEF = HEX(0xd08a35, 255), A_DEF2 = HEX(0xa96a22, 255), A_DEFD = HEX(0x45301a, 255);
 
-enum { P_PLAY, P_CONTROLS, P_AUDIO, P_GRAPHICS, P_RULES, P_OPTIONS, P_SETUP, P_FILES, P_LOG, P_LAUNCHER, P_COUNT };
-static const char *page_names[P_COUNT] = { "Play", "Controls", "Audio", "Graphics", "Coop Rules", "Game Options", "Set up", "Game files", "Log", "Launcher" };
+enum { P_PLAY, P_CONTROLS, P_AUDIO, P_GRAPHICS, P_RULES, P_OPTIONS, P_EXTRAS, P_SETUP, P_SAVES, P_LOG, P_LAUNCHER, P_COUNT };
+static const char *page_names[P_COUNT] = { "Play", "Controls", "Audio", "Graphics", "Coop Rules", "Game Options", "HD Extras", "Set up", "Save files", "Log", "Launcher" };
 
 static char g_root[PATHMAX], g_data[PATHMAX], g_cfg[PATHMAX + 32];
 static int g_page, g_sel, g_quit;
+/* the sidebar belongs to the selected game: a planned one has nothing to set yet, only its Play page and the launcher's own */
+static int page_on(const Game *g, int p) { return g->playable || p == P_PLAY || p == P_LAUNCHER; }
 static float S = 1;              /* current scale */
 static Image *C;                 /* current canvas */
 static float mx = -1, my = -1; static int mdown, mclick, mpress; static float wheel;
@@ -239,38 +243,13 @@ static void play_page(void) {
     const char *pl = g->state == G_READY ? "PLAY" : g->state == G_NEEDS_FOLDER ? (setup_have() ? "SET UP" : "SET FOLDER") : "PLANNED";
     if (button(11, LW - 56 - 164, 862, 164, 54, pl, 1, g->state != G_PLANNED)) {
         if (g->state == G_READY) { char err[256], a[16]; if (game_launch(g, log_args(a, sizeof a), err, sizeof err)) status("Starting %s...", g->title); else status("%s", err); }
-        else ui_set_page(setup_have() ? P_SETUP : P_FILES);
+        else ui_set_page(P_SETUP);
     }
     if (g->state == G_READY) { char v[40], t[48]; read_line(g->install, "version.txt", v, sizeof v);   /* the installed game's, not the launcher's */
         if (v[0]) { snprintf(t, sizeof t, "Version %s", v); T(F_REG, 13, 0, LW - 56 - 82 - TW(F_REG, 13, 0, t) / 2, 926, C_TEXT2, t); } }
 }
 
-static void files_page(void) {
-    float x = 276, y = 44, w = LW - 276 - 56;
-    eyebrow(x, y, "GAME FILES"); T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Game files");
-    T(F_REG, 15, 0, x, y + 78, C_TEXT2, "Where the launcher finds each game. Art for the launcher is taken from your own game files the first time.");
-    float yy = y + 124;
-    for (int i = 0; i < g_ngames; i++) {
-        Game *s = &g_games[i]; float h = 92;
-        R(x, yy, w, h, 4, HEX(0x19171c, 230)); FR(x, yy, w, h, 4, 1, i == g_sel ? alpha(s->accent, 200) : HEX(0x37333e, 255));
-        char t[96]; snprintf(t, sizeof t, "%s: %s", s->series, s->title);
-        T(F_SEMI, 17, 0, x + 22, yy + 16, s->playable ? C_PAPER : alpha(C_PAPER, 200), t);
-        const char *path = s->state == G_PLANNED ? "Not supported yet" : s->install[0] ? s->install : "No folder chosen";
-        T(F_MONO, 12.5f, 0, x + 22, yy + 48, s->state == G_READY ? C_TEXT2 : s->install[0] && s->playable ? C_WARN : C_DIM, path);
-        if (s->playable) {
-            if (button(300 + i, x + w - 150, yy + 22, 130, 46, "Choose...", 0, 1)) {
-                char f[PATHMAX]; if (plat_pick_folder(f, sizeof f, "Choose the folder with GauntletDL.exe and game")) {
-                    game_set_install(s, f); ui_select_game(i);
-                    status(s->state == G_READY ? "Found %s." : "That folder doesn't hold %s: it needs GauntletDL.exe and game\\files.", s->title); } }
-            if (s->state == G_READY && button(320 + i, x + w - 300, yy + 22, 140, 46, "Refresh art", 0, 1)) {
-                char m[PATHMAX + 64]; snprintf(m, sizeof m, "%s/art/%s/" ART_MARK, g_data, s->id); remove(m); s->art_loaded = 0; game_load_art(s, g_data); bg_key = -1; status("Art for %s refreshed.", s->title); }
-            if (s->state == G_READY && button(340 + i, x + w - 430, yy + 22, 120, 46, "Open", 0, 1)) plat_open_folder(s->install);
-        }
-        yy += h + 12;
-    }
-}
-
-/* ---- controls: which player uses what, and the keys and controller buttons (controls.ini in the game folder) ---- */
+/* ---- controls: the keys and controller buttons (controls.ini in the game folder), one kind of device at a time ---- */
 static struct { int kind, idx, slot; unsigned held; } cap;   /* kind 1: waiting for a key, 2: for a controller button */
 static char *ctl_file(Game *g, char *out) { snprintf(out, PATHMAX + 64, "%s/controls.ini", g->install); return out; }
 static void ctl_get(Game *g, const char *sec, const CtlAction *a, char v[CTL_SLOTS][24]) {
@@ -342,55 +321,56 @@ static void ctl_reset(Game *g, int pad) {
 }
 static void controls_page(void) {
     Game *g = &g_games[g_sel]; float x = 276, y = 44, w = LW - 276 - 56; static float total;
+    static int pad;                                       /* which half is shown: the keyboard and mouse at every start */
     char eb[96]; snprintf(eb, sizeof eb, "%s  ·  CONTROLS", g->title); upper(eb); eyebrow(x, y, eb);
     T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Controls");
-    if (g->state != G_READY) { T(F_REG, 15, 0, x, y + 78, C_WARN, "Choose the game folder on the Game files page first."); return; }
+    if (g->state != G_READY) { T(F_REG, 15, 0, x, y + 78, C_WARN, "Choose the game folder on the Set up page first."); return; }
     if (!cap.kind) ctl_migrate(g);                        /* older files: one bind per action */
-    T(F_REG, 15, 0, x, y + 78, cap.kind ? C_WARN : C_TEXT2, cap.kind == 1 ? "Press the key or mouse button now. Esc stops, Backspace clears the box." : cap.kind ? "Press the controller button now. Esc stops, Backspace clears the box." : "Click a box, then press the key, mouse button or controller button for it. Changes apply the next time the game starts.");
+    T(F_REG, 15, 0, x, y + 78, cap.kind ? C_WARN : C_TEXT2, cap.kind == 1 ? "Press the key or mouse button now. Esc stops, Backspace clears the box." : cap.kind ? "Press the controller button now. Esc stops, Backspace clears the box."
+        : pad ? "Click a box, then press the controller button for it. Changes apply the next time the game starts." : "Click a box, then press the key or mouse button for it. Changes apply the next time the game starts.");
     if (cap.kind == 2) {                                 /* a newly pressed controller button */
         unsigned b = plat_pad_buttons(), fresh = b & ~cap.held; cap.held = b;
         const char *nm = ctl_pad_name(fresh); if (nm) ctl_assign(g, nm);
     }
-    float top = y + 110, view = LH - top - 30, maxs = total - view; if (maxs < 0) maxs = 0;
+    static const char *const which[2] = { "Keyboard / Mouse", "Controller" };
+    for (int i = 0; i < 2; i++) {
+        float bw = 220, bx = x + i * bw, by = y + 112; int hv = !cap.kind && inside(bx, by, bw, 40), on = pad == i; if (hv) hot_id = 2110 + i;
+        R(bx, by, bw, 40, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, by, bw, 40, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+        float tw = TW(F_MED, 15, 0, which[i]); T(F_MED, 15, 0, bx + (bw - tw) / 2, by + 11, on ? HEX(0xffffff, 255) : C_TEXT2, which[i]);
+        if (hv && mclick && !on) { pad = i; scroll[g_page] = 0; mclick = 0; }
+    }
+    if (button(2100 + pad, x + w - 180, y + 112, 180, 40, pad ? "Reset controller" : "Reset keyboard", 0, !cap.kind)) ctl_reset(g, pad);
+    float top = y + 168, view = LH - top - 24, maxs = total - view; if (maxs < 0) maxs = 0;
     if (inside(x, top, w, view) && wheel != 0) { scroll[g_page] -= wheel * 60; wheel = 0; }
     if (scroll[g_page] < 0) scroll[g_page] = 0; if (scroll[g_page] > maxs) scroll[g_page] = maxs;
     int click = mclick; if (!inside(x, top, w, view)) mclick = 0;
     gfx_clip((int)X(x - 4), (int)X(top), (int)X(w + 8), (int)X(view));
     float yy = top - scroll[g_page], y0 = yy, cw = (w - 16) / 2;
-    eyebrow(x, yy + 8, "PLAYERS"); yy += 34;
-    R(x, yy, w, 80, 4, HEX(0x19171c, 225)); FR(x, yy, w, 80, 4, 1, C_BOX_LINE);   /* the game hands out devices itself */
-    TWRAP(F_REG, 14.5f, 21, x + 20, yy + 16, w - 40, C_TEXT2, "Players join in the game. Press Start (or Enter) on the title screen with any controller or the keyboard to be player 1; during play, press Start on a free controller or the keyboard to join as the next player. Change Input in the pause menu moves a player to another device.");
-    yy += 88;
-    yy += 16; eyebrow(x, yy + 8, "KEYBOARD AND MOUSE  ·  MOVING");
-    if (button(2100, x + w - 180, yy, 180, 34, "Reset keyboard", 0, !cap.kind)) ctl_reset(g, 0);
-    yy += 44;
-    /* groups of ctl_keys: moving, the attacks, the other buttons, the item bar, aiming */
-    static const struct { int from, to; const char *title; } grp[] = {
-        { 0, 4, NULL }, { 4, 9, "ATTACKS AND MAGIC" }, { 9, 12, "OTHER BUTTONS" },
-        { 12, 16, "ITEM BAR" },
-        { 16, 17, "AIMING  ·  CURSOR AIM: THE HERO FACES THE POINTER  ·  MOVEMENT AIM: ATTACKS GO WHERE THE HERO FACES" },
-        { 17, 18, "ONLINE  ·  ENTER SENDS WHAT YOU WROTE  ·  ESC CLOSES THE CHAT" } };
-    for (int q = 0; q < 6; q++) {
-        if (q == 4) {                                     /* beside the key: the mode the game starts in (the game saves it when the key is pressed) */
-            char f[PATHMAX + 64]; ctl_file(g, f); int on = ini_geti(f, "Keyboard", "CursorAim", 1);
-            float tx = x + cw + 16; int hv = inside(tx, yy + 34, cw, 48); if (hv) hot_id = 2190;
-            R(tx, yy + 34, cw, 48, 4, HEX(0x19171c, 225)); FR(tx, yy + 34, cw, 48, 4, 1, C_BOX_LINE);
-            T(F_MED, 15, 0, tx + 18, yy + 48, C_PAPER, "Default to Cursor Aim");
-            float sx = tx + cw - 18 - 46; RH(sx, yy + 45, 46, 26, 13, on ? acc : HEX(0x38343f, 255), on ? acc2 : HEX(0x2c2a30, 255));
-            gfx_circle(C, X(on ? sx + 33 : sx + 13), X(yy + 58), X(10), HEX(0xf1eadb, 255));
-            if (hv && mclick && !cap.kind) ini_seti(f, "Keyboard", "CursorAim", !on);
-        }
-        if (grp[q].title) { eyebrow(x, yy + 8, grp[q].title); yy += 34; }
-        for (int i = grp[q].from; i < grp[q].to && i < ctl_nkeys; i++) { int j = i - grp[q].from; bind_row(g, 2200 + i * 4, x + (j & 1) * (cw + 16), yy + (j / 2) * 56, cw, 0, i); }
-        yy += (grp[q].to - grp[q].from + 1) / 2 * 56 + 16;
+    /* groups of ctl_keys and ctl_pad rows */
+    static const struct { int pad, from, to; const char *title; } grp[] = {
+        { 0, 0, 4, "MOVING" }, { 0, 4, 12, "ACTIONS" }, { 0, 12, 16, "ITEM BAR" }, { 0, 16, 18, "AIMING AND CHAT" },
+        { 1, 0, 8, "ACTIONS  ·  THE LEFT STICK MOVES" }, { 1, 8, 12, "ITEM BAR" } };
+    for (int q = 0; q < (int)(sizeof grp / sizeof grp[0]); q++) {
+        if (grp[q].pad != pad) continue;
+        eyebrow(x, yy + 6, grp[q].title); yy += 28;
+        for (int i = grp[q].from; i < grp[q].to; i++) { int j = i - grp[q].from; bind_row(g, (pad ? 2400 : 2200) + i * 4, x + (j & 1) * (cw + 16), yy + (j / 2) * 54, cw, pad, i); }
+        yy += (grp[q].to - grp[q].from + 1) / 2 * 54 + 10;
     }
-    eyebrow(x, yy + 8, "CONTROLLER  ·  LEFT STICK MOVES");
-    if (button(2101, x + w - 180, yy, 180, 34, "Reset controller", 0, !cap.kind)) ctl_reset(g, 1);
-    yy += 44;
-    for (int i = 0; i < ctl_npad; i++) bind_row(g, 2400 + i * 4, x + (i & 1) * (cw + 16), yy + (i / 2) * 56, cw, 1, i);
-    yy += (ctl_npad + 1) / 2 * 56;
-    TWRAP(F_REG, 13, 20, x, yy + 6, w, C_DIM, "Xbox, PlayStation, Switch Pro and most other controllers work; buttons are named by where they sit on an Xbox controller (A is the bottom face button). The launcher hears Xbox-style controllers when you press a button; for others, pick the position from the bar that opens.");
-    yy += 64 + 80;                                        /* room to scroll the last rows above that bar */
+    if (!pad) {                                           /* the mode the game starts in (the game saves it when the key is pressed) */
+        char f[PATHMAX + 64]; ctl_file(g, f); int on = ini_geti(f, "Keyboard", "CursorAim", 1);
+        yy -= 10; int hv = inside(x, yy, w, 58); if (hv) hot_id = 2190;
+        R(x, yy, w, 58, 4, HEX(0x19171c, 225)); FR(x, yy, w, 58, 4, 1, C_BOX_LINE);
+        T(F_MED, 15, 0, x + 18, yy + 10, C_PAPER, "Default to Cursor Aim");
+        T(F_REG, 12.5f, 0, x + 18, yy + 32, C_DIM, "On: the hero faces and attacks toward the mouse pointer. Off: attacks go where the hero is walking.");
+        float sx = x + w - 18 - 46; RH(sx, yy + 16, 46, 26, 13, on ? acc : HEX(0x38343f, 255), on ? acc2 : HEX(0x2c2a30, 255));
+        gfx_circle(C, X(on ? sx + 33 : sx + 13), X(yy + 29), X(10), HEX(0xf1eadb, 255));
+        if (hv && mclick && !cap.kind) ini_seti(f, "Keyboard", "CursorAim", !on);
+        yy += 68;
+    }
+    yy += TWRAP(F_REG, 13, 19, x, yy, w, C_DIM, pad ?
+        "Xbox, PlayStation, Switch Pro and most other controllers work; buttons are named by where they sit on an Xbox controller (A is the bottom face button). The launcher hears Xbox-style controllers when you press a button; for others, pick the position from the bar that opens.\nEvery player picks a device in the game: press Start on a controller, or Enter on the keyboard, to join." :
+        "Every player picks a device in the game: press Enter on the keyboard, or Start on a controller, to join. Switch Device in the pause menu moves a player to another one.");
+    if (pad) yy += 80;                                    /* room to scroll the last rows above the bar below */
     total = yy - y0; mclick = click; gfx_noclip(C);
     if (cap.kind == 2) {                                  /* or pick the position: for controllers the launcher can't hear */
         float by = LH - 74, bw = (w - 40 - 15 * 6) / 16;
@@ -422,10 +402,11 @@ static int gs_arrow(int id, float x, float y, int right, int enabled) {
     gfx_line(C, X(cx - d), X(cy - 6), X(cx + d), X(cy), 2 * S, c); gfx_line(C, X(cx + d), X(cy), X(cx - d), X(cy + 6), 2 * S, c);
     return hv && mclick;
 }
+static int gs_bare;                                         /* 1: the row is part of a larger panel and draws no box of its own */
 static float gs_row(int id, float x, float y, float w, const GSet *s, int enabled) {
     int v = gs_get(s), hov = inside(x, y, w, 58); float h = 66, cy = y + 29, rx = x + w - 18;
     if (hov) hot_id = id;
-    R(x, y, w, 58, 4, HEX(0x19171c, 225)); FR(x, y, w, 58, 4, 1, C_BOX_LINE);
+    if (!gs_bare) { R(x, y, w, 58, 4, HEX(0x19171c, 225)); FR(x, y, w, 58, 4, 1, C_BOX_LINE); }
     T(F_MED, 15, 0, x + 18, y + (s->help ? 10 : 19), enabled ? C_PAPER : alpha(C_DIM, 150), s->label);
     if (s->help) T(F_REG, 12.5f, 0, x + 18, y + 32, enabled ? C_DIM : alpha(C_DIM, 120), s->help);
     if (s->kind == GS_SWITCH) {
@@ -477,7 +458,7 @@ static float gs_row(int id, float x, float y, float w, const GSet *s, int enable
 static int gs_head(const char *title, const char *text) {
     Game *g = &g_games[g_sel]; float x = 276, y = 44; char eb[96]; snprintf(eb, sizeof eb, "%s  ·  %s", g->title, title); upper(eb); eyebrow(x, y, eb);
     T(F_BOLD, 40, 0, x, y + 22, C_PAPER, title);
-    if (g->state != G_READY) { T(F_REG, 15, 0, x, y + 78, C_WARN, "Choose the game folder on the Game files page first."); return 0; }
+    if (g->state != G_READY) { T(F_REG, 15, 0, x, y + 78, C_WARN, "Choose the game folder on the Set up page first."); return 0; }
     T(F_REG, 15, 0, x, y + 78, C_TEXT2, text); return 1;
 }
 #define GS_APPLY "Changes apply the next time the game starts."
@@ -491,7 +472,7 @@ static void audio_page(void) {
     float y = 160; for (int i = 0; i < 3; i++) y += gs_row(3000 + i * 4, 276, y, LW - 276 - 56, &s[i], 1);
 }
 static void rules_page(void) {
-    static const char *const n_mp[] = { "Normal", "Shots stun", "Shots hurt" };
+    static const char *const n_mp[] = { "Off", "Shots stun", "Shots hurt" };
     static const GSet s[] = {
         { "Party cameras", "Leave the group and get your own window", "coop.ini", "Coop", "PartyCameras", GS_SWITCH, 1 },
         { "Player markers", "Arrows point to heroes out of view", "coop.ini", "Coop", "PlayerMarkers", GS_SWITCH, 1 },
@@ -500,17 +481,18 @@ static void rules_page(void) {
         { "Shared XP", "XP from each kill is split evenly", "coop.ini", "Coop", "SharedXP", GS_SWITCH, 0 },
         { "Veteran mode", "More heroes, stronger foes, richer rewards", "coop.ini", "Coop", "VeteranMode", GS_SWITCH, 1 },
         { "Hero collision", "Off lets heroes walk through each other", "coop.ini", "Coop", "HeroCollision", GS_SWITCH, 1 },
-        { "Multiplayer mode", "What your shots do to other heroes", "coop.ini", "Coop", "MultiplayerMode", GS_PICK, 0, 0, 0, 0, v0123, n_mp, 3 } };
+        { "Friendly fire", "What your attacks do to other heroes", "coop.ini", "Coop", "MultiplayerMode", GS_PICK, 0, 0, 0, 0, v0123, n_mp, 3 } };
     if (!gs_head("Coop Rules", GS_APPLY " Online, the host's rules count.")) return;
     float y = 160; for (int i = 0; i < 8; i++) y += gs_row(3100 + i * 4, 276, y, LW - 276 - 56, &s[i], 1);
 }
 static void options_page(void) {
-    static const char *const n_df[] = { "Easy", "Medium", "Hard" }, *const n_cur[] = { "Steel", "Gilded", "Blackened", "Painted" };
+    static const char *const n_df[] = { "Easy", "Medium", "Hard" }, *const n_cur[] = { "Steel", "Gilded", "Blackened", "Painted" }, *const n_cam[] = { "Original", "Tight" };
     static const GSet s[] = {
         { "Difficulty", NULL, "game.ini", "Game", "Difficulty", GS_PICK, 1, 0, 0, 0, v0123, n_df, 3 },
         { "Compass", "Shows the way in the levels", "game.ini", "Game", "Compass", GS_SWITCH, 0 },
-        { "Cursor", "The gauntlet pointer's finish; its color follows your hero", "graphics.ini", "Graphics", "Cursor", GS_PICK, 0, 0, 0, 0, v0123, n_cur, 4 },
-        { "Online chat", "Read and write messages in online matches", "game.ini", "Chat", "Show", GS_SWITCH, 1 } };
+        { "Mouse Pointer", "The gauntlet pointer's finish; its color follows your hero", "graphics.ini", "Graphics", "Cursor", GS_PICK, 0, 0, 0, 0, v0123, n_cur, 4 },
+        { "Online chat", "Read and write messages in online matches", "game.ini", "Chat", "Show", GS_SWITCH, 1 },
+        { "Camera", "Original trails behind the hero, Tight stays close", "game.ini", "Game", "Camera", GS_PICK, 0, 0, 0, 0, v0123, n_cam, 2 } };
     static const char *const sec[] = { "Player1", "Player2", "Player3", "Player4", "Player5", "Player6", "Player7", "Player8" };
     GSet p[] = {
         { "Rumble", NULL, "game.ini", NULL, "Rumble", GS_SWITCH, 1 },
@@ -518,8 +500,8 @@ static void options_page(void) {
         { "Auto attack", NULL, "game.ini", NULL, "AutoAttack", GS_SWITCH, 1 } };
     static int who; float x = 276, w = LW - 276 - 56, y = 160;
     if (!gs_head("Game Options", GS_APPLY)) return;
-    for (int i = 0; i < 4; i++) y += gs_row(3200 + i * 4, x, y, w, &s[i], 1);
-    y += 16; eyebrow(x, y + 8, "EACH PLAYER'S OWN");
+    for (int i = 0; i < 5; i++) y += gs_row(3200 + i * 4, x, y, w, &s[i], 1);
+    y += 16; eyebrow(x, y + 8, "EACH PLAYER'S OWN"); y += 30;
     for (int i = 0; i < 8; i++) {
         char t[16]; float st = w / 8, bw = st - 6, px = x + i * st + 3; int hv = inside(px, y, bw, 32); if (hv) hot_id = 3240 + i; snprintf(t, sizeof t, "Player %d", i + 1);
         R(px, y, bw, 32, 3, i == who ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, y, bw, 32, 3, 1, i == who ? acc : C_BTN_LINE);
@@ -544,7 +526,7 @@ static void graphics_page(void) {
         G("VSync", "VSync", GS_SWITCH, 0, 0), G("Show FPS", "ShowFPS", GS_SWITCH, 0, 0), G("UI scale", "UIScale", GS_STEP, 100, 0, 0, 0, v_ui, NULL, 7),
         G("Render scale", "RenderScale", GS_STEP, 100, 0, 0, 0, v_rs, NULL, 8), G("Scaling filter", "UpscaleFilter", GS_PICK, 0, 0, 0, 0, v0123, n_uf, 2),
         G("Anti-aliasing", "MSAA", GS_STEP, 0, 0, 0, 0, v_ms, n_ms, 4), G("Textures", "TextureFilter", GS_STEP, 0, 0, 0, 0, v0123, n_tx, 3),
-        G("Anisotropic", "Anisotropy", GS_STEP, 1, 0, 0, 0, v_an, n_an, 5), G("HD interface", "SharpText", GS_SWITCH, 1, 0),
+        G("Anisotropic", "Anisotropy", GS_STEP, 1, 0, 0, 0, v_an, n_an, 5),
         G("Brightness", "Brightness", GS_SLIDE, 100, 50, 150, 5), G("Contrast", "Contrast", GS_SLIDE, 100, 50, 150, 5),
         G("Saturation", "Saturation", GS_SLIDE, 100, 0, 200, 10), G("Gamma", "Gamma", GS_SLIDE, 100, 50, 200, 5) };
 #undef G
@@ -565,6 +547,7 @@ static void graphics_page(void) {
 /* ---- setup: the game built on this PC from the player's own disc (setup\setup.ps1 beside the launcher, in a release) ---- */
 static struct { int on, pct, code, done; char msg[256], left[64], err[400]; } su;
 static int setup_have(void) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/setup/setup.ps1", g_root); return plat_exists(p); }
+static void setup_open(void) { ui_select_game(0); ui_set_page(P_SETUP); }   /* Dark Legacy's, whichever game was selected */
 static int setup_made(const char *dir) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/.made-by-setup", dir); return dir[0] && plat_exists(p); }
 static void read_line(const char *dir, const char *rel, char *out, int cap) {
     char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/%s", dir, rel); out[0] = 0;
@@ -579,9 +562,15 @@ static int setup_update(Game *g, char *have, char *want, int cap) {
 }
 /* the game goes into a folder beside the launcher unless the player picks another */
 static void setup_default_dir(char *out, int cap) { snprintf(out, cap, "%s%sGauntletDL-Native", g_root, strchr(g_root, '/') ? "/" : "\\"); }
+/* Play's folder from now on; the launcher's pictures are taken from the game there again */
+static void use_folder(Game *g, const char *dir) {
+    char m[PATHMAX + 64]; snprintf(m, sizeof m, "%s/art/%s/" ART_MARK, g_data, g->id);
+    game_set_install(g, dir); if (g->state == G_READY) remove(m);
+    ui_select_game((int)(g - g_games));
+}
 static void setup_dir(Game *g, char *out, int cap) {
-    ini_gets(g_cfg, g->id, "SetupFolder", "", out, cap); if (out[0]) return;
-    if (setup_made(g->install)) snprintf(out, cap, "%s", g->install); else setup_default_dir(out, cap);
+    if (g->state == G_READY) { snprintf(out, cap, "%s", g->install); return; }
+    ini_gets(g_cfg, g->id, "SetupFolder", "", out, cap); if (!out[0]) setup_default_dir(out, cap);
 }
 /* progress lines are "[ 42%] text | time left", problems "error: text" */
 static void setup_line(const char *l) {
@@ -622,10 +611,10 @@ static int update_run(const char *script, const char *what, char *err, int cap) 
 }
 static void update_start(int install, int quiet) {   /* quiet: the look at the launcher's start says nothing unless there is a new version */
     char err[256];
-    if (proc_running()) { if (!quiet) status("Wait until the current task is done.", 0); return; }
+    if (proc_running() || (install && hd_downloading())) { if (!quiet) status("Wait until the current task is done.", 0); return; }
     up.pct = 0; up.err[0] = 0; up.quiet = quiet; snprintf(up.msg, sizeof up.msg, "Starting the update...");
     if (!update_run("setup", install ? "-Install" : "-Check", err, sizeof err)) { if (!quiet) status("%s", err); return; }
-    up.on = install ? 2 : 1; if (install) { su.done = 0; ui_set_page(P_SETUP); }
+    up.on = install ? 2 : 1; if (install) { su.done = 0; setup_open(); }
 }
 static void update_poll(void) {
     if (!up.on) return;
@@ -654,37 +643,46 @@ static void setup_poll(void) {
     if (run) return;
     su.on = 0; su.done = 1; su.code = proc_exit_code();
     Game *g = &g_games[0]; char dir[PATHMAX]; setup_dir(g, dir, sizeof dir);
-    if (!su.code) { game_set_install(g, dir); ui_select_game(0); status("%s is ready to play.", g->title); }
+    if (!su.code) { use_folder(g, dir); status("%s is ready to play.", g->title); }
     else if (!su.err[0]) snprintf(su.err, sizeof su.err, "The setup was stopped. Starting it again continues where it can.");
 }
 static void path_box(float x, float y, float w, const char *path, const char *none) {
     R(x, y, w, 44, 3, C_WELL); FR(x, y, w, 44, 3, 1, HEX(0x37333e, 255));
     gfx_clip((int)X(x + 8), (int)X(y), (int)X(w - 16), (int)X(44)); T(F_MONO, 13, 0, x + 14, y + 13, path[0] ? C_TEXT2 : C_DIM, path[0] ? path : none); gfx_noclip(C);
 }
+/* the one game folder: the setup builds there and Play starts the game from there. Picking a folder that holds a game uses it at
+ * once; any other gets a GauntletDL-Native folder of its own for the setup to fill */
+static void setup_folder(Game *g, float x, float y, float w, const char *dir) {
+    int here = g->state == G_READY && !strcmp(dir, g->install);
+    eyebrow(x + 24, y, "GAME FOLDER");
+    path_box(x + 24, y + 26, w - 184, dir, "");
+    T(F_REG, 14, 0, x + 24, y + 80, C_DIM, here ? "The game is here, and Play starts it from here." : "The game will be built here. Already have it on this PC? Choose its folder instead.");
+    if (!button(601, x + w - 144, y + 26, 120, 44, "Change...", 0, !su.on && up.on != 2)) return;
+    char f[PATHMAX - 24], d[PATHMAX]; if (!plat_pick_folder(f, sizeof f, "Choose the game's folder, or where a new one should go")) return;
+    size_t L = strlen(f); while (L && (f[L - 1] == '\\' || f[L - 1] == '/')) f[--L] = 0;
+    if (g->find_install(f) || setup_made(f) || (L > 17 && !strcmp(f + L - 17, "GauntletDL-Native"))) snprintf(d, sizeof d, "%s", f); else snprintf(d, sizeof d, "%s\\GauntletDL-Native", f);
+    ini_set(g_cfg, g->id, "SetupFolder", d); use_folder(g, d);
+    status(g->state == G_READY ? "Found %s." : "No game there yet. The setup will build it.", g->title);
+}
 static void setup_page(void) {
-    Game *g = &g_games[0]; float x = 276, y = 44, w = LW - 276 - 56; char disc[PATHMAX], dir[PATHMAX], v0[64], v1[64];
+    Game *g = &g_games[g_sel]; float x = 276, y = 44, w = LW - 276 - 56; char disc[PATHMAX], dir[PATHMAX], v0[64], v1[64];
     eyebrow(x, y, "DARK LEGACY  ·  SETUP"); T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Set up the game");
     if (!setup_have()) {
-        TWRAP(F_REG, 16, 26, x, y + 78, 860, C_TEXT2, "The game will be built on this PC from your own disc (USA, GUNE5D): the setup extracts the disc, downloads the compiler once and compiles the game from its source code. It comes with the first release of the launcher.\n\nUntil then, choose a folder that already holds GauntletDL.exe and the game's files on the Game files page.");
-        if (button(605, x, y + 250, 190, 46, "Game files", 0, 1)) ui_set_page(P_FILES);
+        TWRAP(F_REG, 16, 26, x, y + 78, 860, C_TEXT2, "The game will be built on this PC from your own disc (USA, GUNE5D): the setup extracts the disc, downloads the compiler once and compiles the game from its source code. It comes with the first release of the launcher.\n\nUntil then, choose a folder that already holds GauntletDL.exe and the game's files.");
+        setup_dir(g, dir, sizeof dir); R(x, y + 270, w, 138, 4, HEX(0x19171c, 225)); FR(x, y + 270, w, 138, 4, 1, HEX(0x37333e, 255));
+        setup_folder(g, x, y + 290, w, dir);
         return;
     }
     TWRAP(F_REG, 16, 26, x, y + 78, w, C_TEXT2, "The game is built on this PC from your own disc (USA, Revision 1). It extracts the disc, downloads the compiler once (about 180 MB) and compiles the game from its source code: a few minutes on a fast PC, longer on a slow laptop, and about 2.5 GB of space. Saves and settings are kept when you run it again.");
     setup_dir(g, dir, sizeof dir); setup_disc(g, dir, disc, sizeof disc);
     float yy = y + 200;
-    R(x, yy, w, 216, 4, HEX(0x19171c, 225)); FR(x, yy, w, 216, 4, 1, HEX(0x37333e, 255));
+    R(x, yy, w, 236, 4, HEX(0x19171c, 225)); FR(x, yy, w, 236, 4, 1, HEX(0x37333e, 255));
     eyebrow(x + 24, yy + 20, "YOUR DISC (.ISO, .GCM, .CISO, OR SYS\\MAIN.DOL OF AN EXTRACTED DISC)");
     path_box(x + 24, yy + 46, w - 184, disc, "No disc chosen");
     if (button(600, x + w - 144, yy + 46, 120, 44, "Browse...", 0, !su.on)) { char f[PATHMAX];
         if (plat_pick_file(f, sizeof f, "Choose your Gauntlet Dark Legacy (USA, Revision 1) disc", "GameCube disc (*.iso, *.gcm, *.ciso) or extracted disc (sys\\main.dol)", "*.iso;*.gcm;*.ciso;main.dol")) ini_set(g_cfg, g->id, "Disc", f); }
-    eyebrow(x + 24, yy + 118, "GAME FOLDER");
-    path_box(x + 24, yy + 144, w - 184, dir, "");
-    if (button(601, x + w - 144, yy + 144, 120, 44, "Change...", 0, !su.on)) { char f[PATHMAX - 24], d[PATHMAX];
-        if (plat_pick_folder(f, sizeof f, "Where should the game folder (GauntletDL-Native) go?")) {
-            size_t L = strlen(f); while (L && (f[L - 1] == '\\' || f[L - 1] == '/')) f[--L] = 0;
-            if (setup_made(f) || (L > 17 && !strcmp(f + L - 17, "GauntletDL-Native"))) snprintf(d, sizeof d, "%s", f); else snprintf(d, sizeof d, "%s\\GauntletDL-Native", f);
-            ini_set(g_cfg, g->id, "SetupFolder", d); } }
-    yy += 236;
+    setup_folder(g, x, yy + 118, w, dir);
+    yy += 256;
     int upd = setup_update(g, v0, v1, sizeof v0);
     if (up.on == 2 || (up.err[0] && !up.on && !su.on)) {
         char lb[64]; snprintf(lb, sizeof lb, up.on ? "UPDATING  ·  %d%%" : "UPDATE NOT FINISHED", up.pct); eyebrow(x, yy + 4, lb);
@@ -705,13 +703,201 @@ static void setup_page(void) {
     else T(F_REG, 14, 0, x, yy + 18, C_DIM, "The built game contains the game's own program: keep it to yourself and share this release instead.");
 }
 void ui_first_page(void) {
-    Game *g = &g_games[0]; if (g->state != G_READY && setup_have()) g_page = P_SETUP;
+    Game *g = &g_games[0]; if (g->state != G_READY && setup_have()) setup_open();
     char v0[64], v1[64], dir[PATHMAX], disc[PATHMAX]; int after = ini_geti(g_cfg, "Launcher", "AfterUpdate", 0);
     if (after) ini_seti(g_cfg, "Launcher", "AfterUpdate", 0);
     if (after && setup_update(g, v0, v1, sizeof v0)) {              /* the game follows by itself */
         snprintf(dir, sizeof dir, "%s", g->install); setup_disc(g, dir, disc, sizeof disc);
-        ui_set_page(P_SETUP); setup_start(g, disc, dir);
+        setup_open(); setup_start(g, disc, dir);
     } else if (update_have() && ini_geti(g_cfg, "Launcher", "CheckUpdates", 1)) update_start(0, 1);
+}
+
+/* ---- HD Extras: the HD interface art (hdpack.c): its switch, its folder, what is in it, and the download. The folder is
+ * [Graphics] HDAssetsFolder in graphics.ini, which the game reads (port/host/hdart.c); without it, "HD Assets" in the game folder ---- */
+static int extras_dir(Game *g, char *out, int cap) {     /* 1: a folder of the player's own */
+    char f[PATHMAX + 64]; snprintf(f, sizeof f, "%s/graphics.ini", g->install); ini_gets(f, "Graphics", "HDAssetsFolder", "", out, cap);
+    if (out[0]) return 1;
+    snprintf(out, cap, "%s%s" HD_DIR, g->install, strchr(g->install, '/') ? "/" : "\\"); return 0;
+}
+static void extras_set(Game *g, const char *dir) {
+    char f[PATHMAX + 64], d[PATHMAX + 64]; snprintf(f, sizeof f, "%s/graphics.ini", g->install);
+    snprintf(d, sizeof d, "%s%s" HD_DIR, g->install, strchr(g->install, '/') ? "/" : "\\");
+    if (!ini_set(f, "Graphics", "HDAssetsFolder", strcmp(d, dir) ? dir : "")) status("Couldn't write %s", f);
+    hd_note_clear();
+}
+/* looks at the folder when the launcher starts, when the game folder or the art's folder changes, and now and then while the page is open */
+static void extras_poll(void) {
+    static char was[PATHMAX * 2 + 8]; static long long at; static int page = -1; Game *g = &g_games[0]; hd_poll();
+    if (g->state != G_READY) return;
+    int open = g_page == P_EXTRAS, came = open && page != g_page; page = g_page;
+    if (was[0] && !open) return;
+    char d[PATHMAX], now[PATHMAX * 2 + 8]; extras_dir(g, d, sizeof d); snprintf(now, sizeof now, "%s|%s", g->install, d);
+    if (strcmp(now, was) || came || (open && plat_now_ms() - at > 5000 && hd_phase() == HD_IDLE)) { snprintf(was, sizeof was, "%s", now); at = plat_now_ms(); hd_check(d, g->install, 0); }
+}
+static int extras_bad(void) { const HdInfo *i = hd_info(); return i->state == HD_PARTIAL || i->state == HD_CHANGED; }
+static void extras_page(void) {
+    static const GSet sw = { "HD Interface", "Sharper letters, symbols, menus, level maps and loading pictures. Off: the original ones", "graphics.ini", "Graphics", "SharpText", GS_SWITCH, 1 };
+    Game *g = &g_games[g_sel]; float x = 276, w = LW - 276 - 56, y = 160; char dir[PATHMAX], b[PATHMAX + 200], sz[32];
+    if (!gs_head("HD Extras", "Optional upgrades, kept apart from the game. " GS_APPLY)) return;
+    int own = extras_dir(g, dir, sizeof dir), ph = hd_phase(), dl = hd_downloading(), bad; const HdInfo *in = hd_info();
+    snprintf(sz, sizeof sz, "%.0f MB", hd_size() / 1e6);
+    eyebrow(x, y, "HD INTERFACE ART"); y += 26;
+    R(x, y, w, 66 + 212, 4, HEX(0x19171c, 225)); FR(x, y, w, 66 + 212, 4, 1, C_BOX_LINE);     /* one panel: the switch, the folder, the download */
+    gs_bare = 1; y += gs_row(3500, x + 6, y + 4, w - 12, &sw, 1); gs_bare = 0;
+    gfx_line(C, X(x + 24), X(y), X(x + w - 24), X(y), 1, C_LINE);
+    /* where it is */
+    eyebrow(x + 24, y + 18, "FOLDER");
+    float bx = x + w - 24 - 150, pw = bx - 12 - (x + 24) - (own ? 142 : 0);
+    snprintf(b, sizeof b, "%s", dir);                    /* a long path loses its beginning, not its end */
+    for (size_t cut = 0; TW(F_MONO, 13, 0, b) > pw - 32 && cut + 4 < strlen(dir); ) { cut += 2; while ((dir[cut] & 0xC0) == 0x80) cut++; snprintf(b, sizeof b, "...%s", dir + cut); }
+    path_box(x + 24, y + 42, pw, b, "");
+    if (own && button(3511, bx - 142, y + 42, 130, 44, "Use default", 0, !dl)) { extras_set(g, ""); return; }
+    if (button(3510, bx, y + 42, 150, 44, "Choose folder", 0, !dl)) { char f[PATHMAX], d[PATHMAX];
+        if (plat_pick_folder(f, sizeof f, "Where is the HD art, or where should it go?")) { hd_resolve(f, d, sizeof d);
+            if (strlen(d) > 185) status("That folder's path is too long for the game. Choose a shorter one.", 0); else extras_set(g, d); }
+        return; }
+    /* what is in it */
+    Color dot = C_DIM; const char *head = "Checking..."; b[0] = 0;
+    if (in->state == HD_VALID) { dot = C_OK; head = "Valid"; snprintf(b, sizeof b, in->extra ? "All %d files are the original download, and there are %d other packs." : "All %d files are the original download.", in->ok, in->extra); }
+    else if (in->state == HD_PARTIAL) { dot = C_WARN; head = "Incomplete"; snprintf(b, sizeof b, "%d of %d files are missing. The game shows its original pictures for those.", in->missing, hd_files()); }
+    else if (in->state == HD_CHANGED) { dot = C_WARN; head = "Changed"; char m[48] = ""; if (in->missing) snprintf(m, sizeof m, ", and %d missing", in->missing);
+        snprintf(b, sizeof b, "%d of %d files differ from the download%s. Fine if you changed them yourself: the game still uses them.", in->changed, hd_files(), m); }
+    else if (in->state == HD_OWN) { dot = C_OK; head = "Your own art"; snprintf(b, sizeof b, "%d packs that aren't from the download. The game uses them.", in->extra); }
+    else if (in->state == HD_NONE) { dot = C_WARN; head = "Not found"; snprintf(b, sizeof b, own && in->gone ? "This folder isn't there right now. Is its drive connected?" : "There is no HD art in this folder yet. Download it below, or choose the folder that has it."); }
+    if (in->state != HD_NONE && in->where != HD_THERE) { char t[300]; snprintf(t, sizeof t, "%s", b); dot = C_WARN;
+        snprintf(b, sizeof b, in->where == HD_LOOSE ? "Found beside GauntletDL.exe instead: %s" : in->gone ? "This folder isn't there right now, so the game uses the art in its own folder: %s" : "Nothing in this folder, so the game uses the art in its own folder: %s", t); }
+    if (ph == HD_CHECKING) { long long dn, to; hd_progress(&dn, &to);    /* (reading the files; a look that finds nothing new says nothing) */
+        if (to > 0) { dot = C_DIM; head = "Checking..."; snprintf(b, sizeof b, "%d%%", (int)(dn * 100 / to)); } }
+    float sy = y + 102, hw = TW(F_SEMI, 15, 0, head);
+    gfx_circle(C, X(x + 30), X(sy + 10), X(4.5f), dot); T(F_SEMI, 15, 0, x + 46, sy, C_PAPER, head);
+    TWRAP(F_REG, 14, 20, x + 46 + hw + 16, sy + 1, w - 46 - hw - 16 - 24 - 162, C_TEXT2, b);
+    if (button(3512, bx + 20, sy - 6, 130, 34, "Check again", 0, ph == HD_IDLE)) { hd_note_clear(); hd_check(dir, g->install, 1); }
+    /* the download */
+    gfx_line(C, X(x + 24), X(y + 146), X(x + w - 24), X(y + 146), 1, C_LINE);
+    float dy = y + 157;
+    if (dl) {
+        static long long at, had; static float rate; long long dn, to, now = plat_now_ms(); hd_progress(&dn, &to);
+        if (dn < had || !at || !dn) { at = now; had = dn; rate = 0; }
+        else if (now - at >= 1000) { float r = (dn - had) * 1000.f / (now - at); rate = rate > 0 && r > 0 ? rate * .7f + r * .3f : r; at = now; had = dn; }
+        if (ph == HD_STOPPING) snprintf(b, sizeof b, "Stopping...");
+        else if (ph == HD_UNPACKING) snprintf(b, sizeof b, "Unpacking...");
+        else if (ph == HD_VERIFYING) snprintf(b, sizeof b, "Putting the files in place...");
+        else if (!dn) snprintf(b, sizeof b, "Connecting to the Internet Archive...");
+        else { int n = snprintf(b, sizeof b, "Downloading  ·  %.0f of %.0f MB", dn / 1e6, to / 1e6);
+            if (rate > 1000) { int left = (int)((to - dn) / rate) + 1; n += snprintf(b + n, sizeof b - n, "  ·  %.1f MB/s", rate / 1e6);
+                snprintf(b + n, sizeof b - n, left > 90 ? "  ·  about %d minutes left" : "  ·  about %d seconds left", left > 90 ? (left + 30) / 60 : left); }
+            else if (at && now - at < 900 && rate == 0 && had) snprintf(b + n, sizeof b - n, "  ·  waiting for the server"); }
+        T(F_REG, 14, 0, x + 24, dy, C_TEXT2, b);
+        float p = ph == HD_DOWNLOADING && to > 0 ? dn / (float)to : ph == HD_STOPPING ? 0 : 1;
+        R(x + 24, dy + 28, w - 48 - 162, 8, 4, C_WELL); if (p > .004f) RH(x + 24, dy + 28, (w - 48 - 162) * p, 8, 4, acc2, acc);
+        if (button(3520, bx, dy, 150, 44, "Cancel", 0, ph == HD_DOWNLOADING)) hd_cancel();
+        return;
+    }
+    const char *note = hd_note(&bad); int have = in->state == HD_VALID && in->where == HD_THERE, fix = extras_bad() && in->where == HD_THERE;
+    snprintf(b, sizeof b, have ? "Nothing to download." : fix ? "Repair downloads the %s again from the Internet Archive. Files you changed are kept beside the new ones." : "Downloads the art (%s) from the Internet Archive into this folder.", sz);
+    TWRAP(F_REG, 14, 20, x + 24, dy + (note[0] ? 2 : 12), w - 48 - 330, note[0] ? bad ? C_WARN : C_OK : C_TEXT2, note[0] ? note : b);
+    if (button(3521, bx - 162, dy, 150, 44, "Web page", 0, 1)) plat_open_folder(HD_PAGE);
+    snprintf(b, sizeof b, fix ? "Repair" : "Download");
+    if (button(3522, bx, dy, 150, 44, b, !have, !have && in->state != HD_UNKNOWN && up.on != 2)) {
+        if (!hd_download(dir, g->install)) status("Wait until the current task is done.", 0); }
+}
+
+/* ---- Save files: the heroes in the game's save folder, their backups, and putting one back (saves.c) ---- */
+static struct { int rev; long long at; char open[64]; } sv;      /* open: the backup whose heroes are listed */
+static int day_no(const int *v) { int y = v[0] - (v[1] <= 2), m = (v[1] + 9) % 12; return y * 365 + y / 4 - y / 100 + y / 400 + (m * 153 + 2) / 5 + v[2]; }
+static char *sv_when(const int *v, char *out, int cap) {
+    static const char *const mon[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+    int now[6]; plat_local_time(0, now); int ago = day_no(now) - day_no(v);
+    if (ago == 0 || ago == 1) snprintf(out, cap, "%s, %02d:%02d", ago ? "Yesterday" : "Today", v[3], v[4]);
+    else snprintf(out, cap, "%d %s %d, %02d:%02d", v[2], mon[v[1] >= 1 && v[1] <= 12 ? v[1] - 1 : 0], v[0], v[3], v[4]);
+    return out;
+}
+static char *sv_time(const SaveHero *h, char *out, int cap) { int v[6]; plat_local_time(h->time, v); return sv_when(v, out, cap); }
+static char *sv_what(const SaveHero *h, char *out, int cap) {     /* "Level 14 Teal Valkyrie" */
+    if (h->state != SV_OK) snprintf(out, cap, h->state == SV_NEWER ? "Saved by a newer version of the game" : "This file can't be read. The game lists it as Damaged.");
+    else snprintf(out, cap, "Level %d %s %s", h->level, saves_color(h->color), saves_class(h->cls));
+    return out;
+}
+static void sv_fit(int f, float px, float w, char *s) {           /* too long: ends in "..." */
+    size_t n = strlen(s); if (TW(f, px, 0, s) <= w) return;
+    while (n > 3 && TW(f, px, 0, s) > w) { n--; snprintf(s + n - 3, 4, "..."); }
+}
+static void sv_did(int ok, const char *msg) { (void)ok; status("%s", msg); sv.at = 0; }
+/* a backup's hero: what it is, what it would replace, and the button. 0: pressed, the lists are new */
+static int sv_backup_hero(Game *g, int id, float x, float y, float w, const SaveBackup *b, const SaveHero *h, int *replaces, int *can) {
+    char t[160], u[64], line[400], msg[256]; const SaveHero *now = NULL; int num = h->state == SV_OK ? saves_target(h, &now) : -2;
+    sv_what(h, t, sizeof t); sv_time(h, u, sizeof u); if (u[0] > '9') u[0] |= 32;      /* saved today, ... */
+    if (h->state == SV_OK) snprintf(line, sizeof line, "%s  ·  %s  ·  %d gold  ·  saved %s", h->name, t, h->gold, u); else snprintf(line, sizeof line, "%s", t);
+    T(F_REG, 14.5f, 0, x, y + 6, h->state == SV_OK ? C_PAPER : C_DIM, line);
+    if (num == -1) snprintf(line, sizeof line, "The same as your save now.");
+    else if (num >= 0 && now && now->state == SV_OK) { sv_what(now, t, sizeof t); sv_time(now, u, sizeof u); if (u[0] > '9') u[0] |= 32;
+        snprintf(line, sizeof line, "Replaces %s, %s, %d gold, saved %s%s. A copy of that is kept.", now->name, t, now->gold, u, now->time > h->time ? " (newer)" : ""); }
+    else if (num >= 0 && now) snprintf(line, sizeof line, "Replaces a file that can't be read. A copy of that is kept.");
+    else if (num >= 0) snprintf(line, sizeof line, num == h->num ? "This hero isn't in your saves now." : "Comes back as one more hero. Nothing is replaced.");
+    else snprintf(line, sizeof line, "It can't be restored.");
+    T(F_REG, 13, 0, x, y + 29, now ? C_WARN : C_DIM, line);
+    if (num >= 0) { ++*can; if (now) ++*replaces; }
+    if (num >= 0 && button(id, x + w - 120, y + 7, 120, 36, now ? "Replace" : "Restore", 0, !saves_game_running())) { sv_did(saves_restore(g->install, b->id, h->num, sv.rev, msg, sizeof msg), msg); return 0; }
+    return 1;
+}
+static void saves_page(void) {
+    static float total; Game *g = &g_games[g_sel]; float x = 276, w = LW - 276 - 56, top = 150, view = LH - top - 30; char msg[256], p[PATHMAX + 64], t[400], u[64];
+    if (!gs_head("Save files", "Your heroes, as the game last saved them. Each class a hero has played keeps its own level and gold.")) return;
+    long long tick = plat_now_ms(); static char was[PATHMAX];
+    if (!sv.at || tick - sv.at >= 2000 || strcmp(was, g->install)) { sv.rev = saves_look(g->install, 0); sv.at = tick; snprintf(was, sizeof was, "%s", g->install); }
+    int nh, nb, run = saves_game_running(); const SaveHero *hs = saves_heroes(&nh);
+    if (button(3600, x + w - 150, 72, 150, 44, "Open folder", 0, 1)) { snprintf(p, sizeof p, "%s/save", g->install);
+        if (plat_exists(p)) plat_open_folder(p); else status("There is no save folder yet. The game makes it when it first saves.", 0); }
+    if (button(3601, x + w - 312, 72, 150, 44, "Back up all", 0, nh > 0)) { sv_did(saves_backup(g->install, -1, msg, sizeof msg), msg); return; }
+
+    float maxs = total - view; if (maxs < 0) maxs = 0;
+    if (inside(x, top, w, view) && wheel != 0) { scroll[g_page] -= wheel * 60; wheel = 0; }
+    if (scroll[g_page] > maxs) scroll[g_page] = maxs; if (scroll[g_page] < 0) scroll[g_page] = 0;
+    int click = mclick; if (!inside(x, top, w, view)) mclick = 0;
+    gfx_clip((int)X(x - 4), (int)X(top), (int)X(w + 8), (int)X(view));
+    float y = top - scroll[g_page], y0 = y;
+    snprintf(t, sizeof t, nh == 1 ? "1 HERO" : "%d HEROES", nh); eyebrow(x, y + 8, nh ? t : "HEROES"); y += 34;
+    if (!nh) { R(x, y, w, 66, 4, HEX(0x19171c, 225)); FR(x, y, w, 66, 4, 1, C_BOX_LINE);
+        T(F_REG, 14.5f, 0, x + 20, y + 22, C_TEXT2, "No saved heroes yet. They appear here once the game has saved one."); y += 76; }
+    for (int i = 0; i < nh; i++) {
+        const SaveHero *h = &hs[i]; if (y > LH || y + 96 < top) { y += 96; continue; }
+        R(x, y, w, 88, 4, HEX(0x19171c, 225)); FR(x, y, w, 88, 4, 1, C_BOX_LINE);
+        const Image *im = h->state == SV_OK ? gdl_hero_picture(g->install, h->cls, h->color) : NULL;
+        if (im) gfx_image(C, im, X(x + 1), X(y + 1), X(75), X(86), 1); else R(x + 1, y + 1, 75, 86, 3, C_WELL);
+        float tx = x + 96, c1 = x + w - 560, c2 = x + w - 420;
+        if (h->state == SV_OK) {
+            float ty = y + (h->others[0] ? 11 : 19); T(F_SEMI, 19, 0, tx, ty, C_PAPER, h->name); T(F_REG, 14.5f, 0, tx, ty + 27, C_TEXT2, sv_what(h, t, sizeof t));
+            if (h->others[0]) { snprintf(t, sizeof t, "Also played: %s", h->others); sv_fit(F_REG, 12.5f, c1 - tx - 20, t); T(F_REG, 12.5f, 0, tx, y + 61, C_DIM, t); }
+            T(F_REG, 11, 2, c1, y + 21, C_DIM, "GOLD"); snprintf(t, sizeof t, "%d", h->gold); T(F_REG, 15.5f, 0, c1, y + 42, HEX(0xe4dccb, 255), t);
+        } else { snprintf(t, sizeof t, "Hero file %d", h->num); T(F_SEMI, 19, 0, tx, y + 19, C_WARN, t); T(F_REG, 14.5f, 0, tx, y + 47, C_TEXT2, sv_what(h, t, sizeof t)); }
+        T(F_REG, 11, 2, c2, y + 21, C_DIM, "LAST SAVED"); T(F_REG, 15.5f, 0, c2, y + 42, HEX(0xe4dccb, 255), sv_time(h, u, sizeof u));
+        if (h->state == SV_OK && button(3700 + i, x + w - 140, y + 22, 120, 44, "Back up", 0, 1)) { sv_did(saves_backup(g->install, h->num, msg, sizeof msg), msg); goto done; }
+        y += 96;
+    }
+    y += 14; eyebrow(x, y + 8, "BACKUPS"); y += 34;
+    const SaveBackup *bs = saves_backups(&nb);
+    if (run && nb) { T(F_REG, 14, 0, x, y, C_WARN, "The game is running. Close it to restore a hero."); y += 30; }
+    if (!nb) { T(F_REG, 14.5f, 0, x, y, C_DIM, "None yet. A backup is a copy of your heroes that you can put back later."); y += 30; }
+    for (int i = 0; i < nb; i++) {
+        const SaveBackup *b = &bs[i]; int on = !strcmp(sv.open, b->id), many = b->n > 1; float h = 58 + (on ? b->n * 56 + 8 + many * 52 : 0);
+        if (y > LH || y + h < top) { y += h + 8; continue; }
+        R(x, y, w, h, 4, HEX(0x19171c, 225)); FR(x, y, w, h, 4, 1, on ? alpha(acc, 150) : C_BOX_LINE);
+        T(F_MED, 15.5f, 0, x + 20, y + 19, C_PAPER, sv_when(b->when, u, sizeof u));
+        size_t n = 0; t[0] = 0; for (int k = 0; k < b->n && n + 24 < sizeof t; k++) n += snprintf(t + n, sizeof t - n, "%s%s", k ? ", " : "", b->h[k].state == SV_OK ? b->h[k].name : "a file that can't be read");
+        sv_fit(F_REG, 14.5f, 440, t); T(F_REG, 14.5f, 0, x + 250, y + 20, C_TEXT2, t);
+        if (b->kept) T(F_REG, 13, 0, x + 720, y + 21, C_DIM, "Replaced by a restore");
+        if (button(3900 + i, x + w - 140, y + 9, 120, 40, on ? "Close" : "Restore...", 0, 1)) snprintf(sv.open, sizeof sv.open, "%s", on ? "" : b->id);
+        else if (on) {
+            int rep = 0, can = 0; float yy = y + 58; gfx_line(C, X(x + 20), X(yy), X(x + w - 20), X(yy), 1, C_LINE); yy += 4;
+            for (int k = 0; k < b->n; k++) { if (!sv_backup_hero(g, 100000 + k, x + 20, yy, w - 40, b, &b->h[k], &rep, &can)) goto done; yy += 56; }
+            if (many) { char id[64]; snprintf(id, sizeof id, "%s", b->id); snprintf(t, sizeof t, rep ? "Restore all, replacing %d" : "Restore all", rep);
+                if (button(3602, x + w - 20 - 240, yy + 6, 240, 36, t, 0, can > 0 && !run)) { sv_did(saves_restore(g->install, id, -1, sv.rev, msg, sizeof msg), msg); goto done; } }
+        }
+        y += h + 8;
+    }
+    total = y - y0 + 10;
+done:
+    mclick = click; gfx_noclip(C);
 }
 
 static void simple_page(const char *eb, const char *title, const char *body) {
@@ -725,7 +911,7 @@ static void log_page(void) {
     static const Setting lg = { "Write log files", "Off for normal play. Turn it on before reporting a problem, play until it happens, then send gdl.log from the game folder.", "Launcher", "Logs", S_TOGGLE, 0 };
     setting_row(1200, x, y + 84, w, &lg); y += 70;
     R(x, y + 90, w, LH - y - 140, 4, HEX(0x0e0d10, 235)); FR(x, y + 90, w, LH - y - 140, 4, 1, HEX(0x37333e, 255));
-    if (g->state != G_READY) { T(F_MONO, 13, 0, x + 20, y + 110, C_DIM, "Choose the game folder on the Game files page first."); return; }
+    if (g->state != G_READY) { T(F_MONO, 13, 0, x + 20, y + 110, C_DIM, "Choose the game folder on the Set up page first."); return; }
     char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/gdl.log", g->install);
     FILE *f = fopen(p, "rb"); if (!f) { T(F_MONO, 13, 0, x + 20, y + 110, C_DIM, "No log. One is written only while the switch above is on."); return; }
     static char buf[16384]; fseek(f, 0, SEEK_END); long n = ftell(f); long st = n > 16000 ? n - 16000 : 0; fseek(f, st, SEEK_SET);
@@ -750,19 +936,23 @@ static void sidebar(void) {
     emblem(26, 26);
     T(F_SEMI, 19.5f, .4f, 26, 80, C_PAPER, "Gauntlet Launcher");
     T(F_REG, 12, 0, 26, 108, C_DIM, "version " LAUNCHER_VERSION);
-    float y = 155;
-    for (int i = 0; i < P_COUNT; i++) {
-        if (i == P_SETUP || i == P_LOG) { gfx_line(C, X(22), X(y + 8), X(198), X(y + 8), 1, C_LINE); y += 18; }
+    const Game *g = &g_games[g_sel]; char nm[64]; snprintf(nm, sizeof nm, "%s", g->title); upper(nm); eyebrow(28, 150, nm);
+    float y = 176;
+    for (int i = 0, grp = 0; i < P_COUNT; i++) {
+        if (!page_on(g, i)) continue;
+        int gi = i < P_SETUP ? 0 : i < P_LOG ? 1 : 2;
+        if (gi != grp) { grp = gi; gfx_line(C, X(22), X(y + 8), X(198), X(y + 8), 1, C_LINE); y += 18; }
         int on = i == g_page, hov = inside(16, y, 188, 39);
         if (on) { RH(16, y, 188, 39, 4, accd, alpha(accd, 200)); R(16, y, 3, 39, 0, acc); }
         else if (hov) R(16, y, 188, 39, 4, HEX(0xffffff, 10));
         T(F_REG, 15, 0, 28, y + 10, on ? HEX(0xffffff, 255) : HEX(0xddd5c6, 255), page_names[i]);
+        if (i == P_EXTRAS && extras_bad()) gfx_circle(C, X(188), X(y + 19.5f), X(3.5f), C_WARN);
         if (hov) { hot_id = 100 + i; if (mclick) ui_set_page(i); }
         y += 42;
     }
     if (update_have()) { char lb[64]; snprintf(lb, sizeof lb, up.on == 2 ? "Updating..." : up.on == 1 && !up.quiet ? "Checking..." : up.ver[0] ? "Get %s" : "Check for updates", up.ver);
       if (button(20, 26, 854, 166, 36, lb, up.ver[0] && !up.on, !up.on && !proc_running())) update_start(up.ver[0] != 0, 0); }
-    T(F_REG, 12, 0, 26, 902, C_DIM, "Unofficial fan project."); T(F_REG, 12, 0, 26, 918, C_DIM, "Your own disc required.");
+    T(F_REG, 12, 0, 26, 902, C_DIM, "Unofficial fan project."); T(F_REG, 12, 0, 26, 918, C_DIM, g->playable ? "Your own disc required." : "Your own copy required.");
 }
 
 static void background_draw(void) {
@@ -798,12 +988,13 @@ void ui_select_game(int i) {
     if (i < 0 || i >= g_ngames) return;
     g_sel = i; Game *g = &g_games[i];
     game_load_art(g, g_data);
-    if (g->playable && g->state == G_READY && g->art_bg.w) { acc = g->accent; acc2 = g->accent2; accd = g->accent_dark; }
+    if (!page_on(g, g_page)) ui_set_page(P_PLAY);
+    if (!g->playable || (g->state == G_READY && g->art_bg.w)) { acc = g->accent; acc2 = g->accent2; accd = g->accent_dark; }
     else { acc = A_DEF; acc2 = A_DEF2; accd = A_DEFD; }
     g_shot = 0; g_shot_t = 0; bg_key = -1;
     ini_set(g_cfg, "Launcher", "LastGame", g->id);
 }
-void ui_set_page(int p) { if (p >= 0 && p < P_COUNT) g_page = p; cap.kind = 0; }
+void ui_set_page(int p) { if (p >= 0 && p < P_COUNT && page_on(&g_games[g_sel], p)) g_page = p; cap.kind = 0; }
 int ui_should_quit(void) { return g_quit; }
 int ui_busy(void) { return up.on != 1; }
 int ui_next_ms(void) {   /* how long the window may sleep before the picture changes by itself */
@@ -811,7 +1002,9 @@ int ui_next_ms(void) {   /* how long the window may sleep before the picture cha
     Game *g = &g_games[g_sel];
     if (g_page == P_PLAY && g->n_shots > 1 && g_shot_t) best = 5000 - (now - g_shot_t);
     if (g_status[0] && now - g_status_t < 5000) { long long s = 5000 - (now - g_status_t); if (best < 0 || s < best) best = s; }
-    if (su.on || up.on) { if (best < 0 || best > 200) best = 200; }
+    if (su.on || up.on || hd_phase() != HD_IDLE) { if (best < 0 || best > 200) best = 200; }
+    if (g_page == P_EXTRAS && (best < 0 || best > 5100)) best = 5100;      /* it looks at the folder again */
+    if (g_page == P_SAVES && (best < 0 || best > 2000)) best = 2000;        /* and at the saves */
     if (best < 0) return -1; return best < 1 ? 1 : (int)best;
 }
 
@@ -824,7 +1017,7 @@ void ui_init(const char *root, const char *data) {
     static const char *fn[F_COUNT] = { "Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf", "JetBrainsMono-Regular.ttf" };
     for (int i = 0; i < F_COUNT; i++) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/fonts/%s", g_root, fn[i]); if (!font_load(i, p)) fprintf(stderr, "font missing: %s\n", p); }
     text_size_load();
-    games_init(g_data, g_cfg);
+    games_init(g_data, g_cfg); hd_init(g_data);
     make_default_bg();
     if (!g_games[0].install[0]) {   /* the launcher put in the game folder, or a set-up game beside it: find that game */
         char d[PATHMAX]; snprintf(d, sizeof d, "%s", g_root);
@@ -853,9 +1046,10 @@ void ui_event(const Event *e) {
     }
     if (e->type == EV_KEY && !e->key) return;
     if (e->type == EV_KEY) {
-        if (e->key == K_ESC) { if (proc_running() && ui_busy()) status("Still working: stop it first, or close the window.", 0); else g_quit = 1; }
-        if (e->key == K_DOWN) ui_set_page((g_page + 1) % P_COUNT);
-        if (e->key == K_UP) ui_set_page((g_page + P_COUNT - 1) % P_COUNT);
+        if (e->key == K_ESC) { if ((proc_running() && ui_busy()) || hd_downloading()) status("Still working: stop it first, or close the window.", 0); else g_quit = 1; }
+        if (e->key == K_DOWN || e->key == K_UP) { int p = g_page;
+            do p = (p + (e->key == K_DOWN ? 1 : P_COUNT - 1)) % P_COUNT; while (!page_on(&g_games[g_sel], p));
+            ui_set_page(p); }
         if (e->key == K_LEFT && g_page == P_PLAY) ui_select_game((g_sel + g_ngames - 1) % g_ngames);
         if (e->key == K_RIGHT && g_page == P_PLAY) ui_select_game((g_sel + 1) % g_ngames);
     }
@@ -866,7 +1060,7 @@ int ui_frame(Image *canvas, float scale) {
     gfx_clear(C, C_BG);
     hot_id = 0;
     background();
-    setup_poll(); update_poll();
+    setup_poll(); update_poll(); extras_poll();
     switch (g_page) {
     case P_PLAY: play_page(); break;
     case P_CONTROLS: controls_page(); break;
@@ -874,8 +1068,9 @@ int ui_frame(Image *canvas, float scale) {
     case P_GRAPHICS: graphics_page(); break;
     case P_RULES: rules_page(); break;
     case P_OPTIONS: options_page(); break;
+    case P_EXTRAS: extras_page(); break;
+    case P_SAVES: saves_page(); break;
     case P_SETUP: setup_page(); break;
-    case P_FILES: files_page(); break;
     case P_LOG: log_page(); break;
     case P_LAUNCHER: {
         static const Setting ts = { "Text size", "How large the launcher's text is", "Launcher", "TextSize", S_CHOICE, 1, 0, 3, n_text };

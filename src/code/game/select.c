@@ -787,6 +787,12 @@ s32 check_active_players(void) {
     }
 #endif
     new_menu_accept(-1, 1);
+#ifdef PLATFORM_PC
+    {
+        void pc_assign_starts(void);
+        pc_assign_starts();   /* everybody's Start, not only the first (controls.c) */
+    }
+#endif
     p = players;
     i = 0;
     do {

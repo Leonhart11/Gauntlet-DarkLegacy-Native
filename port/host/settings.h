@@ -9,7 +9,8 @@
  *   MSAA           0, 2, 4 or 8 samples
  *   TextureFilter  0 original (as the GameCube), 1 smooth (bilinear), 2 smooth with mipmaps (trilinear)
  *   Anisotropy     1, 2, 4, 8 or 16 (with TextureFilter 2)
- *   SharpText      1 the sharpened font pages, 0 the original glyphs
+ *   SharpText      "HD Interface": 1 the HD art (hdart.c) and sharpened font pages, 0 the original glyphs and pictures
+ *   HDAssetsFolder a path (UTF-8), read by hdart.c only: where the HD art is; missing or empty: "HD Assets" beside the program
  *   VSync          0 off, 1 on
  *   Brightness, Contrast, Saturation  percent (100 = original)
  *   Gamma          percent (100 = original; 120 = brighter mid-tones)
@@ -42,6 +43,7 @@ void gfx_settings_apply(void);  /* gfx_gl.c: puts changed settings into effect (
 /* ---- game.ini beside the program, also written by the launcher: the game's own options ----
  *   [Audio]  MusicVolume, SfxVolume 0-255 (128; how loud: ax_pc_set_volume), Stereo 0 or 1 (1)
  *   [Game]   Difficulty 0 easy, 1 medium, 2 hard (1); Compass 0 hidden, 1 shown (0)
+ *   [Game]   Camera 0 original, 1 tight (0): how closely the camera follows above 30 fps (newcam.c)
  *   [Chat]   Show 0 or 1 (1): the online chat; Left, Top, Width, Height: its window in play, on the 512x384 2D screen (Left: from
  *            the picture's left edge). The game writes them when the window is moved
  *   [Player1]-[Player8]  Rumble, AutoAim, AutoAttack 0 or 1 (1)
@@ -51,6 +53,7 @@ typedef struct GameSettings {
     int music, sfx, stereo, difficulty, compass;
     int chat, chat_x, chat_y, chat_w, chat_h;
     GamePlayerSettings player[8];
+    int camera;
 } GameSettings;
 extern GameSettings g_game;
 void game_settings_load(void);                 /* once; the first call reads the file */

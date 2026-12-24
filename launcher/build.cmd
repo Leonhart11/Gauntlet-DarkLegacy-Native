@@ -11,7 +11,7 @@ if not exist dist mkdir dist
 if not exist dist\fonts mkdir dist\fonts
 set /p VERSION=<..\port\version.txt
 windres src\gauntlet.rc -O coff -o dist\gauntlet_res.o || exit /b 1
-cc -O2 -std=gnu11 -municode -mwindows -D_WIN32_WINNT=0x0A00 -DLAUNCHER_VERSION=\"%VERSION%\" -o dist\GauntletLauncher.exe src\gfx.c src\ini.c src\games.c src\darklegacy.c src\controls.c src\ui.c src\plat_win32.c dist\gauntlet_res.o -lshell32 -lcomdlg32 -lole32 -luuid -lgdi32 -luser32 -static || exit /b 1
+cc -O2 -std=gnu11 -municode -mwindows -D_WIN32_WINNT=0x0A00 -DLAUNCHER_VERSION=\"%VERSION%\" -o dist\GauntletLauncher.exe src\gfx.c src\ini.c src\games.c src\darklegacy.c src\controls.c src\hdpack.c src\saves.c src\ui.c src\plat_win32.c dist\gauntlet_res.o -lshell32 -lcomdlg32 -lole32 -luuid -lgdi32 -luser32 -lwinhttp -static || exit /b 1
 del dist\gauntlet_res.o
 copy /y fonts\*.ttf dist\fonts\ >nul
 copy /y fonts\*LICENSE.txt dist\fonts\ >nul

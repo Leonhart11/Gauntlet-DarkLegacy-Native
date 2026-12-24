@@ -36,6 +36,13 @@
 #include "code/game/gamemain.h"
 #include "code/mb/vsprintf.h"
 #include "game/libc.h"
+
+/* stuck_count counts GameCube frames */
+#ifdef PLATFORM_PC
+#define STUCK_COUNT(e) (e)->stuck_count += pc_steps30
+#else
+#define STUCK_COUNT(e) (e)->stuck_count++
+#endif
 #ifdef PLATFORM_PC
 /* Veteran Mode: every use of the level's enemy health and damage here also takes the party's size (1.0 when it is off) */
 #include "../../../port/host/coop.h"
@@ -2428,7 +2435,7 @@ void move_logic07(int i)
              && fabsf_(ang - e->angbak) <= 0.034906585044444445)
             || move_blocked(dest, i) == 0) {
             halt = 1;
-            e->stuck_count++;
+            STUCK_COUNT(e);
         } else {
             e->stuck_count = 0;
         }
@@ -2576,7 +2583,7 @@ void move_logic08(int i)
              && fabsf_(ang - e->angbak) <= 0.034906585044444445)
             || move_blocked(dest, i) == 0) {
             halt = 1;
-            e->stuck_count++;
+            STUCK_COUNT(e);
         } else {
             e->stuck_count = 0;
         }
@@ -2754,7 +2761,7 @@ void move_logic10(int i)
                      && fabsf_(ang - e->angbak) <= 0.034906585044444445)
                     || move_blocked(dest, i) == 0) {
                     halt = 1;
-                    e->stuck_count++;
+                    STUCK_COUNT(e);
                 } else {
                     e->stuck_count = 0;
                 }
@@ -2871,7 +2878,7 @@ void move_logic10(int i)
                      && fabsf_(ang - e->angbak) <= 0.034906585044444445)
                     || move_blocked(dest, i) == 0) {
                     halt = 1;
-                    e->stuck_count++;
+                    STUCK_COUNT(e);
                 } else {
                     e->stuck_count = 0;
                 }
@@ -2979,7 +2986,7 @@ void move_logic10(int i)
                      && fabsf_(ang - e->angbak) <= 0.034906585044444445)
                     || move_blocked(dest, i) == 0) {
                     halt = 1;
-                    e->stuck_count++;
+                    STUCK_COUNT(e);
                 } else {
                     e->stuck_count = 0;
                 }
@@ -3646,7 +3653,7 @@ void move_logic20(s32 i)
                  d2 <= 0.034906585044444445))
             || move_blocked(dest, i) == 0) {
             found = 1;
-            e->stuck_count++;
+            STUCK_COUNT(e);
         } else {
             e->stuck_count = 0;
         }
@@ -4720,9 +4727,18 @@ void do_enemies(void)
             if (e->operation_count >= e->operation_speed) {
                 e->operation_count -= e->operation_speed;
             }
+#ifdef PLATFORM_PC
+            {   /* being pushed back wears off by time, so it goes as far at every frame rate */
+                f32 keep = 1.0f - 0.2f * (vb_elapsed_f < 2.0f ? vb_elapsed_f * 0.5f : 1.0f);
+                e->pushed[0] *= keep;
+                e->pushed[1] *= keep;
+                e->pushed[2] *= keep;
+            }
+#else
             e->pushed[0] = (f32)(0.8 * e->pushed[0]);
             e->pushed[1] = (f32)(0.8 * e->pushed[1]);
             e->pushed[2] = (f32)(0.8 * e->pushed[2]);
+#endif
             if (fabsf_(e->pushed[0]) < 0.01) {
                 e->pushed[0] = 0.0f;
             }
@@ -5279,6 +5295,11 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     {   /* online: a hit counts on the PC of the hero who made it, and the host hears of it */
         s32 done = net_damage_enemy(e, amount, player_index, damage_type, effect_position, hit_direction, play_effects);
         if (done != -2) {
+            if (done == 0 && play_effects != 0 && amount > 0.0f && (damage_type & 0x1000000) == 0 &&
+                e->type != E_IT && e->type != E_DEATH && e->type != BossType && net_shows_hit(player_index)) {
+                f32 *hitpos = effect_position != NULL && e->hht >= 4.0f ? effect_position : e->objgrp.attn_pos;
+                AddEnemyHitCol(hitpos, &e->objgrp.worldmat[0][0], damage_type, 0, e->type, e->hht);
+            }
             return done;
         }
     }

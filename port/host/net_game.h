@@ -40,6 +40,7 @@ enum { NET_GAIN_CRYSTAL, NET_GAIN_GARG, NET_GAIN_RUNE, NET_GAIN_SHARD, NET_GAIN_
 int net_gain(int kind, int index);                     /* tower.c: 1 when everybody got it; 0: go on as usual */
 int net_was_called_away(void);                         /* gamemain.c: this level was left to follow the host, not finished */
 
+void net_draw_away(void);                              /* gamemain.c: the panels of the players whose hero is not here (yet) */
 void net_draw_select(const int* xpos);                 /* select.c: the other PCs' players on the hero screen */
 
 int net_on(void);                 /* hosting or joined: menus and messages do not stop the game */
@@ -111,6 +112,7 @@ void net_puppet_grabs(struct Player* p);               /* player.c: what a puppe
 
 /* damage. -2: go on as usual; anything else is the result to return */
 int net_damage_player(int num, float amount, int sound, int type, const float* dir);
+int net_shows_hit(int num);        /* a guest: the hit of another PC's hero is only shown here */
 int net_damage_enemy(struct Enemy* e, float amount, int num, int type, float* pos, float* dir, int effects);
 int net_damage_critter(struct Critter* c, float amount, int num, unsigned type, float* pos, float* dir, int audio);
 int net_damage_item(struct item* item, float amount, unsigned type, int num, float* result);   /* 1: *result */

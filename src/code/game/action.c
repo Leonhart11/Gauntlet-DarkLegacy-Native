@@ -487,6 +487,13 @@ enemy_action_type DoEnemyAction(Enemy *ep) {
  * PlayerAttackType of both), drives the atree animation (DoAnimateTree), sets
  * display-tree flags (MBTreeClearFlags / MBTreeSetFlags), and draws the anim
  * debug overlay. */
+#ifdef PLATFORM_PC
+f32 pc_anim_seen_frame(animinfo* info);   /* anim.c */
+#define SEEN_FRAME(a) pc_anim_seen_frame(a)
+#else
+#define SEEN_FRAME(a) (a)->frame
+#endif
+
 void DoPlayerAction(Player* pp)
 {
     int frame;
@@ -845,7 +852,7 @@ void DoPlayerAction(Player* pp)
             } else {
                 nextaction = P_ATTACK_360;
             }
-        } else if (flags != 0 && atree->frame <= 2.0 &&
+        } else if (flags != 0 && SEEN_FRAME(atree) <= 2.0 &&
                    (pp->coll_flags & 1U) != 0) {
             nextaction = cur == P_ATTACK_QUICK2_R ? P_ATTACK_QUICK3 : P_ATTACK_QUICK2;
             interrupt = 2;
@@ -1086,7 +1093,7 @@ void DoPlayerAction(Player* pp)
             interrupt = 2;
             frame = (s32)(0.5 + atree->frame);
         } else {
-            if (daction != P_THROW && atree->frame >= 2.0f) {
+            if (daction != P_THROW && SEEN_FRAME(atree) >= 2.0f) {
                 interrupt = 2;
                 nextaction = ((dance + P_IDLE1) == P_IDLE2) ? P_THROW2_RELEASE : P_THROW_RELEASE;
             } else {
@@ -1429,6 +1436,12 @@ void DoPlayerAction(Player* pp)
     }
 
     adv = DoAnimateTree(node, seq, frame, interrupt, 1, speed);
+#ifdef PLATFORM_PC
+    if (adv == 4 && nextaction == cur && atree->repeat == 0 && net_remote(pp->index)) {
+        adv = 0;   /* online: the move is over here and still goes on at the hero's own PC. It stands at its last frame; as a
+                      new move, all its effects started again every frame and used up the effect slots of everybody's */
+    }
+#endif
     if (adv != 0) {
         seq = PlayerAttackType(nextaction);
     } else {

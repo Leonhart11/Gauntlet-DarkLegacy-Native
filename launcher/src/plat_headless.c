@@ -14,6 +14,42 @@ int plat_run(const char *exe, const char *args, const char *cwd, char *err, int 
 int plat_pick_folder(char *out, int cap, const char *title) { (void)out; (void)cap; (void)title; return 0; }
 int plat_pick_file(char *out, int cap, const char *title, const char *what, const char *patterns) { (void)out; (void)cap; (void)title; (void)what; (void)patterns; return 0; }
 void plat_open_folder(const char *p) { fprintf(stderr, "(test) open %s\n", p); }
+#include <dirent.h>
+#include <fcntl.h>
+#include <pthread.h>
+int plat_list(const char *dir, PlatFile **out) {
+    DIR *d = opendir(dir); struct dirent *e; int n = 0; *out = NULL; if (!d) return 0;
+    while ((e = readdir(d))) { char p[2048]; struct stat st; if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        snprintf(p, sizeof p, "%s/%s", dir, e->d_name); if (stat(p, &st)) continue;
+        *out = realloc(*out, (n + 1) * sizeof **out); snprintf((*out)[n].name, sizeof (*out)[n].name, "%s", e->d_name);
+        (*out)[n].dir = S_ISDIR(st.st_mode); (*out)[n].size = st.st_size; (*out)[n++].time = st.st_mtime; }
+    closedir(d); return n;
+}
+int plat_rename(const char *a, const char *b) { return !plat_exists(b) && rename(a, b) == 0; }
+unsigned char *plat_read_file(const char *p, int max, int *n) {
+    *n = 0; FILE *f = fopen(p, "rb"); if (!f) return NULL;
+    unsigned char *d = malloc(max + 1); int k = d ? (int)fread(d, 1, max + 1, f) : 0; fclose(f);
+    if (k > max) { free(d); return NULL; }
+    *n = k; return d;
+}
+int plat_write_file(const char *p, const void *data, int n, long long t) {
+    char tmp[2048]; snprintf(tmp, sizeof tmp, "%s.tmp", p); FILE *f = fopen(tmp, "wb"); if (!f) return 0;
+    int ok = fwrite(data, 1, n, f) == (size_t)n; ok = fclose(f) == 0 && ok;
+    struct timespec ts[2] = { { t, 0 }, { t, 0 } }; if (ok && t) utimensat(AT_FDCWD, tmp, ts, 0);
+    return ok && rename(tmp, p) == 0;
+}
+int plat_in_use(const char *p) { (void)p; return getenv("HL_RUNNING") != NULL; }
+void plat_local_time(long long t, int v[6]) {
+    time_t s = t ? (time_t)t : time(NULL); struct tm *m = localtime(&s);
+    v[0] = m->tm_year + 1900; v[1] = m->tm_mon + 1; v[2] = m->tm_mday; v[3] = m->tm_hour; v[4] = m->tm_min; v[5] = m->tm_sec;
+}
+int plat_rmdir(const char *p) { return rmdir(p) == 0; }
+long long plat_free_space(const char *p) { (void)p; return -1; }
+static void *t_run(void *fn) { ((void (*)(void))fn)(); return NULL; }
+int plat_thread(void (*fn)(void)) { pthread_t t; if (pthread_create(&t, NULL, t_run, (void *)fn)) return 0; pthread_detach(t); return 1; }
+void plat_wake(void) {}
+int plat_http_get(const char *url, long long from, int *status, int (*sink)(const void *, int)) { (void)url; (void)from; (void)sink; *status = 0; return 0; }
+void plat_http_cancel(void) {}
 #include <fcntl.h>
 #include <sys/wait.h>
 static FILE *p_f; static int p_code, p_alive; static char p_buf[65536]; static int p_len;
@@ -49,8 +85,8 @@ int main(int argc, char **argv) {
     float scale = getenv("HL_SCALE") ? atof(getenv("HL_SCALE")) : 1;
     ui_init(argv[1], argv[2]);
     Image cv = img_new((int)(LW * scale), (int)(LH * scale));
-    const char *names[] = { "play", "controls", "audio", "graphics", "rules", "options", "setup", "files", "log", "launcher" };
-    for (int p = 0; p < 10; p++) {
+    const char *names[] = { "play", "controls", "audio", "graphics", "rules", "options", "extras", "setup", "saves", "log", "launcher" };
+    for (int p = 0; p < 11; p++) {
         ui_set_page(p);
         Event mv = { EV_MOVE, -10, -10 }; ui_event(&mv);
         fake_ms += 7000; ui_frame(&cv, scale); fake_ms += 700; ui_frame(&cv, scale);
@@ -58,23 +94,26 @@ int main(int argc, char **argv) {
     }
     /* rebinding: click the first keyboard box, render while it waits, then press Q */
     { ui_set_page(1); ui_frame(&cv, scale);
-      Event e = { EV_MOVE, 276 + 626 - 12 - 3 * 130 + 20, 44 + 110 + 34 + 88 + 16 + 44 + 20 }; ui_event(&e); ui_frame(&cv, scale);
+      Event e = { EV_MOVE, 600, 262 }; ui_event(&e); ui_frame(&cv, scale);
       e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale); ui_frame(&cv, scale);
       char o[1200]; snprintf(o, sizeof o, "%s/controls_wait.png", argv[3]); img_save_png(&cv, o);
       Event k = { EV_KEY }; k.vk = 'Q'; ui_event(&k); ui_frame(&cv, scale);
-      e.type = EV_MOVE; e.x += 130; ui_event(&e); e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale);
+      e.type = EV_MOVE; e.x += 114; ui_event(&e); e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale);
       k.vk = 5; ui_event(&k); ui_frame(&cv, scale);                    /* a mouse side button */
       snprintf(o, sizeof o, "%s/controls_after.png", argv[3]); img_save_png(&cv, o);
       ui_event(&(Event){ EV_WHEEL, 600, 600, 0, -20 }); ui_frame(&cv, scale); ui_frame(&cv, scale);
       snprintf(o, sizeof o, "%s/controls_bottom.png", argv[3]); img_save_png(&cv, o);
-      e.type = EV_MOVE; e.x = 600; e.y = 472; ui_event(&e); ui_frame(&cv, scale);   /* a controller box (page scrolled to the end) */
+      ui_event(&(Event){ EV_WHEEL, 600, 600, 0, 20 }); ui_frame(&cv, scale);
+      e.type = EV_MOVE; e.x = 606; e.y = 175; ui_event(&e); e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale); ui_frame(&cv, scale);   /* the Controller half */
+      snprintf(o, sizeof o, "%s/controls_pad.png", argv[3]); img_save_png(&cv, o);
+      e.type = EV_MOVE; e.x = 650; e.y = 262; ui_event(&e); ui_frame(&cv, scale);   /* its first box */
       e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale);
       snprintf(o, sizeof o, "%s/controls_padwait.png", argv[3]); img_save_png(&cv, o); }
     /* the game's settings: drag the music bar, click a few rows; the ini files then hold the results */
     { static const struct { int page; float x0, y0, x1; const char *shot; } c[] = {
           { 2, 1200, 190, 1350, NULL }, { 2, 1200, 256, 900, "audio_drag" }, { 4, 1500, 322, 1500, NULL }, { 4, 1480, 652, 1480, "rules_after" },
           { 5, 1480, 190, 1480, NULL }, { 5, 1480, 322, 1480, NULL }, { 5, 1360, 390, 1360, NULL }, { 5, 1505, 432, 1505, "options_after" },
-          { 3, 874, 347, 874, NULL }, { 3, 855, 413, 855, NULL }, { 3, 1400, 611, 1450, "graphics_after" } };
+          { 3, 874, 347, 874, NULL }, { 3, 855, 413, 855, NULL }, { 3, 1400, 545, 1450, "graphics_after" } };
       for (int i = 0; i < (int)(sizeof c / sizeof c[0]); i++) {
           ui_set_page(c[i].page); Event e = { EV_MOVE, c[i].x0, c[i].y0 }; ui_event(&e); ui_frame(&cv, scale);
           e.type = EV_DOWN; ui_event(&e); ui_frame(&cv, scale); e.type = EV_MOVE; e.x = c[i].x1; ui_event(&e); ui_frame(&cv, scale);

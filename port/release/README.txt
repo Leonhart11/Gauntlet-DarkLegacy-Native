@@ -28,7 +28,7 @@ Share the release zip, never the GauntletDL-Native folder: the game built there 
 
 
 PLAYING
-These are the default controls. Change them in the game (Options, Button Mapping) or on the launcher's Controls page.
+These are the default controls. Change them in the game (Options, Controls) or on the launcher's Controls page.
 Audio, graphics, co-op rules and game options are in the game's Options menu and in the launcher too. What you change in
 the launcher applies the next time the game starts.
 
@@ -55,7 +55,8 @@ beside it. You still step onto the exit yourself. It is off in boss fights and b
 Hero colors: on the hero pick screen, up and down change the color. There are eight, with any number of players.
 Volume: 100% on the Music and Sfx bars is as loud as 50% was in 1.0.0-beta1. If the game is too quiet after an update, turn
 them up.
-Online: up to 8 players. Everyone in a match needs the same version of the game: 1.0.0-beta3 can't play with beta1 or beta2.
+Online: up to 8 players. 1.0.0-beta4 can also play with beta3, but not with beta1 or beta2. Best is the same version for
+everybody: some fixes only work when the host has them.
 A level starts once everyone has loaded it. The game waits up to a minute for a slow PC, which then comes in later.
 Online chat: while it is open, drag it to another place with the left mouse button or pull its lower right corner to
 resize it. The game remembers both. Game Options turns the chat off.

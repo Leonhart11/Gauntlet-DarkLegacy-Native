@@ -47,6 +47,25 @@
 #include "game/libc.h"
 #include "game/fileinfo.h"
 #include "code/game/player.h"
+
+/* the white hit flash lasts two GameCube frames and the glow loses 16 in each; the PC counts both in 64ths */
+#ifdef PLATFORM_PC
+#define FLASH_FRAMES (2 * 64)
+#define GLOW_FULL (0xFF * 64)
+#define GLOW_VALUE(v) ((v) / 64)
+#define GLOW_FADE pc_parts30(16)
+#define FLASH_COUNT(n) ((n) = (n) > pc_parts30(1) ? (n) - pc_parts30(1) : 0)
+static s32 pc_parts30(s32 n) {
+    s32 parts = (s32)(64.0f * n * pc_frames30 + 0.5f);
+    return parts > 0 || pc_frames30 == 0.0f ? parts : 1;
+}
+#else
+#define FLASH_FRAMES 2
+#define GLOW_FULL 0xFF
+#define GLOW_VALUE(v) v
+#define GLOW_FADE 16
+#define FLASH_COUNT(n) (n)--
+#endif
 #ifdef PLATFORM_PC
 /* Veteran Mode: every use of the level's enemy health and damage here also takes the party's size (1.0 when it is off) */
 #include "../../../port/host/coop.h"
@@ -1771,7 +1790,7 @@ void CritterUpdateSkinfx(Critter *critter)
              * textures (pb_objects.c's texchangeidx switch). */
             MBTreeSetAltTex(node->flashnode, -4, TextureWhite, 1);
             MBTreeSetAmbientAdd(node->flashnode, 0xFF, 1);
-            node->flashwhite--;
+            FLASH_COUNT(node->flashwhite);
         } else if (node->flashwhite == 0) {
             MBTreeSetAltTex(node->flashnode, -1, 0, 1);
             MBTreeSetAmbientAdd(node->flashnode, 0, 1);
@@ -1782,7 +1801,7 @@ void CritterUpdateSkinfx(Critter *critter)
     if (critter->flashwhite > 0) {
         MBTreeSetAltTex(critter->root, -4, TextureWhite, 1);
         MBTreeSetAmbientAdd(critter->root, 0xFF, 1);
-        critter->flashwhite--;
+        FLASH_COUNT(critter->flashwhite);
     } else if (critter->flashwhite == 0) {
         MBTreeSetAltTex(critter->root, -1, 0, 1);
         MBTreeSetAmbientAdd(critter->root, 0, 1);
@@ -1800,8 +1819,8 @@ void CritterUpdateSkinfx(Critter *critter)
         }
     }
     if (critter->addambient > 0) {
-        s32 ambient = critter->addambient;
-        critter->addambient -= 16;
+        s32 ambient = GLOW_VALUE(critter->addambient);
+        critter->addambient -= GLOW_FADE;
         if (critter->addambient < 0) {
             critter->addambient = 0;
             ambient = 0;
@@ -4253,7 +4272,7 @@ s32 CritterBossAI(Critter *critter)
     switch (QuestItemState) {
     case 2:
     case 3:
-        critter->addambient = 0xFF;
+        critter->addambient = GLOW_FULL;
         break;
     }
 
@@ -4960,6 +4979,15 @@ s32 CritterDamage(Critter *critter, f32 amt, s32 pidx, u32 type, f32 *hitpos, f3
     {
         s32 online = net_damage_critter(critter, amt, pidx, type, hitpos, damagedir, audio);
         if (online != -2) {
+            if (online == 0 && amt > 0.0f && !(type & 0x01000000) && net_shows_hit(pidx)) {
+                f32 *at = hitpos != NULL ? hitpos : critter->attn_pos;
+                if (!(type & 0xF)) {
+                    CritterDoSfx(critter, audio == 2 && critter->hdr->hit2fxidx >= 0 ? critter->hdr->hit2fxidx : critter->hdr->hit1fxidx,
+                                 at, 0, -1);
+                } else {
+                    AddEnemyHitCol(at, critter->mtx[0], type, 0, critter->hdr->desc->etype, critter->hdr->hht);
+                }
+            }
             return online;
         }
     }
@@ -5120,9 +5148,9 @@ s32 CritterDamage(Critter *critter, f32 amt, s32 pidx, u32 type, f32 *hitpos, f3
             AddEnemyHitCol(hitpos, critter->mtx[0], type, 0, etype, def->hht);
         }
         if (type & 0x100320) {
-            critter->flashwhite = 2;
+            critter->flashwhite = FLASH_FRAMES;
         } else if (critter->hitnodeidx >= 0) {
-            critter->colnodes[critter->hitnodeidx].flashwhite = 2;
+            critter->colnodes[critter->hitnodeidx].flashwhite = FLASH_FRAMES;
         }
     }
     if (critter->waypoint != NULL) {

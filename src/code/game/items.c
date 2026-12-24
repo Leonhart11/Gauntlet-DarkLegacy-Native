@@ -50,6 +50,13 @@
 #include "code/mb/vsprintf.h"
 #include "game/libc.h"
 #include "game/vec3f.h"
+
+/* flying rocks and debris gain speed per GameCube frame */
+#ifdef PLATFORM_PC
+#define FALL30(v) (v) * pc_frames30
+#else
+#define FALL30(v) v
+#endif
 #ifdef PLATFORM_PC
 #include "../../../port/host/coop.h"
 #include "../../../port/host/party.h"
@@ -3630,8 +3637,14 @@ void ProcessItems(void) {
             } else if (o->data.obsticle.flash == 1) {
                 MBTreeSetAltTex(o->objgrp.node, -2, WorldInfo.whitetex, 0);
                 MBTreeSetFlags(o->objgrp.node, 0x4000, 1);
-                o->data.obsticle.flash = 0;
-                o->data.obsticle.timer = 0;
+#ifdef PLATFORM_PC
+                o->data.obsticle.timer += (s32)(64.0f * pc_frames30 + 0.5f);
+                if (o->data.obsticle.timer >= 62)   /* white for one GameCube frame */
+#endif
+                {
+                    o->data.obsticle.flash = 0;
+                    o->data.obsticle.timer = 0;
+                }
             } else {
                 MBTreeSetAltTex(o->objgrp.node, -1, 0, 0);
                 MBTreeClearFlags(o->objgrp.node, 0x4000, 1);
@@ -3695,17 +3708,17 @@ void ProcessItems(void) {
 
                     ExtractYPR(o->objgrp.worldmat[0], (f32 *)&v);
                     if (o->info->info.subtype == 0x31) {
-                        o->data.obsticle.vel[1] -= 1.0;
+                        o->data.obsticle.vel[1] -= FALL30(1.0);
                         /* 10 and 20 degrees in radians; the stored doubles are one ulp above
                          * 3.141592654 / 18 and / 9, so those expressions do not match */
                         v.x += 0.17453292522222225 * sx * SPF;
                         v.z += 0.17453292522222225 * sz * SPF;
                     } else if (o->info->info.subtype == 0x35) {
-                        o->data.obsticle.vel[1] -= 2.0;
+                        o->data.obsticle.vel[1] -= FALL30(2.0);
                         v.x += 3.141592654 / 180 * sx * SPF;
                         v.z += 3.141592654 / 180 * sz * SPF;
                     } else {
-                        o->data.obsticle.vel[1] -= 2.0;
+                        o->data.obsticle.vel[1] -= FALL30(2.0);
                         v.x += 0.3490658504444445 * sx * SPF;
                         v.z += 0.3490658504444445 * sz * SPF;
                     }
@@ -6293,6 +6306,30 @@ Item *player_collis_trans(Player *p_ptr) {
 }
 
 
+#ifdef PLATFORM_PC
+/* online the exits HideExits shuts are only put away, for pc_tower_follow (tower.c): a guest may bring the levels */
+static struct { Item *item; mbnode *node; atree tree; s32 active; } pc_shut_exits[64];
+static s32 pc_num_shut;
+void pc_show_exits(void) {
+    char name[32];
+    worldobj *w;
+    while (pc_num_shut > 0) {
+        Item *p = pc_shut_exits[--pc_num_shut].item;
+        if (p->objgrp.node != NULL) {
+            MBRemoveNode(p->objgrp.node, 0);
+        }
+        p->objgrp.node = pc_shut_exits[pc_num_shut].node;
+        p->atree = pc_shut_exits[pc_num_shut].tree;
+        p->active = pc_shut_exits[pc_num_shut].active;
+        MBTreeClearFlags(p->objgrp.node, 2, 0);
+        sprintf(name, "L1NSNC%c%d_ACTIVE", (p->data.exit.wave >> 8) + 0x40, (p->data.exit.wave & 0xFF) + 1);
+        if ((w = FindWorldObject(name)) != NULL) {
+            MBTreeClearFlags(w->nodeptr, 2, 0);
+        }
+    }
+}
+#endif
+
 void HideExits(void) {
     s32 waves[14];
     char tbuf[32];
@@ -6320,6 +6357,7 @@ void HideExits(void) {
         }
     }
 #ifdef PLATFORM_PC
+    pc_num_shut = 0;
     if (net_progress() != NULL) {   /* online: the whole party's */
         for (i = 0; i < 14; i++) {
             waves[i] = net_progress()->waves[i];
@@ -6383,6 +6421,17 @@ void HideExits(void) {
         if (doit) {
             val = (s32)obj->objgrp.node->parent;
             CopyMat4((f32 *)obj->objgrp.node, (f32 *)tmat);
+#ifdef PLATFORM_PC
+            if (net_on() && pc_num_shut < 64) {   /* (also a guest's who is here before the host: net_game.c take_tower) */
+                pc_shut_exits[pc_num_shut].item = obj;
+                pc_shut_exits[pc_num_shut].node = obj->objgrp.node;
+                pc_shut_exits[pc_num_shut].tree = obj->atree;
+                pc_shut_exits[pc_num_shut++].active = obj->active;
+                MBTreeSetFlags(obj->objgrp.node, 2, 0);
+                obj->atree.root = NULL;
+                obj->objgrp.node = NULL;
+            }
+#endif
             if (obj->atree.root != NULL) {
                 AtreeDelete(&obj->atree);
                 obj->atree.root = NULL;

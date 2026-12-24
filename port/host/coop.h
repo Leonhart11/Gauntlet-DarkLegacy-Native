@@ -8,7 +8,7 @@
  *   HeroCollision (on by default) heroes block and push each other, as in the original; off: they walk through each other
  *   VeteranMode (on by default) each hero beyond the first adds 35% enemy health, 25% enemy damage, 25% spawn rate and most enemies at
  *               once, and 35% experience and gold (heroes are counted when a level starts)
- *   MultiplayerMode  the original's own option: 0 normal, 1 shots stun other heroes, 2 shots hurt them; GamePrefs.multiplayer
+ *   MultiplayerMode  Friendly Fire in the menus, the original's own option: 0 off, 1 shots stun other heroes, 2 shots hurt them; GamePrefs.multiplayer
  *               follows it (options.c pc_prefs_frame) */
 #ifndef PORT_COOP_H
 #define PORT_COOP_H

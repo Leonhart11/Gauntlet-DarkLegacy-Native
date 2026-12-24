@@ -21,6 +21,8 @@ extern s32 vb_elapsed_ctl;
 extern f32 vb_elapsed_f;          /* PC: 60 Hz ticks this frame with the fraction (vb_elapsed is the whole ticks
                                      due: 0 or 1 on most frames above 60 fps); for smooth movement */
 extern s32 pc_aframe_stepped;     /* PC: AFrame moved on this frame (texture animations step only then) */
+extern f32 pc_frames30;           /* PC: this frame in the GameCube's 30 Hz frames, at most 1: for what fades by a share a frame */
+extern s32 pc_steps30;            /* PC: 1 on the frames at which the GameCube had one too, else 0: for what counts frames */
 #define VB_SMOOTH(gc_expr) vb_elapsed_f   /* movement and turning by the frame's real time */
 #else
 #define VB_SMOOTH(gc_expr) gc_expr

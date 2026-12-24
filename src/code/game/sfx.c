@@ -293,7 +293,13 @@ void SetSkinFX(skinfx *skinfx, s32 texidx, s32 nframes, s32 repeat, f32 rate) {
 s32 ProcessSkinFX(skinfx *skinfx, mbnode *node, mbnode *undo) {
     if (skinfx->nframes > 0.0f) {
 #ifdef PLATFORM_PC
-        skinfx->frame += skinfx->rate * vb_elapsed_f * 0.5f;   /* >> 1 is 0 above 30 fps (1 tick or less a frame) */
+        /* >> 1 is 0 above 30 fps (1 tick or less a frame). The first call shows picture 0 at any rate, as on the console:
+         * counting up from -rate in smaller steps held every flash 2 ticks too long */
+        if (skinfx->frame < 0.0f) {
+            skinfx->frame = 0.0f;
+        } else {
+            skinfx->frame += skinfx->rate * vb_elapsed_f * 0.5f;
+        }
 #else
         skinfx->frame += skinfx->rate * (f32)(vb_elapsed >> 1);
 #endif

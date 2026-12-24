@@ -12,9 +12,12 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include <commdlg.h>
+#include <winhttp.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "app.h"
+#include "hdpack.h"
 
 static HWND g_wnd; static Image g_cv; static float g_scale = 1; static int g_dirty = 1;
 
@@ -58,6 +61,77 @@ int plat_pick_file(char *out, int cap, const char *title, const char *what, cons
     o.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_EXPLORER;
     if (!GetOpenFileNameW(&o)) return 0;
     w_to_u8(path, out, cap); return 1;
+}
+
+/* ---- files, a thread and a download, for the HD art ---- */
+int plat_list(const char *dir, PlatFile **out) {
+    wchar_t w[PATHMAX + 4]; u8_to_w(dir, w, PATHMAX); wcscat(w, L"\\*"); *out = NULL;
+    WIN32_FIND_DATAW fd; HANDLE h = FindFirstFileW(w, &fd); int n = 0, cap = 0; if (h == INVALID_HANDLE_VALUE) return 0;
+    do {
+        if (n == cap) { PlatFile *g = realloc(*out, (cap = cap ? cap * 2 : 32) * sizeof *g); if (!g) break; *out = g; }
+        PlatFile *e = &(*out)[n]; w_to_u8(fd.cFileName, e->name, sizeof e->name); if (!strcmp(e->name, ".") || !strcmp(e->name, "..")) continue;
+        e->dir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0; e->size = (long long)fd.nFileSizeHigh << 32 | fd.nFileSizeLow;
+        e->time = (long long)fd.ftLastWriteTime.dwHighDateTime << 32 | fd.ftLastWriteTime.dwLowDateTime; n++;
+    } while (FindNextFileW(h, &fd));
+    FindClose(h); return n;
+}
+int plat_rename(const char *a, const char *b) { wchar_t wa[PATHMAX], wb[PATHMAX]; u8_to_w(a, wa, PATHMAX); u8_to_w(b, wb, PATHMAX); return MoveFileExW(wa, wb, 0) != 0; }
+unsigned char *plat_read_file(const char *p, int max, int *n) {
+    wchar_t w[PATHMAX]; u8_to_w(p, w, PATHMAX); LARGE_INTEGER z; DWORD got = 0; unsigned char *d = NULL; *n = 0;
+    HANDLE h = CreateFileW(w, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL); if (h == INVALID_HANDLE_VALUE) return NULL;
+    if (GetFileSizeEx(h, &z) && z.QuadPart <= max && (d = malloc((size_t)z.QuadPart + 1)) && (!ReadFile(h, d, (DWORD)z.QuadPart, &got, NULL) || got != (DWORD)z.QuadPart)) { free(d); d = NULL; }
+    CloseHandle(h); if (d) *n = (int)got; return d;
+}
+int plat_write_file(const char *p, const void *data, int n, long long time) {
+    char t8[PATHMAX + 8]; wchar_t w[PATHMAX], t[PATHMAX]; DWORD put = 0; int back; snprintf(t8, sizeof t8, "%s.tmp", p); u8_to_w(p, w, PATHMAX); u8_to_w(t8, t, PATHMAX);
+    HANDLE h = CreateFileW(t, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL); if (h == INVALID_HANDLE_VALUE) return 0;
+    FILETIME ft = { (DWORD)time, (DWORD)(time >> 32) };
+    int ok = WriteFile(h, data, (DWORD)n, &put, NULL) && put == (DWORD)n && (!time || SetFileTime(h, NULL, NULL, &ft)) && FlushFileBuffers(h); CloseHandle(h);
+    unsigned char *d = ok ? plat_read_file(t8, n, &back) : NULL; ok = d && back == n && !memcmp(d, data, n); free(d);
+    if (ok && MoveFileExW(t, w, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return 1;
+    DeleteFileW(t); return 0;
+}
+int plat_in_use(const char *p) {                             /* Windows lets nobody write to a program that is running */
+    wchar_t w[PATHMAX]; u8_to_w(p, w, PATHMAX); HANDLE h = CreateFileW(w, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE) return GetLastError() == ERROR_SHARING_VIOLATION;
+    CloseHandle(h); return 0;
+}
+void plat_local_time(long long time, int v[6]) {
+    FILETIME f = { (DWORD)time, (DWORD)(time >> 32) }; SYSTEMTIME u, s; if (!time) GetSystemTimeAsFileTime(&f);
+    if (!FileTimeToSystemTime(&f, &u) || !SystemTimeToTzSpecificLocalTime(NULL, &u, &s)) memset(&s, 0, sizeof s);
+    v[0] = s.wYear; v[1] = s.wMonth; v[2] = s.wDay; v[3] = s.wHour; v[4] = s.wMinute; v[5] = s.wSecond;
+}
+int plat_rmdir(const char *p) { wchar_t w[PATHMAX]; u8_to_w(p, w, PATHMAX); return RemoveDirectoryW(w) != 0; }
+long long plat_free_space(const char *p) { wchar_t w[PATHMAX]; ULARGE_INTEGER n; u8_to_w(p, w, PATHMAX); return GetDiskFreeSpaceExW(w, &n, NULL, NULL) ? (long long)n.QuadPart : -1; }
+static DWORD WINAPI t_run(LPVOID fn) { ((void (*)(void))fn)(); return 0; }
+int plat_thread(void (*fn)(void)) { HANDLE t = CreateThread(NULL, 0, t_run, (LPVOID)fn, 0, NULL); if (!t) return 0; CloseHandle(t); return 1; }
+void plat_wake(void) { if (g_wnd) PostMessageW(g_wnd, WM_NULL, 0, 0); }
+
+static SRWLOCK n_lock = SRWLOCK_INIT; static HINTERNET n_req;   /* the request being read; closing it ends a waiting read */
+static void n_close(HINTERNET r) { AcquireSRWLockExclusive(&n_lock); if (n_req && (!r || n_req == r)) { WinHttpCloseHandle(n_req); n_req = NULL; } ReleaseSRWLockExclusive(&n_lock); }
+void plat_http_cancel(void) { n_close(NULL); }
+int plat_http_get(const char *url, long long from, int *status, int (*sink)(const void *, int)) {
+    wchar_t w[PATHMAX], host[256], range[64]; URL_COMPONENTS u = { sizeof u }; int ok = 0; static char b[65536]; DWORD n, code = 0, len = sizeof code;
+    u8_to_w(url, w, PATHMAX); u.lpszHostName = host; u.dwHostNameLength = 256; u.dwUrlPathLength = (DWORD)-1; *status = 0;
+    if (!WinHttpCrackUrl(w, 0, 0, &u)) return 0;
+    HINTERNET s = WinHttpOpen(L"GauntletLauncher", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0), c = NULL, r = NULL;
+    if (s) { WinHttpSetTimeouts(s, 10000, 15000, 15000, 30000); c = WinHttpConnect(s, host, u.nPort, 0); }
+    if (c) r = WinHttpOpenRequest(c, L"GET", u.lpszUrlPath, NULL, NULL, NULL, u.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+    if (r) {
+        AcquireSRWLockExclusive(&n_lock); n_req = r; ReleaseSRWLockExclusive(&n_lock);
+        if (from > 0) { swprintf(range, 64, L"Range: bytes=%lld-", from); WinHttpAddRequestHeaders(r, range, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD); }
+        if (WinHttpSendRequest(r, NULL, 0, NULL, 0, 0, 0) && WinHttpReceiveResponse(r, NULL) &&
+            WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, NULL, &code, &len, NULL)) {
+            *status = (int)code;
+            if (code == 200 || code == 206) for (;;) {
+                if (!WinHttpReadData(r, b, sizeof b, &n)) break;
+                if (!n) { ok = 1; break; }
+                if (!sink(b, (int)n)) break; }
+        }
+        n_close(r);
+    }
+    if (c) WinHttpCloseHandle(c); if (s) WinHttpCloseHandle(s);
+    return ok;
 }
 
 /* ---- captured child process (the setup) ----
@@ -174,7 +248,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         EndPaint(w, &ps); return 0; }
     case WM_CLOSE:
         if (proc_running() && ui_busy() && MessageBoxW(w, L"The setup or an update is still running. Stop it and close the launcher?", L"Gauntlet Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
-        proc_kill(); DestroyWindow(w); return 0;
+        if (hd_downloading() && MessageBoxW(w, L"The HD art is still downloading. Stop it and close the launcher?", L"Gauntlet Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
+        hd_stop(); proc_kill(); DestroyWindow(w); return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(w, m, wp, lp);
@@ -184,6 +259,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdline, int show) {
     (void)prev; (void)cmdline;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    SetErrorMode(SEM_FAILCRITICALERRORS);                              /* no "insert a disk" window for a folder on a drive that is gone */
     wchar_t wexe[MAX_PATH]; GetModuleFileNameW(NULL, wexe, MAX_PATH); wchar_t *sl = wcsrchr(wexe, L'\\'); if (sl) *sl = 0;
     char root[PATHMAX], data[PATHMAX + 16]; w_to_u8(wexe, root, PATHMAX); snprintf(data, sizeof data, "%s\\gldata", root);
     ui_init(root, data); ui_first_page();

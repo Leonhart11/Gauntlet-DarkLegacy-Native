@@ -9,6 +9,7 @@
  *                the pixels), 3, 4 = 8-bit colour index (0x200 / 0x400 bytes); 0 = 16-bit RGB5A3. Palettes are RGB5A3,
  *                pixels are in GameCube tiles (8x8 for 4-bit, 8x4 for 8-bit, 4x4 for 16-bit), all big-endian. */
 #include "app.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -143,6 +144,23 @@ static const struct { const char *tex, *name; } heroes[] = {
     { "S12_KNI_BLU", "Knight" }, { "S12_DWF_RED", "Dwarf" }, { "S12_JES_GRE", "Jester" }, { "S12_SOR_YEL", "Sorceress" },
 };
 
+/* as on the character select: the hero, 28 down, on that class's stone panel of 128x320. Some pictures end at their own
+ * edge (the Archer's bow), so they need a panel exactly as wide behind them; w == 0 when there is none */
+static Image on_panel(const Model *m, const Image *h, const char *cls) {
+    char wn[32]; snprintf(wn, sizeof wn, "S12_WEAP_%.3s", cls);
+    Image w = model_texture(m, wn), c = { 0 };
+    if (w.w == h->w && h->h + 28 <= 320) {
+        c = img_scaled(&w, w.w, 320);
+        for (int k = 0; k < c.w * c.h; k++) c.px[k] |= 0xFF000000u;
+        for (int y = 0; y < h->h; y++) for (int x = 0; x < h->w; x++) {
+            uint32_t q = h->px[y * h->w + x], *o = &c.px[(y + 28) * c.w + x]; int a = q >> 24, r = 255 - a;
+            *o = RGBA((((q >> 16) & 255) * a + ((*o >> 16) & 255) * r) / 255, (((q >> 8) & 255) * a + ((*o >> 8) & 255) * r) / 255,
+                      ((q & 255) * a + (*o & 255) * r) / 255, 255);
+        }
+    }
+    img_free(&w); return c;
+}
+
 int gdl_extract_art(const char *install, const char *out, char *err, int errcap) {
     char files[PATHMAX + 16], p[PATHMAX + 64]; files_dir(install, files, sizeof files);
     Model m;
@@ -174,21 +192,9 @@ int gdl_extract_art(const char *install, const char *out, char *err, int errcap)
     if (model_open(&m, files, "SELECT")) {
         for (int i = 0; i < (int)(sizeof heroes / sizeof heroes[0]) && shot < MAXSHOTS; i++) {
             Image h = model_texture(&m, heroes[i].tex); if (!h.w) continue;
-            /* as on the character select: the hero, 28 down, on that class's stone panel of 128x320. Some pictures end
-             * at their own edge (the Archer's bow), so they need a panel exactly as wide behind them */
-            char wn[32]; snprintf(wn, sizeof wn, "S12_WEAP_%.3s", heroes[i].tex + 4);
-            Image w = model_texture(&m, wn), b;
-            if (w.w == h.w && h.h + 28 <= 320) {
-                Image c = img_scaled(&w, w.w, 320);
-                for (int k = 0; k < c.w * c.h; k++) c.px[k] |= 0xFF000000u;
-                for (int y = 0; y < h.h; y++) for (int x = 0; x < h.w; x++) {
-                    uint32_t q = h.px[y * h.w + x], *o = &c.px[(y + 28) * c.w + x]; int a = q >> 24, r = 255 - a;
-                    *o = RGBA((((q >> 16) & 255) * a + ((*o >> 16) & 255) * r) / 255, (((q >> 8) & 255) * a + ((*o >> 8) & 255) * r) / 255,
-                              ((q & 255) * a + (*o & 255) * r) / 255, 255);
-                }
-                b = img_scaled(&c, c.w * 2, c.h * 2); img_free(&c);
-            } else { clean_alpha(&h); b = img_scaled(&h, h.w * 2, h.h * 2); }
-            img_free(&w); img_free(&h);
+            Image c = on_panel(&m, &h, heroes[i].tex + 4), b;
+            if (!c.w) { clean_alpha(&h); c = h; } else img_free(&h);
+            b = img_scaled(&c, c.w * 2, c.h * 2); img_free(&c);
             char nm[32]; snprintf(nm, sizeof nm, "shot%d.png", shot);
             if (save(&b, out, nm)) { if (caps) fprintf(caps, "%d=%s\r\n", shot, heroes[i].name); shot++; }
         }
@@ -198,4 +204,53 @@ int gdl_extract_art(const char *install, const char *out, char *err, int errcap)
     snprintf(p, sizeof p, "%s/" ART_MARK, out);
     FILE *d = fopen(p, "wb"); if (d) { fputs("art v2\n", d); fclose(d); }
     return 1;
+}
+
+/* ---- the saved heroes' faces (Save files page): any class in any colour, kept in memory once made ---- */
+static const char *const class_tex[16] = { "WAR", "VAL", "WIZ", "ARC", "DWF", "KNI", "SOR", "JES", "MIN", "FAL", "JAC", "TIG", "OGR", "UNI", "MED", "HYE" };
+static const char *const color_tex[8] = { "YEL", "BLU", "RED", "GRE", "GRE", "BLU", "RED", "YEL" };   /* 4-7 are made from these */
+
+/* the colours of players 5 to 8, which the disc doesn't have: the same sums as port/host/recolor.c */
+static float ramp(float x, float a, float b) { float t = (x - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+static uint32_t recolor(int color, uint32_t q) {
+    static const struct { float h0, h1, h2, h3, s0, s1, hue, spread, sat, power, value; } recipe[4] = {
+        { 62, 78, 165, 180, .22f, .42f, 174, .25f, .92f, .80f, 1.05f }, { 172, 186, 262, 280, .22f, .42f, 292, .20f, .84f, .80f, .82f },
+        { 330, 342, 370, 376, .50f, .68f, 15, .35f, 1.0f, .72f, 1.12f }, { 38, 44, 72, 84, .35f, .55f, 48, .20f, .10f, .75f, 1.08f } };
+    if (color < 4) return q;
+    float p[3] = { ((q >> 16) & 255) / 255.f, ((q >> 8) & 255) / 255.f, (q & 255) / 255.f };
+    float hi = fmaxf(p[0], fmaxf(p[1], p[2])), lo = fminf(p[0], fminf(p[1], p[2])), h, s = (hi - lo) / (hi > 0 ? hi : 1);
+    if (hi - lo < 1e-4f) return q;
+    h = 60 * (hi == p[0] ? (p[1] - p[2]) / (hi - lo) : hi == p[1] ? (p[2] - p[0]) / (hi - lo) + 2 : (p[0] - p[1]) / (hi - lo) + 4);
+    if (h < 0) h += 360;
+    const float h3 = recipe[color - 4].h3; if (h3 > 360 && h < 180) h += 360;
+    float w = ramp(h, recipe[color - 4].h0, recipe[color - 4].h1) * (1 - ramp(h, recipe[color - 4].h2, h3)) * ramp(s, recipe[color - 4].s0, recipe[color - 4].s1);
+    if (w <= 0) return q;
+    h = fmodf(recipe[color - 4].hue + (h - (recipe[color - 4].h1 + recipe[color - 4].h2) / 2) * recipe[color - 4].spread + 360, 360) / 60;
+    s *= recipe[color - 4].sat; float v = fminf(recipe[color - 4].value * powf(hi, recipe[color - 4].power), 1);
+    for (int i = 0; i < 3; i++) {
+        float n = fmodf((i == 0 ? 5 : i == 1 ? 3 : 1) + h, 6), k = fminf(n, 4 - n); k = k < 0 ? 0 : k > 1 ? 1 : k;
+        p[i] += (v - v * s * k - p[i]) * w;
+    }
+    return RGBA((int)(p[0] * 255 + .5f), (int)(p[1] * 255 + .5f), (int)(p[2] * 255 + .5f), q >> 24);
+}
+
+const Image *gdl_hero_picture(const char *install, int cls, int color) {
+    static Image pic[16][8]; static char tried[16][8], from[PATHMAX];
+    if (cls < 0 || cls > 15 || color < 0 || color > 7) return NULL;
+    if (strcmp(from, install)) { for (int i = 0; i < 128; i++) img_free(&pic[i / 8][i % 8]); memset(tried, 0, sizeof tried); snprintf(from, sizeof from, "%s", install); }
+    Image *p = &pic[cls][color];
+    if (!tried[cls][color]) {
+        char files[PATHMAX + 16], tn[32]; Model m; tried[cls][color] = 1; files_dir(install, files, sizeof files);
+        if (!model_open(&m, files, "SELECT")) return NULL;
+        snprintf(tn, sizeof tn, "S12_%s_%s", class_tex[cls], color_tex[color]);
+        Image h = model_texture(&m, tn);
+        if (h.w) {
+            for (int i = 0; i < h.w * h.h; i++) h.px[i] = recolor(color, h.px[i]);
+            Image c = on_panel(&m, &h, class_tex[cls & 7]);       /* the secret heroes stand on the panel of the class they go with */
+            if (c.w >= 128) *p = crop(&c, 0, 30, 128, 146);       /* head and shoulders; the Dwarf is the smallest */
+            img_free(&c); img_free(&h);
+        }
+        model_free(&m);
+    }
+    return p->w ? p : NULL;
 }

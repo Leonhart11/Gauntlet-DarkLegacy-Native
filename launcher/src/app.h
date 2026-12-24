@@ -44,6 +44,7 @@ int game_launch(Game *g, const char *args, char *err, int errcap);
 /* Dark Legacy (darklegacy.c) */
 int gdl_find_install(const char *folder);
 int gdl_extract_art(const char *install, const char *outdir, char *err, int errcap);
+const Image *gdl_hero_picture(const char *install, int cls, int color);   /* head and shoulders, 128x146; NULL when it can't be read */
 
 /* ---- platform services (plat_*.c) ---- */
 int plat_mkdir(const char *path);
@@ -65,6 +66,22 @@ void proc_kill(void);
 #define PADB_RT 0x20000
 unsigned plat_pad_buttons(void);
 int plat_monitor_count(void);
+/* for the saved heroes (saves.c) */
+unsigned char *plat_read_file(const char *path, int max, int *n);   /* never in the way of the game replacing that file; free it */
+int plat_write_file(const char *path, const void *data, int n, long long time);   /* a new file, checked, then swapped in; time: a PlatFile's */
+int plat_in_use(const char *exe);                  /* that program is running */
+void plat_local_time(long long time, int v[6]);    /* year, month, day, hour, minute, second; 0: now */
+/* for the HD art (hdpack.c) */
+typedef struct { char name[400]; int dir; long long size, time; } PlatFile;
+int plat_list(const char *dir, PlatFile **out);   /* a folder's entries, in the order the game sees them; free(*out) */
+int plat_rename(const char *from, const char *to); /* never replaces a file */
+int plat_rmdir(const char *path);                  /* an empty folder only */
+long long plat_free_space(const char *dir);        /* bytes; -1: not known */
+int plat_thread(void (*fn)(void));
+void plat_wake(void);                              /* from a thread: the window looks for news */
+/* gets url from byte `from` on; the sink returns 0 to stop. status: the server's answer, 0 when there was none. 1: read to the end */
+int plat_http_get(const char *url, long long from, int *status, int (*sink)(const void *data, int n));
+void plat_http_cancel(void);                       /* from another thread: ends the running plat_http_get at once */
 
 /* ---- UI ---- */
 typedef enum { EV_NONE, EV_MOVE, EV_DOWN, EV_UP, EV_WHEEL, EV_KEY } EvType;

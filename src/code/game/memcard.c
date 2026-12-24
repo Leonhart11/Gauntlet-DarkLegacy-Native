@@ -25,6 +25,9 @@
 #include "code/game/message.h"
 #include "code/game/options.h"
 #include "code/mb/vsprintf.h"
+#ifdef PLATFORM_PC
+#include "code/game/player.h"
+#endif
 
 /* ---- libc ------------------------------------------------------------- */
 #include "game/libc.h"
@@ -343,6 +346,16 @@ s32 pc_dir_count(void) {
     return pc_dir_last + 2;
 }
 
+/* may a hero of this name be saved to file i without asking? Yes if the file holds that hero or is not there; the disk is
+   asked, not the list: another copy of the game may have saved a hero there since */
+s32 pc_hero_file_free_for(s32 i, const char *name) {
+    if (!pc_hero_exists(i)) {
+        return 1;
+    }
+    return name != NULL && (!pc_hero_read(i, &pc_hero_buf, sizeof(pc_hero_buf)) || !pc_hero_ok(&pc_hero_buf) ||
+                            strncmp(((const PlayerSave *)&pc_hero_buf.block)->name, name, 8) == 0);
+}
+
 SavedFileInfo *pc_dir_entry(s32 i) {
     static SavedFileInfo none = { -1, 0, "Empty" };
     pc_dir_load();
@@ -624,16 +637,25 @@ s32 saveSave(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 siz
     u32 size;
 
 #ifdef PLATFORM_PC
-    if (filenum >= 0) {   /* the hero's own file (its list entry follows in add_vmu_file), then the options */
+    if (filenum >= 0) {   /* the hero's own file with its list entry, then the options */
         static PcOptsFile o;
+        const PlayerSave *hero = (const PlayerSave *)pbuf;
         pc_dir_load();
         pc_dir_fit(filenum + 2);
         memcpy(pc_hero_buf.magic, "GDLH", 4);
         pc_hero_buf.version = pc_hero_version(pbuf);
-        pc_hero_buf.info = pc_dir[filenum];
+        memset(&pc_hero_buf.info, 0, sizeof(pc_hero_buf.info));
+        strncpy(pc_hero_buf.info.name, hero->name, 8);
+        pc_hero_buf.info.level = hero->leveltot;
+        pc_hero_buf.info.type = hero->last_alttype;
         pc_hero_buf.block = *pbuf;
         if (!pc_hero_write(filenum, &pc_hero_buf, sizeof(pc_hero_buf))) {
             return 0;
+        }
+        pc_dir[filenum] = pc_hero_buf.info;
+        pc_dir_name_fix(&pc_dir[filenum]);
+        if (filenum > pc_dir_last) {
+            pc_dir_last = filenum;
         }
         memcpy(o.magic, "GDLO", 4);
         o.size = sizeof(PREFS);

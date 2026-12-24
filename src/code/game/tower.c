@@ -76,7 +76,11 @@ s32 TowerCounter;
 f32 tower_haveall_mtime;
 
 /* ---- .bss ---- */
+#ifdef PLATFORM_PC
+static f32 tower_door_mtime[9];   /* the last realm's gate is number 8: with 8 places its time went over Sumner's model (a crash) */
+#else
 static f32 tower_door_mtime[8];
+#endif
 static f32 tower_garg_mtime[3];
 static char tbuf[0x20]; /* "RUNE%d" / "SHARD%d" scratch */
 static s32 sumner_plyr_newlevel[MAX_PLAYERS];           /* per player: the new level if it crossed a multiple of 10 or reached 99, else 0 */
@@ -794,6 +798,10 @@ static inline void SumnerGhostStart(void) {
     }
 }
 
+#ifdef PLATFORM_PC
+static NetProgress pc_tower_shown;   /* online: what the tower shows of the party's progress (pc_tower_follow) */
+#endif
+
 void TowerCheckMessages(s32 start) {
     s32 i;
     s32 j;
@@ -962,6 +970,7 @@ void TowerCheckMessages(s32 start) {
             held = net_progress()->shards;
             prev = net_progress()->shards_seen;
             net_progress()->shards_seen |= held;
+            pc_tower_shown.shards_seen |= held;
         }
 #endif
         trig = held & (held ^ prev);
@@ -991,6 +1000,7 @@ void TowerCheckMessages(s32 start) {
             held2 = net_progress()->runes;
             prev2 = net_progress()->runes_seen;
             net_progress()->runes_seen |= held2;
+            pc_tower_shown.runes_seen |= held2;
         }
 #endif
         trig2 = held2 & (held2 ^ prev2);
@@ -1060,6 +1070,7 @@ void TowerCheckMessages(s32 start) {
                 num_garg_items[j] = net_progress()->garg_items[j];
                 if (num_garg_items[j] == MAX_GARG_ITEMS[j]) {
                     net_progress()->garg_items[j] = -1;
+                    pc_tower_shown.garg_items[j] = -1;   /* it opens when a hero comes to it */
                 }
             }
 #endif
@@ -1095,6 +1106,7 @@ void TowerCheckMessages(s32 start) {
                     num_crystals[j] = net_progress()->crystals[j];
                     if (num_crystals[j] == MAX_CRYSTALS[j]) {
                         net_progress()->crystals[j] = -1;
+                        pc_tower_shown.crystals[j] = -1;
                     }
                 }
 #endif
@@ -1119,7 +1131,7 @@ void TowerCheckMessages(s32 start) {
 
 static inline void ClearTimers(void) {
     s32 i;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < (s32)(sizeof(tower_door_mtime) / sizeof(tower_door_mtime[0])); i++) {
         tower_door_mtime[i] = 0.0f;
     }
     for (i = 0; i < 3; i++) {
@@ -1213,6 +1225,69 @@ static inline void SpawnShardIcon(worldobj *obj, const char *name, void *info) {
 static inline void SpawnRuneIcon(worldobj *obj, const char *name, void *info) {
     AddIcon(obj, name, info);
 }
+
+#ifdef PLATFORM_PC
+void pc_show_exits(void);   /* items.c */
+/* the tower was entered with this progress, before it was the party's (net_game.c take_tower) */
+void pc_tower_shows(const NetProgress *own) {
+    pc_tower_shown = *own;
+}
+/* online, every frame in the tower (net_game.c): a guest who came in brought more than the party had. What it opens is
+ * opened here as EnterTower would have */
+void pc_tower_follow(void) {
+    static u8 info[0x10];
+    const NetProgress *n = net_progress();
+    worldobj *w;
+    s32 k, more;
+    if (n == NULL || CurWorld != 13 || DemoMode != 0 || memcmp(n, &pc_tower_shown, sizeof *n) == 0) {
+        return;
+    }
+    for (k = 0; k < 3; k++) {
+        if (n->garg_items[k] < 0 && pc_tower_shown.garg_items[k] >= 0) {
+            ActivateSpecialTrigger(k + 0x65, 1);
+            if (k == 2) {
+                ActivateSpecialTrigger(0x68, 1);
+                ActivateSpecialTrigger(0xC7, 1);
+            }
+        }
+    }
+    for (k = 0; k < 8; k++) {
+        if (MAX_CRYSTALS[k] != 0 && n->crystals[k] < 0 && pc_tower_shown.crystals[k] >= 0) {
+            ActivateSpecialTrigger(k, 1);
+        }
+    }
+    more = n->shards_seen & ~pc_tower_shown.shards_seen;
+    if (more != 0 && (w = FindWorldObject("L1WINDOWFRAME")) != NULL) {
+        for (k = 1; k < 9; k++) {
+            if (more & (1 << k)) {
+                sprintf(tbuf, "SHARD%d", k);
+                SpawnShardIcon(w, tbuf, info);
+            }
+        }
+    }
+    if ((n->shards_seen & 0x1FE) == 0x1FE && (w = FindWorldObject("L1XPLIGHTRAY01")) != NULL) {
+        MBTreeClearFlags((mbnode *)w->nodeptr, 2, 0);
+    }
+    more = n->runes_seen & ~pc_tower_shown.runes_seen;
+    if (more != 0 && (w = FindWorldObject("L1RUNEPLACE")) != NULL) {
+        for (k = 0; k < 12; k++) {
+            if (more & (1 << k)) {
+                sprintf(tbuf, "RUNE%d", k + 1);
+                SpawnRuneIcon(w, tbuf, info);
+            }
+        }
+    }
+    if (more & 0x1000) {
+        ActivateSpecialTrigger(0xFF, 1);
+        if ((w = FindWorldObject("L1RUNE13")) != NULL) {
+            SpawnRuneIcon(w, "RUNE13", info);
+        }
+    }
+    pc_show_exits();
+    HideExits();
+    pc_tower_shown = *n;
+}
+#endif
 
 void EnterTower(void) {
     s32 level;
@@ -1379,6 +1454,11 @@ void EnterTower(void) {
         }
     }
     HideExits();
+#ifdef PLATFORM_PC
+    if (net_progress() != NULL) {
+        pc_tower_shown = *net_progress();
+    }
+#endif
     TowerCheckMessages(1);
 }
 

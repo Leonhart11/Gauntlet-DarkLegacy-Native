@@ -8,6 +8,7 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+#include <io.h>
 #include "types.h"
 #include <dolphin/card.h>
 #include <dolphin/dvd.h>
@@ -500,7 +501,18 @@ static int store_read(const char* name, void* buf, int size) {
     return ok;
 }
 
-/* written to a .tmp file, then swapped in, so a crash never leaves half a hero */
+/* does the file hold exactly these bytes? */
+static int same_file(const char* path, const void* buf, int size) {
+    FILE* f = fopen(path, "rb");
+    char* b = f ? (char*)malloc(size + 1) : NULL;
+    int same = b != NULL && fread(b, 1, size + 1, f) == (size_t)size && memcmp(b, buf, size) == 0;
+    free(b);
+    if (f) fclose(f);
+    return same;
+}
+
+/* written to a .tmp file, onto the disk itself, read back, and only then swapped in: a crash, a full disk or a power cut
+   leaves the old file. One that would not change is not written again. */
 static int store_write(const char* name, const void* buf, int size) {
     char path[MAX_PATH], tmp[MAX_PATH + 8];
     FILE* f;
@@ -510,14 +522,15 @@ static int store_write(const char* name, const void* buf, int size) {
         return 0;
     }
     store_path(path, sizeof path, name);
+    if (same_file(path, buf, size)) return 1;
     snprintf(tmp, sizeof tmp, "%s.tmp", path);
     f = fopen(tmp, "wb");
     if (!f) {
         host_log("CARD: can't write %s\n", tmp);
         return 0;
     }
-    ok = fwrite(buf, 1, size, f) == (size_t)size;
-    ok = (fclose(f) == 0) && ok;
+    ok = fwrite(buf, 1, size, f) == (size_t)size && fflush(f) == 0 && _commit(_fileno(f)) == 0;
+    ok = (fclose(f) == 0) && ok && same_file(tmp, buf, size);
     if (!ok || !MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         host_log("CARD: can't save %s\n", path);
         DeleteFileA(tmp);

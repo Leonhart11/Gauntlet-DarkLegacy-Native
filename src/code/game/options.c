@@ -144,7 +144,7 @@ static OPTMENU_ENTRY pc_quit_entries[3] = {
     {"Yes", PC_QUIT_YES, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-static OPTMENU pc_quit_menu = {44, 1.2f, "Quit to desktop?", 112, 150, -1, -1, pc_quit_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.9f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_quit_menu = {44, 1.2f, "Quit to desktop?", 112, 150, -1, -1, pc_quit_entries, 243, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.9f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 void host_quit(void);
 #endif
 OPTMENU_ENTRY tower_menu_entries[6] GC_ORDERED_DATA(gdloptd, 19) = {
@@ -487,7 +487,9 @@ void host_log(const char *fmt, ...);
 #define PC_GFX_ROW 0x50      /* + row number: a setting line */
 
 static char pc_coop_title[16] = "Coop Rules"; /* the menu font has no hyphen */
-static OPTMENU_ENTRY pc_title_options_entries[6] = {
+#define PC_BIND_OPEN 0x74    /* "Controls": keys and buttons (port/sdk/pad.c) */
+static OPTMENU_ENTRY pc_title_options_entries[7] = {
+    {"Controls", PC_BIND_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Graphics", PC_GFX_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {pc_coop_title, PC_COOP_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
@@ -495,14 +497,14 @@ static OPTMENU_ENTRY pc_title_options_entries[6] = {
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-/* the pause menus get "Change Input": the player's device is freed and Start on another one takes over (pad.c) */
+/* the pause menus get "Switch Device": the player's device is freed and Start on another one takes over (pad.c) */
 #define PC_CHANGE_INPUT 0x73
 static OPTMENU_ENTRY pc_tower_menu_entries[7] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Manage Character", 13, 0, 0, 0x0, 0, 0, 0, 0},
     {"Shop", 14, 0, 0, 0x0, 0, 0, 0, 0},
     {"Inventory", 15, 0, 0, 0x0, 0, 0, 0, 0},
-    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Switch Device", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
@@ -513,51 +515,55 @@ static OPTMENU_ENTRY pc_tower_menu_online[8] = {
     {"Shop", 14, 0, 0, 0x0, 0, 0, 0, 0},
     {"Inventory", 15, 0, 0, 0x0, 0, 0, 0, 0},
     {"Online", 0x76, 0, 0, 0x0, 0, 0, 0, 0},
-    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Switch Device", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
 static OPTMENU_ENTRY pc_game_menu_online[5] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Online", 0x76, 0, 0, 0x0, 0, 0, 0, 0},
-    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Switch Device", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
 static OPTMENU_ENTRY pc_game_menu_entries[4] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
-    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Switch Device", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
 void pc_pad_change_input(int port);
-#define PC_BIND_OPEN 0x74   /* "Button Mapping": this hero's own keys or buttons (port/sdk/pad.c) */
 static OPTMENU_ENTRY pc_tower_options_entries[7] = {
+    {"Controls", PC_BIND_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Graphics", PC_GFX_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {pc_coop_title, PC_COOP_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {"Game Options", 16, 0, 0, 0x0, 0, 0, 0, 0},
     {"Compass", 20, 0, 0, 0x0, 0, 0, 0, 0},
-    {"Button Mapping", PC_BIND_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
 static OPTMENU_ENTRY pc_game_options_entries[6] = {
+    {"Controls", PC_BIND_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {"Audio", 17, 0, 0, 0x0, 0, 0, 0, 0},
     {"Graphics", PC_GFX_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {pc_coop_title, PC_COOP_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {"Game Options", 16, 0, 0, 0x0, 0, 0, 0, 0},
-    {"Button Mapping", PC_BIND_OPEN, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
 static OPTMENU_ENTRY pc_gfx_entries[4] = {
     {"Display", PC_GFX_DISPLAY, 0, 0, 0x0, 0, 0, 0, 0},
     {"Picture", PC_GFX_PICTURE, 0, 0, 0x0, 0, 0, 0, 0},
-    {"Defaults", PC_GFX_DEFAULTS, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Reset All", PC_GFX_DEFAULTS, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
 static OPTMENU pc_gfx_menu = {40, 1.2f, "Graphics", 128, -1, -1, -1, pc_gfx_entries, 1267, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 1.0f, optmenu_icon, 0.05f, -16, optmenu_blit, -1, 8, 480, 360, optmenu_burn, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 
 /* one setting line: a list of values (vals/names) or a range (lo..hi by step, shown as a percent) */
+static void pc_help(s32 y, const char *text);   /* what the chosen line does, under the page's lines */
+static void pc_on_quad(s32 x, s32 y, s32 w, s32 h, u32 rgb, s32 alpha);
+static void pc_on_win_words(s32 x, s32 y, f32 scale, u32 rgb, s32 room, const char *text);
+#define PACK_COLOR(c) ((((c)[0] & 0xFF) << 16) | (((c)[1] & 0xFF) << 8) | ((c)[2] & 0xFF))
+/* A line whose text has a tab in it is a setting: its name, and its value in a column of its own (show_optmenu) */
 typedef struct {
     const char *name;
     s32 *field;
@@ -611,11 +617,32 @@ static PcGfxRow pc_gfx_rows[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
     {"Saturation", &g_gfx.saturation, 0, 0, 0, 0, 200, 10},
     {"Gamma", &g_gfx.gamma, 0, 0, 0, 50, 200, 5},
 };
+static const char *const pc_gfx_help[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS] = {
+    "Play in a window or on the whole screen",
+    "Which screen the game opens on",
+    "How large the window is",
+    "Shows more of the level to the left and right",
+    "How the original picture shape fills the screen",
+    "How many pictures per second. The original ran at 30",
+    "Stops the picture from tearing. Can feel slower",
+    "Shows the frame rate in the window's title",
+    "Size of the heroes' health and gold panels",
+    "Above 100 is sharper but needs a faster PC",
+    "How a smaller picture is made larger",
+    "Smooths jagged edges",
+    "How surfaces look up close and far away",
+    "Keeps floors sharp in the distance",
+    "Sharp letters and pictures in the menus",
+    "Makes everything lighter or darker",
+    "Difference between light and dark",
+    "How strong the colors are",
+    "Makes dark places easier to see",
+};
 static char pc_gfx_text[PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS][48];
 static OPTMENU_ENTRY pc_gfx_display_entries[PC_GFX_DISPLAY_ROWS + 1];
 static OPTMENU_ENTRY pc_gfx_picture_entries[PC_GFX_PICTURE_ROWS + 1];
-static OPTMENU pc_gfx_display = {41, 1.2f, "Display", 112, 106, -1, -1, pc_gfx_display_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-static OPTMENU pc_gfx_picture = {42, 1.2f, "Picture", 112, 106, -1, -1, pc_gfx_picture_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_gfx_display = {41, 1.2f, "Display", 112, 102, -1, -1, pc_gfx_display_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_gfx_picture = {42, 1.2f, "Picture", 112, 100, -1, -1, pc_gfx_picture_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.54f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 
 /* does the menu font have this letter (some, like '+', are missing) */
 static s32 pc_font_has(s32 c) {
@@ -647,7 +674,7 @@ static void pc_row_text(const PcGfxRow *r, char *out) {
             sprintf(val, "%s", r->names[k]);
         }
     }
-    sprintf(out, "%s%s  %s", r->name, pc_font_has(':') ? ":" : "", val);
+    sprintf(out, "%s\t%s", r->name, val);
 }
 
 /* the lines' text and which ones apply now */
@@ -687,8 +714,7 @@ static void pc_gfx_labels(void) {
     pc_gfx_wsize_sync();
     for (i = 0; i < PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS; i++) {
         if (i == 2) {
-            sprintf(pc_gfx_text[i], "%s%s  %dx%d", pc_gfx_rows[i].name, pc_font_has(':') ? ":" : "", (int)g_gfx.win_w,
-                    (int)g_gfx.win_h);
+            sprintf(pc_gfx_text[i], "%s\t%d x %d", pc_gfx_rows[i].name, (int)g_gfx.win_w, (int)g_gfx.win_h);
         } else {
             pc_row_text(&pc_gfx_rows[i], pc_gfx_text[i]);
         }
@@ -767,11 +793,11 @@ static void pc_gfx_step(s32 row, s32 dir, s32 wrap) {
     }
 }
 
-/* ---- the Co-op Rules page (coop.ini, port/host/coop.h): seven switches and Multiplayer Mode ---- */
+/* ---- the Co-op Rules page (coop.ini, port/host/coop.h): seven switches and Friendly Fire (the original's Multiplayer Mode) ---- */
 #define PC_COOP_ROWS 8
 #define PC_COOP_MODE 7       /* the row with three values: what heroes' shots do to other heroes */
-static const char *const pc_mpmode_n[3] = {"Normal", "Shots Stun", "Shots Hurt"};
-static char *pc_mpmode_about[3] = {"Shots pass other heroes by", "Shots stun other heroes", "Shots hurt other heroes"};
+static const char *const pc_mpmode_n[3] = {"Off", "Shots Stun", "Shots Hurt"};
+static char *pc_mpmode_about[3] = {"Attacks do nothing to other heroes", "Shots stun other heroes", "Shots and close attacks hurt other heroes"};
 static const struct {
     const char *name;
     int *field;
@@ -784,7 +810,7 @@ static const struct {
     {"Shared XP", &g_coop.shared_xp, "XP from each kill is split evenly"},
     {"Veteran Mode", &g_coop.veteran, "More heroes, stronger foes, richer rewards"},
     {"Hero Collision", &g_coop.hero_collision, "Off lets heroes walk through each other"},
-    {"Multiplayer Mode", &g_coop.multiplayer, 0},
+    {"Friendly Fire", &g_coop.multiplayer, 0},
 };
 static char pc_coop_text[PC_COOP_ROWS][48];
 static OPTMENU_ENTRY pc_coop_entries[PC_COOP_ROWS + 1];
@@ -796,7 +822,7 @@ static void pc_coop_labels(void) {
     for (i = 0; i < PC_COOP_ROWS; i++) {
         pc_coop_entries[i].desc = pc_coop_text[i];
         pc_coop_entries[i].arg = PC_COOP_ROW + i;
-        sprintf(pc_coop_text[i], "%s%s  %s", pc_coop_rows[i].name, pc_font_has(':') ? ":" : "",
+        sprintf(pc_coop_text[i], "%s\t%s", pc_coop_rows[i].name,
                 i == PC_COOP_MODE ? pc_mpmode_n[g_coop.multiplayer] : *pc_coop_rows[i].field ? "On" : "Off");
     }
 }
@@ -806,13 +832,9 @@ static void pc_coop_options(s32 act, OPTMENU *menu) {
     s32 row = menu->choice;
     s32 value;
     if (row >= 0 && row < PC_COOP_ROWS) {
-        /* what the chosen rule does, in the title's look, under the lines */
-        MBTextMsg *obj = DrawTextScaled(-(menu->blitx + menu->blitw / 2), 275, OPTMENU_FONT,
-                                        PackColor(optmenu_rgb_text), 0.45f,
-                                        row == PC_COOP_MODE ? pc_mpmode_about[g_coop.multiplayer] : pc_coop_rows[row].about);
-        if (obj != NULL) {
-            obj->seq = (s16)MBOX_FindTexture("FONT32_PARCH", 0);
-        }
+        pc_help(278, net_guest() && pc_coop_rows[row].field != &g_coop.party_cameras && pc_coop_rows[row].field != &g_coop.player_markers
+                         ? "Only the host of the match can change this"
+                         : row == PC_COOP_MODE ? pc_mpmode_about[g_coop.multiplayer] : pc_coop_rows[row].about);
     }
     if (act >= PC_COOP_ROW && act < PC_COOP_ROW + PC_COOP_ROWS) {
         row = act - PC_COOP_ROW;
@@ -893,19 +915,30 @@ void pc_prefs_frame(void) {
 
 /* ---- Game Options (mode 54), from the title and the pause menus ---- */
 #define PC_GO_ROW 0xC0
-#define PC_GO_ROWS 6
+#define PC_GO_ROWS 7
+static const char *const pc_camera_n[2] = {"Original", "Tight"};
 static const char *const pc_difficulty_n[3] = {"Easy", "Medium", "Hard"};
 static PcGfxRow pc_go_rows[PC_GO_ROWS] = {
     {"Difficulty", &GamePrefs.difficulty, pc_v012, pc_difficulty_n, 3},
     {"Rumble", 0, pc_v01, pc_offon, 2},           /* the player's own: pc_go_labels */
     {"Auto Aim", 0, pc_v01, pc_offon, 2},
     {"Auto Attack", 0, pc_v01, pc_offon, 2},
-    {"Cursor", &g_gfx.cursor, pc_v0123, pc_cursor_n, 4},   /* the gauntlet pointer's finish */
+    {"Mouse Pointer", &g_gfx.cursor, pc_v0123, pc_cursor_n, 4},   /* the gauntlet pointer's finish */
     {"Online Chat", &g_game.chat, pc_v01, pc_offon, 2},
+    {"Camera", &g_game.camera, pc_v01, pc_camera_n, 2},   /* how closely it follows (newcam.c) */
+};
+static const char *const pc_go_help[PC_GO_ROWS] = {
+    "How strong the enemies are",
+    "Your controller shakes when you are hit",
+    "Shots turn toward the nearest enemy",
+    "Your hero attacks an enemy they walk into",
+    "The look of the mouse pointer",
+    "Read and write messages in online matches",
+    0,
 };
 static char pc_go_text[PC_GO_ROWS][48];
 static OPTMENU_ENTRY pc_go_entries[PC_GO_ROWS + 1];
-static OPTMENU pc_go_menu = {54, 1.2f, "Game Options", 112, 116, -1, -1, pc_go_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.8f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_go_menu = {54, 1.2f, "Game Options", 112, 106, -1, -1, pc_go_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.76f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 
 static void pc_go_labels(s32 pidx) {
     s32 i;
@@ -918,12 +951,17 @@ static void pc_go_labels(s32 pidx) {
         pc_go_entries[i].arg = PC_GO_ROW + i;
         pc_row_text(&pc_go_rows[i], pc_go_text[i]);
     }
+    pc_go_entries[6].sel = g_gfx.frame_rate == 30 ? -1 : 0;   /* the same at the original's frame rate */
     pc_go_entries[0].sel = game_mode == 0x8009 ? 0 : -1;   /* the difficulty is chosen on the title, not during a game */
 }
 
 static void pc_go_options(s32 act, OPTMENU *menu, s32 pidx) {
     s32 row = menu->choice, dir = 1, wrap = 0;
     pc_go_labels(pidx);
+    if (row >= 0 && row < PC_GO_ROWS) {
+        pc_help(284, pc_go_help[row] != 0 ? pc_go_help[row]
+                     : g_game.camera ? "Stays close behind your hero" : "Trails a little behind your hero, as on the GameCube");
+    }
     if (act >= PC_GO_ROW && act < PC_GO_ROW + PC_GO_ROWS) {
         row = act - PC_GO_ROW;
         wrap = 1;
@@ -944,78 +982,6 @@ static void pc_go_options(s32 act, OPTMENU *menu, s32 pidx) {
     if (pc_menulog()) {
         host_log("game options: %s\n", pc_go_text[row]);
     }
-}
-
-/* ---- Button Mapping (mode 45): the rows of the device this player plays with; A on a row, then the new key or
-   button; the hero keeps it (player.c pc_hero_binds_changed) ---- */
-#define PC_BIND_ROW 0x80
-#define PC_BIND_RESET 0x7F
-#define PC_BIND_MAX 20
-int pc_pad_bind_count(int kind);
-const char* pc_pad_bind_name(int port, int kind, int row);
-int pc_pad_bind_device(int port);
-void pc_pad_bind_label(int port, int kind, int row, char* out, int n);
-void pc_pad_bind_capture(int port, int kind, int row);
-int pc_pad_bind_capturing(int port);
-void pc_pad_bind_reset(int port);
-void pc_hero_binds_changed(s32 pidx);
-static char pc_bind_title[32] = "Button Mapping";
-static char pc_bind_text[PC_BIND_MAX][72];
-static OPTMENU_ENTRY pc_bind_entries[PC_BIND_MAX + 2];
-static OPTMENU pc_bind_menu = {45, 0.7f, pc_bind_title, 112, 88, -1, -1, pc_bind_entries, 243, 308, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.5f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
-static s32 pc_bind_kind, pc_bind_was_busy;
-
-static void pc_bind_labels(s32 pidx) {
-    s32 i, n = pc_pad_bind_count(pc_bind_kind);
-    char label[56];
-    strcpy(pc_bind_title, pc_bind_kind ? "Controller Mapping" : "Keyboard Mapping");
-    for (i = 0; i < n && i < PC_BIND_MAX; i++) {
-        pc_bind_entries[i].desc = pc_bind_text[i];
-        pc_bind_entries[i].arg = PC_BIND_ROW + i;
-        pc_bind_entries[i].sel = 0;
-        if (pc_pad_bind_capturing(pidx) && pc_bind_menu.choice == i) {
-            sprintf(pc_bind_text[i], "%s  %s", pc_pad_bind_name(pidx, pc_bind_kind, i),
-                    pc_bind_kind ? "press a button" : "press a key  Esc cancels");
-        } else {
-            pc_pad_bind_label(pidx, pc_bind_kind, i, label, sizeof label);
-            sprintf(pc_bind_text[i], "%s  %s", pc_pad_bind_name(pidx, pc_bind_kind, i), label);
-        }
-    }
-    pc_bind_entries[i].desc = "Reset to Defaults";
-    pc_bind_entries[i].arg = PC_BIND_RESET;
-    pc_bind_entries[i].sel = 0;
-    pc_bind_entries[i + 1].desc = 0;
-}
-
-static void pc_bind_open(s32 pidx) {
-    pc_bind_kind = pc_pad_bind_device(pidx) == 1;
-    pc_bind_was_busy = 0;
-    pc_bind_menu.nentries = 0;
-    pc_bind_menu.scale = pc_bind_kind ? 0.5f : 0.37f;   /* the keyboard has 19 rows: small enough for the scroll */
-    pc_bind_menu.choice = 0;
-    pc_bind_labels(pidx);
-}
-
-/* the page's part of DoOptions */
-static void pc_bind_options(s32 act, OPTMENU *menu, s32 pidx) {
-    s32 busy = pc_pad_bind_capturing(pidx);
-    if (pc_bind_was_busy && !busy) {   /* a key or button was set (or the press was cancelled) */
-        pc_hero_binds_changed(pidx);
-        AudioCursorSelect();
-    }
-    pc_bind_was_busy = busy;
-    if (!busy) {
-        if (act >= PC_BIND_ROW && act < PC_BIND_ROW + pc_pad_bind_count(pc_bind_kind)) {
-            pc_pad_bind_capture(pidx, pc_bind_kind, act - PC_BIND_ROW);
-            pc_bind_was_busy = 1;
-            AudioCursorSelect();
-        } else if (act == PC_BIND_RESET) {
-            pc_pad_bind_reset(pidx);
-            pc_hero_binds_changed(pidx);
-            AudioCursorSelect();
-        }
-    }
-    pc_bind_labels(pidx);
 }
 
 /* ---- the Online pages (port/host/online.h): modes 46 Online, 47 Host a Match, 48 Matches, 49 Join by Code, 52 Password,
@@ -1206,7 +1172,7 @@ static OPTMENU_ENTRY *pc_on_line(s32 arg, const char *fmt, ...) {
     vsnprintf(pc_on_text[pc_on_n], sizeof pc_on_text[0], fmt, ap);
     va_end(ap);
     for (p = pc_on_text[pc_on_n]; *p != 0; p++) {   /* what the menu font does not have */
-        if (*p != ' ' && !pc_font_has((u8)*p)) {
+        if (*p != ' ' && *p != '\t' && !pc_font_has((u8)*p)) {
             *p = ' ';
         }
     }
@@ -1220,7 +1186,7 @@ static OPTMENU_ENTRY *pc_on_line(s32 arg, const char *fmt, ...) {
 }
 
 static void pc_on_value(s32 arg, const char *name, const char *value) {
-    pc_on_line(arg, "%s%s  %s", name, pc_font_has(':') ? ":" : "", value);
+    pc_on_line(arg, "%s\t%s", name, value);
 }
 
 /* a line that is typed into; hidden: a password that is not being typed */
@@ -1228,8 +1194,8 @@ static void pc_on_field(s32 arg, const char *name, char *text, const char *empty
     char v[48];
     if (pc_edit.text == text) {
         snprintf(v, sizeof v, "%s%s", text, (host_frame_number() / 12) % 2 ? "" : pc_font_has('_') ? "_" : ".");
-    } else if (text[0] == 0) {
-        strcpy(v, empty);
+    } else if (text[0] == 0 || (text == g_online.player && _stricmp(text, "Player") == 0)) {
+        strcpy(v, text[0] == 0 ? empty : "Not Set");
     } else {
         strcpy(v, hidden ? "Set" : text);
     }
@@ -1277,11 +1243,15 @@ static void pc_on_words(s32 x, s32 y, f32 scale, const char *text) {
     }
 }
 #define PC_ON_MIDDLE (-(-1 + 480 / 2 + 8))
+static void pc_help(s32 y, const char *text) {
+    pc_on_words(PC_ON_MIDDLE, y, 0.42f, text);
+}
 
 /* ---- the dark window the match list, the players and the waiting room's chat stand in ---- */
 #define PC_WIN_X 100
 #define PC_WIN_W 370
 #define PC_WIN_MIDDLE (-(PC_WIN_X + PC_WIN_W / 2))
+#define PC_VALUE_INK 0x1438D0   /* a setting's value, in blue ink beside its name */
 #define PC_WIN_TEXT 0xF0E2BE          /* light parchment */
 #define PC_WIN_HEAD 0xD9A441          /* gold */
 #define PC_WIN_DIM 0x9A8B70           /* what can not be joined */
@@ -1324,6 +1294,218 @@ static void pc_on_win_words(s32 x, s32 y, f32 scale, u32 rgb, s32 room, const ch
         scale -= 0.02f;
     }
     DrawTextScaled(x, y, OPTMENU_FONT, rgb, scale, t);
+}
+
+/* ---- Controls (mode 45): the keyboard and mouse or a controller, one at a time, the keyboard first; the launcher's page has
+   the same rows and boxes. From the title it changes controls.ini, which counts for every hero; from the pause menus this
+   hero's own, kept with it (player.c pc_hero_binds_changed). Up/down picks a row, left/right one of its boxes, A sets it ---- */
+#define PC_BIND_ROW 0x80
+#define PC_BIND_RESET 0x7F
+#define PC_BIND_SHOW 0x7E
+#define PC_BIND_AIM 0x7D
+#define PC_BIND_MAX 20
+#define PC_BIND_LINES 10     /* rows on the page at once, under the first line, which always shows */
+#define PC_BIND_BOX_X 230    /* where the boxes start and end */
+#define PC_BIND_BOX_END 458
+int pc_pad_bind_count(int kind);
+const char* pc_pad_bind_name(int port, int kind, int row);
+int pc_pad_bind_slots(int kind);
+void pc_pad_bind_slot(int who, int kind, int row, int slot, char* out, int n);
+void pc_pad_bind_capture(int port, int who, int kind, int row, int slot);
+int pc_pad_bind_capturing(int port);
+void pc_pad_bind_reset(int who, int kind);
+void pc_pad_bind_prepare(int who);
+int pc_pad_cursor_aim(void);
+void pc_pad_set_cursor_aim(int on);
+void pc_hero_binds_changed(s32 pidx);
+static OPTMENU_ENTRY pc_bind_entries[PC_BIND_MAX + 4];
+static OPTMENU pc_bind_menu = {45, 0.9f, "Controls", 112, 94, -1, -1, pc_bind_entries, 247, 308, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.5f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static s32 pc_bind_kind, pc_bind_was_busy, pc_bind_top, pc_bind_box;
+
+/* whose controls the page changes */
+static s32 pc_bind_who(s32 pidx) {
+    return game_mode == 0x8009 ? -1 : pidx;
+}
+
+static void pc_bind_labels(s32 pidx) {
+    s32 i, k = 0, n = pc_pad_bind_count(pc_bind_kind);
+    pc_bind_entries[k].desc = pc_bind_kind ? "Show\tController" : "Show\tKeyboard and Mouse";
+    pc_bind_entries[k].dy = 5;
+    pc_bind_entries[k++].arg = PC_BIND_SHOW;
+    for (i = 0; i < n && i < PC_BIND_MAX; i++) {
+        pc_bind_entries[k].desc = (char *)pc_pad_bind_name(pidx, pc_bind_kind, i);
+        pc_bind_entries[k++].arg = PC_BIND_ROW + i;
+    }
+    if (!pc_bind_kind) {
+        pc_bind_entries[k].desc = pc_pad_cursor_aim() ? "Cursor Aim\tOn" : "Cursor Aim\tOff";
+        pc_bind_entries[k++].arg = PC_BIND_AIM;
+    }
+    pc_bind_entries[k].desc = pc_bind_kind ? "Reset Controller" : "Reset Keyboard and Mouse";
+    pc_bind_entries[k++].arg = PC_BIND_RESET;
+    pc_bind_entries[k].desc = 0;
+    pc_bind_menu.nentries = k;
+}
+
+static void pc_bind_open(s32 pidx) {
+    pc_bind_was_busy = 0;
+    pc_bind_menu.choice = 0;
+    pc_bind_top = 1;
+    pc_bind_box = 0;
+    pc_pad_bind_prepare(pc_bind_who(pidx));
+    pc_bind_labels(pidx);
+}
+
+/* show_optmenu: the lines that are scrolled out of the page now */
+static s32 pc_bind_hidden(OPTMENU *menu, s32 idx) {
+    s32 last = menu->nentries - PC_BIND_LINES;
+    if (menu != &pc_bind_menu || idx == 0) {
+        return 0;
+    }
+    if (menu->choice > 0 && menu->choice < pc_bind_top) {
+        pc_bind_top = menu->choice;
+    }
+    if (menu->choice >= pc_bind_top + PC_BIND_LINES) {
+        pc_bind_top = menu->choice - PC_BIND_LINES + 1;
+    }
+    if (menu->choice == 0 || last < 1) {
+        pc_bind_top = 1;
+    } else if (pc_bind_top > last) {
+        pc_bind_top = last;
+    }
+    return idx < pc_bind_top || idx >= pc_bind_top + PC_BIND_LINES;
+}
+
+static s32 pc_bind_boxw(void) {
+    return (PC_BIND_BOX_END - PC_BIND_BOX_X) / pc_pad_bind_slots(pc_bind_kind);
+}
+
+/* the rows' boxes, and where the page is in the list */
+static void pc_bind_draw(OPTMENU *menu, s32 pidx) {
+    s32 i, k, n = pc_pad_bind_slots(pc_bind_kind), w = pc_bind_boxw(), busy = pc_pad_bind_capturing(pidx);
+    s32 dh = FontHeight(OPTMENU_FONT, menu->scale), y0, h;
+    char t[48];
+    if (menu->entries[0].y <= 0 || menu->nentries < 2) {
+        return;
+    }
+    for (i = pc_bind_top; i < pc_bind_top + PC_BIND_LINES && i < menu->nentries; i++) {
+        s32 row = menu->entries[i].arg - PC_BIND_ROW, y = menu->entries[i].y;
+        if (row < 0 || row >= pc_pad_bind_count(pc_bind_kind) || y <= 0) {
+            continue;
+        }
+        for (k = 0; k < n; k++) {
+            s32 on = i == menu->choice && k == pc_bind_box, x = PC_BIND_BOX_X + k * w;
+            pc_pad_bind_slot(pc_bind_who(pidx), pc_bind_kind, row, k, t, sizeof t);
+            if (on && busy) {
+                strcpy(t, pc_bind_kind ? "Press a button" : "Press a key");
+            }
+            pc_on_quad(x, y, w - 4, dh - 1, on ? 0x4A2390 : 0xFFF0C8, on ? 0x74 : 0x38);
+            if (t[0] != 0) {
+                pc_on_win_words(-(x + (w - 4) / 2), y + 1, 0.44f, on ? 0xFFFFFF : PC_VALUE_INK, w - 10, t);
+            }
+        }
+    }
+    if (menu->nentries - 1 > PC_BIND_LINES) {
+        y0 = menu->entries[pc_bind_top].y;
+        h = PC_BIND_LINES * dh - 1;
+        pc_on_quad(462, y0, 3, h, 0x2A1206, 0x20);
+        pc_on_quad(462, y0 + h * (pc_bind_top - 1) / (menu->nentries - 1), 3, h * PC_BIND_LINES / (menu->nentries - 1), 0x4A2390, 0x70);
+    }
+}
+
+/* the page's part of DoOptions */
+static void pc_bind_options(s32 act, OPTMENU *menu, s32 pidx) {
+    s32 busy = pc_pad_bind_capturing(pidx), who = pc_bind_who(pidx);
+    s32 on = menu->choice >= 0 && menu->choice < menu->nentries ? menu->entries[menu->choice].arg : 0;
+    s32 row = on >= PC_BIND_ROW && on < PC_BIND_ROW + pc_pad_bind_count(pc_bind_kind), n = pc_pad_bind_slots(pc_bind_kind);
+    const PcMouse *m = pc_mouse();
+    const char *help;
+    if (pc_bind_was_busy && !busy) {   /* a key or button was set (or the press was cancelled) */
+        if (who >= 0) {
+            pc_hero_binds_changed(pidx);
+        }
+        AudioCursorSelect();
+    }
+    pc_bind_was_busy = busy;
+    if (!busy) {
+        if (row && (m->moved || m->lclick) && m->x >= PC_BIND_BOX_X && m->x < PC_BIND_BOX_END) {
+            pc_bind_box = (m->x - PC_BIND_BOX_X) / pc_bind_boxw();
+        }
+        if (pc_bind_box >= n) {
+            pc_bind_box = n - 1;
+        }
+        if (row && act == on) {
+            pc_pad_bind_capture(pidx, who, pc_bind_kind, on - PC_BIND_ROW, pc_bind_box);
+            busy = pc_bind_was_busy = pc_pad_bind_capturing(pidx);
+        } else if (row && (act == 3 || act == 4)) {
+            pc_bind_box = (pc_bind_box + (act == 3 ? n - 1 : 1)) % n;
+            AudioCursorH();
+        } else if (on == PC_BIND_SHOW && (act == on || act == 3 || act == 4)) {
+            pc_bind_kind = !pc_bind_kind;
+            pc_bind_box = 0;
+            AudioCursorH();
+            if (pc_menulog()) {
+                host_log("controls: %s\n", pc_bind_kind ? "controller" : "keyboard and mouse");
+            }
+        } else if (on == PC_BIND_AIM && (act == on || ((act == 3 || act == 4) && pc_pad_cursor_aim() != (act == 4)))) {
+            pc_pad_set_cursor_aim(!pc_pad_cursor_aim());
+            AudioCursorH();
+        } else if (on == PC_BIND_RESET && act == on) {
+            pc_pad_bind_reset(who, pc_bind_kind);
+            if (who >= 0) {
+                pc_hero_binds_changed(pidx);
+            }
+            AudioCursorSelect();
+        }
+    }
+    if (busy) {
+        help = pc_bind_kind ? "Press the new button now. Esc cancels, Backspace clears" : "Press the new key now. Esc cancels, Backspace clears";
+    } else if (on == PC_BIND_SHOW) {
+        help = who < 0 ? "Left and Right switch between keyboard and controller" : "These controls are only for this hero";
+    } else if (on == PC_BIND_AIM) {
+        help = pc_pad_cursor_aim() ? "The hero faces and attacks toward the mouse pointer" : "Attacks go where the hero is walking";
+    } else if (on == PC_BIND_RESET) {
+        help = who < 0 ? "Go back to the controls the game came with" : "Go back to the controls set in the main menu";
+    } else {
+        help = "Pick a box with Left and Right, then select it";
+    }
+    pc_bind_labels(pidx);
+    pc_bind_draw(menu, pidx);
+    pc_help(286, help);
+}
+
+/* what the chosen line of an Online page does, or how to type while something is typed */
+int pc_pad_bind_device(int port);
+static void pc_on_help(OPTMENU *menu, s32 y) {
+    static const struct { s32 arg; const char *text; } about[] = {
+        {PC_ON_QUICK, "Join the best open match right away"},
+        {PC_ON_HOST, "Start your own match for friends or anyone"},
+        {PC_ON_BROWSE, "See all open matches and pick one"},
+        {PC_ON_JOIN, "Type the code a friend sent you"},
+        {PC_ON_NAME, "The name other players see. Select it to change it"},
+        {PC_ON_MATCH, "What others see in the list of matches"},
+        {PC_ON_PASS, "Only players who know it can join"},
+        {PC_ON_MAX, "How many players can be in the match, with you"},
+        {PC_ON_RULES, "Shared gold, reviving and more"},
+        {PC_ON_WAIT, "Gather there first, then you start the game"},
+        {PC_ON_NOW, "You start alone and others join while you play"},
+    };
+    s32 i, on = menu->choice >= 0 && menu->choice < pc_on_n ? pc_on_entries[menu->choice].arg : 0;
+    if (pc_edit.text != NULL) {
+        if (pc_pad_bind_device(menu->pidx) == 1) {
+            pc_help(y, "Up and Down change the letter. Right adds, Left erases");
+        } else {
+            pc_help(y, "Type it, then press Enter. Esc undoes it");
+        }
+        return;
+    }
+    if (on == PC_ON_LISTED) {
+        pc_help(y, g_online.listed ? "Your match is in the list for anyone to see" : "Players need the code you give them");
+    }
+    for (i = 0; i < (s32)(sizeof about / sizeof about[0]); i++) {
+        if (about[i].arg == on && optmenu_active != 49 && optmenu_active != 52) {
+            pc_help(y, about[i].text);
+        }
+    }
 }
 
 /* a line that asks "press again": 1 when it was */
@@ -1656,7 +1838,7 @@ static void pc_on_browse_page(s32 act, OPTMENU *menu, s32 pidx) {
     pc_on_value(PC_ON_SHOW, "Show", show[pc_on_show]);
     pc_on_value(PC_ON_LOCKED, "Locked Matches", pc_on_locked ? "Hidden" : "Shown");
     pc_on_value(PC_ON_SORT, "Sort by", sort[pc_on_sort]);
-    pc_on_field(PC_ON_FIND, "Name", pc_on_find, "Any", 0);
+    pc_on_field(PC_ON_FIND, "Search by Name", pc_on_find, "Any", 0);
     /* the window keeps its size however many matches there are: heading, five rows, two lines about the chosen one */
     dh = FontHeight(OPTMENU_FONT, menu->scale);
     pc_on_entries[pc_on_n - 1].dy = 16;
@@ -1727,7 +1909,7 @@ static void pc_on_browse_page(s32 act, OPTMENU *menu, s32 pidx) {
                 snprintf(t, sizeof t, "Rules  %s%s%s%s%s%s%s", m->rules & ON_RULE_REVIVE ? "Revive  " : "",
                          m->rules & ON_RULE_LOOT ? "Shared Loot  " : "", m->rules & ON_RULE_XP ? "Shared XP  " : "",
                          m->rules & ON_RULE_VETERAN ? "Veteran  " : "", m->rules & ON_RULE_PASS ? "No Collision  " : "",
-                         m->rules & ON_RULE_HURT ? "Shots Hurt" : m->rules & ON_RULE_STUN ? "Shots Stun" : "", m->rules == 0 ? "Original" : "");
+                         m->rules & ON_RULE_HURT ? "Friendly Fire Shots Hurt" : m->rules & ON_RULE_STUN ? "Friendly Fire Shots Stun" : "", m->rules == 0 ? "Original" : "");
             }
             pc_on_win_words(PC_WIN_MIDDLE, top + PC_LIST_ROWS * dh + 14, 0.36f, PC_WIN_TEXT, PC_WIN_W - 16, t);
             break;
@@ -1780,7 +1962,7 @@ static void pc_on_lobby_page(s32 act, OPTMENU *menu, s32 pidx) {
         if (host) {
             pc_on_line(PC_ON_START, "Start the Game");
         } else {
-            pc_on_line(PC_ON_READY, online_ready(net_slot()) ? "Not Ready After All" : "I am Ready");
+            pc_on_line(PC_ON_READY, online_ready(net_slot()) ? "Not Ready Yet" : "I am Ready");
         }
         pc_on_player_lines(1);
         if (online_code()[0]) {
@@ -1844,21 +2026,25 @@ static void pc_on_session_page(s32 act, OPTMENU *menu, s32 pidx) {
     pc_on_win_w = PC_WIN_W;
     pc_on_player_lines(0);
     if (host) {
-        pc_on_value(PC_ON_DOOR, "Room", online_open() ? "Open" : "Closed to New Players");
+        pc_on_value(PC_ON_DOOR, "New Players", online_open() ? "Can Join" : "Kept Out");
         if (online_from_menu()) {
             pc_on_field(PC_ON_PASS, "Password", g_online.password, "None", 0);
         }
     }
-    pc_on_line(PC_ON_LEAVE, pc_on_asked(PC_ON_LEAVE) ? "Sure? Press again" : host ? "End Session" : "Leave Session");
+    pc_on_line(PC_ON_LEAVE, pc_on_asked(PC_ON_LEAVE) ? "Sure? Press again" : host ? "End Online Match" : "Leave Online Match");
     pc_on_code_words(100);
-    pc_on_words(PC_ON_MIDDLE, 292, 0.36f, host ? "Pick a player to mute or remove them" : "Pick a player to mute them");
+    if (pc_edit.text != NULL) {
+        pc_on_help(menu, 292);
+    } else {
+        pc_on_words(PC_ON_MIDDLE, 292, 0.36f, host ? "Pick a player to mute or remove them" : "Pick a player to mute them");
+    }
     pc_on_end(menu);
     pc_on_player_window(menu);
 }
 
 /* the Online pages' part of DoOptions: 1 when the page is one of them; *act is what is left for the menu to do */
 static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
-    static const char *const listed[2] = {"Code Only", "In the List"};
+    static const char *const listed[2] = {"Only With Code", "Everyone"};
     char v[8];
     s32 act = *actp;
     s32 on = menu->choice >= 0 && menu->choice < pc_on_n ? pc_on_entries[menu->choice].arg : 0;
@@ -1901,6 +2087,9 @@ static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
             return 1;
         case PC_ON_NAME:
             pc_edit_open(g_online.player, sizeof g_online.player);
+            if (_stricmp(g_online.player, "Player") == 0) {
+                g_online.player[0] = 0;   /* the stand-in: a name starts from nothing (Esc brings it back) */
+            }
             break;
         }
         pc_on_begin();
@@ -1908,8 +2097,10 @@ static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
         pc_on_line(PC_ON_HOST, "Host a Match");
         pc_on_line(PC_ON_BROWSE, "Browse Matches");
         pc_on_line(PC_ON_JOIN, "Join by Code");
-        pc_on_field(PC_ON_NAME, "Your Name", g_online.player, "Player", 0);
+        pc_on_entries[pc_on_n - 1].dy = 8;
+        pc_on_field(PC_ON_NAME, "Your Online Name", g_online.player, "", 0);
         pc_on_end(menu);
+        pc_on_help(menu, 276);
         return 1;
     case 47:
         if (act == 3 || act == 4) {
@@ -1950,16 +2141,17 @@ static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
             return 1;
         }
         pc_on_begin();
-        pc_on_field(PC_ON_MATCH, "Name", g_online.match, "", 0);
+        pc_on_field(PC_ON_MATCH, "Match Name", g_online.match, "", 0);
         pc_on_field(PC_ON_PASS, "Password", g_online.password, "None", 0);
         sprintf(v, "%d", g_online.max);
-        pc_on_value(PC_ON_MAX, "Players", v);
-        pc_on_value(PC_ON_LISTED, "Shown", listed[g_online.listed != 0]);
+        pc_on_value(PC_ON_MAX, "Player Limit", v);
+        pc_on_value(PC_ON_LISTED, "Who Finds It", listed[g_online.listed != 0]);
         pc_on_line(PC_ON_RULES, "Coop Rules");
         pc_on_entries[pc_on_n - 1].dy = 8;
-        pc_on_line(PC_ON_WAIT, "Wait for Players");
-        pc_on_line(PC_ON_NOW, "Start Right Away");
+        pc_on_line(PC_ON_WAIT, "Open Waiting Room");
+        pc_on_line(PC_ON_NOW, "Start Playing Now");
         pc_on_end(menu);
+        pc_on_help(menu, 278);
         return 1;
     case 48:
         pc_on_browse_page(act, menu, pidx);
@@ -1978,10 +2170,13 @@ static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
             return 1;
         }
         pc_on_begin();
-        pc_on_field(PC_ON_ADDRESS, "Code", g_online.address, "", 0);
+        pc_on_field(PC_ON_ADDRESS, "Match Code", g_online.address, "Not Set", 0);
         pc_on_line(PC_ON_GO, "Join");
         pc_on_end(menu);
-        pc_on_words(PC_ON_MIDDLE, 230, 0.45f, "Type the host's match code, or their address");
+        if (pc_edit.text == NULL) {
+            pc_help(230, "Type the code your friend sent you, or their address");
+        }
+        pc_on_help(menu, 230);
         return 1;
     case 52:
         if (act == PC_ON_PASS) {
@@ -1992,9 +2187,13 @@ static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
             return 1;
         }
         pc_on_begin();
-        pc_on_field(PC_ON_PASS, "Password", pc_on_typed_pass, "", 0);
+        pc_on_field(PC_ON_PASS, "Password", pc_on_typed_pass, "Not Set", 0);
         pc_on_line(PC_ON_GO, "Join");
         pc_on_end(menu);
+        if (pc_edit.text == NULL) {
+            pc_help(230, "This match is locked. Ask the host for the password");
+        }
+        pc_on_help(menu, 230);
         return 1;
     case 50:
         pc_on_lobby_page(act, menu, pidx);
@@ -2014,7 +2213,7 @@ static void pc_gfx_hook_menus(void) {
     if (title_options.entries != pc_title_options_entries) {
         title_options.entries = pc_title_options_entries;
         title_options.nentries = 0;
-        title_options.y = 106;       /* five lines now: a little smaller, clear of the title */
+        title_options.y = 104;       /* six lines now: a little smaller, clear of the title */
         title_options.scale = 0.875f;
         tower_options.entries = pc_tower_options_entries;
         tower_options.nentries = 0;
@@ -2074,6 +2273,9 @@ static s32 pc_gfx_options(s32 act, OPTMENU *menu, s32 pidx) {
     case 41:
     case 42:
         row = menu->choice + (optmenu_active == 42 ? PC_GFX_DISPLAY_ROWS : 0);
+        if (row >= 0 && row < PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS) {
+            pc_help(282, pc_gfx_help[row]);
+        }
         if (act == 3 || act == 4) {
             pc_gfx_step(row, act == 3 ? -1 : 1, 0);
         } else if (act >= PC_GFX_ROW && act < PC_GFX_ROW + PC_GFX_DISPLAY_ROWS + PC_GFX_PICTURE_ROWS) {
@@ -3029,7 +3231,7 @@ static s32 pc_optmenu_hit(OPTMENU *menu, s32 mx, s32 my) {
             right = -menu->x + w / 2;
         } else {
             left = menu->x;
-            right = e->xend;
+            right = menu == &pc_bind_menu && e->arg >= PC_BIND_ROW ? PC_BIND_BOX_END : e->xend;
         }
         if (right - left < 48) { /* short words (Yes, No) get a wider target */
             left -= (48 - (right - left)) / 2;
@@ -3353,7 +3555,9 @@ typedef struct OPTCOLORS {
     s32 optmenu_rgb_text[3];                /* 0xD8 */
 } OPTCOLORS;
 
+#ifndef PLATFORM_PC
 #define PACK_COLOR(c) ((((c)[0] & 0xFF) << 16) | (((c)[1] & 0xFF) << 8) | ((c)[2] & 0xFF))
+#endif
 
 static inline s32 PulseLerpR(s32 t, s32 range, s32 r) {
     s32 n = t * range - 1;
@@ -3381,10 +3585,39 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 seq) {
 #define PC_PAGE_TITLE 400    /* and its title is no wider than this */
 /* how much smaller a line has to be to end on the scroll (1: as it is) */
 static f32 pc_line_fit(const OPTMENU *menu, const OPTMENU_ENTRY *entry) {
-    if (menu->blit == NULL || menu->x <= 0 || menu->x >= PC_PAGE_RIGHT || entry->desc1 != NULL) {
+    if (menu->blit == NULL || menu->x <= 0 || menu->x >= PC_PAGE_RIGHT || entry->desc1 != NULL || strchr(entry->desc, '\t') != NULL) {
         return 1.0f;
     }
+    if (menu == &pc_bind_menu && entry->arg >= PC_BIND_ROW) {   /* its boxes come after the name */
+        return pc_fit_scale(entry->desc, OPTMENU_FONT, menu->scale, PC_BIND_BOX_X - 6 - menu->x) / menu->scale;
+    }
     return pc_fit_scale(entry->desc, OPTMENU_FONT, menu->scale, PC_PAGE_RIGHT - menu->x) / menu->scale;
+}
+#endif
+
+#ifdef PLATFORM_PC
+/* the name of a setting's line, without its value */
+static char *pc_line_name(const OPTMENU_ENTRY *entry, char *out, s32 size) {
+    const char *tab = strchr(entry->desc, '\t');
+    s32 n = tab != NULL ? tab - entry->desc : (s32)strlen(entry->desc);
+    if (n >= size) {
+        n = size - 1;
+    }
+    memcpy(out, entry->desc, n);
+    out[n] = 0;
+    return out;
+}
+/* where the values stand on this page: past its longest name */
+static s32 pc_value_column(const OPTMENU *menu) {
+    char name[72];
+    s32 i, w = 0, k;
+    for (i = 0; menu->entries[i].desc != NULL; i++) {
+        if (strchr(menu->entries[i].desc, '\t') != NULL) {
+            k = FontStringWidth(pc_line_name(&menu->entries[i], name, sizeof name), OPTMENU_FONT, menu->scale);
+            w = k > w ? k : w;
+        }
+    }
+    return menu == &pc_bind_menu ? PC_BIND_BOX_X : menu->x + w + 18;
 }
 #endif
 
@@ -3499,11 +3732,22 @@ void show_optmenu(OPTMENU *menu) {
         MBTextMsg *obj;
 #ifdef PLATFORM_PC
         f32 fit;
+        char name[72];
+        const char *value;
 #endif
 
         if (entry->desc == NULL) {
             break;
         }
+#ifdef PLATFORM_PC
+        if (pc_bind_hidden(menu, idx)) {
+            entry->y = -1000;
+            entry->xend = 0;
+            idx++;
+            continue;
+        }
+        value = strchr(entry->desc, '\t');
+#endif
         ttexidx = texidx;
         scale = menu->scale;
         talttex = alttex;
@@ -3605,6 +3849,13 @@ void show_optmenu(OPTMENU *menu) {
             str = entry->desc;
         }
 #ifdef PLATFORM_PC
+        if (value != NULL) {
+            str = pc_line_name(entry, name, sizeof name);
+        }
+        if (entry->set > 0 && entry->set == sel + 1 && idx != choice && -1 - idx != choice) {
+            MBSetFontColor(PC_VALUE_INK);   /* the ticked choice (Audio, Compass); without the burnt letters' brown */
+            talttex = 0;
+        }
         obj = (void *)MBDrawText(x, y + (s32)((1.0f - fit) * dh / 2), str);
 #else
         obj = (void *)MBDrawText(x, y, str);
@@ -3620,6 +3871,22 @@ void show_optmenu(OPTMENU *menu) {
         }
 #ifdef PLATFORM_PC
         x += FontStringWidth(str, OPTMENU_FONT, menu->scale * fit);
+        if (value != NULL && value[1] != 0) {
+            MBTextMsg *vobj;
+            f32 vfit;
+            x = pc_value_column(menu);
+            vfit = pc_fit_scale(value + 1, OPTMENU_FONT, menu->scale, PC_PAGE_RIGHT - x) / menu->scale;
+            if (idx != choice && -1 - idx != choice) {
+                MBSetFontColor(PC_VALUE_INK);
+            }
+            MBSetFontScale(scale * vfit, scale * vfit);
+            MBSetFontScaleSpace(menu->scale * vfit, menu->scale * vfit);
+            vobj = (void *)MBDrawText(x, y + (s32)((1.0f - vfit) * dh / 2), (char *)value + 1);
+            if (vobj != NULL && ttexidx != 0) {
+                vobj->seq = (s16)ttexidx;
+            }
+            x += FontStringWidth(value + 1, OPTMENU_FONT, menu->scale * vfit);
+        }
 #else
         x += FontStringWidth(str, OPTMENU_FONT, menu->scale);
 #endif

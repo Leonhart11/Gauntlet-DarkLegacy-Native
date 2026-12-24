@@ -44,6 +44,10 @@ static struct {
     f32 next_fx;
     f32 xp_part;       /* experience and gold not yet given, less than one point or piece */
     f32 gold_part;
+    s32 has_items;     /* the special items of a fallen hero: the game takes them, and only the tower gives any back */
+    PlayerPowerup items[11];
+    u8 items_on[11];
+    s32 nitems;
 } s_p[NPLAYERS];
 static s32 s_party = 1;   /* heroes at the start of this level */
 
@@ -221,6 +225,9 @@ void coop_add_xp(int num, int xp, int close, int split) {
 /* somebody came out of the last level alive (a wiped out party goes the original way) */
 static s32 has_any_survivor(void) {
     s32 i;
+    if (net_progress() != NULL) {
+        return 1;   /* online the others are not here yet; when all of them fell the party is in the tower */
+    }
     for (i = 0; i < NPLAYERS; i++) {
         if ((active_players & (1 << i)) && players[i].state != ST_FALLEN && players[i].health > 0.0f) {
             return 1;
@@ -229,9 +236,21 @@ static s32 has_any_survivor(void) {
     return 0;
 }
 
+static void give_items_back(s32 num) {
+    Player* p = &players[num];
+    if (!s_p[num].has_items || net_remote(num)) {
+        return;
+    }
+    s_p[num].has_items = 0;
+    memcpy(p->powerup, s_p[num].items, sizeof s_p[num].items);
+    memcpy(p->powerup_state, s_p[num].items_on, sizeof s_p[num].items_on);
+    p->npowerups = s_p[num].nitems;
+}
+
 void coop_player_killed(int num) {
     Player* p = &players[num];
     s_p[num].down = 0;
+    s_p[num].has_items = 0;
     if (!g_coop.revive || CurWorld == WORLD_TOWER || CurWorld == WORLD_SECRET || p->node == NULL) {
         return;
     }
@@ -242,6 +261,10 @@ void coop_player_killed(int num) {
     s_p[num].pos[2] = p->pos[2];
     s_p[num].progress = 0.0f;
     s_p[num].next_fx = 0.0f;
+    s_p[num].has_items = 1;
+    memcpy(s_p[num].items, p->powerup, sizeof s_p[num].items);
+    memcpy(s_p[num].items_on, p->powerup_state, sizeof s_p[num].items_on);
+    s_p[num].nitems = p->npowerups;
     host_log("coop: player %d fell, can be revived\n", num + 1);
 }
 
@@ -306,6 +329,7 @@ static void revive_frame(s32 num) {
     if (s_p[num].progress >= REVIVE_SECONDS && MBBackgroundLoading() == 0 && !net_remote(num)) {
         s_p[num].down = 0;
         p->motion_state = 0;
+        give_items_back(num);
         p->health = REVIVE_HEALTH * full_health(p);
         activate_player(num);   /* as a hero who joins: beside a teammate, unseen by enemies for five seconds */
         p->health = REVIVE_HEALTH * full_health(p);
@@ -337,6 +361,7 @@ void coop_level_start(int reload) {
             if (p->state == ST_FALLEN && (active_players & (1 << i))) {
                 p->state = ST_ACTIVE;
                 p->motion_state = 0;
+                give_items_back(i);
                 p->health = NEXT_LEVEL_HEALTH * full_health(p);
                 host_log("coop: player %d is back for the next level\n", i + 1);
             }
@@ -345,6 +370,7 @@ void coop_level_start(int reload) {
     s_party = 0;
     for (i = 0; i < NPLAYERS; i++) {
         s_p[i].down = 0;
+        s_p[i].has_items = 0;
         if ((active_players & (1 << i)) && players[i].state != ST_FALLEN) {
             s_party++;
         }

@@ -29,6 +29,7 @@ float pc_cols_panels(void);    /* how wide the row of status panels is: 1: the 4
 int pc_cols_mid(void);         /* the middle of the shown columns, in column coordinates (256 with four) */
 void pc_cols_place(unsigned flags, int letter, float* x0, float* y0, float* x1, float* y1);   /* clip-space corners */
 extern int pc_blit_letter;     /* mb_blit.c */
+float pc_side_cover(void);     /* widescreen: how black the picture's sides belong now, 0 to 1; 2: a 4:3 screen, which leaves them black itself */
 void pc_cols_mouse(int* x, int* y, int* inside);   /* the 2D screen's mouse position to column coordinates */
 
 /* PC_COLS(kind): 2D made from here to the end of the block is `kind` */

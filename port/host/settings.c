@@ -192,6 +192,7 @@ GameSettings g_game = {128, 128, 1, 1, 0, 1, 8, 186, 210, 104, {P1, P1, P1, P1, 
 static const struct { const char *sect, *key; int* v; int hi; } s_game_keys[] = {
     {"Audio", "MusicVolume", &g_game.music, 255}, {"Audio", "SfxVolume", &g_game.sfx, 255}, {"Audio", "Stereo", &g_game.stereo, 1},
     {"Game", "Difficulty", &g_game.difficulty, 2}, {"Game", "Compass", &g_game.compass, 1},
+    {"Game", "Camera", &g_game.camera, 1},
     {"Chat", "Show", &g_game.chat, 1}, {"Chat", "Left", &g_game.chat_x, 4000}, {"Chat", "Top", &g_game.chat_y, 384},
     {"Chat", "Width", &g_game.chat_w, 4000}, {"Chat", "Height", &g_game.chat_h, 384},
     PKEYS(1), PKEYS(2), PKEYS(3), PKEYS(4), PKEYS(5), PKEYS(6), PKEYS(7), PKEYS(8),
@@ -218,8 +219,8 @@ void game_settings_load(void) {
         }
         s_game_saved[i] = *s_game_keys[i].v;
     }
-    host_log("game options: music %d sfx %d stereo %d difficulty %d compass %d, player 1 rumble %d aim %d attack %d\n",
-             g_game.music, g_game.sfx, g_game.stereo, g_game.difficulty, g_game.compass, g_game.player[0].rumble,
+    host_log("game options: music %d sfx %d stereo %d difficulty %d compass %d camera %d, player 1 rumble %d aim %d attack %d\n",
+             g_game.music, g_game.sfx, g_game.stereo, g_game.difficulty, g_game.compass, g_game.camera, g_game.player[0].rumble,
              g_game.player[0].auto_aim, g_game.player[0].auto_attack);
 }
 

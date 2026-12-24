@@ -60,6 +60,7 @@ int controls_pad_hero(int pad);
 #define DYING_HERO 8
 #define HERO_LOST 1.5       /* seconds without a word about a hero: they leave the level here */
 #define SNAP_DIST 12.0f     /* a hero or enemy this far from where it should be jumps there */
+#define START_DIST 20.0f    /* as a level starts, the camera shows the others this close too */
 #define FAR_DIST 50.0f      /* heroes of another PC this far away have enemies of their own */
 #define SNAPSHOT_TIME 0.05  /* the host's enemies are sent this often */
 #define KILL_TIME 1.5       /* a guest's kill the host does not know of after this long did not happen */
@@ -156,6 +157,8 @@ static double s_save_at;         /* they are written to their files then */
 static int s_called_away;
 static struct { s32 wave; int hero; f32 pos[3]; } s_back = {-1};   /* guest: MLevel's back */
 static double s_joined_at;
+static int s_together;           /* bits: the heroes who were in the last level here as it was left: they come along */
+static u16 s_started;            /* the level everybody loaded together (net_all_loaded) */
 static u32 s_seed;
 static s32 s_party_size;
 static int s_applying;           /* doing what another PC said: it is not sent on as our own */
@@ -179,10 +182,12 @@ typedef struct {
     u32 edges[EDGES];
     Stats sent;
     double stats_at;
+    int stats_new;               /* what they carry came while they could not take it (at the exit, falling) */
     int greeted;                 /* the others were told that they are here */
     int hero_sent;               /* 0: the others need the whole hero again */
     u32 sent_progress;
     s32 sent_character, sent_class;
+    double awaited;              /* they start the level with us: they stand here until then, though no word of them has come */
     s32 told_exp, told_character; /* the level Sumner knows of (tower.c), kept while they are away */
 } Hero;
 static Hero s_h[NPLAYERS];
@@ -324,6 +329,11 @@ static int in_level(void) {
     return s_ready && game_mode == MG_PLAY && start_of_stage == 0 && end_of_stage == 0 && cam_wait == 0;
 }
 
+/* another PC's hero may step in: while a level is played, and as it starts, so that everybody appears at once */
+static int may_appear(void) {
+    return s_ready && game_mode == MG_PLAY && end_of_stage == 0 && (start_of_stage != 0 || cam_wait == 0);
+}
+
 /* ---- a line or two at the top of any screen: who comes and goes ---- */
 #define NOTES 4
 static struct { char text[80]; double until; } s_note[NOTES];
@@ -351,7 +361,7 @@ static int on_pages(void) { return online_from_menu() && game_mode == 0x8009; }
 static const char* hero_name(int num) {
     static char name[NPLAYERS][16];
     if (s_h[num].known && s_h[num].hero.save.name[0] > ' ') snprintf(name[num], sizeof name[num], "%.8s", s_h[num].hero.save.name);
-    else if (online_name(num)[0]) snprintf(name[num], sizeof name[num], "%s", online_name(num));
+    else if (online_name(num)[0] && _stricmp(online_name(num), "Player")) snprintf(name[num], sizeof name[num], "%s", online_name(num));
     else snprintf(name[num], sizeof name[num], "Player %d", num + 1);
     return name[num];
 }
@@ -460,6 +470,85 @@ static void collect_progress(void) {
     s_progress = n;
 }
 
+static void add_party(NetProgress* to, const NetProgress* n) {
+    int i;
+    for (i = 0; i < 14; i++) to->waves[i] |= n->waves[i];
+    for (i = 0; i < 9; i++) to->crystals[i] = more(to->crystals[i], n->crystals[i]);
+    for (i = 0; i < 3; i++) to->garg_items[i] = more(to->garg_items[i], n->garg_items[i]);
+    to->shards |= n->shards;
+    to->shards_seen |= n->shards_seen;
+    to->runes |= n->runes;
+    to->runes_seen |= n->runes_seen;
+    to->legend_items |= n->legend_items;
+    to->veterans |= n->veterans;
+}
+
+/* a guest who came into the tower before the host stands in it alone. It is the same tower: once the host is in it too it
+ * becomes the party's where it is, without loading it again. (Only a party with experience beside new heroes: theirs starts
+ * with other things in it, and is loaded.) */
+static u16 s_took;               /* the level it was done in */
+static NetProgress s_took_own;   /* with what this PC's heroes had: the host may not have counted it yet */
+void pc_tower_shows(const NetProgress* own);   /* tower.c */
+static int take_tower(void) {
+    int i;
+    if (s_target_wave != TowerWave || game_wave != TowerWave || CurWorld != 13 || s_loaded != 0 || game_mode != MG_PLAY || end_of_stage != 0 ||
+        skip_wave != 0 || quit_level != 0 || (TowerNewPlayer != 0 && s_progress.veterans)) return 0;
+    memset(&s_took_own, 0, sizeof s_took_own);
+    for (i = 0; i < NPLAYERS; i++) {
+        const Player* p = &players[i];
+        const PlayerCharSave* c = &p->save_backup.stuff[p->character];
+        if (!net_local(i) || !(active_players & (1 << i)) || p->state == 0) continue;
+        add_progress(&s_took_own, &p->save, p->character, is_sumner(p), p->shards, p->runes);
+        s_took_own.shards_seen |= is_sumner(p) ? 0x7FE : c->shards;
+        s_took_own.runes_seen |= is_sumner(p) ? 0x1FFF : c->runes;
+    }
+    pc_tower_shows(&s_took_own);
+    add_party(&s_progress, &s_took_own);
+    if (s_progress.crystals[1] < 0 || s_progress.crystals[1] >= MAX_CRYSTALS[1])   /* the party has them: none lie about (items.c NewItem) */
+        for (i = 0; i < NumItems; i++)
+            if (Items[i].active != -1 && Items[i].info != NULL && Items[i].info->type == 1 && Items[i].info->info.subtype == 15) DeleteItem(&Items[i], 0);
+    s_took = s_loaded = s_target;
+    s_from = 0;
+    s_called_at = 0.0;
+    s_resuming = 0;
+    s_ready = 1;
+    s_ready_at = host_seconds();
+    for (i = 0; i < NPLAYERS; i++) s_h[i].hero_sent = 0;
+    host_log("online: the tower here is the host's now\n");
+    return 1;
+}
+
+static void level_message(MLevel* m);
+void pc_tower_follow(void);   /* tower.c */
+/* host, twice a second in the tower: a hero who came in while everybody is here counts from now on, not from the next visit.
+ * Only ever more: whoever leaves takes nothing away until the tower is entered again */
+static void grow_progress(void) {
+    static double next;
+    NetProgress was = s_progress;
+    MLevel m;
+    int i;
+    if (net_guest() || !s_ready || s_loaded != s_target || game_wave != TowerWave || s_target_wave != TowerWave || game_mode != MG_PLAY ||
+        host_seconds() < next) return;
+    next = host_seconds() + 0.5;
+    for (i = 0; i < NPLAYERS; i++)
+        if (net_local(i) && (active_players & (1 << i)) && players[i].state == 2) return;   /* still choosing a hero */
+    collect_progress();
+    for (i = 0; i < 14; i++) s_progress.waves[i] |= was.waves[i];
+    for (i = 0; i < 9; i++) s_progress.crystals[i] = more(s_progress.crystals[i], was.crystals[i]);
+    for (i = 0; i < 3; i++) s_progress.garg_items[i] = more(s_progress.garg_items[i], was.garg_items[i]);
+    s_progress.shards |= was.shards;
+    s_progress.shards_seen |= was.shards_seen;
+    s_progress.runes |= was.runes;
+    s_progress.runes_seen |= was.runes_seen;
+    s_progress.legend_items |= was.legend_items;
+    s_progress.veterans |= was.veterans;
+    if (memcmp(&was, &s_progress, sizeof was) == 0) return;
+    level_message(&m);   /* the level they are in already: only its progress is taken over */
+    net_send(-1, &m, sizeof m);
+    host_log("online: a hero brings progress: crystals %d %d %d %d garg %d shards %X runes %X\n", s_progress.crystals[1], s_progress.crystals[2],
+             s_progress.crystals[3], s_progress.crystals[4], s_progress.garg_items[0], s_progress.shards, s_progress.runes);
+}
+
 static u32 progress_sum(const Player* p) {
     const PlayerCharSave* c = &p->save.stuff[p->character];
     u32 sum = c->shards | p->shards;
@@ -474,6 +563,7 @@ static u32 progress_sum(const Player* p) {
 
 void pc_hero_gains(s32 pidx, s32 kind, s32 idx);   /* tower.c */
 void pc_autosave(s32 pidx);                        /* player.c */
+void pc_autosave_kept(s32 pidx);
 
 static void test_own(const char* when);
 static void gain(int kind, int index) {
@@ -551,6 +641,10 @@ static void save_heroes(int last) {
     for (i = 0; i < NPLAYERS; i++) {
         Player* p = &players[i];
         if (!(s_members & (1 << i)) || !(active_players & (1 << i)) || p->state == 0 || p->state == 2 || p->state == 3 || is_sumner(p)) continue;
+        if (game_mode == MG_PLAY && CurWorld != 13) {   /* in a level: what Quit Level would leave them with (Quit Game gives the same) */
+            pc_autosave_kept(i);
+            continue;
+        }
         if (p->state == FALLEN || p->state == DYING_HERO || p->health <= 0.0f) {
             if (!last) continue;   /* they come back in the tower, and are saved there */
             PlayerRestoreState(i);
@@ -597,6 +691,7 @@ static void send_hero(int num) {
 
 void controls_net_slot(int num, int on);   /* controls.c */
 
+static int loads_too(int num);
 static void puppet_remove(int num, const char* why) {
     if (!s_h[num].puppet) return;
     host_log("online: hero %d leaves the level here (%s)\n", num + 1, why);
@@ -628,7 +723,7 @@ static void place(Player* p, const f32* pos, f32 yaw) {
     UpdatePlayerWorldMat(p, 1);
 }
 
-static void puppet_add(int num) {
+static void puppet_add(int num, int with_us) {   /* with_us: at the start of the level, where the game puts them */
     Hero* h = &s_h[num];
     Player* p = &players[num];
     int again = p->state == FALLEN;
@@ -652,14 +747,50 @@ static void puppet_add(int num) {
     p->health = h->m.health > 1.0f ? h->m.health : 1.0f;
     h->puppet = 1;
     activate_player(num);
+    if (game_mode != MG_PLAY) {   /* the level is being set up: gamemain.c loads its heroes the same way */
+        load_player_geo(num);
+        add_target(p->mat);
+        p->prev_state = 0;
+    }
     p->exit_dest = game_wave;
     put_stats(p, &h->hero.s);
     p->health = h->m.health > 1.0f ? h->m.health : 1.0f;
-    place(p, h->m.pos, h->m.yaw);
+    if (with_us) {
+        memset(&h->m, 0, sizeof h->m);
+        h->m.state = 1;
+        h->m.health = p->health;
+        memcpy(h->m.pos, p->pos, 12);
+        h->m.yaw = h->m.camyaw = p->move_yaw;
+        memset(h->vel, 0, sizeof h->vel);
+        h->at = 0.0;
+        UpdatePlayerWorldMat(p, 1);
+    } else {
+        place(p, h->m.pos, h->m.yaw);
+    }
     setup_player_display(num);
     h->edges_known = 0;
     host_log("online: hero %d (%d, level %d) joins the level here at %.1f %.1f %.1f\n", num + 1, (int)p->character, (int)p->level,
              p->pos[0], p->pos[1], p->pos[2]);
+}
+
+/* the level is set up, its first picture not drawn yet: whoever starts it together with this PC stands here from the first
+ * moment, and so does whoever is in it already */
+static void puppets_start(void) {
+    double now = host_seconds();
+    int i, along = s_started == s_loaded && !s_resuming && !s_came_back ? s_together : 0;
+    s_together = 0;
+    s_started = 0;
+    if (!s_ready || start_of_stage == 0) return;
+    for (i = 0; i < NPLAYERS; i++) {
+        Hero* h = &s_h[i];
+        if (!net_remote(i) || !online_here(i) || !h->known || h->puppet || players[i].state != 0) continue;
+        if (h->at > 0 && now - h->at < HERO_LOST && h->m.h.seq == s_loaded) {
+            if (h->m.state == 1 || h->m.state == 4) puppet_add(i, 0);
+        } else if ((along >> i & 1) && loads_too(i)) {
+            puppet_add(i, 1);
+            h->awaited = now + 6.0;
+        }
+    }
 }
 
 static void puppets_frame(void) {
@@ -669,14 +800,18 @@ static void puppets_frame(void) {
         Hero* h = &s_h[i];
         Player* p = &players[i];
         int fresh = net_remote(i) && h->at > 0 && now - h->at < HERO_LOST && h->m.h.seq == s_loaded;
+        if (h->awaited != 0.0) {
+            if (h->puppet && !fresh && net_remote(i) && online_here(i) && now < h->awaited) continue;
+            h->awaited = 0.0;
+        }
         if (h->puppet && !fresh && !end_of_stage) {
             puppet_remove(i, !net_on() || (!net_guest() && !net_owner(i)) ? "gone" : "not here");
             continue;
         }
-        if (!fresh || !in_level()) continue;
+        if (!fresh || !may_appear()) continue;
         if ((!h->puppet || p->state == FALLEN) && h->known && (h->m.state == 1 || h->m.state == 4) &&
             MBBackgroundLoading() == 0) {
-            puppet_add(i);
+            puppet_add(i, 0);
         } else if (h->puppet && h->m.state == DYING_HERO && (p->state == 1 || p->state == 4)) {
             p->state = DYING_HERO;
             p->just_killed = 4;
@@ -691,6 +826,12 @@ static void puppets_frame(void) {
                 host_log("online: hero %d was hidden here\n", i + 1);
                 p->prev_state = 0;   /* do_players shows them */
             }
+        }
+        if (start_of_stage != 0 && h->puppet && p->state == 1 && dist2(p->pos, h->m.pos) > 0.01f)
+            place(p, h->m.pos, h->m.yaw);   /* nobody walks yet: where their own PC has put them */
+        if (h->puppet && h->stats_new && (p->state == 1 || p->state == 4)) {
+            put_stats(p, &h->hero.s);
+            h->stats_new = 0;
         }
         if (h->puppet && p->state == 1) {
             h->told_character = p->character + 1;
@@ -712,14 +853,14 @@ static void send_moves(void) {
         const f32* cam;
         u32 e;
         if (!net_local(i) || !(active_players & (1 << i)) || p->state == 0 || p->state == 2 || p->state == 3) continue;
-        if (!s_ready || game_mode != MG_PLAY || start_of_stage != 0) continue;
+        if (!s_ready || game_mode != MG_PLAY || start_of_stage == 1) continue;   /* 1: not even here is the hero seen yet */
         if (!h->hero_sent || h->sent_character != p->character || h->sent_class != p->class_id) send_hero(i);
         get_stats(p, &s);
-        if (now - h->stats_at > 0.5) {
+        if (now - h->stats_at > 0.5) {   /* at once when it changed, and again every 3 s: one that was missed puts itself right */
             f32 health = h->sent.health;
             if (h->sent_progress != progress_sum(p)) send_hero(i);
             h->sent.health = s.health;   /* the moves carry it */
-            if (memcmp(&h->sent, &s, sizeof s)) {
+            if (memcmp(&h->sent, &s, sizeof s) || now - h->stats_at > 3.0) {
                 MStats ms;
                 head(&ms.h, K_STATS, i);
                 ms.s = s;
@@ -911,6 +1052,9 @@ static void forget_enemies(void) {
 void net_level_over(void) {
     int i;
     if (!s_was_on) return;
+    if (s_ready)
+        for (s_together = i = 0; i < NPLAYERS; i++)   /* (the host may have gone ahead, some seconds ago) */
+            if (s_h[i].at > 0 && s_h[i].m.h.seq == s_loaded && s_h[i].at > s_h[i].page_at && host_seconds() - s_h[i].at < 12.0) s_together |= 1 << i;
     s_ready = 0;
     for (i = 0; i < NPLAYERS; i++) puppet_remove(i, "level over");
 }
@@ -1057,7 +1201,13 @@ int net_all_loaded(int done) {
     }
     host_log("online: level %03X starts for everybody, %.1f s after it was loaded here\n", (int)game_wave, now - s_load.at);
     s_load.began = 0;
+    s_started = s_target;
     return 1;
+}
+/* host: this hero's PC has loaded the level too; a guest only knows that the host waited */
+static int loads_too(int num) {
+    int p = net_owner(num);
+    return net_guest() || (p > 0 && s_loads[p].done && s_loads[p].target == s_loaded);
 }
 
 static const char* load_text(void) {
@@ -1462,6 +1612,7 @@ void net_level_ready(void) {
     if (net_on()) s_ready = !net_guest() || s_loaded != 0;
     s_ready_at = host_seconds();
     s_safe_until = s_target != 0 && s_came_back ? s_ready_at + 4.0 : 0.0;   /* old explosions are not to hurt */
+    puppets_start();
     s_came_back = 0;
     if (g_host.headless && s_ready)
         host_log("online test: progress: waves %02X %02X %02X %02X crystals %d %d %d %d %d %d %d %d garg %d %d %d shards %X/%X runes %X/%X legend %X veterans %d new %d\n",
@@ -1486,7 +1637,20 @@ static int own_heroes(void) {
     for (i = 0; i < NPLAYERS; i++) n += net_local(i) && (players[i].state == 1 || players[i].state == 4);
     return n;
 }
-int net_camera_skips(int num) { return net_remote(num) && own_heroes() > 0; }
+/* the camera is this PC's heroes'; only as a level starts, and until one of them walks, does it show whoever starts beside them */
+int net_camera_skips(int num) {
+    static double until;
+    int i;
+    if (!net_remote(num) || own_heroes() == 0) return 0;
+    if (start_of_stage != 0) until = host_seconds() + 4.0;
+    else if (until != 0.0)
+        for (i = 0; i < NPLAYERS; i++)
+            if (host_seconds() > until || (net_local(i) && players[i].state == 1 && PlayerControl[i].joymag > 0.1f)) until = 0.0;
+    if (until != 0.0 && s_h[num].puppet)
+        for (i = 0; i < NPLAYERS; i++)
+            if (net_local(i) && players[i].state == 1 && dist2(players[i].pos, players[num].pos) < START_DIST * START_DIST) return 0;
+    return 1;
+}
 
 static int stands(int i) { return net_remote(i) && s_h[i].puppet && (players[i].state == 1 || players[i].state == 4); }
 
@@ -1540,6 +1704,10 @@ int net_damage_player(int num, float amount, int sound, int type, const float* d
     tell_owner(num, &m, sizeof m);
     return 0;
 }
+
+/* a guest sees another PC's hero hit something: the hit counts elsewhere (the host shows it when it hears of it), but its
+ * sparks are shown here too */
+int net_shows_hit(int num) { return net_guest() && num >= 0 && net_remote(num); }
 
 int net_damage_enemy(struct Enemy* e, float amount, int num, int type, float* pos, float* dir, int effects) {
     int slot = e - enemies;
@@ -2635,7 +2803,11 @@ static void got_message(int peer, const u8* data, int size) {
     case K_LEVEL: {
         const MLevel* m = (const MLevel*)data;
         if (!net_guest() || size < (int)sizeof *m) break;
-        if (h->seq == s_target) break;   /* it was announced */
+        if (h->seq == s_target) {   /* it was announced; what the party has may have grown since */
+            s_progress = m->progress;
+            if (s_took == s_target) add_party(&s_progress, &s_took_own);
+            break;
+        }
         s_target = h->seq;
         s_target_wave = m->wave;
         s_from = m->from;
@@ -2673,7 +2845,7 @@ static void got_message(int peer, const u8* data, int size) {
             to->legend_items = c->legend_items;
             players[num].runes = s_h[num].hero.runes;
             players[num].shards = s_h[num].hero.shards;
-            if (players[num].state == 1 || players[num].state == 4) put_stats(&players[num], &s_h[num].hero.s);
+            s_h[num].stats_new = 1;   /* puppets_frame */
         }
         if (!s_h[num].greeted) {
             s_h[num].greeted = 1;
@@ -2725,8 +2897,10 @@ static void got_message(int peer, const u8* data, int size) {
         s_h[num].hero.s = ((const MStats*)data)->s;
         if (!net_guest()) tell_but(peer, data, size);
         if (s_h[num].puppet) {
+            s_h[num].stats_new = 1;
             if (players[num].state != 1 && players[num].state != 4) break;   /* the keys of a fallen hero drop here */
             put_stats(&players[num], &s_h[num].hero.s);
+            s_h[num].stats_new = 0;
             WritePlayerInfo(num);
         }
         break;
@@ -2940,6 +3114,11 @@ void net_input(void) {
 
 void net_play_frame(void) {
     if (!net_on()) return;
+    if (s_ready && s_loaded != 0 && game_wave == TowerWave) {
+        grow_progress();
+        pc_tower_follow();
+    }
+    if (net_guest() && s_target != 0 && s_loaded == 0) take_tower();
     if (net_guest() && s_target != 0 && s_loaded != s_target && skip_wave == 0 && start_of_stage == 0 && end_of_stage == 0 &&
         cam_wait == 0 && s_from == s_loaded && s_loaded != 0 && host_seconds() - s_called_at < 4.0 &&
         !SECRET(s_target_wave) && !SECRET(game_wave)) {
@@ -3133,6 +3312,8 @@ static void test_secret(void) {
     }
 }
 
+int pc_items_open(int num);   /* player.c */
+const char* pc_items_label(int num);
 static void test_item(void) {
     static int frames;
     Player* p = &players[net_first_slot()];
@@ -3146,14 +3327,20 @@ static void test_item(void) {
             if (players[k].state != 1) continue;
             for (i = 0; i < 11; i++)
                 if (players[k].powerup[i].type != 0) n += snprintf(line + n, sizeof line - n, " %d:%X state %d", (int)players[k].powerup[i].type, (int)players[k].powerup[i].specialflags, (int)players[k].powerup_state[i]);
-            host_log("%s, shield flags %X, level %d\n", line, (int)players[k].shield_flags, (int)players[k].level);
+            host_log("%s, shield flags %X, level %d, potions %d, keys %d, item bar %d \"%s\"\n", line, (int)players[k].shield_flags, (int)players[k].level,
+                     (int)players[k].numpotions, (int)players[k].keys, pc_items_open(k), pc_items_label(k));
         }
     }
     if (frames != g_coop_test_item) return;
     PlayerAddPowerup(p, 6, 0x20000, 0.0f, 300.0f);
+    PlayerAddPowerup(p, 9, 0x80, 0.0f, 200.0f);
+    PlayerAddPowerup(p, 5, 0x20000000, 0.0f, 100.0f);
+    PlayerAddPowerup(p, 9, 1, 0.0f, 60.0f);
+    p->numpotions = 5;
+    p->keys = 4;
     if (g_coop_test_level) coop_net_xp(net_first_slot(), 30000.0f);
     for (i = 0; i < 11; i++)
-        if (p->powerup[i].type == 6) p->powerup_state[i] = 2;
+        if (p->powerup[i].type == 6 && g_coop_test_item % 2 == 0) p->powerup_state[i] = 2;
     host_log("online test: a shield for hero %d\n", net_first_slot() + 1);
 }
 
@@ -3261,6 +3448,45 @@ void net_draw_select(const int* xpos) {
         if (!online_here(i)) continue;
         DrawGlowText(0.6f, x, 0x90, (char*)hero_name(i));
         DrawGlowText(0.45f, x, 0xA8, (char*)whereabouts(i));
+    }
+}
+
+/* what a player does whose hero is not in this PC's level */
+static const char* away_text(int num) {
+    const Hero* h = &s_h[num];
+    double now = host_seconds();
+    if (h->at > 0 && now - h->at < HERO_LOST && !(h->page_at > h->at)) {
+        if (h->m.state == FALLEN || h->m.state == DYING_HERO) return "Fallen";
+        return h->m.h.seq == s_loaded ? "Joining" : "On the Way";
+    }
+    if (h->page_at > 0 && now - h->page_at < HERO_LOST) {
+        int page = h->page.page;
+        if (h->page.place == PLACE_SELECT) return "Choosing a Hero";
+        if ((page >= 1 && page < 5) || page == 0x14 || page == 0x15) return "Results";
+        if (page >= 5 && page < 9) return "In the Shop";
+        if (page >= 9 && page < 13) return "Inventory";
+    }
+    return h->known || h->page_at > 0 ? "Loading" : "Choosing a Hero";
+}
+
+void pc_away_panel(int num, int color, const char* name, const char* what);   /* player.c */
+extern s32 full_screen_inventory_up;   /* message.c */
+void net_draw_away(void) {
+    static const char* said[NPLAYERS];
+    int i;
+    for (i = 0; i < NPLAYERS; i++) {
+        const char* what = NULL;
+        char big[16];
+        int k;
+        if (net_on() && net_remote(i) && online_here(i) && !s_h[i].puppet && players[i].state == 0) what = away_text(i);
+        if (what != said[i]) {
+            said[i] = what;
+            host_log("online: panel %d: %s\n", i + 1, what != NULL ? what : "-");
+        }
+        if (what == NULL || full_screen_inventory_up) continue;
+        snprintf(big, sizeof big, "%s", hero_name(i));
+        for (k = 0; big[k]; k++) big[k] = (char)toupper((unsigned char)big[k]);   /* the panels' font has no small letters */
+        pc_away_panel(i, net_hero_colour(i), big, what);
     }
 }
 
