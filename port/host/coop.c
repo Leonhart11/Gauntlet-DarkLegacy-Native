@@ -24,7 +24,7 @@
 #include "net_game.h"
 #include "host.h"
 
-#define NPLAYERS 4
+#define NPLAYERS 8
 #define WORLD_SECRET 12
 #define WORLD_TOWER 13
 #define ST_ACTIVE 1
@@ -261,15 +261,16 @@ int coop_fallen_text(int num, const char** line) {
 static void put_text(f32* pos, s32 dy, s32 font, f32 scale, char* text) {
     f32 screen[4];
     f32 at[4];
-    s32 x, y, half = FontStringWidth(text, font, scale) / 2 + 6;
+    s32 y;
+    f32 low;
     at[0] = pos[0];
     at[1] = pos[1];
     at[2] = pos[2];
     at[3] = 1.0f;
     MBWorldToScreen(screen, at);
-    x = screen[0] < half ? half : screen[0] > 512 - half ? 512 - half : (s32)screen[0];
-    y = screen[1] < 24.0f ? 24 : screen[1] > 290.0f ? 290 : (s32)screen[1];
-    DrawTextScaled(-x, y + dy, font, 0xFFFFFF, scale, text);
+    low = 290.0f - (gfx_panel_scale() > 1.0f ? 64.0f * (gfx_panel_scale() - 1.0f) : 0.0f);   /* above the status panels, which UI Scale makes taller */
+    y = screen[1] < 24.0f ? 24 : screen[1] > low ? (s32)low : (s32)screen[1];
+    pc_draw_label(screen[0] < -4000.0f ? -4000 : screen[0] > 4000.0f ? 4000 : (s32)screen[0], y + dy, font, 0xFFFFFF, scale, text, 1);
 }
 
 static void hero_name(const Player* p, char* out) {

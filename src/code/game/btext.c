@@ -1140,3 +1140,72 @@ __attribute__((constructor)) static void pc_check_text_block(void) {
         OSPanic("btext.c", 0, "text pool layout differs from the GameCube");
 }
 #endif
+
+#ifdef PLATFORM_PC
+/* ---- text that follows the picture's shape: the 2D screen is 512 wide in 4:3, and as much more, half on each side, as
+   the picture is wider ---- */
+float gfx_wide_factor(void);
+
+/* the scale at which a text is no wider than `room` */
+f32 pc_fit_scale(const char *text, s32 font, f32 scale, s32 room) {
+    s32 w = FontStringWidth((char *)text, font, scale);
+    return w > room ? scale * room / w : scale;
+}
+
+static void pc_prompt_line(f32 scale, s32 y, s32 glow, char *text) {
+    if (glow) {
+        DrawGlowText(scale, -256, y, text);
+    } else {
+        DrawTextScaled(-256, y, glow_font, 0xFFFFFF, scale, text);
+    }
+}
+
+/* A prompt in the middle of the screen: on one line when the picture is wide enough for it, else on two of about the same
+   length, `step` apart. Returns how many. (A line still too wide is made smaller by MBDrawText.) */
+s32 pc_draw_prompt(f32 scale, s32 y, s32 step, s32 glow, const char *text) {
+    char buf[128];
+    s32 room = (s32)(512.0f * gfx_wide_factor()) - 32, i, cut = -1, best = 0x7FFF;
+    strncpy(buf, text, sizeof buf - 1);
+    buf[sizeof buf - 1] = 0;
+    if (FontStringWidth(buf, glow_font, scale) > room) {
+        for (i = 1; buf[i] != 0; i++) {
+            s32 a, b;
+            if (buf[i] != ' ') {
+                continue;
+            }
+            buf[i] = 0;
+            a = FontStringWidth(buf, glow_font, scale);
+            b = FontStringWidth(buf + i + 1, glow_font, scale);
+            buf[i] = ' ';
+            if ((a > b ? a : b) < best) {
+                best = a > b ? a : b;
+                cut = i;
+            }
+        }
+    }
+    if (cut < 0) {
+        pc_prompt_line(scale, y, glow, buf);
+        return 1;
+    }
+    buf[cut] = 0;
+    pc_prompt_line(scale, y, glow, buf);
+    pc_prompt_line(scale, y + step, glow, buf + cut + 1);
+    return 2;
+}
+
+/* A text by something in the world, its middle at cx, which is below 0 left of the 4:3 part. It is moved in from the
+   picture's sides, always (keep) or only while its middle is in the picture. */
+MBTextMsg *pc_draw_label(s32 cx, s32 y, s32 font, s32 color, f32 scale, const char *text, s32 keep) {
+    s32 half = FontStringWidth((char *)text, font, scale) / 2, side = (s32)(256.0f * gfx_wide_factor());
+    MBTextMsg *msg;
+    if (keep || (cx >= 256 - side && cx <= 256 + side)) {
+        s32 far = side - 6 - half;
+        cx = far < 0 ? 256 : cx < 256 - far ? 256 - far : cx > 256 + far ? 256 + far : cx;
+    }
+    msg = DrawTextScaled(1, y, font, color, scale, (char *)text);
+    if (msg != NULL) {
+        msg->x = (s16)(cx - half);   /* MBDrawText takes an x below 0 for "centred there" */
+    }
+    return msg;
+}
+#endif

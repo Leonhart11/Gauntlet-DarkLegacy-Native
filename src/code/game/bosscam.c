@@ -763,7 +763,7 @@ static inline f32 GetPlayerViewDistCopy(f32 *cam) {
     s32 i;
 
     minDist = 1e20f;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (players[i].state == 1) {
             pt[0] = players[i].col_pos[0] + players[i].dpos[0];
             pt[1] = players[i].col_pos[1] + players[i].dpos[1];
@@ -966,7 +966,7 @@ f32 GetPlayerViewDist(f32 *cammat) {
     Player *p;
 
     mindist = 1.0e20f;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = (Player *)((u8 *)&players[i]);
         if (p->state == 1) {
             npos[0] = p->col_pos[0] + p->dpos[0];
@@ -1084,7 +1084,7 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
   best1 = 0.0f;
   best2 = 0.0f;
   count = 0;
-  for (i = -1; i < 4; i++)
+  for (i = -1; i < MAX_PLAYERS; i++)
   {
     if (i < 0)
     {
@@ -1198,6 +1198,15 @@ void BossCameraInit(void) {
     CamReset((struct newcam *)BossCam);
     WindowScaleV = 1.0f;
     WindowScaleH = 1.0f;
+#ifdef PLATFORM_PC
+    /* online the host can leave while a trigger's camera shows something here: it must not go on in the next level,
+       where what it waits for is gone (the view stayed there and the level never started) */
+    if (trig_cam_active != 0) {
+        TriggerCameraEnd();
+        EnablePlayerControls();
+        trig_cam_active = 0;
+    }
+#endif
 }
 
 f32 LimitCamVal2(f32 *vel, s32 isang, f32 curval, f32 destval, f32 maxveln, f32 maxvelp, f32 accel, f32 slowstart) {

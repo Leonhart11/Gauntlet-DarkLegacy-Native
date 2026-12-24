@@ -6,9 +6,9 @@
 
 Game g_games[] = {
     { "darklegacy", "Dark Legacy", "Gauntlet", "GameCube", "2002", "GUNE5D",
-      "Fight through the realms of Skorne with up to three friends at your side. Running natively on your PC, "
+      "Fight through the realms of Skorne with up to seven friends at your side. Running natively on your PC, "
       "built from the game's own source code and your own disc.",
-      "1-4, co-op", "8 to choose from",
+      "1-8, co-op", "8 to choose from",
       HEX(0x7cc443, 255), HEX(0x4f8f26, 255), HEX(0x1f3414, 255), 1,
       gdl_find_install, gdl_extract_art, "GauntletDL.exe" },
     { "legends", "Legends", "Gauntlet", "Nintendo 64", "1999", "",

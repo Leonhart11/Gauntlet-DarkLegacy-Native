@@ -1399,11 +1399,27 @@ void MoviePlayer::Close() {
 #include "gc/movie_delete_arr.h"
 #ifdef PLATFORM_PC
 extern "C" int pc_skip_movies(void); /* port/host/host.c: -nomovies */
+#include "../../port/host/net_game.h"
+extern "C" void DrawGlowText(f32 scale, s32 x, s32 y, char *text);
+extern "C" void pbWinSetup(void);
+extern "C" void MBRenderText(void);
+extern "C" void MBClearText(void);
+/* online: how many want to skip, over the picture. 1: the movie's own drawing has to be set up again */
+static s32 pc_movie_text(void) {
+    const char *text = net_movie_text();
+    if (text == 0) return 0;
+    MBClearText();
+    DrawGlowText(0.6f, -256, 344, (char *)text);
+    pbWinSetup();
+    MBRenderText();
+    MBClearText();
+    return 1;
+}
 #endif
 extern "C" void PlayVQMovie(char *name)
 {
 #ifdef PLATFORM_PC
-  if (pc_skip_movies()) return;
+  if (pc_skip_movies() || !net_movie_begin(name)) return;
 #endif
   u8 unused[0x20];
   void *buf;
@@ -1416,7 +1432,7 @@ extern "C" void PlayVQMovie(char *name)
   PADStatus *pads;
   s32 texHeight;
   u32 last;
-  PADStatus prev[4];
+  PADStatus prev[MAX_PLAYERS];
   f32 dt;
   gMovieStreamState = new MoviePlayer[1];
   gMovieStreamState->Open(name);
@@ -1425,6 +1441,9 @@ extern "C" void PlayVQMovie(char *name)
     gMovieStreamState->Close();
     delete[] gMovieStreamState;
     FreeHiMem();
+#ifdef PLATFORM_PC
+    net_movie_end();
+#endif
     return;
   }
   {
@@ -1458,7 +1477,7 @@ extern "C" void PlayVQMovie(char *name)
 #endif
   SetupMovieTexDraw(&gMovieTexObj);
   pads = G3DGetPadStatusBuffer();
-  for (int i = 0; i < 4; i++)
+  for (int i = 0; i < MAX_PLAYERS; i++)
   {
     prev[i] = pads[i];
   }
@@ -1466,8 +1485,21 @@ extern "C" void PlayVQMovie(char *name)
   pbPulseTime();
   last = sSeconds;
   dt = 0.0f;
+#ifdef PLATFORM_PC
+  s32 pc_goes = 1;       /* 0: online, the start or the end is waited for: the picture stands still */
+  s32 pc_seen = 0;
+  while ((done < 3) && ((pc_goes = net_movie_frame()) == NET_MOVIE_WAITS || (pc_seen && net_movie_seen()) || gMovieStreamState->Update(buf, dt) ||
+                        (pc_seen = net_movie_seen()) != 0))
+#else
   while ((done < 3) && gMovieStreamState->Update(buf, dt))
+#endif
   {
+#ifdef PLATFORM_PC
+    if (pc_goes == NET_MOVIE_OVER && !done)
+    {
+      done = 1;
+    }
+#endif
     if (done)
     {
       ++done;
@@ -1478,10 +1510,13 @@ extern "C" void PlayVQMovie(char *name)
       gMsgBoxShown = 0;
     }
     sysResetService();
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < MAX_PLAYERS; i++)
     {
       if ((((pads[i].err == 0) && (prev[i].err == 0)) && (pads[i].button != 0)) && (prev[i].button == 0))
       {
+#ifdef PLATFORM_PC
+        if (!net_movie_press(i))
+#endif
         ++done;
         SetupMovieTexDraw(&gMovieTexObj);
       }
@@ -1497,8 +1532,17 @@ extern "C" void PlayVQMovie(char *name)
     MovieVertex(1.0f, 1.0f, -0.5f, 1.0f, 0.0f);
     MovieVertex(-1.0f, 1.0f, -0.5f, 0.0f, 0.0f);
     MovieVertex(-1.0f, -1.0f, -0.5f, 0.0f, ratio);
+#ifdef PLATFORM_PC
+    if (pc_movie_text())
+    {
+      SetupMovieTexDraw(&gMovieTexObj);
+    }
+#endif
     DEMODoneRender();
     GXSetZMode(GX_TRUE, GX_GEQUAL, GX_TRUE);
+#ifdef PLATFORM_PC
+    if (gMovieStreamState->audio != 0) /* none before the first picture */
+#endif
     MovieAudioUpdate(gMovieStreamState->audio);
     pbPulseTime();
     now = sSeconds;
@@ -1510,6 +1554,9 @@ extern "C" void PlayVQMovie(char *name)
   MovieFreeCopy(buf);
   delete[] gMovieStreamState;
   FreeHiMem();
+#ifdef PLATFORM_PC
+  net_movie_end();
+#endif
 }
 #pragma pop
 

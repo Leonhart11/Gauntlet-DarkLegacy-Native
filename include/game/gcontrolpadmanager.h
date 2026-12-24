@@ -22,7 +22,7 @@ public:
 class gcontrolpadmanager_c {
 public:
     /* 0x00 */ int mNumActiveControlPads;
-    /* 0x04 */ gcontrolpad pControllers[4];
+    /* 0x04 */ gcontrolpad pControllers[MAX_PLAYERS];
 
     gcontrolpadmanager_c() {}
     ~gcontrolpadmanager_c() {}
@@ -35,7 +35,7 @@ public:
 class gcontrolpadmanager : public gcontrolpadmanager_c {
 public:
     /* 0x08 */ PADStatus *status;
-    /* 0x0C */ int map[4];
+    /* 0x0C */ int map[MAX_PLAYERS];
 
     gcontrolpadmanager() {}
     ~gcontrolpadmanager() {}
@@ -51,7 +51,7 @@ public:
         maskB = 0;
         mNumActiveControlPads = 0;
         status = G3DGetPadStatusBuffer();
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             bit = 0x80000000 >> i;
             switch (status[i].err) {
             case -1:

@@ -119,7 +119,7 @@ struct Player;
 struct PsfxLightColors;
 
 /* The loaded record for each active player. */
-extern plyr_data *PlayerData[4];
+extern plyr_data *PlayerData[MAX_PLAYERS];
 extern u8 *partner_parent;
 extern s32 weaptrail_dalpha;
 extern struct PsfxLightColors plight_color;

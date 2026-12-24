@@ -8,6 +8,9 @@
 #include "code/mb/vsprintf.h"
 #include "game/pbwindow.h"
 #include "game/libc.h"
+#ifdef PLATFORM_PC
+void pc_fatal_error(const char *text); /* port/host/host.c: into the log */
+#endif
 void bulletproof_printf(); /* called with two arguments and with one; see pb_error.h */
 /*
  * code/mb/ml_error.c: Xbox ML_ERROR.OBJ, .text 0x800BC2EC-0x800BC8D8 (8
@@ -144,6 +147,9 @@ void ClearErrorsSub(void)
 void FatalErrorC(const char* str, s32 color)
 {
     bp_error_rgb = color;
+#ifdef PLATFORM_PC
+    pc_fatal_error(str);
+#endif
     bulletproof_printf(str, color);
     pbErrorDie();
 }
@@ -189,6 +195,9 @@ void FatalErrorf(const char* fmt, ...)
     PrintErrors(1);
     sprintf(version, " VERSION %s", Version);
     strcat(error, version);
+#ifdef PLATFORM_PC
+    pc_fatal_error(error);
+#endif
     bulletproof_printf(error);
     LogfilePrintf("\n========== FATAL ERROR ===========\n");
     LogfilePrintf(error);

@@ -315,8 +315,8 @@ typedef struct Critter {
     s16 dtgtpidx;               /* 0x126 chosen next target player             */
     s16 grabpidx;               /* 0x128 grabbed player (-1 == none)           */
     s16 ntargets;          /* 0x12A used entries of targets[]              */
-    CritterTargetInfo targets[4];      /* 0x12C sorted by CritterInsertTarget  */
-    CritterPlayerDamage playerDamage[4]; /* 0x1BC per-player damage ledger    */
+    CritterTargetInfo targets[MAX_PLAYERS];      /* 0x12C sorted by CritterInsertTarget  */
+    CritterPlayerDamage playerDamage[MAX_PLAYERS]; /* 0x1BC per-player damage ledger    */
     f32 tgtpos[4];            /* 0x1FC target position (Xbox float[4]); [3] not accessed */
     s16 didaction;            /* 0x20C current move's events fired (1, 2)    */
     s16 didfx;         /* 0x20E current move's sfx played (1, 2)      */
@@ -375,7 +375,7 @@ extern s32 MaxCritColnodes;
 extern void *CritterMem[4];
 extern s32 SafeRockItemIdx[16];
 extern f32 SafeRockActiveCounter[16];
-extern f32 CritterPlayerNTargets[4];
+extern f32 CritterPlayerNTargets[MAX_PLAYERS];
 extern s32 NumCritterInsts;
 extern s32 NumCritterAnimInsts;
 extern s16 CritterCounter;

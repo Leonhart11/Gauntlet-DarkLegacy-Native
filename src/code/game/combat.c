@@ -220,7 +220,11 @@ MissileInfo BossElecMissileInfo =
 {0x2, 50.0f, 40.0f, 2.0f, 0.0f, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0, 5};
 MissileInfo BossAcidMissileInfo =
 {0x4, 50.0f, 40.0f, 2.0f, 0.0f, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0, 5};
+#ifdef PLATFORM_PC
+u32 streak_color[NUM_COLORS] = {0x00FFFF00, 0x000000FF, 0x00FF0000, 0x0000FF00, 0x0000E0D0, 0x00A000FF, 0x00FF6000, 0x00FFFFFF};
+#else
 u32 streak_color[4] = {0x00FFFF00, 0x000000FF, 0x00FF0000, 0x0000FF00};
+#endif
 u32 streak_alpha[8] = {0x40, 0x40, 0xC0, 0x40, 0x40, 0x40, 0xC0, 0x40};
 f32 pojo_offset[3] = {0.0f, -0.5f, -1.25f};
 f32 color[3] = {2.0f, 0.0f, 0.0f};
@@ -233,12 +237,12 @@ f32 color[3] = {2.0f, 0.0f, 0.0f};
 extern "C" {
 #endif
 s32 pmissile_sfxidx[5];
-s32 WeapThrowFx[4][5];
-void* WeapHoldFxTree[4][5];
-void* FamiliarSpit[5];
-void* FamiliarTree[4][2];
+s32 WeapThrowFx[MAX_PLAYERS][5];
+void* WeapHoldFxTree[MAX_PLAYERS][5];
+void* FamiliarSpit[MAX_PLAYERS + 1]; /* per player; the last is the phoenix's fireball */
+void* FamiliarTree[MAX_PLAYERS][2];
 void* EnemyMissileTree[28][3];
-MissileTreeInfo PlayerMissileTreeInfo[4];
+MissileTreeInfo PlayerMissileTreeInfo[MAX_PLAYERS];
 
 #ifndef PLATFORM_PC
 }
@@ -542,7 +546,7 @@ Player *MissileCollidePlayer(f32 weaprad, f32 *startp, f32 *endp, f32 *resp) {
     s32 i;
     u8 *base = (u8 *)players;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         Player *pp = (Player *)(base + i * sizeof(Player));
         if (pp->state == 1 && LineHitsPlayer(pp, startp, endp, resp, weaprad) != 0) {
             return pp;
@@ -870,7 +874,7 @@ s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 at
         mtree = BossAcidTree;
         fxflags |= 0x10000;
     } else if (pp->flags & 0x400) {
-        mtree = FamiliarSpit[4];
+        mtree = FamiliarSpit[MAX_PLAYERS];
         fxflags |= 0x10000;
     } else if ((dmgtype & 0x100000) && !(dmgtype & 0x2000000)) {
         mtree = BallistaTree;
@@ -1133,7 +1137,7 @@ void InitPlayerMissiles(void* pp)
     FamiliarTree[idx][0] = AtreeMatch(weaponWad, "FAMILIAR1", 1);
     FamiliarTree[idx][1] = AtreeMatch(weaponWad, "FAMILIAR2", 1);
     FamiliarSpit[idx] = AtreeMatch(weaponWad, "FAMILIAR_SPIT", 1);
-    FamiliarSpit[4] = AtreeMatch(weapon_anim, "PHOENIX_FBALL", 1);
+    FamiliarSpit[MAX_PLAYERS] = AtreeMatch(weapon_anim, "PHOENIX_FBALL", 1);
     if (err) {
         FatalErrorC("InitPlayerMissiles failed.", 0x800000);
     }
@@ -1141,5 +1145,9 @@ void InitPlayerMissiles(void* pp)
 
 
 void ResetPlayerMissiles(void) {
+#ifdef PLATFORM_PC
+    memset(PlayerMissileTreeInfo, 0, sizeof(PlayerMissileTreeInfo));
+#else
     memset(PlayerMissileTreeInfo, 0, 0x20);
+#endif
 }

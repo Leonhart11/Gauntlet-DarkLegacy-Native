@@ -44,12 +44,18 @@ the launcher applies the next time the game starts.
   Items              R use, F close, 1 and 2 choose      D-pad
   Pause / join       Enter or Esc                        Start
   Aim mode           T (at the pointer, or where you move)
+  Online chat        Tab (Enter sends, Esc closes)
   Fullscreen         F11 or Alt+Enter
 
 The mouse works in the menus too. The pointer is a gauntlet in your hero's color; choose its finish in Game Options.
 
-Co-op: up to 4 players. Press Start on a free controller or keyboard to join.
-Online: up to 4 players. Everyone in a match needs the same version of the game.
+Co-op: up to 8 players. Press Start on a free controller or keyboard to join, also in the middle of a level.
+Hero colors: on the hero pick screen, up and down change the color. There are eight, with any number of players.
+Volume: 100% on the Music and Sfx bars is as loud as 50% was in 1.0.0-beta1. If the game is too quiet after an update, turn
+them up.
+Online: up to 8 players. Everyone in a match needs the same version of the game.
+Online chat: while it is open, drag it to another place with the left mouse button or pull its lower right corner to
+resize it. The game remembers both. Game Options turns the chat off.
 Matches run directly between the players' PCs, so players in a match can see each other's internet address.
 The match list also counts how many joins connect and how many get no answer. It keeps only those two numbers per day and
 game version, nothing about players or matches.
@@ -65,7 +71,9 @@ Your saves, settings and the files from your disc are kept, and you don't need t
 KNOWN ISSUES
 - This is a beta. Expect bugs, and back up the save folder.
 - Online play has had little testing between different homes, and some connections can't get through yet.
-- The menus use the game's original pictures, which look soft on large screens.
+- The menus use the game's original pictures, which look soft on large screens. Sharper ones are an optional download; see
+  the project page.
+- A hero saved in one of the four new colors (teal, purple, orange, white) can't be loaded in 1.0.0-beta1.
 
 Reporting a bug: turn on the log on the launcher's Log page, make the bug happen again, and include gdl.log and
 gdl_game.log from the GauntletDL-Native folder. If the setup failed, include setup.log. The logs can contain folder

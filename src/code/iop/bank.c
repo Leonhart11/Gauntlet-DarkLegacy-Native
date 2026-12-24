@@ -24,6 +24,9 @@
 #include "code/iop/buffile.h"
 #include "code/game/dcs_ps2.h"
 #include "game/libc.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/narrator.h"
+#endif
 
 typedef struct DcsBankEntry {
     s32 start; /* first call index of the bank */
@@ -373,6 +376,46 @@ static inline void lowerVoices(s32 delta) {
     }
 }
 
+#ifdef PLATFORM_PC
+/* which of the 12 bank voices play a tune (shop, map, hero select) and so follow the Music volume, not the Sfx one;
+   the 2 stream voices are always music (and movies) */
+s32 pc_bank_tune; /* audio.c AudioTrack4: the sound being started is a tune */
+static u8 pc_voice_tune[12];
+/* host/narrator.c: the word that takes the place of the first sample of the sound being started, 0 for none */
+s32 pc_bank_word;
+static s32 pc_start_word; /* only while BankPlay starts that first sample */
+
+/* how much longer (seconds) a sound gets when the word takes the place of its first sample */
+f32 pc_bank_word_extra(s32 n, s32 word) {
+    s32 bank = (n >> 12) - 1;
+    s32 idx;
+    DcsSample* e;
+
+    if (word == 0 || bank < 0 || bank >= 16) {
+        return 0.0f;
+    }
+    idx = (n & 0xFFF) + gBank[bank].start;
+    if (idx <= 0 || idx > sNumChains) {
+        return 0.0f;
+    }
+    e = &gSample[sChainLinks[sChainStarts[idx - 1]] & 0xFFF];
+    if (e->rate == 0) {
+        return 0.0f;
+    }
+    return (f32)narrator_word_samples(word) / NARRATOR_RATE - (f32)(e->length / 8 * 14) / (e->rate * 48000.0f / 4096.0f);
+}
+
+int dcs_pc_voice_music(const AXVPB* v) {
+    s32 i;
+    for (i = 0; i < 12; i++) {
+        if (sVoice[i] == v) {
+            return pc_voice_tune[i];
+        }
+    }
+    return 1;
+}
+#endif
+
 s32 BankPlay(s32 n, s32 volpan, s32 pri) {
     s32 ret = -1;
     s32 idx;
@@ -384,6 +427,9 @@ s32 BankPlay(s32 n, s32 volpan, s32 pri) {
         d = FindMarker(sChainLinks, 0x2800, sChainStarts[idx - 1]) + 1;
         ret = voiceFind(pri);
         if (ret >= 0) {
+#ifdef PLATFORM_PC
+            pc_voice_tune[ret] = pc_bank_tune != 0;
+#endif
             gVoice[ret].volume = ((volpan >> 16) * d[0]) / 127 - gVolDuck;
             gVoice[ret].pan = (u16)volpan;
             gVoice[ret].duck = 0;
@@ -396,7 +442,13 @@ s32 BankPlay(s32 n, s32 volpan, s32 pri) {
             }
             gVoice[ret].duck = d[1];
             gVoice[ret].cursor = sChainStarts[idx - 1];
+#ifdef PLATFORM_PC
+            pc_start_word = pc_bank_word;
+#endif
             voicePlayNextSample(ret);
+#ifdef PLATFORM_PC
+            pc_start_word = 0;
+#endif
         }
     }
     return ret;
@@ -947,6 +999,17 @@ s32 voicePlayNextSample(s32 voice) {
             addr.endAddressLo = end;
             addr.currentAddressHi = start >> 16;
             addr.currentAddressLo = start;
+#ifdef PLATFORM_PC
+            if (pc_start_word != 0) {
+                start = narrator_word_address(pc_start_word);
+                end = start + narrator_word_samples(pc_start_word) - 1;
+                addr.format = 10; /* 16-bit samples */
+                addr.loopAddressHi = addr.currentAddressHi = start >> 16;
+                addr.loopAddressLo = addr.currentAddressLo = start;
+                addr.endAddressHi = end >> 16;
+                addr.endAddressLo = end;
+            }
+#endif
             AXSetVoiceAddr(sVoice[voice], &addr);
             AXSetVoiceSrcType(sVoice[voice], 1);
         }

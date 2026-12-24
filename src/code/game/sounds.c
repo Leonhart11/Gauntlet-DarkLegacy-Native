@@ -28,6 +28,9 @@
 
 /* defined below */
 void AudioWithName(s32, s32, s32, s32, f32);
+#ifdef PLATFORM_PC
+#include "../../../port/host/narrator.h"
+#endif
 void AudioLoadStage(char*, s32);
 void BGPlayStream(void);
 void AudioWorldInit(void);
@@ -72,7 +75,11 @@ extern s32 AudioSFX3(s32, f32*, s32, s32);
 extern s32 AudioTrackPan(u32, s32);
 
 const ElevSound sElevPairNone = {-1, -1};
-long pantab[5] = {127, 127, 127, 127, 127};
+long pantab[MAX_PLAYERS + 1] = {127, 127, 127, 127, 127
+#ifdef PLATFORM_PC
+    , 127, 127, 127, 127
+#endif
+};
 char elev_desc[6][8] = {"MET", "ROPE", "CHAIN", "ICE", "STONE", "*ROCK"};
 static char letter[16] = "abcdefghijk";
 static char* MovieBanks[32] = {"title.s", "story.s", "wizmus.s", "valmus.s", "warmus.s", "arcmus.s", "grunt_a.s", "grunt_b.s", "grunt_c.s", "grunt_d.s", "demon_a", "demon_b.s", "demon_c.s", "demon_d.s", "key.s", "atari.s", "3dfxsplash.s", "kata-sor.s", "kata-kni.s", "kata-dwf.s", "kata-jes.s", "grunt_g.s", "demon_k.s", "grunt_i.s", "demon_i.s", "grunt_j.s", "grunt_h.s", "attr-newgame.s", "attr-playme.s", "gamegiveaway.s", "skorne2garm.s", "completion.s"};
@@ -592,14 +599,14 @@ void AudioPickupGold(s32 player, s32 value) {
     if (CurWorld == 0xC) {
         switch (value) {
         case 50:
-            id = bronze[player];
+            id = bronze[BASE_COLOR(player)];
             break;
         case 100:
-            id = silver[player];
+            id = silver[BASE_COLOR(player)];
             break;
         case 500:
         default:
-            id = gold[player];
+            id = gold[BASE_COLOR(player)];
             break;
         }
     }
@@ -1386,7 +1393,7 @@ void AudioPlayerDies(s32 player) {
 
 void AudioPlayerHit(s32 player, s32 type) {
     if (players[player].state == 1) {
-        AudioSFX(snd_dmg[type][player], players[player].pos, 0x7F, 0x4A);
+        AudioSFX(snd_dmg[type][BASE_COLOR(player)], players[player].pos, 0x7F, 0x4A);
     }
 }
 
@@ -1780,7 +1787,7 @@ void AudioWithName(s32 before, s32 player, s32 after, s32 after2, f32 max) {
     
     vol = pantab[player];
     type = players[player].character;
-    kind = players[player].class_id;
+    kind = BASE_COLOR(players[player].class_id);
     if (players[player].flags & 0x400) {
         id1 = -1;
         id2 = (before != -1) ? 0x1002A : 0x1002B;
@@ -1791,6 +1798,11 @@ void AudioWithName(s32 before, s32 player, s32 after, s32 after2, f32 max) {
         id1 = (before != -1) ? snd_pcolor1[kind] : snd_pcolor2[kind];
         id2 = (before != -1) ? snd_pname1[kind][type] : snd_pname2[kind][type];
     }
+#ifdef PLATFORM_PC
+    if (!(players[player].flags & 0x400) && id2 >= 0) { /* a new colour is said with its own word */
+        id2 |= narrator_word(players[player].class_id, before == -1) << NARRATOR_SHIFT;
+    }
+#endif
 
     if (before >= 0) {
         max = AudioNameQueAdd(before, vol, max);
@@ -1876,7 +1888,7 @@ void DoTimestopSound(void) {
     s32 h;
 
     state = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (players[i].state == 1 && players[i].hourglass_flag != 0) {
             for (j = 0; j < 4; j++) {
                 if (SandglassBlit[j] != 0) {
@@ -2060,11 +2072,13 @@ void LowerBGMusic(f32 time, f32 amt) {
 
 
 void AudioTuneUpdateVol(s32 vol) {
+#ifndef PLATFORM_PC   /* the PC's Music volume reaches a playing tune by itself */
     s32 temp = AudioPriExists(1);
 
     if (temp != 0) {
         AudioTrackMusicVol(temp, vol);
     }
+#endif
 }
 
 
@@ -2211,7 +2225,7 @@ void AudioLoadStage(char *desc, s32 bgload) {
     if (bgload == 0) {
         AudioQueEmpty();
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &players[i];
         if (p->state != 0 && p->state != 2) {
             sprintf(tbuf1, "PLAYER%d", i + 1);

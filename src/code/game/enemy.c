@@ -1607,7 +1607,7 @@ static inline int get_actual_closest_player(Enemy* e_ptr)
     f32 close_dist = 100000.0f;
     f32 d;
 
-    for (i = 0, p = players; i < 4; i++, p++) {
+    for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
         if (p->state == 1) {
             d = calc_enemy_to_player_distance(e_ptr, p);
             if (d < close_dist) {
@@ -4527,7 +4527,7 @@ void do_enemies(void)
     {
         Player* pl = players;
 
-        for (i = 0; i < 4; i++, pl++) {
+        for (i = 0; i < MAX_PLAYERS; i++, pl++) {
             if (pl->state == 1) {
                 pl->num_approaching = 0;
                 pl->dist_offset = 0.0f;
@@ -5588,12 +5588,12 @@ void enemy_death_fx(Enemy* enemy)
     if (enemy->closest >= 0) {
         player = &players[enemy->closest];
     } else {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (players[i].state == 1) {
                 break;
             }
         }
-        if (i < 4) {
+        if (i < MAX_PLAYERS) {
             player = &players[i];
         }
     }
@@ -6192,7 +6192,7 @@ static s32 PlayersAverageLevel(void)
     s32 totalLevel = 0;
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (player->state == 1) {
             activePlayers++;
             totalLevel += player->level;
@@ -6271,7 +6271,7 @@ void init_enemy_vars(int idx, f32 health, int ai)
     enemy->attack_flag = 0;
     enemy->damage = 0.0f;
     enemy->damagetype = 0;
-    for (i4 = 0; i4 < 5; i4++) {
+    for (i4 = 0; i4 < MAX_PLAYERS + 1; i4++) {
         enemy->fxhittime[i4] = 0.0f;
     }
     enemy->damagedir[0] = 0.0f;
@@ -6838,12 +6838,12 @@ void find_closest_player(s32 idx)
     e = &enemies[idx];
     bestSpecial = 100000.0f;
 
-    for (i = 0, p = players; i < 4; i++, p++) {
+    for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
         if (p->state == 1) {
             break;
         }
     }
-    if (i >= 4) {
+    if (i >= MAX_PLAYERS) {
         e->recognized = 0;
     }
 
@@ -6878,7 +6878,7 @@ void find_closest_player(s32 idx)
                 e->counter2 = -1;
             }
             {
-                for (; i < 4; i++, p++) {
+                for (; i < MAX_PLAYERS; i++, p++) {
                     if (p->state != 1) {
                         continue;
                     }

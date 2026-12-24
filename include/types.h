@@ -43,6 +43,26 @@ typedef unsigned long size_t;
 #define TRUE 1
 #define FALSE 0
 
+/* players in one party: four on the GameCube, eight on the PC. Tables indexed by a player's number (his place on the
+ * screen, players[]) use it; tables indexed by a hero's color use NUM_COLORS, and BASE_COLOR gives the disc's color
+ * that a new color's models, pictures and sounds come from (player.c). */
+#ifdef PLATFORM_PC
+#define MAX_PLAYERS 8
+#define MAX_MODELS 40
+#define MAX_ATREE_LISTS 40
+#define NUM_COLORS 8
+extern const u8 pc_base_color[NUM_COLORS];
+#define BASE_COLOR(c) (pc_base_color[(c) & 7])
+#define PLAYER_PIC(i) (((i) & 3) + 1)   /* the disc has backgrounds for players 1 to 4 */
+#else
+#define MAX_PLAYERS 4
+#define MAX_MODELS 21
+#define MAX_ATREE_LISTS 24
+#define NUM_COLORS 4
+#define BASE_COLOR(c) (c)
+#define PLAYER_PIC(i) ((i) + 1)
+#endif
+
 #ifndef NULL
 #define NULL 0
 #endif

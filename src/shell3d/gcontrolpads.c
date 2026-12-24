@@ -11,9 +11,9 @@
 
 typedef struct GPADMANAGER {
     /* 0x00 */ int count;
-    /* 0x04 */ int pControllers;
+    /* 0x04 */ u8 pControllers[MAX_PLAYERS];
     /* 0x08 */ PADStatus* status;
-    /* 0x0C */ int map[4];
+    /* 0x0C */ int map[MAX_PLAYERS];
 } GPADMANAGER;
 
 /* Defined in code/mb/mb_blit.c as a C++ gcontrolpadmanager (game/gcontrolpadmanager.h);
@@ -195,7 +195,7 @@ static inline void gPadManagerReadStates(GPADMANAGER* manager)
 
     manager->count = 0;
     manager->status = G3DGetPadStatusBuffer();
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         bit = PAD_CHAN0_BIT >> i;
         err = manager->status[i].err;
 

@@ -194,7 +194,7 @@ static inline void endSaveCacheTransaction(void) {
    are copied out once, at the same numbers; the card file is left as it was. */
 typedef struct PcHeroFile {
     char magic[4];          /* "GDLH" */
-    u32 version;            /* 1 */
+    u32 version;            /* 1, or 2: in one of the colours of players 5 to 8 (pc_hero_version) */
     SavedFileInfo info;
     SaveFileBlock block;
 } PcHeroFile;
@@ -213,6 +213,17 @@ int pc_opts_read(void *buf, int size);
 int pc_opts_write(const void *buf, int size);
 void host_log(const char *fmt, ...);
 static PcHeroFile pc_hero_buf;
+
+/* The four-player releases (1.0.0-beta1) have no room for the colours of players 5 to 8 and read past their tables with
+   one. They take only version 1 and list anything else as "Damaged", so a hero in such a colour is saved as version 2;
+   the others stay readable there. */
+static u32 pc_hero_version(const SaveFileBlock *b) {
+    s32 color = ((const s8 *)b)[0x0A];   /* PlayerSave.last_color */
+    return color >= 4 && color < NUM_COLORS ? 2 : 1;
+}
+static s32 pc_hero_ok(const PcHeroFile *h) {
+    return memcmp(h->magic, "GDLH", 4) == 0 && (h->version == 1 || h->version == 2);
+}
 static SavedFileInfo *pc_dir;           /* entry n = hero file n; level -1 = free */
 static s32 pc_dir_cap, pc_dir_last = -1, pc_dir_ready;
 
@@ -262,7 +273,7 @@ static void pc_heroes_copy_from_card(void) {
                 continue;
             }
             memcpy(pc_hero_buf.magic, "GDLH", 4);
-            pc_hero_buf.version = 1;
+            pc_hero_buf.version = pc_hero_version(&gSaveRecordPtr->files[i]);
             pc_hero_buf.info = *e;
             pc_hero_buf.block = gSaveRecordPtr->files[i];
             to = i;
@@ -305,8 +316,7 @@ static void pc_dir_load(void) {
         n = k;
     }
     for (i = 0; i < n; i++) {
-        if (!pc_hero_read(nums[i], &pc_hero_buf, sizeof(pc_hero_buf)) || memcmp(pc_hero_buf.magic, "GDLH", 4) != 0 ||
-            pc_hero_buf.version != 1) {
+        if (!pc_hero_read(nums[i], &pc_hero_buf, sizeof(pc_hero_buf)) || !pc_hero_ok(&pc_hero_buf)) {
             /* listed as taken, so no new hero is saved over it (a save there by hand asks first) */
             host_log("saves: hero file %d can't be read as a hero, left alone\n", (int)nums[i]);
             memset(&pc_hero_buf, 0, sizeof(pc_hero_buf));
@@ -553,8 +563,7 @@ s32 saveLoad(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 *ps
 #ifdef PLATFORM_PC
     if (filenum >= 0) {   /* the hero's own file */
         pc_dir_load();
-        if (pc_hero_read(filenum, &pc_hero_buf, sizeof(pc_hero_buf)) && memcmp(pc_hero_buf.magic, "GDLH", 4) == 0 &&
-            pc_hero_buf.version == 1) {
+        if (pc_hero_read(filenum, &pc_hero_buf, sizeof(pc_hero_buf)) && pc_hero_ok(&pc_hero_buf)) {
             *pbuf = pc_hero_buf.block;
             return 1;
         }
@@ -620,7 +629,7 @@ s32 saveSave(s32 portnum, s32 slotnum, s32 filenum, SaveFileBlock *pbuf, s32 siz
         pc_dir_load();
         pc_dir_fit(filenum + 2);
         memcpy(pc_hero_buf.magic, "GDLH", 4);
-        pc_hero_buf.version = 1;
+        pc_hero_buf.version = pc_hero_version(pbuf);
         pc_hero_buf.info = pc_dir[filenum];
         pc_hero_buf.block = *pbuf;
         if (!pc_hero_write(filenum, &pc_hero_buf, sizeof(pc_hero_buf))) {

@@ -22,7 +22,7 @@ extern u32 snd_volsfx_idx;
 extern s32 audio_select_state;
 extern s32 BGMusicCurVol;
 extern const ElevSound sElevPairNone;
-extern long pantab[5];
+extern long pantab[MAX_PLAYERS + 1];
 extern char elev_desc[6][8];
 extern long snd_mapdot[14];
 extern long snd_tally[14];

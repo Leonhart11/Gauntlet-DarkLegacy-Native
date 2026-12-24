@@ -33,8 +33,14 @@ typedef struct MBBlitLetter {
     /* 0x22 */ u16 blith;
 } MBBlitLetter;                      /* 0x24 */
 
+#ifdef PLATFORM_PC
+#define PC_QUAD_UNDER_TEXT (-77)   /* tex_idx of an MBNewTempQuad that is drawn before the text */
+extern MBBlit BlitInstanceList[];
+extern MBBlit TempBlitList[];
+#else
 extern MBBlit BlitInstanceList[0x180];
 extern MBBlit TempBlitList[0x20];
+#endif
 extern MBBlitLetter TempQuadList[0x100];
 extern s32 NumTempBlits;
 extern s32 DidTempBlits;

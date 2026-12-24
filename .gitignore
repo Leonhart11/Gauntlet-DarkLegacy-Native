@@ -42,3 +42,7 @@ compile_commands.json
 
 # Release packages (port/tools/package.ps1)
 dist/
+
+# HD art (a separate download made from the original art): never in the repository or a release
+HD Assets/
+*.pak

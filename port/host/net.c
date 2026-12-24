@@ -15,7 +15,7 @@ static int s_local_only;
 
 void host_log(const char* fmt, ...);
 
-#define MAGIC 0x344C4447u        /* "GDL4": change it when the messages change, so different versions refuse each other */
+#define MAGIC 0x374C4447u        /* "GDL7": change it when the messages change, so different versions refuse each other */
 #define PACKET 1280
 #define CHUNK 1000               /* reliable messages travel in pieces of this size */
 #define WINDOW 64                /* pieces under way */
@@ -371,11 +371,20 @@ static void on_packet(const unsigned char* buf, int size, const struct sockaddr_
         return;
     }
     memcpy(&h, buf, sizeof(h));
-    if (h.magic != MAGIC) {
-        if (s_state == NET_HOSTING && (h.magic & 0xFFFFFF) == (MAGIC & 0xFFFFFF) && h.type == P_HELLO) {
-            simple_packet(P_REFUSE, from, h.token, WHY_VERSION);
+    if (h.magic != MAGIC) {   /* another version of the game: it only listens to its own kind, so it is told in that */
+        if ((h.magic & 0xFFFFFF) != (MAGIC & 0xFFFFFF)) {
+            return;
         }
-        return;
+        if (s_state == NET_HOSTING && h.type == P_HELLO) {
+            Header no;
+            put_header(&no, P_REFUSE, NULL, h.token);
+            no.magic = h.magic;
+            no.slot = WHY_VERSION;
+            raw_send(from, &no, sizeof(no));
+        }
+        if (s_state != NET_JOINING || h.type != P_REFUSE || h.slot != WHY_VERSION) {   /* ... and an older host answers in its own */
+            return;
+        }
     }
     for (i = 0; i < NET_PEERS; i++) {
         if (s_peer[i].on && s_peer[i].token == h.token && same_address(&s_peer[i].addr, from)) {
@@ -416,7 +425,7 @@ static void on_packet(const unsigned char* buf, int size, const struct sockaddr_
     }
     if (s_state == NET_JOINING && h.token == s_token) {
         if (h.type == P_WELCOME) {
-            s_slot = h.slot & 3;
+            s_slot = h.slot & (NET_PEERS - 1);
             s_peer[0].heard = now_ms();
             s_state = NET_JOINED;
         } else if (h.type == P_REFUSE) {

@@ -7,14 +7,14 @@
 extern "C" {
 #endif
 
-#define ONLINE_PLAYERS 4
+#define ONLINE_PLAYERS 8
 
 typedef struct OnlineSettings {      /* online.ini, [Online] */
     char player[13];                 /* Name: what the others see until this player's hero has joined */
     char match[25];                  /* Match */
     char password[13];               /* not kept */
     char address[41];                /* Address: the last code or address typed */
-    int max;                         /* Players: 2-4 */
+    int max;                         /* Players: 2-8 */
     int listed;                      /* Listed: 0: only players with the code find it */
 } OnlineSettings;
 extern OnlineSettings g_online;
@@ -31,8 +31,9 @@ typedef struct OnlineMatch {
     unsigned char rules;             /* ON_RULE_ bits */
 } OnlineMatch;
 
-enum { ON_RULE_REVIVE = 1, ON_RULE_LOOT = 2, ON_RULE_XP = 4, ON_RULE_VETERAN = 8, ON_RULE_STUN = 16, ON_RULE_HURT = 32 };
-#define ONLINE_VERSION "4"
+enum { ON_RULE_REVIVE = 1, ON_RULE_LOOT = 2, ON_RULE_XP = 4, ON_RULE_VETERAN = 8, ON_RULE_STUN = 16, ON_RULE_HURT = 32,
+       ON_RULE_PASS = 64 /* no hero collision */ };
+#define ONLINE_VERSION "7"
 
 enum { ON_OFF, ON_FINDING, ON_CONNECTING, ON_LOBBY, ON_PLAYING, ON_FAILED };
 
@@ -57,6 +58,8 @@ const char* online_match_name(void);
 const char* online_code(void);               /* "ABC-DEF", "" when the lobby has none */
 const char* online_code_problem(void);       /* host: why there is no code, "" while it is on its way */
 int online_here(int slot);                   /* a player's PC is in this match */
+int online_beside(int slot);                 /* ... as a friend beside the player whose PC it is */
+void online_friend(int slot, int peer);       /* net_game.c, host: a friend beside this guest has the slot */
 const char* online_name(int slot);           /* "" when not known */
 int online_ping(int slot);
 int online_max(void);
@@ -65,7 +68,9 @@ void online_set_open(int open);
 void online_new_password(void);              /* host: g_online.password counts from now on; who is in stays in */
 int online_muted(int slot);
 void online_mute(int slot, int on);          /* on this PC only */
-void online_say(const char* text);           /* a line to everybody in the match */
+int online_say(int slot, const char* text);  /* a line to everybody in the match, from this hero of this PC; 0: too many at once */
+int online_ready(int slot);                  /* in the waiting room: this player said they are ready */
+void online_set_ready(int on);               /* a guest: this PC's player is, or not any more */
 void online_copy_code(void);                 /* to the clipboard */
 int online_paste(char* out, int size);       /* from it */
 int online_from_menu(void);                  /* this session was started in the Online menu */

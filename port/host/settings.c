@@ -102,15 +102,15 @@ void gfx_settings_save(void) {
 
 /* ---- coop.ini (coop.h) ---- */
 CoopSettings g_coop;
-int g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next, g_coop_test_wave, g_coop_test_party, g_coop_test_god, g_coop_test_tour, g_coop_test_join, g_coop_test_exit, g_coop_test_far, g_coop_test_find, g_coop_test_quit, g_coop_test_boss, g_coop_test_weak, g_coop_test_secret, g_coop_test_door, g_coop_test_open, g_coop_test_scroll, g_coop_test_prompts;
+int g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next, g_coop_test_wave, g_coop_test_party, g_coop_test_god, g_coop_test_tour, g_coop_test_join, g_coop_test_exit, g_coop_test_movies, g_coop_test_far, g_coop_test_level, g_coop_test_class, g_coop_test_find, g_coop_test_quit, g_coop_test_boss, g_coop_test_weak, g_coop_test_secret, g_coop_test_door, g_coop_test_open, g_coop_test_scroll, g_coop_test_prompts;
 static const struct { const char* key; int* v; int hi; } s_coop_keys[] = {   /* hi 0: a switch */
     {"Revive", &g_coop.revive}, {"SharedLoot", &g_coop.shared_loot}, {"SharedXP", &g_coop.shared_xp},
     {"VeteranMode", &g_coop.veteran},   /* "Veteran" and "Scaling" were its keys while it was off by default: not read any more */
     {"PartyCameras", &g_coop.party_cameras}, {"PlayerMarkers", &g_coop.player_markers},
-    {"MultiplayerMode", &g_coop.multiplayer, 2},
+    {"HeroCollision", &g_coop.hero_collision}, {"MultiplayerMode", &g_coop.multiplayer, 2},
 };
 #define NCOOP (int)(sizeof s_coop_keys / sizeof s_coop_keys[0])
-static int coop_default(const int* v) { return v == &g_coop.party_cameras || v == &g_coop.player_markers || v == &g_coop.veteran; }
+static int coop_default(const int* v) { return v == &g_coop.party_cameras || v == &g_coop.player_markers || v == &g_coop.veteran || v == &g_coop.hero_collision; }
 
 static int coop_value(int i, int v) {
     if (!s_coop_keys[i].hi) return v != 0;
@@ -149,7 +149,10 @@ void coop_settings_load(void) {
             if (!_stricmp(p, "TestDoor")) g_coop_test_door = v;
             if (!_stricmp(p, "TestOpen")) g_coop_test_open = v;
             if (!_stricmp(p, "TestExit")) g_coop_test_exit = v;
+            if (!_stricmp(p, "TestMovies")) g_coop_test_movies = v;
             if (!_stricmp(p, "TestFar")) g_coop_test_far = v;
+            if (!_stricmp(p, "TestClass")) g_coop_test_class = v;
+            if (!_stricmp(p, "TestLevel")) g_coop_test_level = v;
             if (!_stricmp(p, "TestFind")) g_coop_test_find = v;
             if (!_stricmp(p, "TestBoss")) g_coop_test_boss = v;
             if (!_stricmp(p, "TestSecret")) g_coop_test_secret = v;
@@ -159,8 +162,8 @@ void coop_settings_load(void) {
         for (i = 0; i < NCOOP; i++)
             if (!_stricmp(p, s_coop_keys[i].key) || (!_stricmp(p, "Veteran") && s_coop_keys[i].v == &g_coop.veteran)) *s_coop_keys[i].v = coop_value(i, atoi(eq + 1));
     }
-    host_log("coop rules: revive %d loot %d xp %d veteran %d party cameras %d multiplayer mode %d\n", g_coop.revive, g_coop.shared_loot,
-             g_coop.shared_xp, g_coop.veteran, g_coop.party_cameras, g_coop.multiplayer);
+    host_log("coop rules: revive %d loot %d xp %d veteran %d party cameras %d hero collision %d multiplayer mode %d\n", g_coop.revive, g_coop.shared_loot,
+             g_coop.shared_xp, g_coop.veteran, g_coop.party_cameras, g_coop.hero_collision, g_coop.multiplayer);
 }
 
 void coop_settings_save(void) {
@@ -179,14 +182,16 @@ void coop_settings_save(void) {
 
 /* ---- game.ini (settings.h) ---- */
 #define P1 {1, 1, 1}
-GameSettings g_game = {128, 128, 1, 1, 0, {P1, P1, P1, P1}};
+GameSettings g_game = {128, 128, 1, 1, 0, 1, 8, 186, 210, 104, {P1, P1, P1, P1, P1, P1, P1, P1}};
 #undef P1
 #define PKEYS(n) {"Player" #n, "Rumble", &g_game.player[n - 1].rumble, 1}, \
     {"Player" #n, "AutoAim", &g_game.player[n - 1].auto_aim, 1}, {"Player" #n, "AutoAttack", &g_game.player[n - 1].auto_attack, 1}
 static const struct { const char *sect, *key; int* v; int hi; } s_game_keys[] = {
     {"Audio", "MusicVolume", &g_game.music, 255}, {"Audio", "SfxVolume", &g_game.sfx, 255}, {"Audio", "Stereo", &g_game.stereo, 1},
     {"Game", "Difficulty", &g_game.difficulty, 2}, {"Game", "Compass", &g_game.compass, 1},
-    PKEYS(1), PKEYS(2), PKEYS(3), PKEYS(4),
+    {"Chat", "Show", &g_game.chat, 1}, {"Chat", "Left", &g_game.chat_x, 4000}, {"Chat", "Top", &g_game.chat_y, 384},
+    {"Chat", "Width", &g_game.chat_w, 4000}, {"Chat", "Height", &g_game.chat_h, 384},
+    PKEYS(1), PKEYS(2), PKEYS(3), PKEYS(4), PKEYS(5), PKEYS(6), PKEYS(7), PKEYS(8),
 };
 #define NGAME (int)(sizeof s_game_keys / sizeof s_game_keys[0])
 static int s_game_saved[NGAME], s_game_known[NGAME], s_game_loaded;

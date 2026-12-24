@@ -3,6 +3,7 @@
 #include "code/game/attract.h"
 #ifdef PLATFORM_PC
 #include "../../../port/host/menu_pc.h"
+#include "game_version.h"           /* made by build_pc.py from port/version.txt */
 s32 assign_controller(s32 ctrl);     /* controls.c */
 int pc_pad_claim_keyboard(void);    /* port/sdk/pad.c */
 #endif
@@ -18,8 +19,8 @@ int pc_pad_claim_keyboard(void);    /* port/sdk/pad.c */
 #ifdef PLATFORM_PC
 /* title "Press Start" names the device's own Start button (prompts.c) */
 static const char* pc_press_start(void) {
-    const char* prompt_start_name(void);
-    const char* n = prompt_start_name();
+    const char* prompt_start_name(int player);
+    const char* n = prompt_start_name(0);
     if (n == NULL) return "Press Start";
     if (n[0] == 'M') return "Press Menu";
     if (n[0] == 'O') return "Press Options";
@@ -343,6 +344,31 @@ void *titleblit[4];
 
 
 
+#ifdef PLATFORM_PC
+/* the version, faint in the picture's bottom right corner; widescreen reaches past the 512 wide 4:3 part */
+#define PC_VERSION_FONT 6           /* the menus' letters; pc_text_plain adds the signs they lack */
+#define PC_VERSION_SIZE 0.31f
+static void pc_draw_version(void) {
+    extern int pc_text_plain;
+    f32 pc_plain_width(s32 font, s32 c, f32 scale);
+    float gfx_wide_factor(void);
+    static char text[] = "v" GAME_VERSION;
+    MBTextMsg* m;
+    f32 w = 0;
+    s32 i, right = 256 + (s32)(256 * gfx_wide_factor());
+
+    for (i = 0; text[i] != 0; i++) {
+        w += pc_plain_width(PC_VERSION_FONT, text[i], PC_VERSION_SIZE);
+    }
+    pc_text_plain = 1;
+    m = DrawTextScaled(1, 366, PC_VERSION_FONT, 0xF0E2BE, PC_VERSION_SIZE, text);
+    pc_text_plain = 0;
+    if (m != NULL) {
+        m->x = (s16)(right - 10 - w);
+        MBFontMsgSetAlpha(m, 140);  /* 0 solid, 255 clear */
+    }
+}
+#endif
 
 void do_titlescreen(void) {
     s32 alldone;
@@ -407,6 +433,9 @@ void do_titlescreen(void) {
         MBBlitSetHide(titleglow, 1);
     } else {
         MBBlitSetHide(titleglow, 0);
+#ifdef PLATFORM_PC
+        pc_draw_version();
+#endif
     }
     if (state == 2) {
         if (did_titlesound == 0) {
@@ -834,7 +863,7 @@ s32 do_movie(void) {
         attract_advance(0);
     }
     game_movie_state = 0x20;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (new_start(i) || (AuxLevels & 4)) {
             exit_attract = 2;
         }

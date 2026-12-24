@@ -23,12 +23,24 @@ static char* default_names[20] = {
     "JUSTIN", "MAT",    "CHIP ", "FRED",  "SHAWN",  "JAKE",   "CJ",
     "ALEX",   "MARVIN", "WESLEY", "BRAND", "GORDON", "TRAVIS",
 };
+#ifdef PLATFORM_PC
+static u32 flash_pal[MAX_PLAYERS] = { 0xFFFF00, 0x87CEEB, 0xFF0000, 0x00FF00, 0x40F0E0, 0xD070FF, 0xFF8030, 0xFFFFFF };
+static s16 hs_name_column[MAX_PLAYERS] = { 42, 172, 300, 425, 554, 684, 812, 937 };
+static s16 hs_name_cx[MAX_PLAYERS] = { 64, 192, 320, 448, 576, 704, 832, 960 };
+#else
 static u32 flash_pal[4] = { 0xFFFF00, 0x87CEEB, 0xFF0000, 0x00FF00 };
 static s16 hs_name_column[4] = { 42, 172, 300, 425 };
 static s16 hs_name_cx[4] = { 64, 192, 320, 448 };
+#endif
 
+#ifdef PLATFORM_PC
+#include "../../../port/host/cols.h"
+#endif
 /* Drive one player's name entry: -1 = skipped (random name), 0 = in
  * progress, 1 = done. */
+#ifdef PLATFORM_PC
+const char *pc_default_name(void) { return default_names[RandInt(20)]; }   /* latejoin.c */
+#endif
 s32 DoGetName(s32 player)
 {
     Player* p = &players[player];
@@ -36,6 +48,9 @@ s32 DoGetName(s32 player)
     s16 t;
     u8 _spare[8]; /* without it the frame is 8 bytes smaller (0x20, not 0x28);
                    * what it held is not recovered */
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_SCREEN);
+#endif
 
     if (Options.skip & 1) {
         strcpy(p->save.name, default_names[RandInt(20)]);

@@ -60,6 +60,10 @@ typedef struct MBBlit {
     /* 0x2C */ struct MBBlit* prev;
     /* 0x30 */ struct MBBlit* next;
     /* 0x34 */ struct mbnode* node;/* owning node (type 13) */
+#ifdef PLATFORM_PC
+    s32 recolor;                   /* drawn in this player colour (port/host/recolor.h), 0: as it is */
+    s32 prompt_player;             /* a button picture shows this player's (1-8) device (port/host/prompts.c), 0: player 1's */
+#endif
 } MBBlit;                            /* 0x38 */
 
 

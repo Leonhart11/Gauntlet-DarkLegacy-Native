@@ -34,12 +34,12 @@ typedef struct PadButton {
     u8 value;
 } PadButton;
 
-extern PLAYERCONTROL PlayerControl[4];
+extern PLAYERCONTROL PlayerControl[MAX_PLAYERS];
 extern u64 AuxLevels;     /* flag word; nothing writes it (see controls.c) */
 extern u64 AuxEdges;
-extern u32 JoyLevels[4];
-extern u32 JoyEdges[4];
-extern u32 JoyRepEdges[4];
+extern u32 JoyLevels[MAX_PLAYERS];
+extern u32 JoyEdges[MAX_PLAYERS];
+extern u32 JoyRepEdges[MAX_PLAYERS];
 extern u32 JoyAnyLevel;
 extern u32 JoyAnyEdge;
 extern u32 JoyAnyRepEdge;
@@ -47,7 +47,7 @@ extern s32 controller_lost;
 extern s32 aux_sel_active;
 extern volatile u32 joy_port_busy;
 extern s32 joy_port_state;
-extern u8 abHasActuator[4];
+extern u8 abHasActuator[MAX_PLAYERS];
 extern s32 mtap_lib;
 extern s32 mtap_status[2];
 extern s32 mtap_card_status[2];

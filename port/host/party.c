@@ -23,10 +23,11 @@
 #include "code/mb/pb_window.h"
 #include "coop.h"
 #include "party.h"
+#include "cols.h"
 #include "net_game.h"
 #include "host.h"
 
-#define NPLAYERS 4
+#define NPLAYERS 8
 #define PI 3.14159265f
 #define BACK_INSIDE 0.6f      /* back with the group: everyone would be inside this part of the widest main view ... */
 #define BACK_EDGE 1.2f        /* ... and the hero is at least about to come into it ... */
@@ -54,7 +55,8 @@ typedef struct {
 
 static View s_v[NPLAYERS];
 static s32 s_base_slots = 25;
-static const unsigned char s_rgb[NPLAYERS][3] = {{232, 200, 64}, {80, 128, 240}, {224, 64, 56}, {72, 200, 80}};
+static const unsigned char s_rgb[NUM_COLORS][3] = {{232, 200, 64}, {80, 128, 240}, {224, 64, 56}, {72, 200, 80},
+                                                     {40, 200, 192}, {168, 64, 200}, {240, 112, 32}, {236, 236, 236}};
 
 static s32 counts(s32 i) {   /* as newcam.c CamIsPlayerValid: the main camera looks at this hero */
     const Player* p = &players[i];
@@ -330,16 +332,18 @@ static void move_window(s32 i) {
     look(cam);
 }
 
-/* the windows stand in the lower corners, beside the main group: heroes 1 and 2 left, 3 and 4 right, the first one at
- * the very side. One alone on its side is wider. */
+/* the windows stand in the lower corners, beside the main group: heroes 1 and 2 left, 3 and 4 right (the first and second
+ * half of the columns with more), the first one at the very side. One alone on its side is wider; more than two on a
+ * side share its half of the picture. */
 static void place_windows(void) {
     s32 i, side, n, k;
+    f32 half = 0.5f * (pc_cols_count() - 1), room = 2.0f * gfx_wide_factor() / gfx_panel_scale(), share;
     f32 at, width, mid[3], panel, ease = 1.0f - __builtin_expf(-10.0f * SPF);
     for (i = 0; i < NPLAYERS; i++) {
         if (s_v[i].open > 0.0f && s_v[i].apart && window_heroes(i, mid, &panel) > 0) {
-            s_v[i].right = panel > 1.5f;
+            s_v[i].right = panel > half;
         } else if (s_v[i].open == 0.0f) {
-            s_v[i].right = i > 1;
+            s_v[i].right = i > half;
         }
     }
     for (side = 0; side < 2; side++) {
@@ -348,13 +352,15 @@ static void place_windows(void) {
             n += s_v[i].right == side && s_v[i].open > 0.0f;
         }
         at = 0.0f;
+        share = n > 0 ? (room - 0.05f * n) / n : 1.0f;
+        share = share < 0.3f ? 0.3f : share > 1.0f ? 1.0f : share;
         for (k = 0; k < NPLAYERS; k++) {
             i = side ? NPLAYERS - 1 - k : k;
             if (s_v[i].right != side || s_v[i].open <= 0.0f) {
                 s_v[i].width = s_v[i].open > 0.0f ? s_v[i].width : 0.0f;
                 continue;
             }
-            width = n > 1 ? 1.0f : window_heroes(i, mid, &panel) > 1 ? 1.7f : 1.4f;
+            width = n > 1 ? share : window_heroes(i, mid, &panel) > 1 ? 1.7f : 1.4f;
             if (s_v[i].width == 0.0f) {   /* it opens here */
                 s_v[i].at = at;
                 s_v[i].width = width;
@@ -601,7 +607,7 @@ static void draw_markers(void) {
         s_at[i][0] = px;
         s_at[i][1] = py;
         back = p->health < 200.0f ? 1.0f + 0.12f * __builtin_sinf((f32)Time * 8.0f) : 1.0f;
-        gfx_marker(px / aspect, py, dx, dy, s_rgb[p->class_id & 3], s_mark[i].shown, back);
+        gfx_marker(px / aspect, py, dx, dy, s_rgb[p->class_id & (NUM_COLORS - 1)], s_mark[i].shown, back);
         if (g_host.headless && host_frame_number() % 60 == 0) {
             host_log("markers: hero %d at %.2f %.2f points %.2f %.2f\n", i + 1, px / aspect, py, dx, dy);
         }
@@ -641,7 +647,7 @@ void party_draw(void) {
         pbWinSetup();
         InitFrontFaceYaw(&MboxWinPtr->worldcammat.mat[8]);
         pbTreeTraverse();
-        gfx_subview_end(s_rgb[players[i].class_id & 3]);
+        gfx_subview_end(s_rgb[players[i].class_id & (NUM_COLORS - 1)]);
     }
     if (drawn) {   /* the game logic goes on with the main camera */
         EnableDrawBlit = blit;

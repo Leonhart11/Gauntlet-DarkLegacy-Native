@@ -45,6 +45,8 @@ AimMode=84        ; T             switches between cursor aim and movement aim
 CursorAim=1       ; 1: cursor aim (the hero faces and attacks toward the pointer), 0: movement aim (attacks go
                   ;    where the hero faces). The game writes this key when AimMode is pressed; the launcher
                   ;    shows it as "Default to Cursor Aim" and keeps it when it rewrites the file
+Chat=9            ; Tab           online: opens and closes the chat (Enter sends, Esc closes). A key that writes a letter only
+                  ;               opens it. Missing in a file that uses Tab for something else: no key
 
 [Controller]      ; for each GameCube button, the controller button by its Xbox position, up to two; empty: none
 A=A

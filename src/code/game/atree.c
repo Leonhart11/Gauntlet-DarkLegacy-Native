@@ -68,9 +68,9 @@ static s32 AtreeDataListLock[8] = {0};
 
 /* .bss and .sbss are laid out in reverse order of definition */
 
-void *AtreeListList[24];
-char AtreeListPrefix[24][0x10];
-s32 AtreeListModel[24];
+void *AtreeListList[MAX_ATREE_LISTS];
+char AtreeListPrefix[MAX_ATREE_LISTS][0x10];
+s32 AtreeListModel[MAX_ATREE_LISTS];
 
 s32 NumAtreeList;
 s32 MaxNumAnimData;
@@ -509,7 +509,7 @@ s32 SetupAtreeList(atreelist *list, s32 model, s32 index) {
         InitAtreeSeqs(sub, list->texmods, model);
     }
     if (index < 0) {
-        if (NumAtreeList < 24) {
+        if (NumAtreeList < MAX_ATREE_LISTS) {
             index = NumAtreeList++;
         } else {
             bp_error_rgb = 0xFFFF80;
@@ -1028,7 +1028,7 @@ void AtreeInitLists(s32 level) {
     s32 i;
 
     NumAtreeList = atree_count[level];
-    for (i = NumAtreeList; i < 24; i++) {
+    for (i = NumAtreeList; i < MAX_ATREE_LISTS; i++) {
         AtreeListList[i] = 0;
     }
     AtreeNumNodes = 0;

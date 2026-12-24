@@ -49,9 +49,27 @@ void mbInitControlPads(void);
 /* .bss */
 gcontrolpadmanager gPadManager;
 
+#ifdef PLATFORM_PC
+#include "../../../port/host/cols.h"
+#include "../../../port/host/recolor.h"
+#include "game/gamemode.h"
+extern s32 game_mode;
+extern "C" void gx_pc_prompt_player(int player);   /* port/sdk/gx.c */
+/* eight players' panels and columns take more pictures */
+#define MAX_BLITS 0x400
+extern "C" int pc_blit_letter;
+int pc_blit_letter;   /* DrawBlit draws a letter (mb_font.c) */
+extern "C" f32 pc_letter_box[4];
+f32 pc_letter_box[4]; /* its exact x, y, width and height where the width is set: a small letter needs more than whole steps */
+#define MAX_TEMP_BLITS 0x80
+#else
+#define MAX_BLITS 0x180
+#define MAX_TEMP_BLITS 0x20
+#endif
+
 extern "C" {
-MBBlit BlitInstanceList[0x180];
-MBBlit TempBlitList[0x20];
+MBBlit BlitInstanceList[MAX_BLITS];
+MBBlit TempBlitList[MAX_TEMP_BLITS];
 MBBlitLetter TempQuadList[0x100];
 
 /* .rodata */
@@ -469,7 +487,11 @@ static inline void SwapU16(u16 *a, u16 *b) {
 }
 /* Xbox MB_BLIT.OBJ MBInitBlit (0x23 bytes, static; no GC symbol: inlined). */
 static inline void MBInitBlit(MBBlit *blit) {
+#ifdef PLATFORM_PC
+    blit->flags = pc_cols_now();
+#else
     blit->flags = 0;
+#endif
     blit->prev = NULL;
     blit->next = NULL;
     blit->tex_idx = -1;
@@ -490,6 +512,9 @@ s32 MBBlitSetFlags(MBBlit *blit, s32 mask, s32 add) {
     old = blit->flags;
     mask = blit->flags & mask;
     mask |= add;
+#ifdef PLATFORM_PC
+    mask |= blit->flags & PC_COLS_MASK;
+#endif
     diff = mask ^ blit->flags;
     if (diff == 0) {
         return old;
@@ -516,12 +541,17 @@ MBBlit *MBNewTempBlit(s32 texidx, s32 x, s32 y, s32 w, s32 h) {
     MBBlit *blit;
     f32 f = 1.0f;
 
-    if (NumTempBlits >= 0x20) {
+    if (NumTempBlits >= MAX_TEMP_BLITS) {
         FatalErrorC(str_TooManyTempBlits, 0x800000);
     }
     NumTempBlits++;
     blit = &TempBlitList[NumTempBlits - 1];
     MBInitBlit(blit);
+#ifdef PLATFORM_PC
+    blit->recolor = 0;
+    /* the hero pick's and the shop's columns: a button there is the one on that player's own device */
+    blit->prompt_player = (game_mode == MG_SHOP || game_mode == MG_PLAYER_SELECT) && pc_cols_now() == PC_COLS_SCREEN && x >= 0 ? x / 128 + 1 : 0;
+#endif
     MBBlitSetTex(blit, texidx, 0);
     MBBlitSetPosCopy(blit, x, y, f);
     MBBlitSetSize(blit, w, h);
@@ -586,7 +616,7 @@ static inline MBBlit *MBCreateBlit(void) {
             break;
         }
     }
-    if (i >= 0x17F) {
+    if (i >= MAX_BLITS - 1) {
         FatalErrorC(str_TooManyBlits, 0x800000);
         return NULL;
     }
@@ -595,6 +625,10 @@ static inline MBBlit *MBCreateBlit(void) {
     }
     blit = &BlitInstanceList[i];
     MBInitBlit(blit);
+#ifdef PLATFORM_PC
+    blit->recolor = 0;
+    blit->prompt_player = 0;
+#endif
     return blit;
 }
 void MBBlitOrder(MBBlit *first, MBBlit *second) {
@@ -709,7 +743,11 @@ s32 MBDrawBlits(mbnode *node) {
     f32 q;
     s32 i;
 
+#ifdef PLATFORM_PC
+    if (node->data.blit == NULL && node != MBBlitLastNode && node != MBBlitDefaultNode) {
+#else
     if (node->data.blit == NULL && node != MBBlitLastNode) {
+#endif
         return 0;
     }
     blit_lasttex = -1;
@@ -727,8 +765,22 @@ s32 MBDrawBlits(mbnode *node) {
             DrawBlit(blit);
         }
     }
+#ifdef PLATFORM_PC
+    if (node == MBBlitDefaultNode) {   /* before the text, so its thin strokes lie whole on a dark window */
+        for (i = 0; i < NumTempQuads; i++) {
+            if (TempQuadList[i].tex_idx == PC_QUAD_UNDER_TEXT) {
+                DrawBlitFlatQuad(&TempQuadList[i]);
+            }
+        }
+    }
+#endif
     if (node == MBBlitLastNode) {
         for (i = 0; i < NumTempQuads; i++) {
+#ifdef PLATFORM_PC
+            if (TempQuadList[i].tex_idx == PC_QUAD_UNDER_TEXT) {
+                continue;
+            }
+#endif
             DrawBlitFlatQuad(&TempQuadList[i]);
         }
         DidTempQuads = 1;
@@ -789,6 +841,9 @@ void DrawBlitFlatQuad(void *quad) {
     u8 gr;
     f32 y1, z, x0, y0, x1;
 
+#ifdef PLATFORM_PC
+    pbBlitSetDrawRegs(0, 0, 0);   /* see-through quads: the blending is not left over from whatever was drawn before */
+#endif
     SetMultiPassTextureParams(3);
     SetCullMode(0);
     SetPerspectiveMode(0);
@@ -800,6 +855,9 @@ void DrawBlitFlatQuad(void *quad) {
     x1 = (f32)((o->x + o->width) * 2) / (f32)g->blit_p->screen_width - 1.0f;
     y0 = 1.0f - (f32)(o->y * 2) / (f32)g->blit_p->screen_height;
     y1 = 1.0f - (f32)((o->y + o->height) * 2) / (f32)g->blit_p->screen_height;
+#ifdef PLATFORM_PC
+    pc_cols_place(o->flags, 1, &x0, &y0, &x1, &y1);
+#endif
     z = (f32)(o->z * 2) / (f32)g->frame_p->zmax - 1.0f;
     BotLeft[0] = x0;
     BotLeft[1] = y1;
@@ -888,6 +946,12 @@ void DrawBlit(MBBlit* blit) {
     flags = blit->flags;
     drawMode = pbg_p->texture_p->mip_k;
     pbBlitSetTexture(texture);
+#ifdef PLATFORM_PC
+    gx_pc_prompt_player(pc_blit_letter ? 0 : blit->prompt_player);
+    if (!pc_blit_letter && blit->recolor > 3 && recolor_bind(texture, blit->recolor, 0)) {
+        blit_lasttex = -1; /* the next one is not to think that `texture` itself is bound */
+    }
+#endif
     pbBlitSetDrawRegs(flags, 0, drawMode);
 
     left = blit->x + pbg_p->blit_p->screen_left;
@@ -915,6 +979,15 @@ void DrawBlit(MBBlit* blit) {
              (f32)pbg_p->blit_p->screen_height;
     y1 = 1.0f - (f32)((blit->y + blit->height) * 2) /
              (f32)pbg_p->blit_p->screen_height;
+#ifdef PLATFORM_PC
+    if (pc_blit_letter && pc_letter_box[2] > 0) {
+        x0 = pc_letter_box[0] * 2 / (f32)pbg_p->blit_p->screen_width - 1.0f;
+        x1 = x0 + pc_letter_box[2] * 2 / (f32)pbg_p->blit_p->screen_width;
+        y0 = 1.0f - pc_letter_box[1] * 2 / (f32)pbg_p->blit_p->screen_height;
+        y1 = y0 - pc_letter_box[3] * 2 / (f32)pbg_p->blit_p->screen_height;
+    }
+    pc_cols_place(flags, pc_blit_letter, &x0, &y0, &x1, &y1);
+#endif
     z = (f32)(blit->z * 2) /
             (f32)pbg_p->frame_p->zmax - 1.0f;
     TopRight[0] = x1;

@@ -45,6 +45,7 @@ static struct {
     u8 clear[4];
     u32 clear_z;
     PcTexObj bound[8];
+    int prompt_player;        /* whose device the button pictures drawn now show (gx_pc_prompt_player) */
     PcTlutObj tluts[1024];
     /* the open draw */
     int open, prim, vfmt, nverts;
@@ -102,6 +103,7 @@ static void bound_tex(GfxTex* t, int map) {
     memset(t, 0, sizeof *t);
     if (!o->data) return;
     t->data = o->data;
+    t->prompt_player = g.prompt_player;
     t->w = o->w; t->h = o->h; t->fmt = o->fmt;
     t->wrap_s = o->wrap_s; t->wrap_t = o->wrap_t; t->linear = o->linear; t->le = o->le;
     if (o->ci) {
@@ -472,6 +474,12 @@ void GXInitTexObjCI(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXTex
 void pc_GXInitTexObjNativeEndian(GXTexObj* obj) { ((PcTexObj*)obj)->le = 1; }
 void GXInitTexObjTlut(GXTexObj* obj, u32 tlut_name) { ((PcTexObj*)obj)->tlut = tlut_name; }
 void GXInitTexObjUserData(GXTexObj* obj, void* user_data) { ((PcTexObj*)obj)->user = user_data; }
+/* mb_blit.c: the button pictures drawn from here on are the ones on this player's device (1-8; 0: player 1's) */
+void gx_pc_prompt_player(int player) {
+    if (player == g.prompt_player) return;
+    STATE();
+    g.prompt_player = player;
+}
 void GXLoadTexObj(GXTexObj* obj, GXTexMapID id) {
     STATE();
     if ((unsigned)id < 8) g.bound[id] = *(PcTexObj*)obj;

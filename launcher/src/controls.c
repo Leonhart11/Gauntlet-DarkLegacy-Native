@@ -17,6 +17,7 @@ const CtlAction ctl_keys[] = {
     { "DUp", "Item bar: open / use", "82" }, { "DDown", "Item bar: close", "70" }, { "DLeft", "Previous item", "49" }, { "DRight", "Next item", "50" },
     /* keyboard and mouse only: flips [Keyboard] CursorAim (1 cursor aim, 0 movement aim), which the game writes too */
     { "AimMode", "Switch aim mode", "84" },
+    { "Chat", "Open / close the chat", "9" },   /* online only; Enter sends, Esc closes */
 };
 /* GameCube buttons the keyboard no longer binds directly (their actions above do it): kept empty in the file so the
  * game's own defaults for them don't come back; older files have their keys moved into the action (ctl_migrate) */

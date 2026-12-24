@@ -47,6 +47,12 @@ void host_log(const char* fmt, ...) {
     fflush(s_log);
 }
 
+/* the game gives up (ml_error.c): it shows the reason and stops there; a test run ends */
+void pc_fatal_error(const char* text) {
+    if (g_host.headless) host_fatal("The game gave up: %s", text);
+    host_log("the game gave up: %s\n", text);
+}
+
 void host_fatal(const char* fmt, ...) {
     char msg[1024], path[MAX_PATH];
     FILE* f;
@@ -156,7 +162,8 @@ static DWORD WINAPI watchdog(LPVOID unused) {
 }
 
 void host_exe_dir(char* out, int size) { exe_dir(out, size); }
-int pc_skip_movies(void) { return g_host.nomovies; }
+extern int g_coop_test_movies, game_mode;
+int pc_skip_movies(void) { return g_host.nomovies && !(g_coop_test_movies && game_mode == 0x400E); }
 
 static int file_exists(const char* p) {
     DWORD a = GetFileAttributesA(p);
@@ -209,6 +216,9 @@ __attribute__((constructor)) static void host_init(void) {
             WideCharToMultiByte(CP_UTF8, 0, wargv[++i], -1, g_host.game_dir, sizeof g_host.game_dir, NULL, NULL);
         } else if (!strcmp(arg, "-input") && i + 1 < argc) {
             WideCharToMultiByte(CP_UTF8, 0, wargv[++i], -1, g_host.input, sizeof g_host.input, NULL, NULL);
+        } else if (!strncmp(arg, "-input", 6) && arg[6] >= '3' && arg[6] <= '8' && !arg[7] && i + 1 < argc) {
+            char* to = g_host.input3[arg[6] - '3'];
+            WideCharToMultiByte(CP_UTF8, 0, wargv[++i], -1, to, sizeof g_host.input3[0], NULL, NULL);
         } else if (!strcmp(arg, "-input2") && i + 1 < argc) {
             WideCharToMultiByte(CP_UTF8, 0, wargv[++i], -1, g_host.input2, sizeof g_host.input2, NULL, NULL);
         } else if (!strcmp(arg, "-coop") && i + 1 < argc) {

@@ -12,8 +12,8 @@
  * The game asks how much its heap holds (OSCheckHeap) and takes nearly all of it for its own allocator
  * (InitMemHandler in ml_mem.c). The GameCube had 24 MB; after the program, the frame buffers and the SDK's
  * own buffers about 20 MB were left, and the PC
- * adds 12 MB for the longer lists more enemies need. Allocations come from the C library. */
-#define PC_HEAP_FREE 0x02000000
+ * adds 28 MB for the longer lists more enemies need and the models of players 5 to 8. Allocations come from the C library. */
+#define PC_HEAP_FREE 0x03000000
 
 OSHeapHandle OSCreateHeap(void* start, void* end) { return 0; }
 void OSDestroyHeap(OSHeapHandle heap) {}

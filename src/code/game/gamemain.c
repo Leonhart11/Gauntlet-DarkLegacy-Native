@@ -56,6 +56,10 @@
 #include "game/libc.h"
 #ifdef PLATFORM_PC
 #include "../../../port/host/net_game.h"
+#include "../../../port/host/cols.h"
+int pc_join_waiting(int port);   /* controls.c: Start was pressed for a new player, who can't pick a hero yet */
+int pc_join_any(void);
+extern s32 full_screen_inventory_up;
 #endif
 
 /*
@@ -131,24 +135,31 @@ static const char stats_playtime_format[] = "%3d:%02d:%02d";
 static const char stats_boss_texture[] = "bosstats";
 static const char stats_tally_texture_format[] = "TALBOARD%02d";
 
-static void* stats_bg_blit[4];
-static int tbuf_treasures[4];
-static int tbuf_enemies[4];
-static int tbuf_generators[4];
-static int tbuf_playtime[4];
-static int tbuf_timer[4];
-static int tbuf_step[4];
+static void* stats_bg_blit[MAX_PLAYERS];
+static int tbuf_treasures[MAX_PLAYERS];
+static int tbuf_enemies[MAX_PLAYERS];
+static int tbuf_generators[MAX_PLAYERS];
+static int tbuf_playtime[MAX_PLAYERS];
+static int tbuf_timer[MAX_PLAYERS];
+static int tbuf_step[MAX_PLAYERS];
 /* Names and types from the Xbox PDB's global symbol stream as recorded by the
  * sibling project (tools/gdl/pdb_globals.py; the PDB itself is not available
  * here, and functions_by_module.txt does not list them). symbols.txt sizes
  * agree: 0x10, 0x10, 0x30. */
-f32 restore_pos[4][3];
-s32 soft_reset[4];
+f32 restore_pos[MAX_PLAYERS][3];
+s32 soft_reset[MAX_PLAYERS];
 void* SandglassBlit[4];
+#ifdef PLATFORM_PC
+static int stat_lx[MAX_PLAYERS] = {0, 0, 256, 256, 512, 512, 768, 768};
+static int stat_cx[MAX_PLAYERS] = {128, 128, 384, 384, 640, 640, 896, 896};
+static int stat_rx[MAX_PLAYERS] = {245, 245, 501, 501, 757, 757, 1013, 1013};
+static int stat_ty[MAX_PLAYERS] = {33, 177, 33, 177, 33, 177, 33, 177};
+#else
 static int stat_lx[4] = {0, 0, 256, 256};
 static int stat_cx[4] = {128, 128, 384, 384};
 static int stat_rx[4] = {245, 245, 501, 501};
 static int stat_ty[4] = {33, 177, 33, 177};
+#endif
 static int stat_yoff[7] = {4, 26, 46, 66, 86, 106, 126};
 
 /* This file's .sdata (0x80343C00..0x80343C28). Xbox GAMEMAIN.OBJ lists
@@ -392,13 +403,13 @@ void do_show_path(void)
         break;
     }
     n = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (players[i].state == ACTIVE) {
             break;
         }
         n++;
     }
-    if (n == 4) {
+    if (n == MAX_PLAYERS) {
         lost_timer1 = limit;
         did_action = 1;
     }
@@ -469,7 +480,7 @@ void init_thermometer(void)
                 enabled = 0;
             }
             player++;
-        } while (player < 4);
+        } while (player < MAX_PLAYERS);
     }
 
     ThermoBlit[0] = MBNewBlit(0, 0, 392, -1, -1, -1);
@@ -661,7 +672,7 @@ void do_wave_timer(void)
 
                 skip_wave = 2;
                 player = players;
-                for (player_index = 0; player_index < 4;
+                for (player_index = 0; player_index < MAX_PLAYERS;
                      player_index++, player++) {
                     if (player->state != INACTIVE) {
                         restore_pos[player_index][0] = player->pos[0];
@@ -708,6 +719,10 @@ s32 SetMaxFPS(s32 fps)
 }
 
 
+#ifdef PLATFORM_PC
+static s32 pc_keep_preloaded;
+#endif
+
 s32 next_world(void)
 {
     s32 world;
@@ -742,7 +757,7 @@ s32 next_world(void)
         s32 i;
 
         world = -1;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             Player* player;
             state = (player = &players[i])->state;
             if (state != 0 && state != 2) {
@@ -761,7 +776,9 @@ s32 next_world(void)
     }
 #ifdef PLATFORM_PC
     if (net_guest()) {
-        world = net_guest_wave(world);
+        /* the host may have gone elsewhere while the map screen loaded a level: that one is in memory, so it is set up
+           first (another one in its place crashed) and then left again to follow the host */
+        world = pc_keep_preloaded ? game_preload_wave : net_guest_wave(world);
         forced = 1;
     }
 #endif
@@ -779,7 +796,7 @@ s32 CheckSoftReset(void)
 {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (soft_reset[i] > 120) {
             RestartReq = 1;
         }
@@ -829,7 +846,7 @@ void game_main(void)
             gfx_hud_frame();   /* the status panels show: UI Scale applies to them */
             if (note != 0) {   /* the aim-mode key was pressed: say which mode is on now */
                 char* text = note == 1 ? "Cursor aim" : "Movement aim";
-                DrawTextScaled(-256, 72, IFONT_FONT, 0xFFFFFF, 0.8f, text);
+                pc_draw_prompt(0.8f, 72, 24, 0, text);
             }
         }
         if (game_mode & MODE_GROUP_GAME) {   /* Change Input, or a lost controller: say how to go on */
@@ -838,7 +855,15 @@ void game_main(void)
             if (wait != 0) {
                 static char text[64];
                 sprintf(text, "Player %d press Start on a controller or Enter", (int)wait);
-                DrawTextScaled(-256, game_mode != MG_PLAY || optmenu_active != 0 ? 6 : 100, IFONT_FONT, 0xFFFFFF, 0.7f, text);
+                pc_draw_prompt(0.7f, game_mode != MG_PLAY || optmenu_active != 0 ? 6 : 100, 22, 0, text);
+            } else if (game_mode == MG_PLAY && CurWorld == 13 && optmenu_active > 1) {   /* a page the new player does not close */
+                static char joins[64];
+                for (i = 0; i < MAX_PLAYERS && !pc_join_waiting(i); i++) {
+                }
+                if (i < MAX_PLAYERS) {
+                    sprintf(joins, "Player %d joins when this page is closed", (int)i + 1);
+                    pc_draw_prompt(0.7f, 6, 22, 0, joins);
+                }
             }
         }
         pc_mouse();   /* every frame: keeps the pointer shown or hidden (menu_pc.c) */
@@ -846,7 +871,7 @@ void game_main(void)
     }
 #endif
     if (game_mode & MODE_GROUP_GAME) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (soft_reset[i] > 120) {
                 RestartReq = 1;
             }
@@ -864,7 +889,7 @@ void game_main(void)
         AudioEndGame();
         timer2 = 0;
         timer1 = 240;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             inactivate_player(i);
         }
         active_players = 0;
@@ -873,7 +898,7 @@ void game_main(void)
     if (quit_level) {
         if (game_mode == MG_PLAY && CurWorld != 13) {
             if (OptionsDone()) {
-                for (i = 0; i < 4; i++) {
+                for (i = 0; i < MAX_PLAYERS; i++) {
                     abort_player(i);
                 }
             }
@@ -918,7 +943,7 @@ void game_main(void)
         FireScrollReset();
         TriggerCameraEnd();
         TowerAbort();
-        for (reset_player = 0; reset_player < 4; reset_player++) {
+        for (reset_player = 0; reset_player < MAX_PLAYERS; reset_player++) {
             inactivate_player(reset_player);
         }
         LogfilePrintf("Reset Models\n");
@@ -1021,7 +1046,7 @@ void game_main(void)
         /* Empty loop needed for main.dol; see EmptyPlayerCall. */
         {
             Player* player = players;
-            for (i = 0; i < 4; i++, player++) {
+            for (i = 0; i < MAX_PLAYERS; i++, player++) {
                 if (active_players & (1 << i)) {
                     EmptyPlayerCall(player->character);
                 }
@@ -1071,6 +1096,15 @@ void game_main(void)
         if (!start_of_stage) {
             StartCompass();
         }
+#ifdef PLATFORM_PC
+        if (CurWorld == 13 && !start_of_stage && optmenu_active == 3 && !full_screen_inventory_up && pc_join_any()) {
+            end_all_optmenus();   /* the Tower Menu itself makes way, as for Manage Character; its pages are finished first */
+            if (check_active_players()) {
+                init_player_select(1);
+                break;
+            }
+        }
+#endif
         if (CurWorld == 13 && !optmenu_active && !start_of_stage) {
             if (check_active_players()) {
                 init_player_select(1);
@@ -1089,7 +1123,7 @@ void game_main(void)
             AudioEndGame();
             timer2 = 0;
             timer1 = 240;
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < MAX_PLAYERS; i++) {
                 inactivate_player(i);
             }
             active_players = 0;
@@ -1098,6 +1132,10 @@ void game_main(void)
         }
 #ifdef PLATFORM_PC
         net_play_frame();
+        {
+            void pc_late_join_frame(void);   /* port/host/latejoin.c: new players pick a hero in their panel and come in */
+            pc_late_join_frame();
+        }
 #endif
         world_update();
         do_items();
@@ -1120,7 +1158,7 @@ void game_main(void)
                 AudioEndGame();
                 timer2 = 0;
                 timer1 = 240;
-                for (i = 0; i < 4; i++) {
+                for (i = 0; i < MAX_PLAYERS; i++) {
                     inactivate_player(i);
                 }
                 active_players = 0;
@@ -1151,14 +1189,15 @@ void game_main(void)
             cond = cond ? 1 : 0;
             flag2 = cond;
             all = 1;
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < MAX_PLAYERS; i++) {
                 v = players[i].state;
                 if (v != 0 && v != 11) {
                     all = 0;
                 }
             }
 #ifdef PLATFORM_PC
-            if (all && net_was_called_away()) {   /* no hero of this PC plays yet: along with the host all the same */
+            if (net_was_called_away() && (all || c >= WORLD_OVERRIDE_BASE)) {   /* along with the host: that level is loaded, not
+                                                                                   this one again (also with no hero playing yet) */
                 game_wave = net_target();
             } else
 #endif
@@ -1218,6 +1257,16 @@ void game_main(void)
         if (c) {
             if (c == 2 && !skip_shop) {
                 init_player_select(2);
+#ifdef PLATFORM_PC
+            } else if (c == 1 && !skip_shop && pc_join_any()) {   /* the Tower Menu's shop or inventory, and somebody waits to join */
+                for (i = 0; i < MAX_PLAYERS; i++) {
+                    if (!net_remote(i) && (players[i].state == 1 || players[i].state == 5)) {
+                        players[i].state = 3;   /* ready, as when somebody joins in the tower */
+                        player_store_in_save(&players[i]);
+                    }
+                }
+                init_player_select(1);
+#endif
             } else {
                 init_next_level();
             }
@@ -1267,7 +1316,7 @@ void SetPlayerVars(void)
     StopTime = 0;
     EnemyShrink = 1.0f;
     ActivePlayerMask = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         type = (e = &players[i])->state;
         if (type != 0) {
             nplayers++;
@@ -1593,7 +1642,13 @@ void init_next_level(void)
     can_join_timer = 0;
 
     if (tower_model < 0) {
+#ifdef PLATFORM_PC
+        pc_keep_preloaded = game_preload_model >= 0;
+#endif
         next_world();
+#ifdef PLATFORM_PC
+        pc_keep_preloaded = 0;
+#endif
         if (game_preload_wave != game_wave) {
             game_preload_model = -1;
         }
@@ -1631,7 +1686,7 @@ void init_next_level(void)
 
     if (CurWorld == 13) {
         s32 one = 1;
-        for (i = 0, p = players; i < 4; i++, p++) {
+        for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
             Player* player = p;
             s32 st = player->state;
             if (st == 1) {
@@ -1656,7 +1711,7 @@ void init_next_level(void)
 #endif
     InitCamera(0);
     {
-        for (i = 0, p = players; i < 4; i++, p++) {
+        for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
             p->exit_dest = game_wave;
             p->node = 0;
             p->atree.root = 0;
@@ -1681,7 +1736,7 @@ void init_next_level(void)
     }
 
     if (reload == 0) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             Player* player = &players[i];
             if (player->state != INACTIVE) {
                 if (CurWorld == 13) {
@@ -1728,7 +1783,7 @@ void init_next_level(void)
             RuneDispTimer = 300;
         }
         if (mt == 13) {
-            for (i = 0, p = players; i < 4; i++, p++) {
+            for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
                 if (p->state == ACTIVE) {
                     p->save_backup = p->save;
                 }
@@ -1802,7 +1857,10 @@ s32 do_stats_display(void)
     int done = 1;
 
     DrawTextScaled(-256, 0, 7, TEXT_RGB_WHITE, 0.75f, stats_title);
-    for (i = 0, p = players; i < 4; i++, p++) {
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_SCREEN);
+#endif
+    for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
         if (p->state != 1 && p->state != 5 && p->state != 4) {
             continue;
         }
@@ -1898,7 +1956,7 @@ s32 do_stats_display(void)
     WritePlayerInfo(-1);
     DoAudioTallySFX(aud);
     if (done) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             MBRemoveBlit(stats_bg_blit[i]);
         }
         ShopMusicEnd();

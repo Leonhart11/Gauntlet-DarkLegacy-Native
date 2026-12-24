@@ -48,10 +48,10 @@ static s32 gPadTimerB[2];
 static u8 gPadFlagsB[8];
 
 static u8 gPadMgr[0x44];
-static u32 gPadResetHoldTimer[4];
-static u32 gPadStartHoldTimer[4];
-static PADStatus gPadStatusA[4];
-static PADStatus gPadStatusB[4];
+static u32 gPadResetHoldTimer[MAX_PLAYERS];
+static u32 gPadStartHoldTimer[MAX_PLAYERS];
+static PADStatus gPadStatusA[MAX_PLAYERS];
+static PADStatus gPadStatusB[MAX_PLAYERS];
 static char gMsgLine1[0x48];
 static char gMsgLine0[0x4C];
 
@@ -80,7 +80,7 @@ static inline void sysPadHold(void) {
 
     sysFlagClear(0x1000);
     pad = gPadCur;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (pad->err == PAD_ERR_NONE && gPadStartHoldTimer[i] > 3000) {
             sysFlagSet(0x1000);
         }
@@ -237,7 +237,7 @@ void padInit(void) {
      * changes the code */
     memset(gPadCur, 0x30, 0);
     memset(gPadPrev, 0x30, 0);
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         gPadResetHoldTimer[i] = 0;
         gPadCur[i].err = PAD_ERR_NOT_READY;
         gPadPrev[i].err = PAD_ERR_NOT_READY;
@@ -265,7 +265,7 @@ s32 sysPollResetButton(void) {
         ret = 1;
     }
     sysFlagClear(2);
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (gPadCur->err == PAD_ERR_NONE && gPadResetHoldTimer[i] > 500) {
             ret = 1;
             sysFlagSet(2);
@@ -295,7 +295,7 @@ u8 padUpdate(void) {
     PADRead(gPadCur);
     PADClamp(gPadCur);
     G3DReadControlPadStates();
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &gPadCur[i];
         bit = PAD_CHAN0_BIT >> i;
         switch (p->err) {
@@ -334,7 +334,7 @@ u8 padUpdate(void) {
 s32 padMenuStickY(u32 mask) {
     s32 i;
 
-    for (i = 0; mask != 0 && i < 4; mask >>= 1, i++) {
+    for (i = 0; mask != 0 && i < MAX_PLAYERS; mask >>= 1, i++) {
         if ((mask & 1) && gPadCur[i].err == PAD_ERR_NONE && gPadPrev[i].err == PAD_ERR_NONE) {
             if (gPadCur[i].stickY > 50 && gPadPrev[i].stickY < 50) {
                 return -1;
@@ -350,7 +350,7 @@ s32 padButtonPressed(u32 mask, u32 buttons) {
     s32 result = 0;
     s32 i;
 
-    for (i = 0; mask != 0 && i < 4; mask >>= 1, i++) {
+    for (i = 0; mask != 0 && i < MAX_PLAYERS; mask >>= 1, i++) {
         if ((mask & 1) && gPadCur[i].err == PAD_ERR_NONE && gPadPrev[i].err == PAD_ERR_NONE) {
             if (buttons & (u16)(gPadCur[i].button & (gPadPrev[i].button ^ gPadCur[i].button))) {
                 result = 1;
@@ -366,7 +366,7 @@ s32 padButtonReleased(u32 mask, u32 buttons) {
 
     /* mask and i advance only inside the bit-0 test (unlike
      * padButtonPressed); a for loop like padButtonPressed's changes the code */
-    while (mask != 0 && i < 4) {
+    while (mask != 0 && i < MAX_PLAYERS) {
         if (mask & 1) {
             if (gPadCur[i].err == PAD_ERR_NONE && gPadPrev[i].err == PAD_ERR_NONE) {
                 if (buttons & (u16)(gPadPrev[i].button & (gPadPrev[i].button ^ gPadCur[i].button))) {

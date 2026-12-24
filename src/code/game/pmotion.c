@@ -8,10 +8,14 @@
  * world-object damage; the level-intro start action player.c calls). */
 #include "common.h"
 #ifdef PLATFORM_PC
-extern s32 pc_mouse_aimed[4];
-extern f32 pc_mouse_world_yaw[4];
+#include "types.h"
+extern s32 pc_mouse_aimed[MAX_PLAYERS];
+extern f32 pc_mouse_world_yaw[MAX_PLAYERS];
 #endif
 #include "code/game/pmotion.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/coop.h"
+#endif
 #include "code/game/items.h"
 #include "code/game/worldcol.h"
 #include "code/mb/ml_error.h"
@@ -68,8 +72,11 @@ static f32 startxz[4][2] = {
 };
 /* Per-player slot offsets: get_player_pos places player n next to player i at
  * (0.5 + col_radius) * (slot[n] - slot[i]), rotated by StartTransmitter's yaw. */
-static f32 new_offset_start[4][2] = {
+static f32 new_offset_start[MAX_PLAYERS][2] = {
     { 0.0f, 0.0f }, { 0.0f, 2.0f }, { -2.0f, 2.0f }, { -2.0f, 0.0f },
+#ifdef PLATFORM_PC
+    { 2.0f, 0.0f }, { 2.0f, 2.0f }, { 0.0f, -2.0f }, { -2.0f, -2.0f },
+#endif
 };
 /* The 16 candidate offsets get_player_pos tries around a partner and around the
  * level's default start. */
@@ -163,10 +170,10 @@ void get_player_pos(s32 num, s32 start_mode) {
         return;
     }
     GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
-    rand4 = RandInt(4);
+    rand4 = RandInt(MAX_PLAYERS);
 
     if (game_mode == MG_ROUND_START || start_of_stage != 0) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (i >= num) {
                 break;
             }
@@ -180,7 +187,7 @@ void get_player_pos(s32 num, s32 start_mode) {
         if (start_mode == 1) {
             found = -2;
         }
-        if (i != num && i < 4) {
+        if (i != num && i < MAX_PLAYERS) {
             Player* o = &players[i];
             o->floor_base = o->pos[1];
             CopyMat4(o->mat, p->mat);
@@ -211,8 +218,8 @@ void get_player_pos(s32 num, s32 start_mode) {
 
     if (found == -1) {
         plist = players;
-        for (n = 0; n < 4; n++) {
-            i = (rand4 + n) % 4;
+        for (n = 0; n < MAX_PLAYERS; n++) {
+            i = (rand4 + n) % MAX_PLAYERS;
             if (i == num) {
                 continue;
             }
@@ -303,6 +310,37 @@ void get_player_pos(s32 num, s32 start_mode) {
             tpos[1] = PlayerStartPos[1];
             tpos[2] = PlayerStartPos[2];
             halfR = 0.5 * rad;
+#ifdef PLATFORM_PC
+            if (num != 0 && net_on()) {
+                /* the first hero of another PC, before the others are seen here: the place beside the start that this
+                 * slot has when all play on one PC, so that nobody stands inside somebody else */
+                f32 from[3], to[3];
+                offset[0] = rad * new_offset_start[num][0];
+                offset[1] = rad * new_offset_start[num][1];
+                tpos[0] += offset[0] * cos(ang) + offset[1] * sin(ang);
+                tpos[2] += -offset[0] * sin(ang) + offset[1] * cos(ang);
+                ok = test_location(tpos, halfR);
+                if (ok != 0) {
+                    from[0] = PlayerStartPos[0];
+                    from[1] = PlayerStartPos[1] + p->anchor_fwd[1];
+                    from[2] = PlayerStartPos[2];
+                    to[0] = tpos[0];
+                    to[1] = tpos[1] + p->anchor_fwd[1];
+                    to[2] = tpos[2];
+                    if (PlayerWallCollide(from, to, NULL, 1.0f) != NULL) {
+                        ok = 0;
+                    }
+                }
+                if (ok == 0) {
+                    tpos[0] = PlayerStartPos[0];
+                    tpos[1] = PlayerStartPos[1];
+                    tpos[2] = PlayerStartPos[2];
+                }
+            } else {
+                ok = 0;
+            }
+            if (ok == 0)
+#endif
             ok = test_location(tpos, halfR);
             i = 0;
             do {
@@ -706,8 +744,8 @@ void PlayerMotion(Player* pp) {
     } else if ((f64)pctl->firemag > 0.0) {
         faceang = pctl->fireang + camyaw;
 #ifdef PLATFORM_PC
-        if (pc_mouse_aimed[pp->index & 3]) {
-            faceang = pc_mouse_world_yaw[pp->index & 3];   /* straight at the pointer */
+        if (pc_mouse_aimed[pp->index & 7]) {
+            faceang = pc_mouse_world_yaw[pp->index & 7];   /* straight at the pointer */
         }
 #endif
         stickAngle += camyaw;
@@ -870,6 +908,9 @@ void PlayerMotion(Player* pp) {
         npos[2] = ppos[2] + dpos[2];
         {
             s32 otherIndex =
+#ifdef PLATFORM_PC
+                !g_coop.hero_collision ? -1 :
+#endif
                 PlayerCollidePlayers(pp, ppos, npos, npos, 0, prad, phheight);
             if (otherIndex >= 0 && anim == 137 &&
                 pp->grab_partner == &players[otherIndex] &&
@@ -1053,7 +1094,11 @@ void PlayerMotion(Player* pp) {
                 npos[1] = ppos[1] + dpos[1];
                 npos[2] = ppos[2] + dpos[2];
             }
-            otherIndex = PlayerCollidePlayers(
+            otherIndex =
+#ifdef PLATFORM_PC
+                !g_coop.hero_collision ? -1 :
+#endif
+                PlayerCollidePlayers(
                 pp, ppos, npos, hit, 1, (f32)(0.9 * prad), phheight);
             if (otherIndex >= 0) {
                 if (transporter != 0) {
@@ -2206,7 +2251,7 @@ void PlayerMotion(Player* pp) {
                     }
 
                     if ((pp->flags & 0x80) != 0) {
-                        StartFamiliarFireBall(4, index, hit, missileVelocity,
+                        StartFamiliarFireBall(MAX_PLAYERS, index, hit, missileVelocity,
                                     35.0f, 10.0f,
                                     projectileHeight);
                     } else {
@@ -2463,7 +2508,7 @@ void PlayerMotion(Player* pp) {
                     turnStep = (f32)(15.70796327 * SPF *
                                      pp->turn_mul);
 #ifdef PLATFORM_PC
-                    if (pc_mouse_aimed[pp->index & 3]) {
+                    if (pc_mouse_aimed[pp->index & 7]) {
                         turnStep = 7.0f; /* aiming with the mouse turns at once, so the first shot goes to the pointer */
                     }
 #endif
@@ -3054,7 +3099,7 @@ void PlayerDamagePlayer(Player *pp, f32 *facedir, s32 dmgtype, f32 amt) {
 
     mindist = 2.0 + pp->col_radius;
     minp = -1;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &players[i];
         if (p != pp && p->state == 1) {
             attdir[0] = p->pos[0] - pp->pos[0];
@@ -3269,7 +3314,7 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
         }
     }
     if (GamePrefs.multiplayer == 2 && dist >= maxdist) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             p = (u8 *)players + i * sizeof(Player);
             if (p != (u8 *)pp && ((Player *)p)->state == 1) {
                 attdir[0] = ((Player *)p)->pos[0] - ppos[0];
@@ -3530,7 +3575,7 @@ s32 PlayerCollidePlayers(Player *pp, f32 *ppos, f32 *npos, f32 *colp, s32 any, f
 
     mindist = 0.0f;
     result = -1;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         q = &players[i];
         if (i == pp->index) {
             continue;
@@ -3766,7 +3811,11 @@ static inline f32 AbsF(f32 x) { *(u32 *)&x &= 0x7FFFFFFF; return x; }
 static inline f32 VelAngle(f32 *v) { return fqdist(v[0], v[2]); }
 static inline f32 AbsDiff(f32 a, f32 b) { f32 d = a - b; *(u32 *)&d &= 0x7FFFFFFF; return d; }
 
+#ifdef PLATFORM_PC
+static s32 collide_floor_step(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, f32 phheight)
+#else
 s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, f32 phheight)
+#endif
 {
   worldobj *floorcol;
   s32 floorFlags0C;
@@ -3967,6 +4016,71 @@ s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, 
   }
 }
 
+#ifdef PLATFORM_PC
+#define ORIGINAL_STEP (1.0f / 30.0f)
+/* The levels have narrow gaps between floors, for example all around the sundial platform of the first Forest level. A hero is
+ * held at the edge of a floor unless one step carries them more than halfway over the gap. The original's steps, at 30
+ * frames a second, do; a step at 144 does not, and the hero stood there for good. So a step that is held back is tried
+ * again at the original's length: if that one gets over, the short one may go on over the gap too. */
+s32 PlayerCollideFloor(Player *pp, f32 *ppos, f32 *dpos, s32 hitwall, f32 prad, f32 phheight)
+{
+  f32 want[3], held[3], wide[3], npos[3];
+  f32 base = pp->floor_base, scale, held_base, water_y, full;
+  void *wobj = pp->floor_wobj, *held_wobj;
+  worldobj *water;
+  worldcol held_col, wide_col;
+  s32 i, ret, wide_ret;
+
+  for (i = 0; i < 3; i++) {
+    want[i] = dpos[i];
+  }
+  ret = collide_floor_step(pp, ppos, dpos, hitwall, prad, phheight);
+  if (ret < 0 || SPF <= 0.0f || SPF > 0.95f * ORIGINAL_STEP || (dpos[0] == want[0] && dpos[2] == want[2])) {
+    return ret;
+  }
+  held_base = pp->floor_base;
+  held_wobj = pp->floor_wobj;
+  held_col = player_floor_col;
+  water = player_water_wobj;
+  water_y = player_water_y;
+  scale = ORIGINAL_STEP / SPF;
+  for (i = 0; i < 3; i++) {
+    held[i] = dpos[i];
+    wide[i] = want[i] * scale;
+  }
+  pp->floor_base = base;
+  pp->floor_wobj = wobj;
+  wide_ret = collide_floor_step(pp, ppos, wide, hitwall, prad, phheight);
+  wide_col = player_floor_col;
+  player_water_wobj = water;
+  player_water_y = water_y;
+  /* over the gap, or, if this step got nowhere at all, along the edge or around the corner that held it */
+  full = AbsF(want[0]) + AbsF(want[2]);
+  if (wide_ret < 1 || ((wide[0] != want[0] * scale || wide[2] != want[2] * scale) &&
+                       (AbsF(held[0]) + AbsF(held[2]) > 0.05f * full || AbsF(wide[0]) + AbsF(wide[2]) < 0.25f * full * scale))) {
+    pp->floor_base = held_base;
+    pp->floor_wobj = held_wobj;
+    player_floor_col = held_col;
+    return ret;
+  }
+  for (i = 0; i < 3; i++) {
+    if (i != 1) {
+      dpos[i] = wide[i] / scale;
+    } else {
+      dpos[i] = want[i];
+    }
+    npos[i] = ppos[i] + dpos[i];
+  }
+  /* on the edge that is nearer, or, over a floor too far down, already on the one across */
+  if (FloorCollide(npos, &player_floor_col, 1, 1, prad, 0.0f, -(3.0 + phheight)) == NULL ||
+      AbsF(player_floor_col.mat[3][1] - base) > 3.0f) {
+    player_floor_col = wide_col;
+  }
+  pp->floor_base = player_floor_col.mat[3][1];
+  return 1;
+}
+#endif
+
 s32 PlayerCheckFloor(Player *pp) {
     f32 boty = -(3.0 + pp->col_height);
 
@@ -4120,7 +4234,7 @@ s32 GetPlayerDMotion(Player *pp, f32 camyaw) {
             } else {
 #ifdef PLATFORM_PC
                 /* a mouse-made fire angle only aims: it fires while an attack button is down, not by itself */
-                if (pad->firemag > 0.0 && !(pc_mouse_aimed[pp->index & 3] && !(pad->levels & 0x600))) {
+                if (pad->firemag > 0.0 && !(pc_mouse_aimed[pp->index & 7] && !(pad->levels & 0x600))) {
 #else
                 if (pad->firemag > 0.0) {
 #endif
@@ -4253,7 +4367,7 @@ s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
     zuv[1] = pp->mat[9];
     zuv[2] = pp->mat[10];
     NormalVector2D(zuv);
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         q = &players[i];
         if (i == pp->index) {
             continue;

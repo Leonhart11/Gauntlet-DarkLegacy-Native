@@ -7,6 +7,8 @@
 #include "gfx.h"
 #include "host.h"
 #include "menu_pc.h"
+#include "cols.h"
+#include "chat.h"
 
 static PcMouse s_m;
 static int s_polled = -1;           /* frame of the last poll */
@@ -43,9 +45,9 @@ static void scripted(int frame, PcMouse* m) {
             if (at == frame) m->x = x, m->y = y, m->moved = 1;
             if (*p == '+') p++;
         }
-        if (*p == 'T') { /* T<text>: typed this frame, '<' = backspace */
+        if (*p == 'T') { /* T<text>: typed this frame, '<' = backspace, '^' = Enter, '~' = Esc */
             for (p++; *p && *p != ','; p++)
-                if (at == frame && s_typed_n < (int)sizeof s_typed) s_typed[s_typed_n++] = *p == '<' ? 8 : *p;
+                if (at == frame && s_typed_n < (int)sizeof s_typed) s_typed[s_typed_n++] = *p == '<' ? 8 : *p == '^' ? 13 : *p == '~' ? 27 : *p;
             if (*p == ',') p++;
             continue;
         }
@@ -65,9 +67,9 @@ static void scripted(int frame, PcMouse* m) {
     }
 }
 
-const PcMouse* pc_mouse(void) {
+static void mouse_poll(void) {
     int frame = host_frame_number();
-    if (frame == s_polled) return &s_m;
+    if (frame == s_polled) return;
     s_polled = frame;
     s_m.moved = s_m.lclick = s_m.rclick = s_m.wheel = 0;
     s_typed_n = s_typed_at = 0;
@@ -101,12 +103,22 @@ const PcMouse* pc_mouse(void) {
     /* the pointer: in menus after the mouse moved, gone after 5 s or as soon as a pad or key is used; in play
        (mouse aim) while the mouse is the latest thing used besides keys, gone once a controller is used */
     if (!g_host.headless) {
-        if (frame - s_owned <= 2)
+        if (chat_typing())   /* the chat's window can be dragged */
+            gfx_cursor_visible(host_seconds() - s_move_time < 5.0);
+        else if (frame - s_owned <= 2)
             gfx_cursor_visible(host_seconds() - s_move_time < 5.0 && s_move_frame > s_pad_frame);
         else
             gfx_cursor_visible(s_move_frame > 0 && s_move_frame > s_ctrl_frame);
     }
-    return &s_m;
+}
+
+const PcMouse* pc_mouse(void) {
+    static PcMouse col;
+    mouse_poll();
+    if (!pc_cols_now() || pc_cols_count() <= 4) return &s_m;
+    col = s_m;   /* with more than four players the columns are drawn smaller (cols.c) */
+    pc_cols_mouse(&col.x, &col.y, &col.inside);
+    return &col;
 }
 
 void pc_menu_owns_mouse(void) {

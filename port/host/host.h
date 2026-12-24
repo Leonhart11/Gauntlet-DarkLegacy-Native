@@ -13,6 +13,7 @@ typedef struct HostConfig {
     char game_dir[512];  /* -game <dir>: the disc's files (the folder that holds gauntlet/ and check.txt) */
     char input[1024];    /* -input "30:down,45:a": scripted presses on controller 1 (frame:button, held 4 frames) */
     char input2[1024];   /* -input2: the same for controller 2 */
+    char input3[6][1024];   /* -input3 to -input8: ... and for controllers 3 to 8 */
     char coop[128];      /* -coop "Revive=1,SharedLoot=1": coop.ini overrides (tests) */
     int net_host;        /* -host PORT: other PCs can join (net_game.c); 0: not online */
     char net_join[128];  /* -join ADDRESS[:PORT]: play in that PC's game */

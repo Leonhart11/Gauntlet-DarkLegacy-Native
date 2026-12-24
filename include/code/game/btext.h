@@ -85,6 +85,12 @@ s32 DrawTextMLines(f32 scale, s32 x, s32 y, s32 font, s32 color, char *str);
 s32 FontStringWidth(char *str, s32 font, f32 scale);
 void DrawGlowText(f32 scale, s32 x, s32 y, char *text);
 s32 DrawGlowTextMLines(f32 scale, s32 x, s32 y, char *text);
+#ifdef PLATFORM_PC
+/* these know how wide the picture is (4:3, or wider): see btext.c */
+s32 pc_draw_prompt(f32 scale, s32 y, s32 step, s32 glow, const char *text);
+MBTextMsg *pc_draw_label(s32 cx, s32 y, s32 font, s32 color, f32 scale, const char *text, s32 keep);
+f32 pc_fit_scale(const char *text, s32 font, f32 scale, s32 room);
+#endif
 s32 TextMLines(char *instr);
 s32 TextHeightMLines(s32 font, char *str, f32 scale);
 s32 FixMLineText(char *instr, char *outstr, char **strp);

@@ -767,9 +767,9 @@ static void pc_gfx_step(s32 row, s32 dir, s32 wrap) {
     }
 }
 
-/* ---- the Co-op Rules page (coop.ini, port/host/coop.h): six switches and Multiplayer Mode ---- */
-#define PC_COOP_ROWS 7
-#define PC_COOP_MODE 6       /* the row with three values: what heroes' shots do to other heroes */
+/* ---- the Co-op Rules page (coop.ini, port/host/coop.h): seven switches and Multiplayer Mode ---- */
+#define PC_COOP_ROWS 8
+#define PC_COOP_MODE 7       /* the row with three values: what heroes' shots do to other heroes */
 static const char *const pc_mpmode_n[3] = {"Normal", "Shots Stun", "Shots Hurt"};
 static char *pc_mpmode_about[3] = {"Shots pass other heroes by", "Shots stun other heroes", "Shots hurt other heroes"};
 static const struct {
@@ -783,11 +783,12 @@ static const struct {
     {"Shared Loot", &g_coop.shared_loot, "Gold is split evenly between all heroes"},
     {"Shared XP", &g_coop.shared_xp, "XP from each kill is split evenly"},
     {"Veteran Mode", &g_coop.veteran, "More heroes, stronger foes, richer rewards"},
+    {"Hero Collision", &g_coop.hero_collision, "Off lets heroes walk through each other"},
     {"Multiplayer Mode", &g_coop.multiplayer, 0},
 };
 static char pc_coop_text[PC_COOP_ROWS][48];
 static OPTMENU_ENTRY pc_coop_entries[PC_COOP_ROWS + 1];
-static OPTMENU pc_coop_menu = {43, 1.2f, pc_coop_title, 112, 108, -1, -1, pc_coop_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.66f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
+static OPTMENU pc_coop_menu = {43, 1.2f, pc_coop_title, 112, 108, -1, -1, pc_coop_entries, 245, 304, optmenu_rgb_off, optmenu_rgb_on, optmenu_rgb_hi, 0.62f, optmenu_icon, 0.05f, -16, optplain_blit, -1, 8, 480, 360, 0, 290, 142, 224, 172, 0, 0, 0, 0, 0, 0, 0, 0, {0}, 0, 0, 0, 0, 0};
 
 
 static void pc_coop_labels(void) {
@@ -806,7 +807,7 @@ static void pc_coop_options(s32 act, OPTMENU *menu) {
     s32 value;
     if (row >= 0 && row < PC_COOP_ROWS) {
         /* what the chosen rule does, in the title's look, under the lines */
-        MBTextMsg *obj = DrawTextScaled(-(menu->blitx + menu->blitw / 2), 268, OPTMENU_FONT,
+        MBTextMsg *obj = DrawTextScaled(-(menu->blitx + menu->blitw / 2), 275, OPTMENU_FONT,
                                         PackColor(optmenu_rgb_text), 0.45f,
                                         row == PC_COOP_MODE ? pc_mpmode_about[g_coop.multiplayer] : pc_coop_rows[row].about);
         if (obj != NULL) {
@@ -841,6 +842,7 @@ static s32 pc_prefs_ready;
 static s32 pc_audio_drag;             /* the volume bar the mouse holds: its entry's arg, or 0 */
 int net_remote(int num);
 int net_first_slot(void);
+int net_extra_seat(int num);
 double host_seconds(void);
 void OSSetSoundMode(u32 mode);
 
@@ -858,7 +860,7 @@ void pc_prefs_apply(PREFS *p) {
 
 /* whose options a hero slot has: online a guest's own players start at their slot, but are players 1.. of their PC */
 static s32 pc_opts_player(s32 slot) {
-    return ClampInt(slot - (net_on() ? net_first_slot() : 0), 0, 3);
+    return ClampInt(slot - (net_on() ? net_first_slot() : 0), 0, MAX_PLAYERS - 1);
 }
 
 /* controls.c ReadControls, every frame: the settings take effect, and changes are written */
@@ -869,7 +871,7 @@ void pc_prefs_frame(void) {
         return;
     }
     GamePrefs.multiplayer = g_coop.multiplayer;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         PlayerControl[i].scheme = 0;
         if (!net_remote(i)) {
             const GamePlayerSettings *o = &g_game.player[pc_opts_player(i)];
@@ -891,7 +893,7 @@ void pc_prefs_frame(void) {
 
 /* ---- Game Options (mode 54), from the title and the pause menus ---- */
 #define PC_GO_ROW 0xC0
-#define PC_GO_ROWS 5
+#define PC_GO_ROWS 6
 static const char *const pc_difficulty_n[3] = {"Easy", "Medium", "Hard"};
 static PcGfxRow pc_go_rows[PC_GO_ROWS] = {
     {"Difficulty", &GamePrefs.difficulty, pc_v012, pc_difficulty_n, 3},
@@ -899,6 +901,7 @@ static PcGfxRow pc_go_rows[PC_GO_ROWS] = {
     {"Auto Aim", 0, pc_v01, pc_offon, 2},
     {"Auto Attack", 0, pc_v01, pc_offon, 2},
     {"Cursor", &g_gfx.cursor, pc_v0123, pc_cursor_n, 4},   /* the gauntlet pointer's finish */
+    {"Online Chat", &g_game.chat, pc_v01, pc_offon, 2},
 };
 static char pc_go_text[PC_GO_ROWS][48];
 static OPTMENU_ENTRY pc_go_entries[PC_GO_ROWS + 1];
@@ -988,7 +991,7 @@ static void pc_bind_open(s32 pidx) {
     pc_bind_kind = pc_pad_bind_device(pidx) == 1;
     pc_bind_was_busy = 0;
     pc_bind_menu.nentries = 0;
-    pc_bind_menu.scale = pc_bind_kind ? 0.5f : 0.4f;   /* the keyboard has 18 rows: small enough for the scroll */
+    pc_bind_menu.scale = pc_bind_kind ? 0.5f : 0.37f;   /* the keyboard has 19 rows: small enough for the scroll */
     pc_bind_menu.choice = 0;
     pc_bind_labels(pidx);
 }
@@ -1019,6 +1022,7 @@ static void pc_bind_options(s32 act, OPTMENU *menu, s32 pidx) {
    50 the lobby, 51 "Online" in the pause menus, and 53 one of the players there ---- */
 #include "../../../port/host/online.h"
 #include "../../../port/host/menu_pc.h"
+#include "../../../port/host/chat.h"
 #define PC_ONLINE_ITEM 0x75      /* title menu */
 #define PC_SESSION_ITEM 0x76     /* pause menus */
 #define PC_ON_HOST 0x90
@@ -1047,10 +1051,9 @@ static void pc_bind_options(s32 act, OPTMENU *menu, s32 pidx) {
 #define PC_ON_COPY 0xA7
 #define PC_ON_MUTE 0xAC
 #define PC_ON_REMOVE 0xAD
-#define PC_ON_PHRASE 0xAE
-#define PC_ON_SAY 0xAF
+#define PC_ON_READY 0xAE
 #define PC_ON_RULES 0xB8
-#define PC_ON_PLAYER 0xA8        /* + slot */
+#define PC_ON_PLAYER 0xD0        /* + slot */
 #define PC_ON_ROW 0xB0           /* + row of the list */
 #define PC_LIST_ROWS 5
 #define PC_ON_LINES 16
@@ -1077,9 +1080,7 @@ static OPTMENU pc_on_pass = PC_ON_PAGE(52, "Password", 140, 0.7f);
 static OPTMENU pc_on_player = PC_ON_PAGE(53, pc_on_title, 140, 0.7f);
 
 static char pc_on_typed_pass[13];     /* for the match being joined */
-static char pc_on_said[41];           /* the line being written to the others */
-static s32 pc_on_send;                /* ... has been ended with Accept */
-static s32 pc_on_phrase, pc_on_who;
+static s32 pc_on_who;
 static char pc_on_code[8];            /* the match chosen in the list */
 static char pc_on_find[13];           /* the list's filters */
 static s32 pc_on_show, pc_on_locked, pc_on_sort, pc_on_page;
@@ -1169,11 +1170,7 @@ static void pc_edit_step(OPTMENU *menu) {
             memmove(t, t + 1, strlen(t));
         }
         pc_edit.text = NULL;
-        if (t == pc_on_said) {
-            pc_on_send = 1;
-        } else {
-            menu->choice++;           /* on to the next line */
-        }
+        menu->choice++;               /* on to the next line */
         AudioCursorSelect();
     }
     if (pc_edit.text == NULL) {
@@ -1189,7 +1186,14 @@ static void pc_edit_step(OPTMENU *menu) {
 }
 
 /* ---- the lines ---- */
-static void pc_on_begin(void) { pc_on_n = 0; }
+static s32 pc_on_was[PC_ON_LINES], pc_on_was_n;   /* what the lines were a frame ago */
+static OPTMENU *pc_on_last;
+static void pc_on_begin(void) {
+    for (pc_on_was_n = 0; pc_on_was_n < pc_on_n; pc_on_was_n++) {
+        pc_on_was[pc_on_was_n] = pc_on_entries[pc_on_was_n].arg;
+    }
+    pc_on_n = 0;
+}
 
 static OPTMENU_ENTRY *pc_on_line(s32 arg, const char *fmt, ...) {
     OPTMENU_ENTRY *e = &pc_on_entries[pc_on_n];
@@ -1210,6 +1214,7 @@ static OPTMENU_ENTRY *pc_on_line(s32 arg, const char *fmt, ...) {
     e->arg = arg;
     e->sel = 0;
     e->dy = 0;
+    e->color = 0;
     pc_on_n++;
     return e;
 }
@@ -1232,6 +1237,19 @@ static void pc_on_field(s32 arg, const char *name, char *text, const char *empty
 }
 
 static void pc_on_end(OPTMENU *menu) {
+    if (menu == &pc_on_lobby || menu == &pc_on_session) {   /* five or more players: smaller lines, above the buttons */
+        menu->scale = pc_on_n > 9 ? 0.54f * 9.0f / pc_on_n : 0.54f;
+        if (pc_on_last == menu && menu->choice >= 0 && menu->choice < pc_on_was_n) {   /* players came or went: stay on the same line */
+            s32 i;
+            for (i = 0; i < pc_on_n; i++) {
+                if (pc_on_entries[i].arg == pc_on_was[menu->choice] && pc_on_entries[i].sel >= 0) {
+                    menu->choice = i;
+                    break;
+                }
+            }
+        }
+    }
+    pc_on_last = pc_on_n > 1 ? menu : NULL;
     pc_on_entries[pc_on_n].desc = NULL;
     menu->nentries = pc_on_n;
     if (menu->choice >= pc_on_n) {
@@ -1253,12 +1271,60 @@ static void pc_on_words(s32 x, s32 y, f32 scale, const char *text) {
             t[i] = ' ';
         }
     }
-    obj = DrawTextScaled(x, y, OPTMENU_FONT, PackColor(optmenu_rgb_text), scale, t);
+    obj = DrawTextScaled(x, y, OPTMENU_FONT, PackColor(optmenu_rgb_text), pc_fit_scale(t, OPTMENU_FONT, scale, 400), t);   /* no wider than the scroll */
     if (obj != NULL) {
         obj->seq = (s16)MBOX_FindTexture("FONT32_PARCH", 0);
     }
 }
 #define PC_ON_MIDDLE (-(-1 + 480 / 2 + 8))
+
+/* ---- the dark window the match list, the players and the waiting room's chat stand in ---- */
+#define PC_WIN_X 100
+#define PC_WIN_W 370
+#define PC_WIN_MIDDLE (-(PC_WIN_X + PC_WIN_W / 2))
+#define PC_WIN_TEXT 0xF0E2BE          /* light parchment */
+#define PC_WIN_HEAD 0xD9A441          /* gold */
+#define PC_WIN_DIM 0x9A8B70           /* what can not be joined */
+#define PC_WIN_WARN 0xF08A4B          /* locked, full */
+#define PC_WIN_GOOD 0x8CDC6E          /* ready */
+
+/* a flat rectangle behind the page's text; alpha 0x80 is solid */
+static void pc_on_quad(s32 x, s32 y, s32 w, s32 h, u32 rgb, s32 alpha) {
+    MBBlitLetter *q = MBNewTempQuad();
+    MBBlitSetPos((MBBlit *)q, x, y, 1.0f);
+    MBBlitSetSize((MBBlit *)q, w, h);
+    q->argb[0] = (u32)alpha << 24 | rgb;   /* MBBlitSetColor halves it, for textures */
+    q->tex_idx = PC_QUAD_UNDER_TEXT;
+}
+
+static void pc_on_window_at(OPTMENU *menu, s32 x, s32 y, s32 w, s32 h) {
+    s32 in = ClampInt(menu->timer, 0, OPTMENU_FINISH_FRAMES);   /* comes in with the text */
+    s32 a = 0x80 * in / OPTMENU_FINISH_FRAMES;
+    pc_on_quad(x, y, w, h, 0x0C0703, a * 13 / 16);
+    pc_on_quad(x, y, w, 1, 0x9A7030, a);
+    pc_on_quad(x, y + h - 1, w, 1, 0x9A7030, a);
+    pc_on_quad(x, y + 1, 1, h - 2, 0x9A7030, a);
+    pc_on_quad(x + w - 1, y + 1, 1, h - 2, 0x9A7030, a);
+}
+static void pc_on_window(OPTMENU *menu, s32 y, s32 h) {
+    pc_on_window_at(menu, PC_WIN_X, y, PC_WIN_W, h);
+}
+
+/* words in the window: plain letters in a light colour, made smaller when they are wider than `room` */
+static void pc_on_win_words(s32 x, s32 y, f32 scale, u32 rgb, s32 room, const char *text) {
+    char t[100];
+    s32 i;
+    snprintf(t, sizeof t, "%s", text);
+    for (i = 0; t[i] != 0; i++) {
+        if (t[i] != ' ' && !pc_font_has((u8)t[i])) {
+            t[i] = ' ';
+        }
+    }
+    while (scale > 0.26f && FontStringWidth(t, OPTMENU_FONT, scale) > room) {
+        scale -= 0.02f;
+    }
+    DrawTextScaled(x, y, OPTMENU_FONT, rgb, scale, t);
+}
 
 /* a line that asks "press again": 1 when it was */
 static s32 pc_on_confirm(s32 arg) {
@@ -1317,58 +1383,127 @@ static void pc_on_play(void) {
     titlemenu_startgame = 1;
 }
 
-static void pc_on_player_lines(void) {
-    s32 i;
-    for (i = 0; i < 4; i++) {
+static s32 pc_on_players_at, pc_on_players_n;   /* where the players' lines are on the page */
+static s32 pc_on_win_w = PC_WIN_W;              /* how wide their window is */
+static void pc_on_player_lines(s32 room) {      /* room: the waiting room, which shows host, ping and ready at the lines' ends */
+    s32 i, open = 0;
+    pc_on_players_at = pc_on_n;
+    for (i = 0; i < MAX_PLAYERS; i++) {
         char ping[16];
         OPTMENU_ENTRY *e;
         const char *name = online_name(i);
         ping[0] = 0;
         if (online_here(i)) {
-            if (i != 0 && online_ping(i) > 0) {
+            if (!room && i != 0 && !online_beside(i) && online_ping(i) > 0) {
                 sprintf(ping, "%d ms", online_ping(i));
             }
-            e = pc_on_line(PC_ON_PLAYER + i, "%d  %s  %s%s", i + 1, name[0] ? name : "Player", i == 0 ? "Host" : ping, online_muted(i) ? "  Muted" : "");
-            e->sel = i != (net_guest() ? net_slot() : 0) ? 0 : -1;
+            e = pc_on_line(PC_ON_PLAYER + i, "%d  %s  %s%s", i + 1, name[0] ? name : "Player", i == 0 && !room ? "Host" : ping, online_muted(i) ? "  Muted" : "");
+            e->sel = i != (net_guest() ? net_slot() : 0) && !online_beside(i) ? 0 : -1;
+            e->color = online_muted(i) ? PC_WIN_WARN : i == 0 ? PC_WIN_HEAD : PC_WIN_TEXT;
         } else if (i < online_max()) {
-            pc_on_line(PC_ON_PLAYER + i, "%d  %s", i + 1, "Open")->sel = -1;
+            if (online_max() <= 4) {
+                e = pc_on_line(PC_ON_PLAYER + i, "%d  %s", i + 1, "Open");
+                e->sel = -1;
+                e->color = PC_WIN_DIM;
+            }
+            open++;
         }
+    }
+    if (open > 0 && online_max() > 4) {   /* a line for each would fill the page */
+        OPTMENU_ENTRY *e = pc_on_line(PC_ON_PLAYER, open == 1 ? "1 more can join" : "%d more can join", open);
+        e->sel = -1;
+        e->color = PC_WIN_DIM;
+    }
+    pc_on_players_n = pc_on_n - pc_on_players_at;
+    if (pc_on_players_at > 0) {
+        pc_on_entries[pc_on_players_at - 1].dy = 8;
+    }
+    pc_on_entries[pc_on_n - 1].dy = 8;
+}
+
+/* the dark window behind them; after pc_on_end, which settles the size of the lines. Returns where it ends */
+static s32 pc_on_player_window(OPTMENU *menu) {
+    s32 i, y = menu->y, dh = FontHeight(OPTMENU_FONT, menu->scale);
+    for (i = 0; i < pc_on_players_at; i++) {
+        y += dh + pc_on_entries[i].dy;
+    }
+    pc_on_window_at(menu, PC_WIN_X, y - 4, pc_on_win_w, pc_on_players_n * dh + 7);
+    i = menu->choice - pc_on_players_at;
+    if (i >= 0 && i < pc_on_players_n) {
+        pc_on_quad(PC_WIN_X + 4, y + i * dh - 1, pc_on_win_w - 8, dh, 0x6A3FA8, 0x38);
+    }
+    return y + pc_on_players_n * dh + 3;
+}
+
+/* the waiting room: host, ready or ping at the end of the players' lines, and the chat: beside the page's last lines,
+   or, when the players' lines leave little room there, beside the players */
+static void pc_on_room_extras(OPTMENU *menu) {
+    s32 i, k, x, y, bottom, side = g_game.chat && pc_on_players_n >= 5, dh = FontHeight(OPTMENU_FONT, menu->scale), top;
+    f32 small = menu->scale > 0.46f ? 0.46f : menu->scale;
+    pc_on_win_w = side ? 204 : PC_WIN_W;
+    bottom = pc_on_player_window(menu);
+    top = bottom - 3 - pc_on_players_n * dh;
+    for (i = 0; i < pc_on_players_n; i++) {
+        char *name = pc_on_text[pc_on_players_at + i], t[16];
+        s32 slot = pc_on_entries[pc_on_players_at + i].arg - PC_ON_PLAYER, ready;
+        if (pc_on_entries[pc_on_players_at + i].color == PC_WIN_DIM || slot < 0 || slot >= MAX_PLAYERS || !online_here(slot)) {
+            continue;
+        }
+        for (k = strlen(name); k > 4 && FontStringWidth(name, OPTMENU_FONT, menu->scale) > pc_on_win_w - 68; k--) {
+            name[k - 1] = 0;          /* very wide names lose their end */
+        }
+        ready = slot > 0 && online_ready(slot);
+        t[0] = 0;
+        if (slot == 0 || ready) {
+            strcpy(t, ready ? "Ready" : "Host");
+        } else if (!online_beside(slot) && online_ping(slot) > 0) {
+            sprintf(t, "%d ms", online_ping(slot));
+        }
+        if (t[0] != 0) {
+            pc_on_win_words(PC_WIN_X + pc_on_win_w - 6 - (s32)FontStringWidth(t, OPTMENU_FONT, small), top + i * dh, small,
+                            ready ? PC_WIN_GOOD : slot == 0 ? PC_WIN_HEAD : PC_WIN_DIM, 60, t);
+        }
+    }
+    if (g_game.chat) {
+        x = side ? PC_WIN_X + pc_on_win_w + 6 : 268;
+        y = side ? top - 4 : bottom + 4;
+        pc_on_window_at(menu, x, y, PC_WIN_X + PC_WIN_W - x, 288 - y);
+        chat_room(x, y, PC_WIN_X + PC_WIN_W - x, 288 - y);
     }
 }
 
-/* the lines that write to the others, in the lobby and in the pause menu */
-static const char *const pc_on_phrases[] = {
-    "Follow me", "Wait for me", "I need help!", "I need food", "I have a key", "To the exit!", "Nice one!", "Thanks!", "One moment please", "I have to go",
-};
-#define PC_ON_PHRASES (s32)(sizeof pc_on_phrases / sizeof pc_on_phrases[0])
-static void pc_on_say_lines(void) {
-    pc_on_value(PC_ON_PHRASE, "Say", pc_on_phrases[pc_on_phrase]);
-    pc_on_field(PC_ON_SAY, "Write", pc_on_said, "a message", 0);
-}
-static void pc_on_say_acts(s32 act, OPTMENU *menu) {
-    s32 on = menu->choice >= 0 && menu->choice < pc_on_n ? pc_on_entries[menu->choice].arg : 0;
-    if ((act == 3 || act == 4) && on == PC_ON_PHRASE) {
-        pc_on_phrase = (pc_on_phrase + (act == 3 ? PC_ON_PHRASES - 1 : 1)) % PC_ON_PHRASES;
-        AudioCursorH();
+/* the waiting room's last line; the host hears when the last one gets ready */
+static const char *pc_on_ready_words(s32 host) {
+    static char t[64];
+    static s32 all_were;
+    s32 i, n = 0, ready = 0, all;
+    for (i = 1; i < MAX_PLAYERS; i++) {
+        if (online_here(i) && !online_beside(i)) {
+            n++;
+            ready += online_ready(i) != 0;
+        }
     }
-    if (act == PC_ON_PHRASE) {
-        online_say(pc_on_phrases[pc_on_phrase]);
+    all = n > 0 && ready == n;
+    if (host && all && !all_were) {
         AudioCursorSelect();
     }
-    if (act == PC_ON_SAY) {
-        pc_on_said[0] = 0;
-        pc_edit_open(pc_on_said, sizeof pc_on_said);
+    all_were = all;
+    if (!host) {
+        return online_ready(net_slot()) ? "The host knows you are ready, and starts the game" : "Tell the host when you are ready";
     }
-    if (pc_on_send) {
-        pc_on_send = 0;
-        online_say(pc_on_said);
-        pc_on_said[0] = 0;
+    if (n == 0) {
+        return "Start now or wait. Friends can also join later.";
     }
+    if (all) {
+        return n == 1 ? "Your friend is ready" : "Everyone is ready";
+    }
+    sprintf(t, "%d of %d friends ready. You can start at any time.", (int)ready, (int)n);
+    return t;
 }
 
 /* the page of one player: opened from their line */
 static s32 pc_on_player_open(s32 act, s32 pidx) {
-    if (act < PC_ON_PLAYER || act >= PC_ON_PLAYER + 4) {
+    if (act < PC_ON_PLAYER || act >= PC_ON_PLAYER + MAX_PLAYERS) {
         return 0;
     }
     pc_on_who = act - PC_ON_PLAYER;
@@ -1465,7 +1600,7 @@ static void pc_on_filter(void) {
 static void pc_on_browse_page(s32 act, OPTMENU *menu, s32 pidx) {
     static const char *const show[3] = {"All Matches", "Waiting for Players", "Playing Now"};
     static const char *const sort[4] = {"Newest", "Most Players", "Name", "Lowest Ping"};
-    s32 state = online_list_state(), i, first, turn = act == 3 ? -1 : 1;
+    s32 state = online_list_state(), i, first, rows, top, dh, turn = act == 3 ? -1 : 1;
     s32 on = menu->choice >= 0 && menu->choice < pc_on_n ? pc_on_entries[menu->choice].arg : 0;
     if (act == 3 || act == 4) {       /* left and right change the filter they are on */
         act = on >= PC_ON_SHOW && on <= PC_ON_SORT ? on : 0;
@@ -1522,46 +1657,58 @@ static void pc_on_browse_page(s32 act, OPTMENU *menu, s32 pidx) {
     pc_on_value(PC_ON_LOCKED, "Locked Matches", pc_on_locked ? "Hidden" : "Shown");
     pc_on_value(PC_ON_SORT, "Sort by", sort[pc_on_sort]);
     pc_on_field(PC_ON_FIND, "Name", pc_on_find, "Any", 0);
-    pc_on_entries[pc_on_n - 1].dy = 22;
+    /* the window keeps its size however many matches there are: heading, five rows, two lines about the chosen one */
+    dh = FontHeight(OPTMENU_FONT, menu->scale);
+    pc_on_entries[pc_on_n - 1].dy = 16;
+    top = menu->y + pc_on_n * dh + 16;
     first = pc_on_page * PC_LIST_ROWS;
     for (i = 0; i < PC_LIST_ROWS && first + i < pc_on_shown; i++) {
         const OnlineMatch *m = online_list(pc_on_order[first + i]);
         if (on >= PC_ON_ROW && strcmp(m->code, pc_on_code) == 0) {
             menu->choice = pc_on_n;   /* the list may have moved under the arrow */
         }
-        pc_on_line(PC_ON_ROW + i, "%.16s%s", m->name, strlen(m->name) > 16 ? "." : "");   /* all of it stands below */
+        {
+            char t[32];
+            s32 n = snprintf(t, sizeof t, "%s", m->name);
+            while (n > 1 && FontStringWidth(t, OPTMENU_FONT, menu->scale) > 144) {   /* all of it stands below */
+                n--;
+                sprintf(t + n - 1, ".");
+            }
+            pc_on_line(PC_ON_ROW + i, "%s", t)->color = m->same ? PC_WIN_TEXT : PC_WIN_DIM;
+        }
     }
-    if (i > 0) {
-        pc_on_entries[pc_on_n - 1].dy = 8;
-    }
+    rows = i;
+    pc_on_entries[pc_on_n - 1].dy += (PC_LIST_ROWS - rows) * dh + 28;
     if (pc_on_shown > PC_LIST_ROWS) {
         pc_on_line(PC_ON_MORE, "More");
     }
     pc_on_line(PC_ON_REFRESH, "Refresh");
     pc_on_end(menu);
+    pc_on_window(menu, top - 15, PC_LIST_ROWS * dh + 42);
     if (state != 1 || pc_on_shown == 0) {
-        pc_on_words(PC_ON_MIDDLE, 222, 0.5f, state == 0 ? "Looking for matches" : state == 2 ? online_list_problem()
+        pc_on_win_words(PC_WIN_MIDDLE, top + 2 * dh, 0.5f, PC_WIN_TEXT, PC_WIN_W - 16, state == 0 ? "Looking for matches" : state == 2 ? online_list_problem()
                     : online_list_count() > 0 ? "No match fits these filters" : "No matches right now. Host one!");
     } else {
-        s32 y0 = pc_on_entries[4].y;
-        pc_on_words(112, y0 - 15, 0.36f, "Match");
-        pc_on_words(254, y0 - 15, 0.34f, "Players");
-        pc_on_words(308, y0 - 15, 0.34f, "Ping");
-        pc_on_words(336, y0 - 15, 0.34f, "Now");
-        for (i = 0; i < PC_LIST_ROWS && first + i < pc_on_shown; i++) {
+        pc_on_win_words(112, top - 12, 0.36f, PC_WIN_HEAD, 140, "Match");
+        pc_on_win_words(260, top - 12, 0.36f, PC_WIN_HEAD, 46, "Players");
+        pc_on_win_words(313, top - 12, 0.36f, PC_WIN_HEAD, 28, "Ping");
+        pc_on_win_words(342, top - 12, 0.36f, PC_WIN_HEAD, 74, "Now");
+        pc_on_quad(PC_WIN_X + 6, top - 1, PC_WIN_W - 12, 1, 0x8A6228, 0x50);
+        for (i = 0; i < rows; i++) {
             const OnlineMatch *m = online_list(pc_on_order[first + i]);
             char t[40];
-            s32 y = pc_on_entries[4 + i].y + 2;
-            if (y <= y0 && i > 0) {
-                break;                /* a new line: drawn from the next frame on */
+            s32 y = top + i * dh + 2;
+            u32 rgb = m->same ? PC_WIN_TEXT : PC_WIN_DIM;
+            if (menu->choice == 4 + i) {
+                pc_on_quad(PC_WIN_X + 4, y - 2, PC_WIN_W - 8, dh, 0x6A3FA8, 0x38);
             }
             sprintf(t, "%d of %d", m->players, m->max);
-            pc_on_words(254, y, 0.38f, t);
+            pc_on_win_words(260, y, 0.38f, m->same && m->players >= m->max ? PC_WIN_WARN : rgb, 48, t);
             sprintf(t, m->ping > 0 ? "%d" : " ", m->ping);
-            pc_on_words(308, y, 0.38f, t);
-            pc_on_words(336, y, 0.38f, m->same ? m->place : "Other Version");
+            pc_on_win_words(313, y, 0.38f, rgb, 28, t);
+            pc_on_win_words(342, y, 0.38f, rgb, m->same ? 74 : 120, m->same ? m->place : "Other Version");
             if (m->locked && m->same) {
-                pc_on_words(414, y, 0.38f, "Locked");
+                pc_on_win_words(420, y, 0.38f, PC_WIN_WARN, 46, "Locked");
             }
         }
         for (i = 0; i < pc_on_shown && on >= PC_ON_ROW && on < PC_ON_ROW + PC_LIST_ROWS; i++) {
@@ -1572,17 +1719,17 @@ static void pc_on_browse_page(s32 act, OPTMENU *menu, s32 pidx) {
             }
             if (!m->same) {
                 snprintf(t, sizeof t, "%s. Version %s", m->name, m->version);
-                pc_on_words(PC_ON_MIDDLE, 284, 0.34f, t);
+                pc_on_win_words(PC_WIN_MIDDLE, top + PC_LIST_ROWS * dh + 3, 0.36f, PC_WIN_HEAD, PC_WIN_W - 16, t);
                 snprintf(t, sizeof t, "Yours is version %s, so you can not join", ONLINE_VERSION);
             } else {
                 snprintf(t, sizeof t, "%s. Version %s", m->name, m->version);
-                pc_on_words(PC_ON_MIDDLE, 284, 0.34f, t);
-                snprintf(t, sizeof t, "Rules  %s%s%s%s%s%s", m->rules & ON_RULE_REVIVE ? "Revive  " : "",
+                pc_on_win_words(PC_WIN_MIDDLE, top + PC_LIST_ROWS * dh + 3, 0.36f, PC_WIN_HEAD, PC_WIN_W - 16, t);
+                snprintf(t, sizeof t, "Rules  %s%s%s%s%s%s%s", m->rules & ON_RULE_REVIVE ? "Revive  " : "",
                          m->rules & ON_RULE_LOOT ? "Shared Loot  " : "", m->rules & ON_RULE_XP ? "Shared XP  " : "",
-                         m->rules & ON_RULE_VETERAN ? "Veteran  " : "",
+                         m->rules & ON_RULE_VETERAN ? "Veteran  " : "", m->rules & ON_RULE_PASS ? "No Collision  " : "",
                          m->rules & ON_RULE_HURT ? "Shots Hurt" : m->rules & ON_RULE_STUN ? "Shots Stun" : "", m->rules == 0 ? "Original" : "");
             }
-            pc_on_words(PC_ON_MIDDLE, 294, 0.34f, t);
+            pc_on_win_words(PC_WIN_MIDDLE, top + PC_LIST_ROWS * dh + 14, 0.36f, PC_WIN_TEXT, PC_WIN_W - 16, t);
             break;
         }
     }
@@ -1615,7 +1762,10 @@ static void pc_on_lobby_page(s32 act, OPTMENU *menu, s32 pidx) {
         online_retry(pc_on_typed_pass);
         break;
     }
-    pc_on_say_acts(act, menu);
+    if (act == PC_ON_READY) {
+        online_set_ready(!online_ready(net_slot()));
+        AudioCursorSelect();
+    }
     if (act == PC_ON_COPY) {
         online_copy_code();
         AudioCursorSelect();
@@ -1628,17 +1778,17 @@ static void pc_on_lobby_page(s32 act, OPTMENU *menu, s32 pidx) {
     switch (phase) {
     case ON_LOBBY:
         if (host) {
-            pc_on_line(PC_ON_START, "Start the Game")->dy = 6;
+            pc_on_line(PC_ON_START, "Start the Game");
+        } else {
+            pc_on_line(PC_ON_READY, online_ready(net_slot()) ? "Not Ready After All" : "I am Ready");
         }
-        pc_on_player_lines();
-        pc_on_entries[pc_on_n - 1].dy = 6;
-        pc_on_say_lines();
+        pc_on_player_lines(1);
         if (online_code()[0]) {
             pc_on_line(PC_ON_COPY, "Copy Invite Code");
         }
         pc_on_line(PC_ON_LEAVE, host ? "Close the Match" : "Leave");
         pc_on_code_words(100);
-        pc_on_words(PC_ON_MIDDLE, 292, 0.36f, host ? "Start now or wait. Friends can also join later." : "The host starts the game");
+        pc_on_words(PC_ON_MIDDLE, 292, 0.36f, pc_on_ready_words(host));
         break;
     case ON_FAILED:
         pc_on_words(PC_ON_MIDDLE, 100, 0.5f, online_problem());
@@ -1654,6 +1804,9 @@ static void pc_on_lobby_page(s32 act, OPTMENU *menu, s32 pidx) {
         break;
     }
     pc_on_end(menu);
+    if (phase == ON_LOBBY) {
+        pc_on_room_extras(menu);
+    }
 }
 
 /* the pause menus' Online page */
@@ -1663,7 +1816,6 @@ static void pc_on_session_page(s32 act, OPTMENU *menu, s32 pidx) {
         start_optmenu(0, pidx);
         return;
     }
-    pc_on_say_acts(act, menu);
     if (pc_on_player_open(act, pidx)) {
         return;
     }
@@ -1689,9 +1841,8 @@ static void pc_on_session_page(s32 act, OPTMENU *menu, s32 pidx) {
     }
     strcpy(pc_on_title, online_match_name());
     pc_on_begin();
-    pc_on_player_lines();
-    pc_on_entries[pc_on_n - 1].dy = 6;
-    pc_on_say_lines();
+    pc_on_win_w = PC_WIN_W;
+    pc_on_player_lines(0);
     if (host) {
         pc_on_value(PC_ON_DOOR, "Room", online_open() ? "Open" : "Closed to New Players");
         if (online_from_menu()) {
@@ -1702,6 +1853,7 @@ static void pc_on_session_page(s32 act, OPTMENU *menu, s32 pidx) {
     pc_on_code_words(100);
     pc_on_words(PC_ON_MIDDLE, 292, 0.36f, host ? "Pick a player to mute or remove them" : "Pick a player to mute them");
     pc_on_end(menu);
+    pc_on_player_window(menu);
 }
 
 /* the Online pages' part of DoOptions: 1 when the page is one of them; *act is what is left for the menu to do */
@@ -1763,7 +1915,7 @@ static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
         if (act == 3 || act == 4) {
             if (on == PC_ON_MAX) {
                 g_online.max += act == 3 ? -1 : 1;
-                g_online.max = ClampInt(g_online.max, 2, 4);
+                g_online.max = ClampInt(g_online.max, 2, MAX_PLAYERS);
             }
             if (on == PC_ON_LISTED) {
                 g_online.listed = !g_online.listed;
@@ -1781,7 +1933,7 @@ static s32 pc_on_options(s32 *actp, OPTMENU *menu, s32 pidx) {
             pc_edit_open(g_online.password, sizeof g_online.password);
             break;
         case PC_ON_MAX:
-            g_online.max = g_online.max >= 4 ? 2 : g_online.max + 1;
+            g_online.max = g_online.max >= MAX_PLAYERS ? 2 : g_online.max + 1;
             online_settings_save();
             break;
         case PC_ON_LISTED:
@@ -1965,7 +2117,7 @@ s32 DoOptions(void) {
 #endif
     if (optmenu_active == 0 && optmenu_disable == 0 && (s32)WelcomeFlag < 0 &&
         !(game_mode == 0x4010 && start_of_stage != 0)) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (players[i].state == 1 && (PlayerControl[i].edges & 0x40000) && OptionsStart(i) != 0) {
                 break;
             }
@@ -2010,6 +2162,8 @@ s32 DoOptions(void) {
 #ifdef PLATFORM_PC
         if (pc_edit.text != NULL) {
             pc_edit_step(menu);
+        } else if (chat_typing() && !chat_clicked_away()) {   /* the waiting room's chat has the keys and the mouse */
+            pc_menu_owns_mouse();
         } else
 #endif
         act = do_optmenu(menu, 1);
@@ -3222,6 +3376,18 @@ static inline void DrawButtonText(s32 x, s32 y, u32 color, char *str, s32 seq) {
     SetTextSeq(obj, seq);
 }
 
+#ifdef PLATFORM_PC
+#define PC_PAGE_RIGHT 466    /* the scroll's lines end here */
+#define PC_PAGE_TITLE 400    /* and its title is no wider than this */
+/* how much smaller a line has to be to end on the scroll (1: as it is) */
+static f32 pc_line_fit(const OPTMENU *menu, const OPTMENU_ENTRY *entry) {
+    if (menu->blit == NULL || menu->x <= 0 || menu->x >= PC_PAGE_RIGHT || entry->desc1 != NULL) {
+        return 1.0f;
+    }
+    return pc_fit_scale(entry->desc, OPTMENU_FONT, menu->scale, PC_PAGE_RIGHT - menu->x) / menu->scale;
+}
+#endif
+
 /* needs opt_propagation off: without it show_optmenu's frame grows from 216 to 256 bytes, operands of several adds swap and the packed text colours trade registers (r25/r26) ; no pragma-free source found */
 #pragma opt_propagation off
 void show_optmenu(OPTMENU *menu) {
@@ -3291,12 +3457,21 @@ void show_optmenu(OPTMENU *menu) {
         s32 ty = menu->blity + OPTMENU_MARGIN_TITLE;
         MBTextMsg *obj;
         u32 c;
+#ifdef PLATFORM_PC
+        f32 titlescale = pc_fit_scale(menu->title, OPTMENU_FONT, menu->titlescale, PC_PAGE_TITLE);
+        ty += (s32)(FontHeight(OPTMENU_FONT, menu->titlescale) - FontHeight(OPTMENU_FONT, titlescale)) / 2;
+#else
+#define titlescale menu->titlescale
+#endif
 
         if (OPTMENU_SHADOW != 0) {
-            DrawTextScaled(tx + OPTMENU_SHADOW, ty + OPTMENU_SHADOW, OPTMENU_FONT, 0, menu->titlescale, menu->title);
+            DrawTextScaled(tx + OPTMENU_SHADOW, ty + OPTMENU_SHADOW, OPTMENU_FONT, 0, titlescale, menu->title);
         }
         c = PACK_COLOR(colors->optmenu_rgb_text);
-        obj = DrawTextScaled(tx, ty, OPTMENU_FONT, c, menu->titlescale, menu->title);
+        obj = DrawTextScaled(tx, ty, OPTMENU_FONT, c, titlescale, menu->title);
+#ifndef PLATFORM_PC
+#undef titlescale
+#endif
         SetTextSeq(obj, alttex);
     }
     if (menu->flags & 0x200) {
@@ -3322,6 +3497,9 @@ void show_optmenu(OPTMENU *menu) {
         s32 tm;
         char *str;
         MBTextMsg *obj;
+#ifdef PLATFORM_PC
+        f32 fit;
+#endif
 
         if (entry->desc == NULL) {
             break;
@@ -3332,6 +3510,11 @@ void show_optmenu(OPTMENU *menu) {
         hilite = 0;
         if (entry->sel < 0 && alpha < 0x80) {
             ta = 0x80;
+#ifdef PLATFORM_PC
+            if (menu->entries == pc_on_entries && entry->color != 0) {
+                ta = alpha;   /* in a dark window the line's own colour says what it is */
+            }
+#endif
         }
         MBSetFontFlags(0);
         if (idx == choice && entry->sel >= 0) {
@@ -3387,6 +3570,14 @@ void show_optmenu(OPTMENU *menu) {
                     rgb[j] = menu->rgb_off[j];
                 }
             }
+#ifdef PLATFORM_PC
+            if (menu->entries == pc_on_entries && entry->color != 0) {   /* a line in the match list's dark window */
+                talttex = 0;
+                rgb[0] = entry->color >> 16 & 0xFF;
+                rgb[1] = entry->color >> 8 & 0xFF;
+                rgb[2] = entry->color & 0xFF;
+            }
+#endif
         }
         if ((talttex == 0 || ttexidx != 0) && (tflags & 0x200)) {
             tflags = entry->color;
@@ -3395,8 +3586,16 @@ void show_optmenu(OPTMENU *menu) {
         }
         MBSetFontAlpha(ta);
         MBSetFontColor(tflags);
+#ifdef PLATFORM_PC
+        fit = pc_line_fit(menu, entry);
+        MBSetFont(OPTMENU_FONT);
+        scale *= fit;
+        MBSetFontScale(scale, scale);
+        MBSetFontScaleSpace(menu->scale * fit, menu->scale * fit);
+#else
         MBSetFontScale(scale, scale);
         MBSetFontScaleSpace(menu->scale, menu->scale);
+#endif
         if (sel != 0 || (hilite && entry->sel > 0)) {
             x = menu->x + FontStringWidth(entry->desc, OPTMENU_FONT, menu->scale);
             x += FontStringWidth(" ~ ", OPTMENU_FONT, menu->scale);
@@ -3405,7 +3604,11 @@ void show_optmenu(OPTMENU *menu) {
             x = menu->x;
             str = entry->desc;
         }
+#ifdef PLATFORM_PC
+        obj = (void *)MBDrawText(x, y + (s32)((1.0f - fit) * dh / 2), str);
+#else
         obj = (void *)MBDrawText(x, y, str);
+#endif
 #ifdef PLATFORM_PC
         if (obj == NULL) {   /* below the screen, or too much text: the line is not shown */
         } else
@@ -3415,7 +3618,11 @@ void show_optmenu(OPTMENU *menu) {
         } else if (talttex != 0) {
             obj->seq = (s16)talttex;
         }
+#ifdef PLATFORM_PC
+        x += FontStringWidth(str, OPTMENU_FONT, menu->scale * fit);
+#else
         x += FontStringWidth(str, OPTMENU_FONT, menu->scale);
+#endif
         if (entry->set > 0 && entry->set == sel + 1) {
             obj = (void *)MBDrawText(x, y, " ~");
             x += FontStringWidth(" ~", OPTMENU_FONT, menu->scale);
@@ -3869,7 +4076,7 @@ void next_rune_hint(s32 arg)
   id = rune_idx_table[rune_hint_index];
   base = players;
   mask = (unsigned long long) (1 << (--id));
-  for (i = 0; i < 4; i++)
+  for (i = 0; i < MAX_PLAYERS; i++)
   {
     p = &base[i];
     if ((ret == 0) && (p->save.stuff[p->character].rune_attempt1 & mask))
@@ -3924,7 +4131,7 @@ retry:
     } else {
         legend_hint_index = i;
     }
-    for (j = 0; j < 4; j++) {
+    for (j = 0; j < MAX_PLAYERS; j++) {
         Player *p = &players[j];
         s32 mask = (long long)(1 << (id = WorldOrder[legend_hint_index]));
         if (result == 0 && (p->save.stuff[p->character].legend_attempt1 & mask)) {
@@ -3976,7 +4183,7 @@ retry:
     } else {
         boss_hint_index = i;
     }
-    for (j = 0; j < 4; j++) {
+    for (j = 0; j < MAX_PLAYERS; j++) {
         Player *p = &players[j];
         s32 mask = (long long)(1 << (id = WorldOrder[boss_hint_index]));
         if (result == 0 && (p->save.stuff[p->character].boss_attempt1 & mask)) {

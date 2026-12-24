@@ -182,7 +182,7 @@ static void heroes(float x, float y, Game *g) {
 }
 
 /* ---- pages ---- */
-static int setup_have(void); static int setup_update(Game *g, char *have, char *want, int cap);
+static int setup_have(void); static int setup_update(Game *g, char *have, char *want, int cap); static void read_line(const char *dir, const char *rel, char *out, int cap);
 static char *log_args(char *out, int cap) { snprintf(out, cap, "%s", ini_geti(g_cfg, "Launcher", "Logs", 0) ? "-log" : ""); return out; }
 static void play_page(void) {
     Game *g = &g_games[g_sel];
@@ -241,6 +241,8 @@ static void play_page(void) {
         if (g->state == G_READY) { char err[256], a[16]; if (game_launch(g, log_args(a, sizeof a), err, sizeof err)) status("Starting %s...", g->title); else status("%s", err); }
         else ui_set_page(setup_have() ? P_SETUP : P_FILES);
     }
+    if (g->state == G_READY) { char v[40], t[48]; read_line(g->install, "version.txt", v, sizeof v);   /* the installed game's, not the launcher's */
+        if (v[0]) { snprintf(t, sizeof t, "Version %s", v); T(F_REG, 13, 0, LW - 56 - 82 - TW(F_REG, 13, 0, t) / 2, 926, C_TEXT2, t); } }
 }
 
 static void files_page(void) {
@@ -366,8 +368,9 @@ static void controls_page(void) {
     static const struct { int from, to; const char *title; } grp[] = {
         { 0, 4, NULL }, { 4, 9, "ATTACKS AND MAGIC" }, { 9, 12, "OTHER BUTTONS" },
         { 12, 16, "ITEM BAR" },
-        { 16, 17, "AIMING  ·  CURSOR AIM: THE HERO FACES THE POINTER  ·  MOVEMENT AIM: ATTACKS GO WHERE THE HERO FACES" } };
-    for (int q = 0; q < 5; q++) {
+        { 16, 17, "AIMING  ·  CURSOR AIM: THE HERO FACES THE POINTER  ·  MOVEMENT AIM: ATTACKS GO WHERE THE HERO FACES" },
+        { 17, 18, "ONLINE  ·  ENTER SENDS WHAT YOU WROTE  ·  ESC CLOSES THE CHAT" } };
+    for (int q = 0; q < 6; q++) {
         if (q == 4) {                                     /* beside the key: the mode the game starts in (the game saves it when the key is pressed) */
             char f[PATHMAX + 64]; ctl_file(g, f); int on = ini_geti(f, "Keyboard", "CursorAim", 1);
             float tx = x + cw + 16; int hv = inside(tx, yy + 34, cw, 48); if (hv) hot_id = 2190;
@@ -496,29 +499,31 @@ static void rules_page(void) {
         { "Shared loot", "Gold is split evenly between all heroes", "coop.ini", "Coop", "SharedLoot", GS_SWITCH, 0 },
         { "Shared XP", "XP from each kill is split evenly", "coop.ini", "Coop", "SharedXP", GS_SWITCH, 0 },
         { "Veteran mode", "More heroes, stronger foes, richer rewards", "coop.ini", "Coop", "VeteranMode", GS_SWITCH, 1 },
+        { "Hero collision", "Off lets heroes walk through each other", "coop.ini", "Coop", "HeroCollision", GS_SWITCH, 1 },
         { "Multiplayer mode", "What your shots do to other heroes", "coop.ini", "Coop", "MultiplayerMode", GS_PICK, 0, 0, 0, 0, v0123, n_mp, 3 } };
     if (!gs_head("Coop Rules", GS_APPLY " Online, the host's rules count.")) return;
-    float y = 160; for (int i = 0; i < 7; i++) y += gs_row(3100 + i * 4, 276, y, LW - 276 - 56, &s[i], 1);
+    float y = 160; for (int i = 0; i < 8; i++) y += gs_row(3100 + i * 4, 276, y, LW - 276 - 56, &s[i], 1);
 }
 static void options_page(void) {
     static const char *const n_df[] = { "Easy", "Medium", "Hard" }, *const n_cur[] = { "Steel", "Gilded", "Blackened", "Painted" };
     static const GSet s[] = {
         { "Difficulty", NULL, "game.ini", "Game", "Difficulty", GS_PICK, 1, 0, 0, 0, v0123, n_df, 3 },
         { "Compass", "Shows the way in the levels", "game.ini", "Game", "Compass", GS_SWITCH, 0 },
-        { "Cursor", "The gauntlet pointer's finish; its color follows your hero", "graphics.ini", "Graphics", "Cursor", GS_PICK, 0, 0, 0, 0, v0123, n_cur, 4 } };
-    static const char *const sec[] = { "Player1", "Player2", "Player3", "Player4" };
+        { "Cursor", "The gauntlet pointer's finish; its color follows your hero", "graphics.ini", "Graphics", "Cursor", GS_PICK, 0, 0, 0, 0, v0123, n_cur, 4 },
+        { "Online chat", "Read and write messages in online matches", "game.ini", "Chat", "Show", GS_SWITCH, 1 } };
+    static const char *const sec[] = { "Player1", "Player2", "Player3", "Player4", "Player5", "Player6", "Player7", "Player8" };
     GSet p[] = {
         { "Rumble", NULL, "game.ini", NULL, "Rumble", GS_SWITCH, 1 },
         { "Auto aim", NULL, "game.ini", NULL, "AutoAim", GS_SWITCH, 1 },
         { "Auto attack", NULL, "game.ini", NULL, "AutoAttack", GS_SWITCH, 1 } };
     static int who; float x = 276, w = LW - 276 - 56, y = 160;
     if (!gs_head("Game Options", GS_APPLY)) return;
-    for (int i = 0; i < 3; i++) y += gs_row(3200 + i * 4, x, y, w, &s[i], 1);
+    for (int i = 0; i < 4; i++) y += gs_row(3200 + i * 4, x, y, w, &s[i], 1);
     y += 16; eyebrow(x, y + 8, "EACH PLAYER'S OWN");
-    for (int i = 0; i < 4; i++) {
-        char t[16]; float px = x + w - (4 - i) * 112 + 6; int hv = inside(px, y, 106, 32); if (hv) hot_id = 3240 + i; snprintf(t, sizeof t, "Player %d", i + 1);
-        R(px, y, 106, 32, 3, i == who ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, y, 106, 32, 3, 1, i == who ? acc : C_BTN_LINE);
-        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, px + (106 - tw) / 2, y + 7, i == who ? HEX(0xffffff, 255) : C_TEXT2, t);
+    for (int i = 0; i < 8; i++) {
+        char t[16]; float st = w / 8, bw = st - 6, px = x + i * st + 3; int hv = inside(px, y, bw, 32); if (hv) hot_id = 3240 + i; snprintf(t, sizeof t, "Player %d", i + 1);
+        R(px, y, bw, 32, 3, i == who ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, y, bw, 32, 3, 1, i == who ? acc : C_BTN_LINE);
+        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, px + (bw - tw) / 2, y + 7, i == who ? HEX(0xffffff, 255) : C_TEXT2, t);
         if (hv && mclick) who = i;
     }
     y += 44;

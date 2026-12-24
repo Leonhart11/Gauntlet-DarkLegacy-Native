@@ -77,12 +77,12 @@ static char tbuf[32];
 static f32 PlayerInitStartYaw[14];
 /* globals are laid out in reverse definition order (swapping two changes main.dol) */
 f32 RockFlyCenter[3]; /* safe rocks fly away from this point; nothing writes it */
-atree seethru_atree[4];
-struct mbnode* seethru_node[4];
-s32 seethru_parent[4];
-Item* seethru_chest[4];
-s32 seethru_contents[4];
-void* seethru_frame[4];
+atree seethru_atree[MAX_PLAYERS];
+struct mbnode* seethru_node[MAX_PLAYERS];
+s32 seethru_parent[MAX_PLAYERS];
+Item* seethru_chest[MAX_PLAYERS];
+s32 seethru_contents[MAX_PLAYERS];
+void* seethru_frame[MAX_PLAYERS];
 worldobj* item_wobjs[150];
 f32 RunePos[3];
 MILESTONE Milestones[128];
@@ -236,7 +236,7 @@ void SetupWeaponPowerupTexMods(void) {
     if (powerup_anim != NULL) {
         InitTexMods(powerup_anim, powerup_model);
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         SetupPlayerTexMods(i);
     }
 }
@@ -305,7 +305,7 @@ void InitItemInfoData(void) {
             keys_icon_atree = AtreeMatch(powerup_anim, "KEYRING", 0);
         }
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         seethru_node[i] = MBNewNode(ItemRootNode, NULL, 4);
         seethru_parent[i] = 0;
         seethru_atree[i].root = NULL;
@@ -1337,7 +1337,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             switch (DATA_U8(6)) {
             case 104:
             case 199:
-                for (player = 0; player < 4; player++) {
+                for (player = 0; player < MAX_PLAYERS; player++) {
                     u8* q = (u8*)players + player * sizeof(Player);
                     if (((Player*)q)->state != 0) {
                         u8* p = q;
@@ -2129,7 +2129,7 @@ s32 (OnWobj)(void *wobj, s32 check_enemies) {
 
     p = players;
     q = enemies;
-    for (i = 0; i < 4; i++, p++) {
+    for (i = 0; i < MAX_PLAYERS; i++, p++) {
         if (p->state == 1 || p->state == 8 || PlayerSelecting(i)) {
             if ((void *)p->floor_wobj == wobj) {
                 return 2;
@@ -2166,7 +2166,7 @@ f32 (DistanceToClosestPlayer)(f32 *pos) {
             min_dist = 10.0f;
         }
     } else {
-        for (i = 0, p = players; i < 4; i++, p++) {
+        for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
             if (p->state == 1) {
                 dx = p->pos[0] - pos[0];
                 dy = p->pos[1] - pos[1];
@@ -2443,6 +2443,17 @@ Item *(find_closest_item)(f32 *pos, f32 rad, s32 type, f32 *mindist, f32 *mindis
 }
 
 
+#ifdef PLATFORM_PC
+/* triggerstate has room for four players beside its two state bits: players 5 to 8 share the bits of 1 to 4 there, and
+   `checked` (which nothing uses) keeps the full list */
+static s32 pc_trig_mask(worldobj *t, s32 mask) {
+    t->checked = (s8)mask;
+    return (mask | mask >> 4) & 0xF;
+}
+#define TRIG_MASK(t, mask) pc_trig_mask(t, mask)
+#else
+#define TRIG_MASK(t, mask) (mask)
+#endif
 void ProcessItemWobjs(void) {
     s32 n;
     s32 i;
@@ -2768,7 +2779,7 @@ static inline f32 distance_to_closest_player(f32 *pos) {
     f32 best;
 
     best = 100000.0f;
-    for (k = 0, p = players; k < 4; k++, p++) {
+    for (k = 0, p = players; k < MAX_PLAYERS; k++, p++) {
         if (p->state == 1) {
             dx = pos[0] - p->pos[0];
             dy = pos[1] - p->pos[1];
@@ -3242,10 +3253,10 @@ void ProcessItems(void) {
             }
             if (o->playermask != 0) {
                 if (o->data.trigger.flags & 0x100) {
-                    s32 bits = -16;
+                    s32 bits = -(1 << MAX_PLAYERS);
                     s32 k;
 
-                    for (k = 0; k < 4; k++) {
+                    for (k = 0; k < MAX_PLAYERS; k++) {
                         if (players[k].state == 1 &&
                             (players[k].floor_wobj == (worldobj *)t ||
                              (players[k].floor_wobj != NULL && players[k].floor_wobj->parent == t))) {
@@ -3295,17 +3306,21 @@ void ProcessItems(void) {
                     if (mask != 0) {
                         s32 b = (s8)t->triggerstate;
                         s32 ok = TRUE;
+#ifdef PLATFORM_PC
+                        s32 lo = (b & 0xF) ? (u8)t->checked : 0; /* who stands on it (pc_trig_mask) */
+#else
                         s32 lo = b & 0xF;
+#endif
 
                         if (!(b & 0x10)) {
                             if (lo < (lo | mask)) {
                                 t->triggerstate &= ~0xF;
-                                t->triggerstate |= mask;
+                                t->triggerstate |= TRIG_MASK(t, mask);
                             }
                             if (o->data.trigger.idletime <= 0) {
                                 t->triggerstate ^= 0x20;
                                 t->triggerstate &= ~0xF;
-                                t->triggerstate |= mask;
+                                t->triggerstate |= TRIG_MASK(t, mask);
                             } else {
                                 ok = FALSE;
                             }
@@ -3324,7 +3339,7 @@ void ProcessItems(void) {
                     }
                 } else {
                     if (mask != 0) {
-                        t->triggerstate = (s8)mask;
+                        t->triggerstate = (s8)TRIG_MASK(t, mask);
                         t->triggerstate |= 0x20;
                         o->daction = 2;
                     } else {
@@ -3363,11 +3378,18 @@ void ProcessItems(void) {
             if (o->data.trigger.flags & 0xC0) {
                 break;
             }
+#ifdef PLATFORM_PC
+            if (o->playermask == 0) {
+                o->active &= ~0x2000; /* everybody left: Sumner's hints can come up again */
+            }
+            o->playermask = 0;
+#else
             if (o->playermask & 0xF) {
                 o->playermask &= ~0xF;
             } else {
                 o->playermask = 0;
             }
+#endif
             break;
         }
 
@@ -3433,7 +3455,7 @@ void ProcessItems(void) {
                 if (v != 0 && skip_wave < 3 && !(o->active & 1)) {
                     s32 w;
 
-                    for (k = 0; k < 4; k++) {
+                    for (k = 0; k < MAX_PLAYERS; k++) {
                         if (v & (1 << k)) {
                             break;
                         }
@@ -3448,7 +3470,7 @@ void ProcessItems(void) {
 #endif
                 }
             } else {
-                for (k = 0; k < 4; k++) {
+                for (k = 0; k < MAX_PLAYERS; k++) {
                     s32 st = players[k].state;
 
                     if (st == 1 || (u32)(players[k].state - 4) <= 1) {
@@ -3457,7 +3479,7 @@ void ProcessItems(void) {
                 }
                 o->active |= 1;
                 o->active &= ~0x400;
-                for (k = 0; k < 4; k++) {
+                for (k = 0; k < MAX_PLAYERS; k++) {
                     if (players[k].state == 5) {
                         n++;
                     }
@@ -3475,12 +3497,12 @@ void ProcessItems(void) {
                         o->data.exit.onexit = 0;
                     }
                     if (o->action == 4 && o->activetime <= 0) {
-                        for (k = 0; k < 4; k++) {
+                        for (k = 0; k < MAX_PLAYERS; k++) {
                             if (players[k].state == 4) {
                                 break;
                             }
                         }
-                        if (k >= 4) {
+                        if (k >= MAX_PLAYERS) {
                             ExitState = 15;
                         } else {
                             ExitState = 14;
@@ -5014,7 +5036,7 @@ process_item:
             ret = 0;
             break;
         }
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < MAX_PLAYERS; i++)
             PlayerGiveRune(i, item->info->info.value);
         AudioPickupRune(pp->index);
         add_got_it(pp->index, it->subtype, item->data.powerup.value);
@@ -5023,7 +5045,7 @@ process_item:
         RuneItem = 0;
         count = 0;
         mask = 0;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (players[i].state != 0)
                 mask |= players[i].runes;
         }
@@ -5326,11 +5348,19 @@ s32 PlayerItemCollision(Player *pp, Item *item) {
             int kind = (u8)item->data.trigger.id;
 
             if (kind == 0xF0) {
+#ifdef PLATFORM_PC
+                if (item->playermask != 0) {
+                    if (!(item->active & 0x2000) && SumnerHintsActivate(pp->index)) {
+                        item->active |= 0x2000; /* 0x10 of playermask is player 5 here */
+                    }
+                } else {
+#else
                 if (item->playermask & 0xF) {
                     if (!(item->playermask & 0x10) && SumnerHintsActivate(pp->index)) {
                         item->playermask |= 0x10;
                     }
                 } else {
+#endif
                     item->playermask = 0;
                 }
             }
@@ -5982,7 +6012,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
 
                 hp = 1;
                 for (p = item; p != NULL; p = p->data.trigger.next) {
-                    p->playermask |= 0xF;
+                    p->playermask |= (1 << MAX_PLAYERS) - 1;
                 }
             }
         }
@@ -6215,7 +6245,7 @@ void do_items(void) {
         if (powerup_anim != NULL) {
             DoTexMods(powerup_anim);
         }
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             DoPlayerTexMods(i);
         }
         DoSpecialTexmods();
@@ -6277,7 +6307,7 @@ void HideExits(void) {
     for (i = 0; i < 14; i++) {
         waves[i] = 0;
     }
-    for (j = 0; j < 4; j++) {
+    for (j = 0; j < MAX_PLAYERS; j++) {
         p = &players[j];
         if (p->state != 0) {
             for (i = 0; i < 14; i++) {

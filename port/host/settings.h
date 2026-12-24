@@ -40,14 +40,17 @@ int gfx_monitor_count(void);
 void gfx_settings_apply(void);  /* gfx_gl.c: puts changed settings into effect (from the in-game page) */
 
 /* ---- game.ini beside the program, also written by the launcher: the game's own options ----
- *   [Audio]  MusicVolume, SfxVolume 0-255 (128), Stereo 0 or 1 (1)
+ *   [Audio]  MusicVolume, SfxVolume 0-255 (128; how loud: ax_pc_set_volume), Stereo 0 or 1 (1)
  *   [Game]   Difficulty 0 easy, 1 medium, 2 hard (1); Compass 0 hidden, 1 shown (0)
- *   [Player1]-[Player4]  Rumble, AutoAim, AutoAttack 0 or 1 (1)
+ *   [Chat]   Show 0 or 1 (1): the online chat; Left, Top, Width, Height: its window in play, on the 512x384 2D screen (Left: from
+ *            the picture's left edge). The game writes them when the window is moved
+ *   [Player1]-[Player8]  Rumble, AutoAim, AutoAttack 0 or 1 (1)
  * Only keys that were changed are written. Multiplayer Mode is in coop.ini, Cursor in graphics.ini. */
 typedef struct GamePlayerSettings { int rumble, auto_aim, auto_attack; } GamePlayerSettings;
 typedef struct GameSettings {
     int music, sfx, stereo, difficulty, compass;
-    GamePlayerSettings player[4];
+    int chat, chat_x, chat_y, chat_w, chat_h;
+    GamePlayerSettings player[8];
 } GameSettings;
 extern GameSettings g_game;
 void game_settings_load(void);                 /* once; the first call reads the file */

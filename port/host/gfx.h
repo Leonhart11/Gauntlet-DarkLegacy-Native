@@ -23,6 +23,7 @@ typedef struct GfxTex {
     int le;                /* 16-bit texels in little-endian order (made by the game's code, not loaded) */
     const void* tlut;      /* colour-indexed formats: the palette loaded at the texture's TLUT name */
     int tlut_fmt, tlut_n;
+    int prompt_player;     /* a button picture: whose device it shows (prompts.c), 0: player 1's */
 } GfxTex;
 
 /* GameCube state as the shader and the GL state need it; compared whole between draws */
@@ -69,7 +70,8 @@ typedef struct GfxMouse {
 void gfx_mouse(GfxMouse* m);
 int gfx_text_pop(void);        /* next typed character (WM_CHAR), 0 if none */
 void gfx_cursor_visible(int on);
-void gfx_cursor_colour(int colour);   /* the pointer's colour: 0 steel, 1-4 yellow, blue, red, green */
+void gfx_cursor_shape(int shape);     /* 0 the gauntlet, 1 moving a window, 2 resizing it by its lower right corner */
+void gfx_cursor_colour(int colour);   /* the pointer's colour: 0 steel, 1-8 yellow, blue, red, green, teal, purple, orange, white */
 void gfx_mark_text_texture(const void* start, int bytes); /* a font page: drawn sharp (4x copy) */
 void gfx_mark_prompt_texture(const void* data, int which); /* the game's A/B/X/Y picture (PROMPT_A..) */ /* the pointer shows over the game only while this is on */
 

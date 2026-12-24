@@ -295,12 +295,12 @@ typedef struct item {
 extern iteminfo* chest_gold_info;
 extern void* ItemRootNode;
 /* per-player see-thru state (player.c do_see_thru, abort_player) */
-extern struct atree seethru_atree[4];
-extern struct mbnode* seethru_node[4];
-extern s32 seethru_parent[4];
-extern Item* seethru_chest[4];
-extern s32 seethru_contents[4];
-extern void* seethru_frame[4];
+extern struct atree seethru_atree[MAX_PLAYERS];
+extern struct mbnode* seethru_node[MAX_PLAYERS];
+extern s32 seethru_parent[MAX_PLAYERS];
+extern Item* seethru_chest[MAX_PLAYERS];
+extern s32 seethru_contents[MAX_PLAYERS];
+extern void* seethru_frame[MAX_PLAYERS];
 extern worldobj* item_wobjs[150];
 extern f32 RunePos[3];
 extern LOOKOUT Lookouts[20];

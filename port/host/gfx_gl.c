@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gfx.h"
+#include "cols.h"
 #include "hdart.h"
 #include "host.h"
 #include "online.h"
@@ -89,7 +90,7 @@ static HWND s_wnd;
 static HDC s_dc;
 static int s_ok, s_headless, s_focus = 1, s_fullscreen;
 static int s_win_w, s_win_h;          /* window client size */
-static int s_mouse_x, s_mouse_y, s_mouse_wheel, s_cursor_on, s_cursor_colour;
+static int s_mouse_x, s_mouse_y, s_mouse_wheel, s_cursor_on, s_cursor_colour, s_cursor_shape;
 static unsigned s_mouse_moves;
 static int s_fb_w, s_fb_h;            /* the frame buffer (the game's 640x480 screen, at the render scale) */
 static int s_pic_x, s_pic_y, s_pic_w, s_pic_h; /* where the picture goes in the window (headless: the -res size) */
@@ -174,6 +175,7 @@ static int pointer_px(void) { return s_pic_h * 60 / 1080; }
 static HCURSOR pointer_now(void) {
     HCURSOR c;
     if (!s_cursor_on) return NULL;
+    if (s_cursor_shape != 0) return LoadCursor(NULL, s_cursor_shape == 1 ? IDC_SIZEALL : IDC_SIZENWSE);
     c = prompt_cursor(g_gfx.cursor, s_cursor_colour, pointer_px());
     return c ? c : LoadCursor(NULL, IDC_ARROW);
 }
@@ -755,6 +757,7 @@ typedef struct {
     unsigned hash, sample, gen;
     int sharp;             /* a font page drawn from a 4x sharpened copy; -1: the copy is being made */
     int prompt_key;        /* a button picture: which device's picture it holds (prompts.c), 0: the game's */
+    int prompt_player;     /* ... and for which player: each has its own copy */
     int mips;              /* mipmaps made (TextureFilter 2) */
     unsigned fgen;         /* the filter settings it was given (s_fgen) */
     unsigned char* ink;    /* a page of letters: its own opacity, a byte a texel (letter_room) */
@@ -1099,20 +1102,20 @@ static void sharp_upload(TexEntry* e, SharpJob* j) {
 static TexEntry* s_last_tex;   /* what get_texture gave last */
 static GLuint get_texture(const GfxTex* t) {
     TexEntry* e = NULL;
-    int i, free_i = -1;
+    int i, free_i = -1, which = prompt_of(t->data), whose = which < 0 ? 0 : t->prompt_player;
     unsigned sample;
     if (!t->data || t->w <= 0 || t->h <= 0 || t->w > 1024 || t->h > 1024) return s_white;
     sample = tex_hash(t, 0);
     for (i = 0; i < s_ntex; i++) {
         TexEntry* c = &s_tex[i];
         if (c->data == t->data && c->tlut == t->tlut && c->w == t->w && c->h == t->h && c->fmt == t->fmt &&
-            c->tlut_fmt == t->tlut_fmt && c->tlut_n == t->tlut_n && c->le == t->le) {
+            c->tlut_fmt == t->tlut_fmt && c->tlut_n == t->tlut_n && c->le == t->le && c->prompt_player == whose) {
             e = c;
             break;
         }
     }
     if (e && e->sample == sample && (e->gen == s_gen || e->hash == tex_hash(t, 1)) &&
-        (prompt_of(t->data) < 0 || e->prompt_key == prompt_key(prompt_of(t->data)))) {
+        (which < 0 || e->prompt_key == prompt_key(which, whose))) {
         e->gen = s_gen;
     } else {
         if (!e) {
@@ -1126,6 +1129,7 @@ static GLuint get_texture(const GfxTex* t) {
             glGenTextures(1, &e->tex);
             e->data = t->data; e->tlut = t->tlut; e->w = t->w; e->h = t->h; e->fmt = t->fmt;
             e->tlut_fmt = t->tlut_fmt; e->tlut_n = t->tlut_n; e->le = t->le;
+            e->prompt_player = whose;
         }
         e->hash = tex_hash(t, 1);
         e->sample = sample;
@@ -1140,11 +1144,10 @@ static GLuint get_texture(const GfxTex* t) {
         free(e->ink);
         e->ink = NULL;
         e->wrap_s = e->wrap_t = e->linear = -1;
-        if (prompt_of(t->data) >= 0) {
+        if (which >= 0) {
             static unsigned char pic[PROMPT_SIZE * PROMPT_SIZE * 4];
-            int which = prompt_of(t->data);
-            e->prompt_key = prompt_key(which);
-            if (e->prompt_key && prompt_image(which, pic)) {
+            e->prompt_key = prompt_key(which, whose);
+            if (e->prompt_key && prompt_image(which, whose, pic)) {
                 glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, PROMPT_SIZE, PROMPT_SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, pic);
                 glGenerateMipmap(GL_TEXTURE_2D);
                 e->sharp = 1; /* drawn smooth, with mipmaps, like the sharp text */
@@ -1298,6 +1301,7 @@ static int covers_hud(const GfxVtx* v, int n, const GfxState* st) {
     return st->bl_dst != 1 || (x0 <= 2 && x1 >= 638 && y0 <= 2 && y1 >= 478);
 }
 
+static float sub_scale(void);
 static int is_hud(const GfxVtx* v, int n, const GfxState* st) {
     int i;
     if (!s_hud_ok || (!s_hud_flushing && menu_part(v, st)) || g_gfx.ui_scale == 100 || st->mvp_proj[15] == 0 || n > 64) return 0;
@@ -1357,8 +1361,7 @@ static void apply(const GfxState* st, int fill) {
         vh = 480;
     }
     if (hud) {   /* UI Scale: about the bottom middle of the screen (clip y = -1, x = 0) */
-        float k = g_gfx.ui_scale / 100.0f;
-        if (k > s_wide_k) k = s_wide_k;   /* the panels span the 4:3 width: never wider than the picture */
+        float k = sub_scale();
         for (i = 0; i < 4; i++) {
             proj[i] *= k;
             proj[4 + i] = k * proj[4 + i] - (1 - k) * proj[12 + i];
@@ -1470,11 +1473,10 @@ static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, co
 
 static void hud_flush(void) {
     int i;
-    float k = g_gfx.ui_scale / 100.0f;
+    float k = sub_scale();
     if (!s_hud_n) return;
     /* the effects drawn before them left depth in the panels' band (trails lie at the front) and would cut holes in
      * them: back to the frame's own clear depth there */
-    if (k > s_wide_k) k = s_wide_k;
     glScissor(0, 0, s_fb_w, (GLsizei)((480 - HUD_TOP) * k * s_fb_h / 480.0f + 1));
     glDepthMask(GL_TRUE);
     glClear(GL_DEPTH_BUFFER_BIT);
@@ -1499,6 +1501,9 @@ static int hud_defer(int prim, const GfxVtx* v, int n, const GfxState* st, const
     if (bot < HUD_TOP) return 0;   /* 2D above the panels: its order with them does not matter */
     if (top < HUD_TOP || n > 64) {   /* 2D reaching into the band from above (a fade): the panels go first */
         int covers = (s_hud_n || s_hud_menu) && covers_hud(v, n, st);
+        /* a letter of a hero's "1/250" (player.c show_crystals): kept in order with the panels, or the next hero's texts
+         * would come after a flush and lie over what covers them */
+        if (s_hud_n && covers && !s_hud_menu && !s_hud_covered && n <= 64 && bot - top <= 32) goto keep;
         if (s_hud_n && covers) hud_flush();
         if (s_hud_menu && covers && !s_hud_covered && bot - top > 150) {
             s_hud_covered = 1;
@@ -1507,6 +1512,7 @@ static int hud_defer(int prim, const GfxVtx* v, int n, const GfxState* st, const
         return 0;
     }
     if (s_hud_covered) return 0;   /* after the menu's scroll: drawn now, the depth test sorts them */
+keep:
     if (s_hud_n == s_hud_cap) {
         s_hud_cap = s_hud_cap ? s_hud_cap * 2 : 256;
         s_hud = (HudRec*)realloc(s_hud, s_hud_cap * sizeof *s_hud);
@@ -1668,7 +1674,7 @@ static unsigned draw_key(int prim, int n, const GfxState* st, const GfxTex* tex)
 #define MIX(x) (h = (h ^ (unsigned)(x)) * 16777619u)
     MIX(prim); MIX(n); MIX(st->nstages); MIX(st->bl_type); MIX(st->bl_src); MIX(st->bl_dst); MIX(st->z_on);
     MIX(st->mvp_proj[15] != 0);
-    for (i = 0; i < GFX_MAPS; i++) { MIX((size_t)tex[i].data); MIX(tex[i].w); }
+    for (i = 0; i < GFX_MAPS; i++) { MIX((size_t)tex[i].data); MIX(tex[i].w); MIX(tex[i].prompt_player); }
     for (i = 0; i < st->nstages; i++) { MIX(st->order[i][1]); MIX(st->cin[i][0]); MIX(st->cin[i][3]); }
 #undef MIX
     return h;
@@ -1909,9 +1915,9 @@ int gfx_game_fps(void) {   /* the FrameRate setting: 30 (GameCube timing), 60-10
 /* ---- Party Cameras' windows (party.h) ---- */
 void gx_pc_end_frame(void);   /* gx.c: finishes the open draw */
 
-static float sub_scale(void) {   /* the status panels' size: UI Scale */
-    float k = g_gfx.ui_scale / 100.0f;
-    return k > s_wide_k ? s_wide_k : k;
+static float sub_scale(void) {   /* the status panels' size: UI Scale, but never wider than the picture */
+    float k = g_gfx.ui_scale / 100.0f, most = s_wide_k / pc_cols_panels();
+    return k > most ? most : k;
 }
 
 float gfx_panel_scale(void) { return sub_scale(); }
@@ -2146,7 +2152,7 @@ static void pointer_refresh(void) {
     POINT pt;
     RECT rc;
     if (g_host.headless) { /* no window: build it and say what it is, for tests */
-        static const char* const names[5] = {"steel", "yellow", "blue", "red", "green"};
+        static const char* const names[9] = {"steel", "yellow", "blue", "red", "green", "teal", "purple", "orange", "white"};
         ICONINFO ii;
         BITMAP bm;
         HCURSOR c = prompt_cursor(g_gfx.cursor, s_cursor_colour, pointer_px());
@@ -2170,6 +2176,11 @@ static void pointer_refresh(void) {
 void gfx_cursor_visible(int on) {
     if (on == s_cursor_on || !s_wnd) return;
     s_cursor_on = on;
+    pointer_refresh();
+}
+void gfx_cursor_shape(int shape) {
+    if (shape == s_cursor_shape) return;
+    s_cursor_shape = shape;
     pointer_refresh();
 }
 void gfx_cursor_colour(int colour) {

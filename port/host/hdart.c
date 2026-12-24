@@ -1,5 +1,6 @@
-/* High-resolution copies of the interface's fonts, symbols and pictures, from ui_hd*.pak beside the program
- * (made by port/tools/hdart/ from the player's own game files). A texture is known by its size and the hash of
+/* High-resolution copies of the interface's fonts, symbols and pictures: an optional download, never part of a release.
+ * Read from every .pak in the "HD Assets" folder beside the program and its subfolders, then from ui_hd*.pak beside the
+ * program (where 1.0.0-beta1 looks). A picture that is in two packs comes from the first. A texture is known by its size and the hash of
  * its decoded pixels, so a changed or unknown texture is simply drawn as the game has it.
  *
  * Pack (little-endian): "GDHD", u32 count, then count entries of 32 bytes:
@@ -16,47 +17,77 @@
 
 typedef struct { unsigned hash; unsigned short w, h, bw, bh; unsigned kind, coff, csize, aoff, asize; } PackEntry;
 typedef struct { PackEntry e; int file; } Art;
-#define MAX_PACKS 8
+#define MAX_PACKS 64
+#define ART_DIR "HD Assets"
 static char s_file[MAX_PACKS][MAX_PATH];
 static int s_nfile, s_opened;
 static Art* s_art;
 static int s_nart;
 
+static int known(const PackEntry* e) {
+    int i;
+    for (i = 0; i < s_nart; i++)
+        if (s_art[i].e.hash == e->hash && s_art[i].e.w == e->w && s_art[i].e.h == e->h) return 1;
+    return 0;
+}
+
 static void open_pack(const char* path) {
-    FILE* f = fopen(path, "rb");
+    FILE* f;
     unsigned head[2], i;
+    int had = s_nart;
     Art* grown;
+    if (s_nfile >= MAX_PACKS) {
+        host_log("hd art: %s left out, more than %d packs\n", path, MAX_PACKS);
+        return;
+    }
+    f = fopen(path, "rb");
     if (!f) return;
-    if (fread(head, 4, 2, f) == 2 && memcmp(head, "GDHD", 4) == 0 && head[1] < 65536 && s_nfile < MAX_PACKS &&
-        (grown = (Art*)realloc(s_art, (s_nart + head[1]) * sizeof *s_art)) != NULL) {
+    if (fread(head, 4, 2, f) == 2 && memcmp(head, "GDHD", 4) == 0 && head[1] < 65536 &&
+        (grown = (Art*)realloc(s_art, (s_nart + head[1] + 1) * sizeof *s_art)) != NULL) {
         s_art = grown;
         for (i = 0; i < head[1]; i++) {
-            if (fread(&s_art[s_nart].e, sizeof(PackEntry), 1, f) != 1) break;
+            PackEntry e;
+            if (fread(&e, sizeof e, 1, f) != 1) break;
+            if (known(&e)) continue;
+            s_art[s_nart].e = e;
             s_art[s_nart++].file = s_nfile;
         }
-        strcpy(s_file[s_nfile++], path);
-        host_log("hd art: %s, %u pictures\n", path, i);
+        host_log("hd art: %s, %u pictures, %d new\n", path, i, s_nart - had);
+        if (s_nart > had) strcpy(s_file[s_nfile++], path);
     }
     fclose(f);
 }
 
-static void open_packs(void) {
-    char dir[MAX_PATH], pat[MAX_PATH + 16], path[MAX_PATH * 2];
+/* the packs in dir (ends with a backslash) that match pat, then those in its subfolders, down to the given depth */
+static void open_dir(const char* dir, const char* pat, int depth) {
+    char path[MAX_PATH * 2];
     WIN32_FIND_DATAA fd;
     HANDLE h;
+    int sub;
+    for (sub = 0; sub <= (depth > 0); sub++) {
+        snprintf(path, sizeof path, "%s%s", dir, sub ? "*" : pat);
+        h = FindFirstFileA(path, &fd);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        do {
+            int is_dir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            if (is_dir != sub || fd.cFileName[0] == '.') continue;
+            snprintf(path, sizeof path, "%s%s%s", dir, fd.cFileName, sub ? "\\" : "");
+            if (strlen(path) >= MAX_PATH) continue;
+            if (sub) open_dir(path, pat, depth - 1);
+            else open_pack(path);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+}
+
+static void open_packs(void) {
+    char dir[MAX_PATH], art[MAX_PATH + 16];
     s_opened = 1;
     host_exe_dir(dir, sizeof dir);
-    snprintf(pat, sizeof pat, "%sui_hd*.pak", dir);
-    h = FindFirstFileA(pat, &fd);
-    if (h == INVALID_HANDLE_VALUE) {
-        host_log("hd art: no ui_hd*.pak beside the program\n");
-        return;
-    }
-    do {
-        snprintf(path, sizeof path, "%s%s", dir, fd.cFileName);
-        if (strlen(path) < MAX_PATH) open_pack(path);
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
+    snprintf(art, sizeof art, "%s" ART_DIR "\\", dir);
+    open_dir(art, "*.pak", 3);
+    open_dir(dir, "ui_hd*.pak", 0);
+    if (!s_nart) host_log("hd art: no packs in \"" ART_DIR "\" or beside the program\n");
 }
 
 int hdart_find(const unsigned char* rgba, int w, int h) {

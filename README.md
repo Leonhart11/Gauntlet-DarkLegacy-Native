@@ -29,20 +29,29 @@ emulator.
 - Button mapping in the game and in the launcher, and button prompts that match your device and your own keys
 - Mouse support in the menus, including volume bars you can drag, with a gauntlet pointer in your hero's color and a choice
   of four finishes
-- Players join with Start on any free device, and can change device from the pause menu
+- Players join with Start on any free device, also from the tower's pages and in the middle of a level, and can change device
+  from the pause menu
 
-**Co-op for up to 4 players** (each of these can be switched off)
+**Co-op for up to 8 players**, on one PC, online or mixed
+- Four new hero colors anyone can pick: teal, purple, orange and white. The narrator says their names too
+- When a hero finds a crystal, claw or rune, every hero who gets credit for it sees their own count
+
+Each of these can be switched off:
 - Party Cameras: in local co-op, a hero who walks away from the group gets their own window instead of being stopped at
   the edge of the screen
 - Player Markers: arrows point to heroes who are out of view
+- Hero Collision: switch it off and heroes walk through each other
 - Veteran Mode: more heroes bring stronger enemies and better rewards
 - Revive, Shared Loot and Shared XP: optional rules, off by default
 - The original's Multiplayer Mode (shots do nothing to other heroes, stun them or hurt them) is on the same page, and online
   everyone follows the host's choice
 
-**Online co-op for up to 4 players**
+**Online co-op**
 - Host a match, browse open matches, quick join, or join with an invite code or address
-- Optional passwords, a waiting room, messages, and muting or removing players
+- Optional passwords, a waiting room where friends say when they are ready, and muting or removing players
+- A text chat from the waiting room into the game: Tab opens it, Enter sends, and it fades out again. While it is open,
+  drag it anywhere and pull its corner to resize it. Turn it off in Game Options
+- Movies between the levels start and end together; more than half of the heroes must press a button to skip one
 - Matches run directly between the players' PCs. A small lobby service only helps them find each other, and the game tries
   to connect through home routers without port forwarding. Some connections will not get through yet
 - The lobby counts how many joins connect and how many get no answer, to decide whether a relay is needed. It keeps only
@@ -56,7 +65,6 @@ emulator.
 
 ## Planned
 
-- Support for 8 players
 - A relay for online connections that can't be made directly
 
 ## Installing
@@ -75,6 +83,22 @@ When a new version is out, press the **Get** button at the bottom left of the la
 and keeps your saves and settings.
 
 Share the release zip, never the game folder it makes: that contains data from your disc.
+
+## Optional HD art
+
+A separate, fan-made download on the Internet Archive replaces the interface's letters, symbols, menu frames, level maps and
+loading pictures with sharper copies: [HD Interface Art](https://archive.org/details/gauntlet-dl-native-hd-assets-v-1.0).
+The game works without it. The art isn't in this repository or its releases, because it is made from the original game's
+pictures.
+
+Close the game and unpack the download. The game folder below is the one that holds `GauntletDL.exe`, normally
+`GauntletDL-Native` beside the launcher.
+
+- **1.0.0-beta2 or newer:** put the whole `HD Assets` folder into the game folder.
+- **1.0.0-beta1:** copy the seven `.pak` files from inside `HD Assets` into the game folder, right beside `GauntletDL.exe`.
+
+**HD Interface** in the graphics options switches the art on and off. To remove it, delete the folder or those files. Launcher
+updates leave them in place.
 
 ## Building the PC version from the repository
 

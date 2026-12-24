@@ -41,6 +41,9 @@ char GargItemDesc[3][14] = { "FANGS", "FEATHERS", "CLAWS" };
 s32 WorldOrder[14] = { 13, 7, 2, 1, 11, 4, 3, 9, 10, 5, 6, 8, 0, 0 };
 s32 WorldCrystal[14] = { 0, 3, 2, 6, 5, 0, 0, 1, 0, 7, 8, 4, 0, 0 };
 s32 gem_color[4] = { 6, 4, 2, 5 };
+#ifdef PLATFORM_PC
+static const char *const pc_color_name[4] = { "Teal", "Purple", "Orange", "White" };
+#endif
 s32 max_garg_items[3] = { 12, 20, 28 };
 s32 secret_char[9] = { 10, 11, 9, 8, 16, 12, 15, 14, 13 };
 
@@ -76,7 +79,7 @@ f32 tower_haveall_mtime;
 static f32 tower_door_mtime[8];
 static f32 tower_garg_mtime[3];
 static char tbuf[0x20]; /* "RUNE%d" / "SHARD%d" scratch */
-static s32 sumner_plyr_newlevel[4];           /* per player: the new level if it crossed a multiple of 10 or reached 99, else 0 */
+static s32 sumner_plyr_newlevel[MAX_PLAYERS];           /* per player: the new level if it crossed a multiple of 10 or reached 99, else 0 */
 static atree SumnerGhostAtree;           /* the "WIZARD" atree shown during the level-up speech */
 static atree SumnerAtree;        /* Sumner (the "GWIZ" atree) */
 
@@ -85,6 +88,7 @@ static atree SumnerAtree;        /* Sumner (the "GWIZ" atree) */
 void pc_hero_gains(s32 pidx, s32 kind, s32 idx) {
     Player *p = &players[pidx];
     PlayerCharSave *c = &p->save.stuff[p->character], *b = &p->save_backup.stuff[p->character];
+    s32 show = p->state == 1 || p->state == 4;
     if (p->character == 2 && p->hidden_code == player_sumner_desc) {
         return;
     }
@@ -100,6 +104,9 @@ void pc_hero_gains(s32 pidx, s32 kind, s32 idx) {
         }
         break;
     case NET_GAIN_RUNE:
+        if (show && !((p->runes | c->runes) & (1 << idx))) {
+            add_got_it(pidx, 10, idx);
+        }
         p->runes |= 1 << idx;
         c->runes |= 1 << idx;
         b->runes |= 1 << idx;
@@ -110,6 +117,9 @@ void pc_hero_gains(s32 pidx, s32 kind, s32 idx) {
         b->shards |= 1 << idx;
         break;
     case NET_GAIN_LEGEND:
+        if (show && !(c->legend_items & (1 << idx))) {
+            add_got_it(pidx, 13, idx);
+        }
         c->legend_items |= 1 << idx;
         b->legend_items |= 1 << idx;
         break;
@@ -118,7 +128,8 @@ void pc_hero_gains(s32 pidx, s32 kind, s32 idx) {
         p->save_backup.waves[p->character][idx >> 8] |= 1 << (idx & 0xFF);
         break;
     }
-    if ((kind == NET_GAIN_CRYSTAL || kind == NET_GAIN_GARG) && (p->state == 1 || p->state == 4)) {
+    if ((kind == NET_GAIN_CRYSTAL || kind == NET_GAIN_GARG) && show) {
+        add_got_it(pidx, kind == NET_GAIN_GARG ? 16 : 15, idx);
         p->got_type = kind == NET_GAIN_GARG ? idx + 0x100 : idx;
         p->got_timer = 3.0f;
     }
@@ -179,7 +190,7 @@ static inline s32 PlayerHasLegendItemCopy(s32 wldidx) {
         return (net_progress()->legend_items & (1 << wldidx)) != 0;
     }
 #endif
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = players + i;
         if (p->state != 0 && (p->save.stuff[p->character].legend_items & (1 << wldidx))) {
             return 1;
@@ -218,7 +229,7 @@ static inline s32 AnyPlayerHasAllCrystalsCopy(s32 id) {
         return n < 0 || n >= MAX_CRYSTALS[id];
     }
 #endif
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &players[i];
         if (p->state != 0) {
             if (PlayerHasAllCrystals(i, id) != 0) {
@@ -275,7 +286,7 @@ s32 PlayersGiveSecretCoin(void) {
         return 0;
     }
     f = 60.0f;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = players + i;
         if (p->state == 1) {
             p->got_count++;
@@ -287,7 +298,7 @@ s32 PlayersGiveSecretCoin(void) {
         }
     }
     if (unlock) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             p = players + i;
             if (p->state == 1) {
                 p->save.class_unlock |= 1 << (id - 8);
@@ -310,7 +321,7 @@ void PlayersSetWaveFinished(s32 wld, s32 lvl) {
     LastFinishedWorld = wld;
     LastFinishedLevel = lvl;
     LoadWorldData((wld << 8) | (lvl & 0xFF));
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         Player *p = &players[i];
         if (p->state == 1 || p->state == 4 || p->state == 5) {
             if (level_data->rune > 0) {
@@ -371,7 +382,7 @@ s32 AnyPlayerHasAllGargItems(s32 idx) {
         return v < 0 || v >= max_garg_items[idx];
     }
 #endif
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &players[i];
         if (p->state != 0) {
             if (p->state == 0) {
@@ -421,7 +432,7 @@ void PlayerGiveGargItem(s32 pidx, s32 idx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -436,6 +447,9 @@ void PlayerGiveGargItem(s32 pidx, s32 idx) {
             }
             p->got_type = idx + 0x100;
             p->got_timer = 3.0f;
+#ifdef PLATFORM_PC
+            add_got_it(i, 16, idx);   /* above every hero, not only the finder */
+#endif
         }
     }
 }
@@ -453,7 +467,7 @@ s32 AnyPlayerHasAllCrystals(s32 idx) {
         return v < 0 || v >= MAX_CRYSTALS[idx];
     }
 #endif
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &players[i];
         if (p->state != 0) {
             if (p->state == 0) {
@@ -528,7 +542,7 @@ void PlayerGiveCrystal(s32 pidx, s32 idx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -543,6 +557,9 @@ void PlayerGiveCrystal(s32 pidx, s32 idx) {
             }
             p->got_type = idx;
             p->got_timer = 3.0f;
+#ifdef PLATFORM_PC
+            add_got_it(i, 15, idx);   /* above every hero, not only the finder */
+#endif
         }
     }
 }
@@ -553,7 +570,7 @@ void PlayerUseLegendItem(s32 pidx, s32 wldidx) {
     Player *p;
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -574,7 +591,7 @@ void PlayerGiveLegendItem(s32 pidx, s32 wldidx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -597,7 +614,7 @@ s32 PlayerHasLegendItem(s32 pidx, s32 wldidx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -626,7 +643,7 @@ void PlayerGiveShard(s32 pidx, s32 wldidx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -649,7 +666,7 @@ s32 PlayerHasShard(s32 pidx, s32 wldidx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -689,13 +706,18 @@ void PlayerGiveRune(s32 pidx, s32 runeidx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
     for (i = pidx; i <= end; i++) {
         p = &players[i];
         if (p->state == 1 || p->state == 4) {
+#ifdef PLATFORM_PC
+            if (!((p->runes | p->save.stuff[p->character].runes) & (1 << runeidx))) {
+                add_got_it(i, 10, runeidx);   /* above every hero who did not have it */
+            }
+#endif
             p->runes |= 1 << runeidx;
         }
     }
@@ -712,7 +734,7 @@ s32 PlayerHasRune(s32 pidx, s32 runeidx) {
 #endif
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }
@@ -926,7 +948,7 @@ void TowerCheckMessages(s32 start) {
         u16 trig2;
         u32 k;
 
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             Player *p = &players[i];
             if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                 held |= p->shards;
@@ -955,7 +977,7 @@ void TowerCheckMessages(s32 start) {
                 break;
             }
         }
-        for (j = 0; j < 4; j++) {
+        for (j = 0; j < MAX_PLAYERS; j++) {
             Player *p = &players[j];
             if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                 held2 |= p->runes;
@@ -1023,7 +1045,7 @@ void TowerCheckMessages(s32 start) {
 
         for (j = 0; j < 3; j++) {
             num_garg_items[j] = 0;
-            for (n = 0; n < 4; n++) {
+            for (n = 0; n < MAX_PLAYERS; n++) {
                 Player *p = &players[n];
                 if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                     s32 v = p->save.stuff[p->character].garg_items[j];
@@ -1045,7 +1067,7 @@ void TowerCheckMessages(s32 start) {
                 s32 h = FindScrollMessage(0, "UnlockSection");
 
                 ScrollMessageBox(-1, h, j, AudioGargSpeech(j));
-                for (n = 0; n < 4; n++) {
+                for (n = 0; n < MAX_PLAYERS; n++) {
                     Player *p = &players[n];
                     if (p->save.stuff[p->character].garg_items[j] == MAX_GARG_ITEMS[j]) {
                         p->save.stuff[p->character].garg_items[j] = -1;
@@ -1058,7 +1080,7 @@ void TowerCheckMessages(s32 start) {
         for (j = 0; j < 8; j++) {
             if (MAX_CRYSTALS[j] != 0) {
                 num_crystals[j] = 0;
-                for (n = 0; n < 4; n++) {
+                for (n = 0; n < MAX_PLAYERS; n++) {
                     Player *p = &players[n];
                     if (p->state != 0 && p->hidden_code != player_sumner_desc) {
                         s32 v = p->save.stuff[p->character].crystals[j];
@@ -1080,7 +1102,7 @@ void TowerCheckMessages(s32 start) {
                     s32 h = FindScrollMessage(0, "UnlockLevel");
 
                     ScrollMessageBox(-1, h, j, AudioCrystalSpeech(j));
-                    for (n = 0; n < 4; n++) {
+                    for (n = 0; n < MAX_PLAYERS; n++) {
                         Player *p = &players[n];
                         if (p->save.stuff[p->character].crystals[j] == MAX_CRYSTALS[j]) {
                             p->save.stuff[p->character].crystals[j] = -1;
@@ -1221,7 +1243,7 @@ void EnterTower(void) {
     {
         s32 k;
         for (k = 0; k < 3; k++) {
-            for (j = 0; j < 4; j++) {
+            for (j = 0; j < MAX_PLAYERS; j++) {
                 if (DemoMode != 0) {
                     break;
                 }
@@ -1231,10 +1253,10 @@ void EnterTower(void) {
             }
 #ifdef PLATFORM_PC
             if (net_progress() != NULL && DemoMode == 0) {
-                j = net_progress()->garg_items[k] < 0 ? 0 : 4;
+                j = net_progress()->garg_items[k] < 0 ? 0 : MAX_PLAYERS;
             }
 #endif
-            if (j < 4) {
+            if (j < MAX_PLAYERS) {
                 ActivateSpecialTrigger(k + 0x65, 1);
                 if (k == 2) {
                     ActivateSpecialTrigger(0x68, 1);
@@ -1250,7 +1272,7 @@ void EnterTower(void) {
             s32 n;
             s32 lv = WorldOrder[k];
             if (t != 0) {
-                for (n = 0; n < 4; n++) {
+                for (n = 0; n < MAX_PLAYERS; n++) {
                     if (DemoMode != 0 && (lv == 7 || lv == 10 || lv == 11)) {
                         break;
                     }
@@ -1260,10 +1282,10 @@ void EnterTower(void) {
                 }
 #ifdef PLATFORM_PC
                 if (net_progress() != NULL && DemoMode == 0) {
-                    n = net_progress()->crystals[k] < 0 ? 0 : 4;
+                    n = net_progress()->crystals[k] < 0 ? 0 : MAX_PLAYERS;
                 }
 #endif
-                if (n < 4) {
+                if (n < MAX_PLAYERS) {
                     ActivateSpecialTrigger(k, 1);
                 }
             }
@@ -1273,7 +1295,7 @@ void EnterTower(void) {
     m = 0;
     {
         s32 q;
-        for (q = 0; q < 4; q++) {
+        for (q = 0; q < MAX_PLAYERS; q++) {
             Player *p = &players[q];
             if (p->state != 0) {
                 if (p->hidden_code == player_sumner_desc) {
@@ -1309,7 +1331,7 @@ void EnterTower(void) {
     }
 
     m = 0;
-    for (j = 0; j < 4; j++) {
+    for (j = 0; j < MAX_PLAYERS; j++) {
         Player *p = &players[j];
         if (p->state != 0) {
             if (p->hidden_code == player_sumner_desc) {
@@ -1371,7 +1393,7 @@ void TowerInit(void) {
 
     if (TowerCounter == 0) {
         TowerNewPlayer = 1;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             p = players + i;
             if (p->state != 0) {
                 for (j = 0; j < 16; j++) {
@@ -1452,7 +1474,7 @@ void SumnerDoSpeech(void) {
         return;
     }
     if (sumner_pidx >= 0) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (sumner_plyr_newlevel[i] > 0) {
                 flag = 1;
             }
@@ -1476,7 +1498,7 @@ void SumnerDoSpeech(void) {
         }
         sumner_cam_active = 1;
     }
-    for (i = 0, p = players; i < 4; i++, p++) {
+    for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
         p->timer_idle1 = 0;
         p->timer_idle2 = 0;
     }
@@ -1485,14 +1507,18 @@ void SumnerDoSpeech(void) {
     if (i >= 0) {
         if (sumner_pidx >= 0) {
             scale = 0.667f;
-            while ((i = sumner_pidx) < 4) {
+            while ((i = sumner_pidx) < MAX_PLAYERS) {
                 if (sumner_plyr_newlevel[i] > 0) {
                     char *name3;
                     s32 level;
 
                     p = &players[i];
                     fmt = GetScrollText(-1, 0x18, 0, &font);
+#ifdef PLATFORM_PC
+                    name = p->class_id < 4 ? GetStringText(0x16, p->class_id, 0) : (char *)pc_color_name[p->class_id - 4];
+#else
                     name = GetStringText(0x16, p->class_id, 0);
+#endif
                     name2 = GetStringText(0x17, p->character, 0);
                     level = p->level / 10;
                     if (p->level == 99) {
@@ -1510,7 +1536,7 @@ void SumnerDoSpeech(void) {
                         SfxSetParent(sumner_plyr_fxidx, p->node);
                     }
                     if (sumner_plyr_fxidx2 < 0 && time >= 270) {
-                        sumner_plyr_fxidx2 = StartGemFX(0, gem_color[p->class_id]);
+                        sumner_plyr_fxidx2 = StartGemFX(0, gem_color[BASE_COLOR(p->class_id)]);
                         SfxSetParent(sumner_plyr_fxidx2, p->node);
                     }
                     if (done != 0 && time >= 360 && AudioSoundPlaying(sumner_plyr_sidx) == 0) {
@@ -1528,7 +1554,7 @@ void SumnerDoSpeech(void) {
                     sumner_pidx++;
                 }
             }
-            if (sumner_pidx == 4) {
+            if (sumner_pidx == MAX_PLAYERS) {
                 sumner_pidx = -1;
             }
         } else {
@@ -1698,7 +1724,7 @@ s32 SumnerLevelSpeechStart(void) {
         return 0;
     }
     p = players;
-    for (i = 0; i < 4; i++, p++) {
+    for (i = 0; i < MAX_PLAYERS; i++, p++) {
         slot = &sumner_plyr_newlevel[i];
         *slot = 0;
         if (p->state != 0 && p->hidden_code != player_sumner_desc) {

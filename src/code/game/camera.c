@@ -711,14 +711,14 @@ void ChangeWindow(void);
 static inline u8 *NextPlayer(s32 no) {
     s32 i;
     s32 idx = Cam[no].pn;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         Player *o = &players[idx];
         if (o->state == 1 || o->state == 4) {
             Cam[no].pn = idx;
             return (u8 *)o->mat;
         }
         idx++;
-        if (idx >= 4) {
+        if (idx >= MAX_PLAYERS) {
             idx = 0;
         }
     }
@@ -1375,7 +1375,7 @@ void StandardCamera(s32 num)
                     cam_wait = 1;
                 }
                 if (cam_wait < 45) {
-                    for (scriptedPlayer = 0; scriptedPlayer < 4;
+                    for (scriptedPlayer = 0; scriptedPlayer < MAX_PLAYERS;
                          scriptedPlayer++) {
                         if (players[scriptedPlayer].state == 1 &&
                             (PlayerControl[scriptedPlayer].edges & 0x020000FF) != 0) {
@@ -1390,7 +1390,7 @@ void StandardCamera(s32 num)
                     del_msgs_at_start();
                     start_of_stage = 0;
                     cam_wait = 0;
-                    for (resetPlayer = 0; resetPlayer < 4; resetPlayer++) {
+                    for (resetPlayer = 0; resetPlayer < MAX_PLAYERS; resetPlayer++) {
                         if (players[resetPlayer].state == 1) {
                             players[resetPlayer].come_to_see = 4;
                         }
@@ -1530,7 +1530,7 @@ void StandardCamera(s32 num)
          ((f64)cam->radius >= 80.0 && OnRotator >= 0)) &&
         (PreCamOK == 0 || yaw_dest != savedYaw)) {
         playerData = players;
-        for (viewportPlayer = 0; viewportPlayer < 4;
+        for (viewportPlayer = 0; viewportPlayer < MAX_PLAYERS;
              viewportPlayer++, playerData++) {
             if (playerData->state == 1) {
                 get_screen_posCopy(((CameraStateView*)state)->cameras,
@@ -2254,7 +2254,7 @@ void init_game_cam(s32 skip_initview)
     event_mode = -1;
     OnRotator = -1;
     player = players;
-    for (tries = 0; tries < 4; tries++, player++) {
+    for (tries = 0; tries < MAX_PLAYERS; tries++, player++) {
         if (player->state == 1) {
             UpdatePlayerWorldMat(player, 1);
         }
@@ -2377,7 +2377,7 @@ void init_game_cam(s32 skip_initview)
     }
     cam1->trans_mode = 0;
     cameraIndex = *(playerNumber = &state->cameras[0].pn);
-    for (tries = 0; tries < 4; tries++) {
+    for (tries = 0; tries < MAX_PLAYERS; tries++) {
         p2 = players + cameraIndex;
         if (p2->state == 1 || p2->state == 4) {
             *playerNumber = cameraIndex;
@@ -2385,7 +2385,7 @@ void init_game_cam(s32 skip_initview)
             goto level_player_found;
         }
         cameraIndex++;
-        if (cameraIndex >= 4) {
+        if (cameraIndex >= MAX_PLAYERS) {
             cameraIndex = 0;
         }
     }
@@ -3835,7 +3835,7 @@ s32 MoveCam_event(s32 num) {
         s32 i;
 
         ok = 1;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (q->state == 1 && q->pmotion != 1) {
                 ok = 0;
             }
@@ -3915,7 +3915,7 @@ s32 MoveCam_startstage(s32 num) {
             cam_wait = 2;
         }
         if (cam_wait < 0x2D) {
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < MAX_PLAYERS; i++) {
                 if (players[i].state == 1 &&
                     (PlayerControl[i].edges & 0x020000FF)) {
                     cam_wait = 2;
@@ -3926,7 +3926,7 @@ s32 MoveCam_startstage(s32 num) {
     stage_info_timer = cam_wait;
     write_stage_info(cam_wait);
     if (old > 1 && cam_wait == 1) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (players[i].state == 1) {
                 players[i].come_to_see = 4;
             }

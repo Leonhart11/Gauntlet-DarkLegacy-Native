@@ -169,7 +169,7 @@ void LoadAllRecords(void) {
     s32 i;
     s32 first = 1;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (players[i].state == 1) {
             if (first != 0) {
                 players[i].pos[0] = secret_pos[0];

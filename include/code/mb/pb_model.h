@@ -19,7 +19,7 @@ typedef struct PBMODELINFO {
 
 typedef struct PBGLOBAL_MODEL {
     s32 count;
-    PBMODELINFO info[21];
+    PBMODELINFO info[MAX_MODELS];
 } PBGLOBAL_MODEL;
 
 extern PBGLOBAL_MODEL pb_global_model;

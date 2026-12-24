@@ -21,6 +21,9 @@
 #include "code/game/controls.h"
 #include "code/game/boss.h"
 #include "gc/movieplayer.h"
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#endif
 #include "code/game/btext.h"
 #include "code/game/options.h"
 #include "code/game/attract.h"
@@ -208,7 +211,7 @@ void DoGoodWizard(void) {
 
     mask2 = 0;
     mask = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (players[i].state == 1) {
             mask |= players[i].save.stuff[players[i].character].runes;
             mask2 |= players[i].save.stuff[players[i].character].shards;
@@ -438,7 +441,7 @@ void DoGoodWizard(void) {
         AnimateATree(&menu->wiz.tree, 0, 0);
         calc_good_wiz_attn(0, 0);
         if (auto_exit_timer <= EXIT_SKIN_TIME) {
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < MAX_PLAYERS; i++) {
                 if (players[i].state == 1) {
                     SetSkinFX(&players[i].skinfx, TextureExit, 10, 1, 0.5f);
                 }
@@ -473,7 +476,7 @@ s32 hide_rune_stones(void *atree) {
 
     result = 1;
     mask = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &players[i];
         if (p->state == 1) {
             mask |= p->save.stuff[p->character].runes;
@@ -499,8 +502,8 @@ void calc_good_wiz_attn(s32 init, s32 newattn) {
     Player *p;
 
     if (newattn != 0 || good_wiz_plyr_attn < 0 || players[good_wiz_plyr_attn].state != 1) {
-        for (i = 0; i < 4; i++) {
-            if (++good_wiz_plyr_attn >= 4) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
+            if (++good_wiz_plyr_attn >= MAX_PLAYERS) {
                 good_wiz_plyr_attn = 0;
             }
             if (players[good_wiz_plyr_attn].state == 1) {
@@ -541,7 +544,7 @@ void calc_wizard_pos(f32 *pos) {
     pos[0] = BossStartPos[0];
     pos[1] = BossStartPos[1];
     pos[2] = BossStartPos[2];
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (players[i].state == 1 || players[i].state == 8) {
             pos[0] += players[i].pos[0];
             pos[1] += players[i].pos[1];
@@ -585,7 +588,11 @@ s32 init_gamemovie(s32 flag) {
     MBOX_ResetUnlockedModels(2);
     delete_map_blits();
     movietype = 1;
+#ifdef PLATFORM_PC
+    if (attract_skip == 0 && !(AuxLevels & 0x10) && (skip_wave == 0 || net_movie_called())) {
+#else
     if (attract_skip == 0 && !(AuxLevels & 0x10) && skip_wave == 0) {
+#endif
         if (flag == 0x2C) {
             PlayVQMovie("victory");
             movieactive = 0;
@@ -619,7 +626,7 @@ void delete_map_blits(void) {
     for (i = 0; i < 8; i++) {
         freeHandle(&map_dash_blit[i]);
     }
-    for (j = 0; j < 4; j++) {
+    for (j = 0; j < MAX_PLAYERS; j++) {
         del_player_blits(j);
     }
 }
@@ -876,7 +883,7 @@ s32 init_mapscreen(s32 time, s32 comeback) {
     id = game_wave;
     game_mode = 0x400F;
     ResetModels(-2, 1, -1);
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         setup_player_display(i);
     }
     ret = LoadGauntWorldStart(id);

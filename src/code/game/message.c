@@ -6,6 +6,7 @@
 #include "types.h"
 #ifdef PLATFORM_PC
 #include "../../../port/host/menu_pc.h"
+#include "../../../port/host/cols.h"
 #endif
 #include "code/game/message.h"
 #include "game/gamemode.h"
@@ -147,14 +148,14 @@ void *scroll_zmask;
 int messagebox_state;
 
 /* ---- .bss ---- */
-static s32 panel_fx[4];
-static s32 panel_fx_timer[4];
+static s32 panel_fx[MAX_PLAYERS];
+static s32 panel_fx_timer[MAX_PLAYERS];
 static SaverWeapon ssave_weap[4];
 static u32 saver_levels[4];
-static void *shard_blits[4][9];
-static void *quest_blits[4][12];
-static void *panel_blits[4][4];
-static void *inv_blits[4][12];
+static void *shard_blits[MAX_PLAYERS][9];
+static void *quest_blits[MAX_PLAYERS][12];
+static void *panel_blits[MAX_PLAYERS][4];
+static void *inv_blits[MAX_PLAYERS][12];
 
 /* ---- .data ---- */
 static f32 cos_table[60] = {
@@ -292,7 +293,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
         last = idx;
     }
     EnablePlayerControls();
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         WritePlayerInfo(i);
     }
     paused = 1;
@@ -342,7 +343,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
 
                 flags = 0;
                 n = 0;
-                for (i = 0; i < 4; i++) {
+                for (i = 0; i < MAX_PLAYERS; i++) {
                     if ((pmask & (1 << i)) && players[i].state != 0) {
                         n++;
                         flags |= PlayerControl[i].edges;
@@ -396,7 +397,7 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
     messagebox_state--;
     MBKeepTempBlits = 0;
     paused = oldpaused;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         players[i].hud_flags2 = 0;
     }
     ClearAllPlayerControls(4);
@@ -678,6 +679,9 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f
 }
 
 s32 draw_inventory_panel(s32 plr) {
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_SCREEN);
+#endif
     Player *p_ptr = &players[plr];
     s32 done = 0;
     s32 xoff = plr << 7;
@@ -812,6 +816,9 @@ static inline void init_inventory_panelCopy(s32 i) {
 static void init_panel_blits(s32 plr) {
     s32 j;
     char name[2];
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_SCREEN);
+#endif
 
     init_inventory_panelCopy(plr);
     if (panel_blits[plr][0] == NULL) {
@@ -819,7 +826,11 @@ static void init_panel_blits(s32 plr) {
             if (j == 2 || j == 3) {
                 name[0] = 0;
             } else {
+#ifdef PLATFORM_PC
+                name[0] = (plr & 3) + '1'; /* the disc has four sets of panels */
+#else
                 name[0] = plr + '1';
+#endif
                 name[1] = 0;
             }
             panel_blits[plr][j] = disp_piece(&Panel_Pieces[j], plr * 0x80, name);
@@ -832,11 +843,11 @@ void draw_fullscreen_inventory(void) {
 
     if (!FireScrollActiveCopy()) {
         if (full_screen_inventory_up == 0) {
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < MAX_PLAYERS; i++) {
                 init_panel_blits(i);
             }
         }
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             draw_inventory_panel(i);
         }
         full_screen_inventory_up = 1;
@@ -847,7 +858,7 @@ static inline s32 draw_panels(void) {
     s32 i;
     s32 ok = 1;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (draw_inventory_panel(i) == 0) {
             ok = 0;
         }
@@ -859,7 +870,7 @@ void end_fullscreen_inventory(void) {
     s32 i;
     s32 done = 0;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         panel_fx[i] = 2;
         panel_fx_timer[i] = 0;
     }
@@ -873,7 +884,7 @@ void end_fullscreen_inventory(void) {
 #endif
         MBEndFrame();
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         panel_fx[i] = 2;
         panel_fx_timer[i] = 0;
     }
@@ -1107,7 +1118,7 @@ void ScreenSaver(void) {
         return;
     }
     saver_timer += vb_elapsed_ctl;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (saver_levels[i] != PlayerControl[i].levels) {
             saver_timer = 0;
         }
@@ -1116,7 +1127,7 @@ void ScreenSaver(void) {
         saver_timer = 36000;
     }
     if (saver_timer < 36000) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             saver_levels[i] = PlayerControl[i].levels;
         }
         return;
@@ -1127,7 +1138,7 @@ void ScreenSaver(void) {
         ClockOncePerFrame();
         ScreenSaverUpdate();
         PlayerControls();
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (PlayerControl[i].levels != saver_levels[i]) {
                 changed = 1;
             }

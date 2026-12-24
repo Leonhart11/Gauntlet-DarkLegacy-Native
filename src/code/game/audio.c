@@ -388,6 +388,16 @@ void AudioGameVolume(void) {
 void AudioAttractVolume(void) {
 }
 
+#ifdef PLATFORM_PC
+/* port/sdk/audio.c applies the two volumes to the finished sound; the game's own levels stay at its default */
+#define PC_VOL_LEVEL 0x80
+void ax_pc_set_volume(int music, int level);
+extern s32 pc_bank_tune;
+extern s32 pc_bank_word;
+f32 pc_bank_word_extra(s32 n, s32 word);
+#include "../../../port/host/narrator.h"
+#endif
+
 s32 AudioSetVolMusic(s32 music_vol) {
     volMusic = music_vol;
     if (music_vol < 0) {
@@ -397,6 +407,10 @@ s32 AudioSetVolMusic(s32 music_vol) {
         Errorf("AUDIO music volume can't be greater than %d  (%d)\n", 0xFF, music_vol);
         volMusic = 0xFF;
     }
+#ifdef PLATFORM_PC
+    ax_pc_set_volume(1, volMusic);
+    volMusic = PC_VOL_LEVEL;
+#endif
     return 1;
 }
 
@@ -409,6 +423,10 @@ s32 AudioSetVolSfx(s32 sfx_vol) {
         Errorf("AUDIO sfx volume can't be greater than %d  (%d)\n", 0xFF, sfx_vol);
         volSFX = 0xFF;
     }
+#ifdef PLATFORM_PC
+    ax_pc_set_volume(0, volSFX);
+    volSFX = PC_VOL_LEVEL;
+#endif
     return 1;
 }
 
@@ -887,6 +905,19 @@ void LoadAudioData(void) {
         }
     }
 
+#ifdef PLATFORM_PC
+    /* a voice bank part for each of players 5 to 8, like player 1's; players of one class share a bank */
+    for (i = 0; i < AudioData->numModes; i++) {
+        mode = &AudioData->modes[i];
+        for (j = 0; j < mode->count && strncmp(mode->parts[j].name, "PLAYER1", 16) != 0; j++) {
+        }
+        for (k = 5; j < mode->count && k <= MAX_PLAYERS && mode->count < 32; k++) {
+            mode->parts[mode->count] = mode->parts[j];
+            sprintf(mode->parts[mode->count].name, "PLAYER%d", (int)k);
+            mode->count++;
+        }
+    }
+#endif
     for (i = 0; i < AudioData->numEntries; i++) {
         b = &AudioData->entries[i];
         b->size = swap32(b->size);
@@ -1229,6 +1260,12 @@ u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri) {
     s32 off;
     s32 prio;
     s32 bank;
+#ifdef PLATFORM_PC
+    s32 word = NARRATOR_WORD(idx); /* a new colour's name */
+    s32 whole = idx;
+
+    idx = NARRATOR_SOUND(idx);
+#endif
 
     handle = 0;
     old = audQueMod;
@@ -1275,16 +1312,28 @@ u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri) {
             tempTrackData[i].req.pri = pri;
             tempTrackData[i].req.tid = sAudioVoiceSeq;
             handle = tempTrackData[i].req.tid;
+#ifdef PLATFORM_PC
+            /* tunes have priority 1 and a bank of their own; the volume bars' test sounds (also 1) are in bank 0 */
+            pc_bank_tune = pri == 1 && (idx >> 16) != 0;
+            pc_bank_word = word;
+#endif
             if (aud_mput_cb(buf, 3, &tempTrackData[i].dcsresp) <= 0) {
                 AudioErr |= 2;
                 tempTrackData[i].req.pri = 0;
                 tempTrackData[i].req.tid = 0;
             }
+#ifdef PLATFORM_PC
+            pc_bank_tune = 0;
+            pc_bank_word = 0;
+#endif
         }
         if (old == 0) {
             audQueMod = 0;
         }
     } else if (track < 0 && pos == NULL) {
+#ifdef PLATFORM_PC
+        idx = whole;
+#endif
         AudioAnyQueAdd4(0, idx, vol, pan, pri, -1.0f, 2.0f);
     }
     return handle;
@@ -1475,6 +1524,11 @@ f32 AudioAnyQueAdd4(s32 que, s32 idx, s32 vol, s32 pan, s32 pri, f32 len, f32 ma
     s32 *count;
     s32 n;
     s32 old;
+#ifdef PLATFORM_PC
+    s32 whole = idx;
+
+    idx = NARRATOR_SOUND(idx);
+#endif
 
     old = audQueMod;
     if ((game_mode & 0x8000) && attract_audio_flag == 0) {
@@ -1505,10 +1559,18 @@ f32 AudioAnyQueAdd4(s32 que, s32 idx, s32 vol, s32 pan, s32 pri, f32 len, f32 ma
         snd = (idx & 0xFFF) + b0->entries[idx >> 16].index;
         if (len <= 0.0) {
             len = 60.0f * b0->sounds[snd].len;
+#ifdef PLATFORM_PC
+            if (NARRATOR_WORD(whole) != 0 && b0->entries[idx >> 16].handle != 0xFFFF) {
+                len += 60.0f * pc_bank_word_extra((idx & 0xFFF) + b0->entries[idx >> 16].handle, NARRATOR_WORD(whole));
+            }
+#endif
         }
         b0->sounds[snd].time = sum;
     }
     audQueMod = 1;
+#ifdef PLATFORM_PC
+    idx = whole;
+#endif
     audioQue[que][n].idx = idx;
     audioQue[que][n].vol = vol;
     audioQue[que][n].pan = pan;

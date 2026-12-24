@@ -7,6 +7,7 @@
 #include "host.h"
 #include "coop.h"
 #include "game_version.h"       /* made by build_pc.py from port/version.txt */
+#include "chat.h"
 #include "lobby.h"
 #include "net.h"
 #include "net_game.h"
@@ -30,12 +31,14 @@ static int s_open = 1;
 static int s_max = ONLINE_PLAYERS;
 static char s_match[28], s_code[8];
 static char s_name[ONLINE_PLAYERS][16];
+static int s_friends;      /* bits, as the host said: online_beside */
 static int s_here;               /* bits: whose PC is in the match (a guest: as the host says) */
 static int s_ping[ONLINE_PLAYERS];
 static int s_told;               /* guest: the host's K_LOBBY has come */
 static int s_named;              /* guest: our name went out */
 static int s_mute;              /* bits: players this PC hears no words from */
-static double s_said_at[ONLINE_PLAYERS];
+static int s_ready;             /* bits: ready in the waiting room (a guest: as the host says, but for itself) */
+static struct { double at, left; } s_talk[ONLINE_PLAYERS];   /* how many lines this player may still send now */
 static double s_party_at;
 static int s_party_due;
 
@@ -73,12 +76,15 @@ static char s_list_problem[100];
 
 #pragma pack(push, 1)
 typedef struct { NetHead h; char name[16]; } MName;
-typedef struct { NetHead h; char text[48]; } MSay;
+typedef struct { NetHead h; char text[CHAT_TEXT]; } MSay;
+typedef struct { NetHead h; unsigned char on; } MReady;
 typedef struct {
     NetHead h;
     unsigned char started, max, here, rules;
     char match[28], code[8], name[ONLINE_PLAYERS][16];
     unsigned short ping[ONLINE_PLAYERS];
+    unsigned char friends;     /* which of them play beside somebody else */
+    unsigned char ready;
 } MLobby;
 #pragma pack(pop)
 
@@ -94,7 +100,7 @@ void online_settings_load(void) {
     GetPrivateProfileStringA("Online", "Name", "Player", g_online.player, sizeof g_online.player, path);
     GetPrivateProfileStringA("Online", "Match", "Gauntlet Party", g_online.match, sizeof g_online.match, path);
     GetPrivateProfileStringA("Online", "Address", "", g_online.address, sizeof g_online.address, path);
-    g_online.max = GetPrivateProfileIntA("Online", "Players", ONLINE_PLAYERS, path);
+    g_online.max = GetPrivateProfileIntA("Online", "MaxPlayers", ONLINE_PLAYERS, path)   /* ("Players", from when four was the most, no longer counts) */;
     if (g_online.max < 2 || g_online.max > ONLINE_PLAYERS) g_online.max = ONLINE_PLAYERS;
     g_online.listed = GetPrivateProfileIntA("Online", "Listed", 1, path) != 0;
 }
@@ -107,7 +113,7 @@ void online_settings_save(void) {
     WritePrivateProfileStringA("Online", "Match", g_online.match, path);
     WritePrivateProfileStringA("Online", "Address", g_online.address, path);
     snprintf(v, sizeof v, "%d", g_online.max);
-    WritePrivateProfileStringA("Online", "Players", v, path);
+    WritePrivateProfileStringA("Online", "MaxPlayers", v, path);
     WritePrivateProfileStringA("Online", "Listed", g_online.listed ? "1" : "0", path);
     WritePrivateProfileStringA(NULL, NULL, NULL, path);
 }
@@ -163,21 +169,21 @@ static const char* own_address(void) {
 extern int active_players;   /* controls.c: bits, with the friends beside the host */
 static int players_here(void) {
     int i, n = 0;
-    for (i = 0; i < ONLINE_PLAYERS; i++) n += online_here(i) || (active_players & (1 << i));
+    for (i = 0; i < ONLINE_PLAYERS; i++) n += online_here(i) != 0;
     return n;
 }
 
 static int own_rules(void) {
     return (g_coop.revive ? ON_RULE_REVIVE : 0) | (g_coop.shared_loot ? ON_RULE_LOOT : 0) | (g_coop.shared_xp ? ON_RULE_XP : 0) |
-           (g_coop.veteran ? ON_RULE_VETERAN : 0) | (g_coop.multiplayer == 1 ? ON_RULE_STUN : g_coop.multiplayer == 2 ? ON_RULE_HURT : 0);
+           (g_coop.veteran ? ON_RULE_VETERAN : 0) | (g_coop.hero_collision ? 0 : ON_RULE_PASS) | (g_coop.multiplayer == 1 ? ON_RULE_STUN : g_coop.multiplayer == 2 ? ON_RULE_HURT : 0);
 }
 
 static void match_info(char* out, int size) {
     char place[24];
     int playing = net_place(place, sizeof place);
     int r = own_rules();
-    snprintf(out, size, "%c%s%s%s%s%s%s %s", playing || s_started ? 'G' : 'W', g_online.password[0] ? "P" : "", r & ON_RULE_REVIVE ? "R" : "",
-             r & ON_RULE_LOOT ? "L" : "", r & ON_RULE_XP ? "X" : "", r & ON_RULE_VETERAN ? "V" : "",
+    snprintf(out, size, "%c%s%s%s%s%s%s%s %s", playing || s_started ? 'G' : 'W', g_online.password[0] ? "P" : "", r & ON_RULE_REVIVE ? "R" : "",
+             r & ON_RULE_LOOT ? "L" : "", r & ON_RULE_XP ? "X" : "", r & ON_RULE_VETERAN ? "V" : "", r & ON_RULE_PASS ? "C" : "",
              r & ON_RULE_STUN ? "S" : r & ON_RULE_HURT ? "H" : "", place);
 }
 
@@ -393,7 +399,7 @@ static void read_list(const char* text) {
         m->playing = strchr(f[5], 'G') != NULL;
         m->locked = strchr(f[5], 'P') != NULL;
         m->rules = (strchr(f[5], 'R') ? ON_RULE_REVIVE : 0) | (strchr(f[5], 'L') ? ON_RULE_LOOT : 0) | (strchr(f[5], 'X') ? ON_RULE_XP : 0) |
-                   (strchr(f[5], 'V') ? ON_RULE_VETERAN : 0) | (strchr(f[5], 'S') ? ON_RULE_STUN : 0) | (strchr(f[5], 'H') ? ON_RULE_HURT : 0);
+                   (strchr(f[5], 'V') ? ON_RULE_VETERAN : 0) | (strchr(f[5], 'C') ? ON_RULE_PASS : 0) | (strchr(f[5], 'S') ? ON_RULE_STUN : 0) | (strchr(f[5], 'H') ? ON_RULE_HURT : 0);
         m->ping = k > 6 ? atoi(f[6]) : 0;
         snprintf(m->version, sizeof m->version, "%s", k > 7 ? f[7] : ONLINE_VERSION);
         m->same = k > 8 ? atoi(f[8]) : 1;
@@ -428,7 +434,8 @@ const OnlineMatch* online_list(int index) { return &s_list[index]; }
 static void forget(void) {
     memset(s_name, 0, sizeof s_name);
     memset(s_ping, 0, sizeof s_ping);
-    s_here = s_told = s_named = s_mute = 0;
+    s_here = s_told = s_named = s_mute = s_ready = 0;
+    memset(s_talk, 0, sizeof s_talk);
     s_match[0] = s_code[0] = 0;
     s_open = 1;
     s_max = ONLINE_PLAYERS;
@@ -446,6 +453,7 @@ static void failed(const char* why, int password) {
 int online_host(int wait) {
     int i;
     online_leave();
+    chat_clear();
     net_password(g_online.password);
     for (i = 0; i < 4 && net_state() != NET_HOSTING; i++) net_host(NET_PORT + i);   /* another copy may use the first */
     s_menu = 1;
@@ -469,6 +477,7 @@ int online_host(int wait) {
 void online_start(void) {
     if (net_state() != NET_HOSTING || s_started) return;
     s_started = 1;
+    s_ready = 0;
     s_party_due = 1;
     host_log("online: the host starts the game\n");
 }
@@ -491,6 +500,7 @@ void online_join(const char* code_or_address, const char* password) {
     snprintf(target, sizeof target, "%s", code_or_address);
     snprintf(pass, sizeof pass, "%s", password != NULL ? password : "");
     online_leave();
+    chat_clear();
     snprintf(s_target, sizeof s_target, "%s", target);
     net_password(pass);
     s_menu = 1;
@@ -721,10 +731,15 @@ const char* online_code(void) {
 const char* online_code_problem(void) { return s_reg != REG_ON ? s_reg_problem : ""; }
 int online_here(int slot) {
     if (net_guest() || !net_on()) return s_here >> slot & 1;
-    return slot == 0 || net_connected(slot);
+    return slot == 0 || net_owner(slot) != 0 || (active_players >> slot & 1);   /* (the last: beside the host) */
+}
+/* a friend on somebody's PC, without a PC of their own */
+int online_beside(int slot) {
+    if (net_guest() || !net_on()) return s_friends >> slot & 1;
+    return slot != 0 && online_here(slot) && (net_owner(slot) == 0 || net_extra_seat(slot));
 }
 const char* online_name(int slot) { return slot >= 0 && slot < ONLINE_PLAYERS ? s_name[slot] : ""; }
-int online_ping(int slot) { return net_guest() ? s_ping[slot] : net_ping(slot); }
+int online_ping(int slot) { return net_guest() ? s_ping[slot] : net_ping(net_owner(slot)); }
 
 /* ---- the players tell each other who they are ---- */
 static void send_party(void) {
@@ -735,12 +750,14 @@ static void send_party(void) {
     m.started = (unsigned char)s_started;
     m.max = (unsigned char)s_max;
     m.rules = (unsigned char)own_rules();
+    m.ready = (unsigned char)s_ready;
     memcpy(m.match, s_match, sizeof m.match);
     memcpy(m.code, s_reg == REG_ON ? s_reg_code : "\0\0\0\0\0\0\0", sizeof m.code);
     for (i = 0; i < ONLINE_PLAYERS; i++) {
         if (online_here(i)) m.here |= 1 << i;
+        if (online_beside(i)) m.friends |= 1 << i;
         memcpy(m.name[i], s_name[i], sizeof m.name[i]);
-        m.ping[i] = (unsigned short)net_ping(i);
+        m.ping[i] = (unsigned short)net_ping(net_owner(i));
     }
     net_send(-1, &m, sizeof m);
 }
@@ -752,26 +769,55 @@ static void take_text(char* to, const char* from, int size) {
     to[i] = 0;
 }
 
-/* somebody's line, at the top of the screen; no more than one a second each */
-static void heard(int slot, const char* text) {
-    char t[48];
+/* nobody floods the others: `most` lines at once, then one more every `each` seconds */
+static int may_talk(int slot, double most, double each) {
     double now = host_seconds();
-    take_text(t, text, sizeof t);
-    if (t[0] == 0 || online_muted(slot) || now - s_said_at[slot] < 1.0) return;
-    s_said_at[slot] = now;
-    net_note(8.0, "%s: %s", s_name[slot][0] ? s_name[slot] : "Player", t);
+    if (s_talk[slot].at == 0) s_talk[slot].left = most;
+    else s_talk[slot].left += (now - s_talk[slot].at) / each;
+    s_talk[slot].at = now;
+    if (s_talk[slot].left > most) s_talk[slot].left = most;
+    if (s_talk[slot].left < 1) return 0;
+    s_talk[slot].left -= 1;
+    return 1;
 }
 
-void online_say(const char* text) {
+/* somebody's line, for the chat */
+static void heard(int slot, const char* text, int own) {
+    char t[CHAT_TEXT], who[16];
+    take_text(t, text, sizeof t);
+    if (t[0] == 0 || (!own && (online_muted(slot) || online_muted(net_owner(slot))))) return;   /* a friend beside a muted player is muted too */
+    if (s_name[slot][0]) snprintf(who, sizeof who, "%s", s_name[slot]);
+    else snprintf(who, sizeof who, "Player %d", slot + 1);
+    chat_add(slot, who, t, own);
+}
+
+int online_say(int slot, const char* text) {
     MSay m;
     int me = net_guest() ? net_slot() : 0;
-    if (!net_on() || me < 0 || text[0] == 0 || host_seconds() - s_said_at[me] < 1.0) return;
+    if (!net_on() || me < 0 || text[0] == 0) return 0;
+    /* the keyboard may be a friend's beside this PC's first player */
+    if (slot < 0 || slot >= ONLINE_PLAYERS || net_remote(slot) || net_owner(slot) != me || !online_here(slot)) slot = me;
+    if (!may_talk(me, 5, 1.0)) return 0;
     memset(&m, 0, sizeof m);
     m.h.kind = NET_K_SAY;
-    m.h.slot = (unsigned char)me;
+    m.h.slot = (unsigned char)slot;
     snprintf(m.text, sizeof m.text, "%s", text);
     net_send(net_guest() ? 0 : -1, &m, sizeof m);
-    heard(me, m.text);
+    heard(slot, m.text, 1);
+    return 1;
+}
+
+int online_ready(int slot) { return s_ready >> slot & 1; }
+void online_set_ready(int on) {
+    MReady m;
+    int me = net_slot();
+    if (!net_guest() || me <= 0) return;
+    s_ready = on ? s_ready | 1 << me : s_ready & ~(1 << me);
+    memset(&m, 0, sizeof m);
+    m.h.kind = NET_K_READY;
+    m.h.slot = (unsigned char)me;
+    m.on = on != 0;
+    net_send(0, &m, sizeof m);
 }
 
 void online_message(int peer, const void* data, int size) {
@@ -786,7 +832,7 @@ void online_message(int peer, const void* data, int size) {
     } else if (h->kind == NET_K_LOBBY && size >= (int)sizeof(MLobby) && net_guest()) {
         const MLobby* m = (const MLobby*)data;
         for (i = 1; i < ONLINE_PLAYERS; i++)   /* somebody new, before their hero is known */
-            if (s_told && i != net_slot() && s_name[i][0] == 0 && m->name[i][0] != 0) {
+            if (s_told && i != net_slot() && net_owner(i) != net_slot() && s_name[i][0] == 0 && m->name[i][0] != 0) {
                 char who[16];
                 take_text(who, m->name[i], sizeof who);
                 net_note(6.0, m->started ? "%s connected and is choosing a hero" : "%s is in the lobby", who);
@@ -795,11 +841,14 @@ void online_message(int peer, const void* data, int size) {
         g_coop.shared_loot = (m->rules & ON_RULE_LOOT) != 0;
         g_coop.shared_xp = (m->rules & ON_RULE_XP) != 0;
         g_coop.veteran = (m->rules & ON_RULE_VETERAN) != 0;
+        g_coop.hero_collision = (m->rules & ON_RULE_PASS) == 0;
         g_coop.multiplayer = m->rules & ON_RULE_HURT ? 2 : m->rules & ON_RULE_STUN ? 1 : 0;
         s_told = 1;
         s_started = m->started;
         s_max = m->max;
         s_here = m->here;
+        s_friends = m->friends;
+        s_ready = (m->ready & ~(1 << net_slot())) | (m->started ? 0 : s_ready & 1 << net_slot());   /* our own is on its way there */
         take_text(s_match, m->match, sizeof s_match);
         take_text(s_code, m->code, sizeof s_code);
         for (i = 0; i < ONLINE_PLAYERS; i++) {
@@ -807,22 +856,37 @@ void online_message(int peer, const void* data, int size) {
             s_ping[i] = m->ping[i];
         }
     } else if (h->kind == NET_K_SAY && size >= (int)sizeof(MSay)) {
-        int from = net_guest() ? h->slot : peer;
-        if (from < 0 || from >= ONLINE_PLAYERS || (net_guest() && from == net_slot())) return;
+        int from = net_guest() || (h->slot > 0 && h->slot < ONLINE_PLAYERS && net_owner(h->slot) == peer) ? h->slot : peer;
+        if (from < 0 || from >= ONLINE_PLAYERS || (net_guest() && net_owner(from) == net_slot())) return;
         if (!net_guest()) {
             MSay m = *(const MSay*)data;
+            if (!may_talk(peer, 40, 0.5)) return;   /* (many come together after a level has loaded) */
             m.h.slot = (unsigned char)from;
             for (i = 1; i < ONLINE_PLAYERS; i++)
-                if (i != from && net_connected(i)) net_send(i, &m, sizeof m);
+                if (i != peer && net_connected(i)) net_send(i, &m, sizeof m);
         }
-        heard(from, ((const MSay*)data)->text);
+        heard(from, ((const MSay*)data)->text, 0);
+    } else if (h->kind == NET_K_READY && size >= (int)sizeof(MReady) && !net_guest() && peer > 0 && peer < ONLINE_PLAYERS) {
+        if (s_started) return;
+        s_ready = ((const MReady*)data)->on ? s_ready | 1 << peer : s_ready & ~(1 << peer);
+        host_log("online: player %d is %s\n", peer + 1, online_ready(peer) ? "ready" : "not ready");
+        s_party_due = 1;
     }
+}
+
+void online_friend(int slot, int peer) {
+    int i, n = 2;
+    for (i = 1; i < slot; i++) n += online_beside(i) && net_owner(i) == peer;
+    snprintf(s_name[slot], sizeof s_name[slot], "%.12s %d", s_name[peer][0] ? s_name[peer] : "Player", n);
+    s_party_due = 1;
 }
 
 void online_peer(int peer, int here) {
     if (!here) {
         s_name[peer][0] = 0;
         s_mute &= ~(1 << peer);
+        s_ready &= ~(1 << peer);
+        memset(&s_talk[peer], 0, sizeof s_talk[peer]);
     }
     s_party_due = 1;
 }
@@ -832,6 +896,17 @@ void online_tick(void) {
     int st = net_state();
     if (g_host.headless && g_coop_test_door && host_frame_number() == g_coop_test_door) online_set_open(0);
     if (g_host.headless && g_coop_test_open && host_frame_number() == g_coop_test_open) online_set_open(1);
+    if (net_on() && !net_guest()) {   /* friends beside the host come and go */
+        static int last;
+        int i, now_here = active_players & ~1;
+        for (i = 1; i < ONLINE_PLAYERS; i++) {
+            if (net_owner(i) != 0) now_here &= ~(1 << i);
+            else if ((now_here & ~last) >> i & 1) online_friend(i, 0);
+            else if ((last & ~now_here) >> i & 1) s_name[i][0] = 0;
+        }
+        if (now_here != last) s_party_due = 1;
+        last = now_here;
+    }
     if (s_phase == ON_FINDING) {
         if (s_quick) quick_tick();
         else find_tick();

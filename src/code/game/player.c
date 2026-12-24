@@ -87,6 +87,13 @@
 #ifdef PLATFORM_PC
 #include "../../../port/host/coop.h"
 #include "../../../port/host/net_game.h"
+#include "../../../port/host/cols.h"
+#include "../../../port/host/recolor.h"
+
+/* Players 5 to 8 bring four more colours: teal, Tyrian purple, orange-red and white. The disc has no art for them, so
+   each borrows the files, names and voices of one of the four old colours and its pictures are recoloured as they
+   load (port/host/recolor.c). */
+const u8 pc_base_color[NUM_COLORS] = { 0, 1, 2, 3, 3 /* teal: green */, 1 /* purple: blue */, 2 /* orange-red: red */, 0 /* white: yellow */ };
 #endif
 
 #ifndef offsetof
@@ -101,8 +108,8 @@
  * (0xC40 bytes) then players. Declaration order is address order.
  */
 static void* potion_blit_idx[5];    /* 0x000 (0x80274EA0) potion type -> texture */
-static void* rune13_blit[4];       /* 0x014 RUNE13 icons */
-static void* quest_blit[4];        /* 0x024 QUEST_ICON blits */
+static void* rune13_blit[MAX_PLAYERS];       /* 0x014 RUNE13 icons */
+static void* quest_blit[MAX_PLAYERS];        /* 0x024 QUEST_ICON blits */
 static u8 hud_pad_034[0x4C0];      /* 0x034 (0x80274ED4) unknown; no code here uses it */
 static char tbuf[0x20];            /* 0x4F4 (0x80275394) sprintf/path scratch */
 
@@ -121,7 +128,7 @@ s32 PlayerAttacking(s32 pidx, s32 level) {
     return 0;
 }
 
-PlayerModelSlot PlayerModelData[4]; /* 0x514 (0x802753B4) */
+PlayerModelSlot PlayerModelData[MAX_PLAYERS]; /* 0x514 (0x802753B4) */
 static PlayerModelSlot *getEntry(s32 i) {
     return &PlayerModelData[i];
 }
@@ -140,7 +147,12 @@ typedef struct GotIt {
     /* 0x14 */ void* blit1;        /* count text blit */
     /* 0x18 */ void* blit2;        /* item icon blit */
 } GotIt;
-static GotIt got_it[24];           /* 0x694 (0x80275534) */
+#ifdef PLATFORM_PC
+#define GOT_ITS 64                 /* a crystal shows above every hero, and there can be eight */
+#else
+#define GOT_ITS 24
+#endif
+static GotIt got_it[GOT_ITS];      /* 0x694 (0x80275534) */
 
 f32 PlayerStartPos[3]; /* 0x934 (0x802757D4) kill_player stores
                                 * the leaving player's pos here; six other TUs
@@ -168,15 +180,15 @@ typedef struct MiniInvState {
     /* 0x1C */ s32 depth_z[2];          /* blit tex ids 0xF9F1, 0xF9F2 */
     /* 0x24 */ char* label_string;      /* current powerup label */
 } MiniInvState;
-static MiniInvState mini_inv[4];    /* 0x940 (0x802757E0) */
+static MiniInvState mini_inv[MAX_PLAYERS];    /* 0x940 (0x802757E0) */
 
-static void* level_blit[4];        /* 0x9E0 (0x80275880) BTMBK_LEVL level backdrop */
-static MBBlit* turbo_blits[4][7];        /* 0x9F0 (0x80275890) power-meter septet */
-static void* ability_blit[4][4];       /* 0xA60 (0x80275900) key icons */
-static void* bkg_key[4][8];   /* 0xAA0 (0x80275940) crystal icons */
-static void* bkg_rune[4][12];     /* 0xB20 (0x802759C0) rune-stone icons */
-static void* bkg_blit[4][6];     /* 0xBE0 (0x80275A80) portrait frame set */
-Player players[4];            /* 0xC40 (0x80275AE0), ends at 0x80282850 */
+static void* level_blit[MAX_PLAYERS];        /* 0x9E0 (0x80275880) BTMBK_LEVL level backdrop */
+static MBBlit* turbo_blits[MAX_PLAYERS][7];        /* 0x9F0 (0x80275890) power-meter septet */
+static void* ability_blit[MAX_PLAYERS][4];       /* 0xA60 (0x80275900) key icons */
+static void* bkg_key[MAX_PLAYERS][8];   /* 0xAA0 (0x80275940) crystal icons */
+static void* bkg_rune[MAX_PLAYERS][12];     /* 0xB20 (0x802759C0) rune-stone icons */
+static void* bkg_blit[MAX_PLAYERS][6];     /* 0xBE0 (0x80275A80) portrait frame set */
+Player players[MAX_PLAYERS];            /* 0xC40 (0x80275AE0), ends at 0x80282850 */
 
 
 /*
@@ -379,18 +391,24 @@ char player_desc_uc[17][4] = {
     "SUM",
 };
 
-static char* player_color[4] = {
+static char* player_color[NUM_COLORS] = {
     "yel",
     "blu",
     "red",
     "gre",
+#ifdef PLATFORM_PC
+    "gre", "blu", "red", "yel", /* pc_base_color */
+#endif
 };
 
-char* player_color_uc[4] = {
+char* player_color_uc[NUM_COLORS] = {
     "YEL",
     "BLU",
     "RED",
     "GRE",
+#ifdef PLATFORM_PC
+    "GRE", "BLU", "RED", "YEL", /* pc_base_color */
+#endif
 };
 
 static char* player_blit_color[4] = {
@@ -489,20 +507,37 @@ static const s32 lbl_80113E18[4] = { 1, 15, 37, 51 };
  * definitions, which keeps them in .data; declared with their size, MWCC
  * puts objects of 8 bytes or less in .sdata. */
 u8 heart_rate[4] = { 0x00, 0x5A, 0x3C, 0x1E };
+#ifdef PLATFORM_PC
+static u32 player_pal[NUM_COLORS] = { 0x00FFFF80, 0x0087CEEB, 0x00FFC0E0, 0x0080FF80, 0x0060F0E0, 0x00E090FF, 0x00FFA060, 0x00FFFFFF };
+static u32 player_rgb[NUM_COLORS] = { 0x00787800, 0x001E1E78, 0x00780000, 0x00006400, 0x00006464, 0x005A0064, 0x008C3200, 0x00787878 };
+static u32 player_inactive_rgb[NUM_COLORS] = { 0x005A5A1E, 0x001E1E69, 0x00642828, 0x001E4B1E, 0x001E4B4B, 0x00461E4B, 0x00643C1E, 0x00505050 };
+#else
 static u32 player_pal[4] = { 0x00FFFF80, 0x0087CEEB, 0x00FFC0E0, 0x0080FF80 };
 static u32 player_rgb[4] = { 0x00787800, 0x001E1E78, 0x00780000, 0x00006400 };
 static u32 player_inactive_rgb[4] = { 0x005A5A1E, 0x001E1E69, 0x00642828, 0x001E4B1E };
+#endif
 
-static f32 player_light_color[4][4] = {
+static f32 player_light_color[NUM_COLORS][4] = {
     { 2.0f, 2.0f, 1.5f, 0.0f },
     { 1.5f, 1.5f, 2.0f, 0.0f },
     { 2.0f, 1.5f, 1.5f, 0.0f },
     { 1.5f, 2.0f, 1.5f, 0.0f },
+#ifdef PLATFORM_PC
+    { 1.5f, 2.0f, 2.0f, 0.0f },
+    { 1.9f, 1.4f, 2.0f, 0.0f },
+    { 2.0f, 1.7f, 1.3f, 0.0f },
+    { 2.0f, 2.0f, 2.0f, 0.0f },
+#endif
 };
 
 /* box_lx 0x80120238, box_cx 0x80120240 (tutorial.c reads box_cx) */
+#ifdef PLATFORM_PC
+u16 box_lx[MAX_PLAYERS] = { 0x0, 0x80, 0x100, 0x180, 0x200, 0x280, 0x300, 0x380 };
+u16 box_cx[MAX_PLAYERS] = { 0x40, 0xC0, 0x140, 0x1C0, 0x240, 0x2C0, 0x340, 0x3C0 };
+#else
 u16 box_lx[4] = { 0x0, 0x80, 0x100, 0x180 };
 u16 box_cx[4] = { 0x40, 0xC0, 0x140, 0x1C0 };
+#endif
 
 static char sHANDOFDEATH[15] = "HANDOFDEATHPUP";
 static char sHEALTHVAMP[14] = "HEALTHVAMPPUP";
@@ -772,6 +807,9 @@ void WritePlayerInfo(s32 num) {
     s32 end;
     s32 idx;
     s32 unused[2];
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_PANEL);
+#endif
 
     if ((game_mode & 0x8000) && exit_attract != 0) {
         return;
@@ -784,7 +822,7 @@ void WritePlayerInfo(s32 num) {
         end = num + 1;
     } else {
         start = 0;
-        end = 4;
+        end = MAX_PLAYERS;
     }
     p = &players[start];
     for (i = start; i < end; i++, p++) {
@@ -910,7 +948,7 @@ void ShowRuneStones(void) {
         if (t < 0) {
             RuneDispTimer = 0;
         }
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             p = (Player *)((u8 *)&players[i]);
             s = p->state;
             if (!(p->hud_flags2 & 2)) {
@@ -939,7 +977,7 @@ void ShowRuneStones(void) {
         s32 k;
         s32 n;
 
-        for (k = 0; k < 4; k++) {
+        for (k = 0; k < MAX_PLAYERS; k++) {
             for (n = 0; n < 8; n++) {
                 if (bkg_key[k][n] != NULL) {
                     MBBlitSetHide(bkg_key[k][n], 1);
@@ -959,6 +997,91 @@ static inline void hide_power_meterCopy(s32 idx) {
         MBBlitSetHide(turbo_blits[idx][i], 1);
     }
 }
+
+#ifdef PLATFORM_PC
+/* a status panel's coin or heart, in the normal or the compact panel */
+static void pc_panel_place(MBBlit *blit, s32 left, s32 x, s32 y, s32 size, s32 cx, s32 cy, s32 csize) {
+    s32 compact = pc_cols_compact();
+    /* the compact places are given in the narrow panel; PC_COLS_PANEL narrows what it draws, and keeps an icon's size */
+    MBBlitSetPos(blit, left + (compact ? (cx + csize / 2) * 128 / PC_PANEL_W - csize / 2 : x), compact ? cy : y, 63990.0f);
+    MBBlitSetSize(blit, compact ? csize : size, compact ? csize : size);
+}
+
+/* a line of a panel whose hero has fallen, after its button (tex -1: none) */
+static void pc_panel_line(s32 num, s32 y, s32 tex, char *text) {
+    s32 x = box_lx[num] + 6;
+    f32 scale = 1.2f, wide;
+    if (!pc_cols_compact()) {
+        if (tex != -1) {
+            MBNewTempBlit(tex, x, y - 4, 0xE, 0xE)->prompt_player = num + 1;
+            x += 0xE;
+        }
+        DrawTextScaled(x, y, 1, 0xFFFFFF, scale, text);
+        return;
+    }
+    PC_COLS(PC_COLS_COMPACT);
+    x -= 1;
+    if (tex != -1) {
+        MBNewTempBlit(tex, x, y - 3, 11, 11)->prompt_player = num + 1;
+        x += 12;
+    }
+    wide = FontStringWidth(text, 1, scale);
+    if (wide > box_lx[num] + 92 - x) {
+        scale *= (box_lx[num] + 92 - x) / wide;
+    }
+    DrawTextScaled(x, y, 1, 0xFFFFFF, scale, text);
+}
+
+/* latejoin.c: a line in the panel of a new player who picks a hero; without a button it stands in the middle */
+void pc_late_panel(int num, int y, int icon, u32 color, const char *text) {
+    s32 compact = pc_cols_compact();
+    s32 room = compact ? 86 : 116, size = compact ? 11 : 14;
+    s32 left = icon != -1 ? size + 1 : 0;
+    f32 scale = 1.2f, wide = FontStringWidth((char *)text, 1, scale);
+    PC_COLS(compact ? PC_COLS_COMPACT : PC_COLS_PANEL);
+    if (wide > room - left) {
+        scale *= (room - left) / wide;
+    }
+    if (icon != -1) {
+        MBNewTempBlit(icon, box_lx[num] + 5, y - (compact ? 3 : 4), size, size)->prompt_player = num + 1;   /* their own device's button */
+        DrawTextScaled(box_lx[num] + 5 + left, y, 1, color, scale, (char *)text);
+    } else {
+        DrawTextScaled(-(compact ? box_lx[num] + PC_PANEL_W / 2 : box_cx[num]), y, 1, color, scale, (char *)text);
+    }
+}
+u32 pc_late_color(int color) { return player_pal[color & (NUM_COLORS - 1)]; }
+
+static void pc_panel_name(s32 num, u32 color, char *name) {
+    if (pc_cols_compact()) {
+        f32 scale = 0.6f, wide = FontStringWidth(name, 7, 0.6f);
+        PC_COLS(PC_COLS_COMPACT);
+        if (wide > 84.0f) {
+            scale *= 84.0f / wide;
+        }
+        DrawTextScaled(-(box_lx[num] + PC_PANEL_W / 2), 0x154, 7, color, scale, name);
+    } else {
+        DrawTextScaled(-box_cx[num], 0x153, 7, color, 0.667f, name);
+    }
+}
+
+/* keys and potions beside the level */
+static void pc_compact_counts(s32 num, u32 color) {
+    Player *p = &players[num];
+    s32 x = box_lx[num];
+    char text[16];
+    PC_COLS(PC_COLS_COMPACT);
+    if (p->keys > 0) {
+        MBBlitSetZ(MBNewTempBlit(key_blit_idx, x + 5, 0x145, 14, 14), 64000.0f);
+        sprintf(text, "%d", p->keys);
+        DrawTextScaled(x + 19, 0x148, 4, color, 0.65f, text);
+    }
+    if (p->numpotions > 0) {
+        MBBlitSetZ(MBNewTempBlit((s32)potion_blit_idx[p->potion_type[p->numpotions - 1]], x + 77, 0x145, 14, 14), 64000.0f);
+        sprintf(text, "%d", p->numpotions);
+        DrawTextScaled(x + 77 - (s32)FontStringWidth(text, 4, 0.65f), 0x148, 4, color, 0.65f, text);
+    }
+}
+#endif
 
 void write_health_and_items(s32 num) {
     Player *p = &players[num];
@@ -981,22 +1104,25 @@ void write_health_and_items(s32 num) {
         const char *fallen; /* co-op Revive: the hero can come back here; B still quits, A is not needed */
         if (game_mode == 0x4010 && p->state == 0xB && coop_fallen_text(num, &fallen)) {
             hidename = 1;
-            x = box_lx[num] + 6;
-            DrawTextScaled(x, 0x150, 1, 0xFFFFFF, 1.2f, (char *)fallen);
+            pc_panel_line(num, 0x150, -1, (char *)fallen);
             if (p->motion_state == 1) {
-                MBNewTempBlit(button_tri_tex, x, 0x160, 0xE, 0xE);
-                DrawTextScaled(x + 0xE, 0x164, 1, 0xFFFFFF, 1.2f, "Quit Game");
+                pc_panel_line(num, 0x164, button_tri_tex, "Quit Game");
             }
             timer = 0;
         } else
 #endif
     if (game_mode == 0x4010 && NumLivePlayers > 0 && p->state == 0xB && p->motion_state == 1) {
         hidename = 1;
+#ifdef PLATFORM_PC
+        pc_panel_line(num, 0x150, button_x_tex, "Wait In Tower");
+        pc_panel_line(num, 0x164, button_tri_tex, "Quit Game");
+#else
         x = box_lx[num] + 6;
         MBNewTempBlit(button_x_tex, x, 0x14C, 0xE, 0xE);
         MBNewTempBlit(button_tri_tex, x, 0x160, 0xE, 0xE);
         DrawTextScaled(x + 0xE, 0x150, 1, 0xFFFFFF, 1.2f, "Wait In Tower");
         DrawTextScaled(x + 0xE, 0x164, 1, 0xFFFFFF, 1.2f, "Quit Game");
+#endif
         timer = 0;
     }
 #ifdef PLATFORM_PC
@@ -1006,6 +1132,12 @@ void write_health_and_items(s32 num) {
         hidename = 1;
         setup_player_display(num);
         if (p->state == 0xB) {
+#ifdef PLATFORM_PC
+            if (pc_cols_compact()) {
+                PC_COLS(PC_COLS_COMPACT);
+                DrawTextScaled(-(box_lx[num] + PC_PANEL_W / 2), 0x154, 1, color, 1.2f, "IN TOWER");
+            } else
+#endif
             DrawTextScaled(-box_cx[num], 0x154, 1, color, 1.2f, "IN TOWER");
         } else {
             hidename = 0;
@@ -1018,6 +1150,13 @@ void write_health_and_items(s32 num) {
                 p->health = 9999.0f;
             }
             sprintf(time, "%d", (s32)p->health);
+#ifdef PLATFORM_PC
+            pc_panel_place(bkg_blit[num][5], box_lx[num], 0x3D, 0x165, 0x14, 45, 0x168, 14);
+            if (pc_cols_compact()) {
+                PC_COLS(PC_COLS_COMPACT);
+                DrawTextScaled(box_lx[num] + 92 - (s32)FontStringWidth(time, 4, 0.9f), 0x168, 4, player_pal[p->class_id], 0.9f, time);
+            } else
+#endif
             DrawText(box_lx[num] + 0x74 - FontStringWidth(time, 4, 1.0f), 0x167, 4, player_pal[p->class_id], time);
             MBBlitSetHide(bkg_blit[num][5], 0);
         }
@@ -1033,7 +1172,11 @@ void write_health_and_items(s32 num) {
     switch (p->display_mode) {
     case 6:
         if (hidename == 0) {
+#ifdef PLATFORM_PC
+            pc_panel_name(num, color, p->save.name);
+#else
             DrawTextScaled(-box_cx[num], 0x153, 7, color, 0.667f, p->save.name);
+#endif
         }
         break;
     case 1:
@@ -1048,10 +1191,20 @@ void write_health_and_items(s32 num) {
         }
     case 5:
         if (hidename == 0) {
+#ifdef PLATFORM_PC
+            pc_panel_name(num, color, p->save.name);
+#else
             DrawTextScaled(-box_cx[num], 0x153, 7, color, 0.667f, p->save.name);
+#endif
         }
         if (menu_on != 0 || hidename == 0) {
             sprintf(tbuf, "LV %d", p->level);
+#ifdef PLATFORM_PC
+            if (pc_cols_compact()) {
+                PC_COLS(PC_COLS_COMPACT);
+                DrawText(-(box_lx[num] + PC_PANEL_W / 2), 0x146, 1, 0xFFFFFF, tbuf);
+            } else
+#endif
             DrawText(-box_cx[num], 0x146, 1, 0xFFFFFF, tbuf);
         }
         break;
@@ -1061,6 +1214,11 @@ void write_health_and_items(s32 num) {
         break;
     }
     if (p->state != 2 && p->display_mode != 0 && PlayerWindowsHidden == 0) {
+#ifdef PLATFORM_PC
+        if (pc_cols_compact()) {
+            pc_compact_counts(num, color);
+        } else {
+#endif
         if (p->keys > 0) {
             MBBlitSetZ(MBNewTempBlit(key_blit_idx, box_lx[num] + 8, 0x143, -1, -1), 64000.0f);
             sprintf(tbuf, "%d", p->keys);
@@ -1071,6 +1229,9 @@ void write_health_and_items(s32 num) {
             sprintf(tbuf, "%d", p->numpotions);
             DrawTextScaled(box_lx[num] + 0x5C, 0x147, 4, color, 0.8f, tbuf);
         }
+#ifdef PLATFORM_PC
+        }
+#endif
     }
     if (p->health > 0.0f && full_screen_inventory_up == 0) {
         if (game_mode == 0x4010 && p->quest_state != 0 && CurWorld != 0xD) {
@@ -1150,6 +1311,13 @@ void write_gold(s32 i, s32 show) {
         }
         if (show != 0) {
             sprintf(tbuf, "%d", p->gold);
+#ifdef PLATFORM_PC
+            pc_panel_place(bkg_blit[i][4], box_lx[i], 6, 0x165, 0x14, 4, 0x169, 12);
+            if (pc_cols_compact()) {
+                PC_COLS(PC_COLS_COMPACT);
+                DrawTextScaled(box_lx[i] + 44 - (s32)FontStringWidth(tbuf, 4, 0.65f), 0x16B, 4, player_pal[p->class_id], 0.65f, tbuf);
+            } else
+#endif
             DrawText(box_lx[i] + 0x3C - FontStringWidth(tbuf, 4, 1.0f), 0x167, 4,
                         player_pal[p->class_id], tbuf);
             MBBlitSetHide((void *)*h, 0);
@@ -1314,6 +1482,9 @@ void setup_player_display(s32 num) {
     // an 8-byte conversion slot in the frame (without one: 112 -> 104 bytes).
     f32 dead0 = (f32)x;
     f32 dead1 = (f32)cidx;
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_PANEL);
+#endif
 
     del_player_blits(num);
     alttype = p->character;
@@ -1679,13 +1850,13 @@ void start_magic(f32 rangemod, s32 num, f32 *pos, u32 dmgtype, s32 type) {
 static inline s32 advance_ok(s32 me) {
     s32 j;
 
-    for (j = 0; j < 4; j++) {
+    for (j = 0; j < MAX_PLAYERS; j++) {
         s32 state;
         if (me != j && (state = PT(j)->state) != 0 && state != 2 && state != 3) {
             break;
         }
     }
-    if (j >= 4) {
+    if (j >= MAX_PLAYERS) {
         return 0;
     }
     return -1;
@@ -1707,8 +1878,12 @@ static inline void WriteName(Player* p) {
     }
     name[6] = 0;
     MBWorldToScreen(screen, p->col_pos);
+#ifdef PLATFORM_PC
+    pc_draw_label((s32)screen[0], (s32)screen[1], 7, 0xFFFFFF, 0.5f, name, 0);
+#else
     DrawTextScaled(-(s32)screen[0], (s32)screen[1], 7,
                       0xFFFFFF, 0.5f, name);
+#endif
 }
 
 /* Xbox PLAYER.OBJ anybody_playing (0x31 bytes, no GC symbol): 1 if any
@@ -1721,7 +1896,7 @@ static inline s32 anybody_playing(void) {
     s32 j;
     Player* q;
 
-    for (j = 0, q = PT(0); j < 4; j++, q++) {
+    for (j = 0, q = PT(0); j < MAX_PLAYERS; j++, q++) {
         s32 st = q->state;
 
         if (st == 1 || st == 8) {
@@ -1840,7 +2015,7 @@ s32 do_players(void) {
     if (game_mode != MG_SHOP && game_mode != MG_WORLD_SELECT && game_mode != MG_MAPSCREEN &&
         game_mode != MG_STATS) {
         DoHelp();
-        for (i = 0, p = PT(0); i < 4; i++, p++) {
+        for (i = 0, p = PT(0); i < MAX_PLAYERS; i++, p++) {
             if (p->state != 0) {
                 if (!PlayerSelectingCopy(i)) {
                     GetObjWorldMat((OBJGRP*)p->mat, p->anchor_fwd, p->anchor_pos);
@@ -1861,7 +2036,7 @@ s32 do_players(void) {
         }
         if (trig_cam_active == 1) {
             WritePlayerInfo(-1);
-            for (k = 0, p = PT(0); k < 4; k++, p++) {
+            for (k = 0, p = PT(0); k < MAX_PLAYERS; k++, p++) {
                 p->atree.animinfo.starttime = p->atree.animinfo.starttime + SPF;
             }
             return 0;
@@ -1871,7 +2046,7 @@ s32 do_players(void) {
         }
         if (cam_wait != 0) {
             if (start_of_stage != 0) {
-                for (m = 0, r = PT(0); m < 4; m++, r++) {
+                for (m = 0, r = PT(0); m < MAX_PLAYERS; m++, r++) {
                     if (r->come_to_see != 0) {
                         r->come_to_see = r->come_to_see - 1;
                     }
@@ -1892,7 +2067,7 @@ s32 do_players(void) {
         }
         if (start_of_stage == 0 || skip_wave != 0 || quit_level != 0) {
             someone_wants_to_exit = 0;
-            for (i = 0, q = PT(0); i < 4; i++, q++) {
+            for (i = 0, q = PT(0); i < MAX_PLAYERS; i++, q++) {
                 f32 maxspeed;
                 f32 len;
 
@@ -1939,7 +2114,7 @@ s32 do_players(void) {
             }
         }
     }
-    for (i = 0, p = PT(0); i < 4; i++, p++) {
+    for (i = 0, p = PT(0); i < MAX_PLAYERS; i++, p++) {
         /* `least_healthy` round-trips through it_idx here. The copies emit no code
          * (least_healthy and it_idx both live in r19), but they change register
          * allocation: dropping the second copy, or both with do_weakening
@@ -1961,7 +2136,7 @@ s32 do_players(void) {
 #ifdef PLATFORM_PC
     coop_frame();
 #endif
-    for (i = 0, r = PT(0); i < 4; i++, r++) {
+    for (i = 0, r = PT(0); i < MAX_PLAYERS; i++, r++) {
         if (game_mode == MG_PLAYER_SELECT || game_mode == MG_MAPSCREEN) {
             continue;
         }
@@ -2231,20 +2406,20 @@ s32 do_players(void) {
     }
     if (game_mode != MG_PLAYER_SELECT && game_mode != MG_WORLD_SELECT && game_mode != MG_SHOP &&
         game_mode != MG_MAPSCREEN && game_mode != MG_STATS) {
-        for (i = 0, p = PT(0); i < 4; i++, p++) {
+        for (i = 0, p = PT(0); i < MAX_PLAYERS; i++, p++) {
             if (p->state != 0 && (p->hud_flags & 1)) {
                 UpdatePlayerWorldMatCopy(p, 0);
             }
         }
     }
 #ifdef PLATFORM_PC
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         net_puppet_grabs(PT(i));   /* online: what another PC's hero touches is taken there */
     }
 #endif
-    j = firstgetidx++ % 4;
-    for (i = 0; i < 4; i++) {
-        s32 k = (j + i) % 4;
+    j = firstgetidx++ % MAX_PLAYERS;
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        s32 k = (j + i) % MAX_PLAYERS;
         Player* speaker = PT(k);
 
         speakerCopy = speaker;
@@ -2261,7 +2436,7 @@ s32 do_players(void) {
                 {
                     s32 peer;
 
-                    for (peer = 0; peer < 4; peer++) {
+                    for (peer = 0; peer < MAX_PLAYERS; peer++) {
                         if (peer != k && PT(peer)->speech_req == speaker->speech_req) {
                             PT(peer)->speech_req = NULL;
                         }
@@ -2271,12 +2446,12 @@ s32 do_players(void) {
             speaker->speech_req = NULL;
         }
     }
-    for (i = 0, p = PT(0); i < 4; i++, p++) {
+    for (i = 0, p = PT(0); i < MAX_PLAYERS; i++, p++) {
         if ((p->state == 1 || p->state == 4) && p->idle_timer != 0) {
             break;
         }
     }
-    if (i < 4 && game_mode != MG_SHOP) {
+    if (i < MAX_PLAYERS && game_mode != MG_SHOP) {
         AudioExitAnim(0, PT(i)->col_pos);
     } else {
         AudioExitAnim(2, NULL);
@@ -2440,7 +2615,7 @@ s32 all_players_go_to_same_level(void) {
     if (ExitState < 0xE && skip_wave == 0) {
         return 0;
     }
-    for (i = 0; i < 4; i++, p++) {
+    for (i = 0; i < MAX_PLAYERS; i++, p++) {
         s32 state = p->state;
         if (state == 1) {
             return 0;
@@ -2463,7 +2638,7 @@ s32 PlayerOnMovingObject(void) {
     if (game_mode != 0x4010) {
         return 0;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         Player *p = (players + i);
         if (p->state == 1) {
             worldobj *obj = p->floor_wobj;
@@ -2485,7 +2660,7 @@ s32 PlayerOnMovingObject(void) {
 BOOL OtherPlayerOnOtherMovingObject(s32 idx, worldobj *wobj0) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         Player *p = (players + i);
         if (i != idx && p->state == 1) {
             worldobj *obj = p->floor_wobj;
@@ -2530,7 +2705,7 @@ void do_heal_players(f32 amount, Player *p, f32 (*mtx)[4]) {
 
         addHealthCapped(p, amount * scale);
         snd = 0x32;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (i != p->index) {
                 Player *q = (players + i);
 
@@ -2847,7 +3022,7 @@ static inline void removeGotItBlit(void **pp) {
 static inline void clearPlayerGotIts(s32 idx) {
     s32 i;
 
-    for (i = 0; i < 24; i++) {
+    for (i = 0; i < GOT_ITS; i++) {
         if (idx == got_it[i].player) {
             got_it[i].state = 0;
             removeGotItBlit(&got_it[i].blit1);
@@ -2948,7 +3123,7 @@ static inline void player_dies(s32 i) {
         seethru_chest[i]->objgrp.node->mat[3][2] = seethru_node[i]->mat[3][2];
     }
     seethru_chest[i] = NULL;
-    for (j = 0; j < 24; j++) {
+    for (j = 0; j < GOT_ITS; j++) {
         if (got_it[j].player == i) {
             got_it[j].state = 0;
             if (got_it[j].blit1 != NULL) {
@@ -3045,7 +3220,7 @@ static inline void copyVec3Abort(f32* dst, f32* src) {
 static inline void clearPlayerGotItsAbort(s32 idx) {
     s32 i;
 
-    for (i = 0; i < 24; i++) {
+    for (i = 0; i < GOT_ITS; i++) {
         if (idx == got_it[i].player) {
             got_it[i].state = 0;
             removeGotItBlitAbort(&got_it[i].blit1);
@@ -3389,7 +3564,7 @@ s32 activate_player(s32 ii) {
         enemies[i].skip_itemcol = 0;
     }
     if (end_of_stage != 0 || ExitState >= 10 || game_mode == 0x4016) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             s32 state = players[i].state;
             if (end_of_stage != 0 || state == 5) {
                 if (state == 4 || state == 5) {
@@ -3574,7 +3749,7 @@ void load_player_geo(s32 num) {
 #ifdef PLATFORM_PC
 /* autosave: each hero has a save file: the one it was loaded from or last saved to, or for a new hero the
    first free one (never another hero's); -1: none yet */
-static s32 pc_hero_file[4] = {-1, -1, -1, -1};
+static s32 pc_hero_file[MAX_PLAYERS] = {-1, -1, -1, -1, -1, -1, -1, -1};
 s32 pc_autosaving; /* message.c: no "Accessing Memory Card" scroll for an autosave (errors still ask) */
 void host_log(const char* fmt, ...);
 s32 pc_dir_count(void);
@@ -3650,16 +3825,18 @@ s32 PlayerWriteSaveFile(s32 pidx, s32 file) {
 #ifdef PLATFORM_PC
 /* a new hero (character select) has no file yet */
 void pc_hero_file_forget(s32 pidx) {
-    if (pidx >= 0 && pidx < 4) {
+    if (pidx >= 0 && pidx < MAX_PLAYERS) {
         pc_hero_file[pidx] = -1;
         pc_pad_hero_binds_clear(pidx);
     }
 }
 
+int pc_hero_file_of(int num) { return num >= 0 && num < MAX_PLAYERS ? pc_hero_file[num] : -1; }
+
 /* the Button Mapping page changed this hero's mapping: kept with its save file at once (a new hero's goes with its
    first save) */
 void pc_hero_binds_changed(s32 pidx) {
-    if (pidx >= 0 && pidx < 4 && pc_hero_file[pidx] >= 0) {
+    if (pidx >= 0 && pidx < MAX_PLAYERS && pc_hero_file[pidx] >= 0) {
         pc_pad_hero_binds_save(pidx, pc_hero_file[pidx]);
     }
 }
@@ -3682,12 +3859,12 @@ static void pc_autosave_now(s32 pidx) {
             if (pc_dir_entry(i)->level >= 0) {
                 continue;
             }
-            for (k = 0; k < 4; k++) {
+            for (k = 0; k < MAX_PLAYERS; k++) {
                 if (k != pidx && pc_hero_file[k] == i) {
                     break;
                 }
             }
-            if (k == 4) {
+            if (k == MAX_PLAYERS) {
                 f = i;
             }
         }
@@ -3712,7 +3889,7 @@ void PlayersRestoreHealth(void) {
     s32 i;
 
     p = (Player *)((u8 *)players);
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (p->state == 8) {
             p->state = 1;
         }
@@ -3829,6 +4006,11 @@ void player_get_from_save(Player *pp, s32 alttype) {
     }
     pp->character = alttype;
     pp->class_id = pp->save.last_color;
+#ifdef PLATFORM_PC
+    if (pp->class_id < 0 || pp->class_id >= NUM_COLORS) {
+        pp->class_id = 0;   /* a hero file from a later version, or a broken one */
+    }
+#endif
     load_player_atts(pp);
     pp->gold = pp->save.stuff[alttype].gold;
     pp->numpotions = pp->save.stuff[alttype].potions;
@@ -4390,17 +4572,23 @@ s32 load_player_model(s32 num, s32 *pp, s32 color, s32 hidden) {
     s32 v;
     s32 ret;
     type = playerClassId(num);
+#ifdef PLATFORM_PC
+    if (g_coop_test_class) players[num].character = players[num].char_type = (num + g_coop_test_class - 1) % 8;
+#endif
     ret = load_player_model_sub(num, (Player *)pp, type, hidden, &PlayerModelData[num]);
     v = pp[3];
     idx = v;
     if (v >= 8) {
         idx -= 8;
     }
-    if (type < 0 || type >= 4) {
+    if (type < 0 || type >= NUM_COLORS) {
         type = num;
     }
     sprintf(tbuf, "players/%s/sfx%s", player_desc[idx], player_color[type]);
     model = MBOX_LoadModelFixed(tbuf, PlayerModelData[num].sfx_max, 0, 0, (u32)PlayerModelData[num].sfx_arena);
+#ifdef PLATFORM_PC
+    recolor_model(model, type);
+#endif
     PlayerModelData[num].sfx_arena = (void *)model;
     MLMReadFile(tbuf, "anim", PlayerModelData[num].sfx_buf_max, PlayerModelData[num].sfx_buf);
     PlayerModelData[num].sfx_remap = SetupAtreeList((atreelist *)PlayerModelData[num].sfx_buf, model, PlayerModelData[num].sfx_remap);
@@ -4425,6 +4613,9 @@ s32 load_player_model_sub(s32 num, Player *pp, s32 color, u32 hidden, PlayerMode
 
     basetype = pp->character;
     level = pp->level / 10;
+#ifdef PLATFORM_PC
+    if (g_coop_test_level) level = g_coop_test_level / 10;
+#endif
     color = players[num].class_id;
     d = basetype;
     if (basetype >= 8) {
@@ -4438,6 +4629,11 @@ s32 load_player_model_sub(s32 num, Player *pp, s32 color, u32 hidden, PlayerMode
         sprintf(tbuf, "players/%s/%s", player_desc[basetype], player_color[color]);
     }
     h = MBOX_LoadModelFixed(tbuf, pinfo->model_max, 0, 0, (u32)pinfo->arena);
+#ifdef PLATFORM_PC
+    if (hidden == 0) {
+        recolor_model(h, color);
+    }
+#endif
     loadAnimFile(tbuf, pinfo->anim_max, &pinfo->anim_buf, &pinfo->anim_remap2, h);
     pinfo->arena = (void *)h;
     pinfo->cur_class = basetype;
@@ -4470,7 +4666,7 @@ static inline void ClearGotIt(void) {
     GotIt *p = ((GotIt *)got_it);
     s32 i;
 
-    for (i = 0; i < 24; i++, p++) {
+    for (i = 0; i < GOT_ITS; i++, p++) {
         p->state = 0;
         if (p->blit2 != NULL) {
             MBRemoveBlit(p->blit2);
@@ -4494,7 +4690,7 @@ void reset_players(void) {
 
     It = -1;
     it_blit = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         reset_players_sub(i);
     }
     for (i = 0; i < 4; i++) {
@@ -4539,6 +4735,9 @@ static void reset_players_sub(s32 num) {
     s32 lx;
     s32 box_cy;
     MiniInvState* tb;
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_PANEL);
+#endif
 
     bkg_blit[num][0] = MBNewBlit(0, 0, bxat(box_lx, num), 0x130, 0x80, -1);
     bkg_blit[num][1] = MBNewBlit(0, 0, bxat(box_lx, num), 0x140, 0x80, -1);
@@ -4617,7 +4816,7 @@ static void reset_players_sub(s32 num) {
 void init_players(void) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         memset(&players[i], 0, sizeof(Player));
         players[i].class_id = i;
         players[i].index = i;
@@ -4644,7 +4843,7 @@ void setup_player_models(void) {
     s32 i;
 
     GetMaxPlayerModelSize();
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         LogfilePrintf("    Player %d... MEM=%d\n", i, BytesFree());
         sprintf(tbuf, "PLAYER %d", i);
         initEntry(i);
@@ -4660,7 +4859,7 @@ void GetMaxPlayerModelSize(void) {
     if (got_max_player_sizes != 0) {
         return;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         s = &PlayerModelData[i];
         s->model_max = 0xB800;
         s->model_buf_max = 0x4D800;
@@ -4670,7 +4869,7 @@ void GetMaxPlayerModelSize(void) {
         s->sfx_buf_max = 0xC000;
         s->sfx_arena_max = 0x18000;
     }
-    for (i = 1; i < 4; i++) {
+    for (i = 1; i < MAX_PLAYERS; i++) {
         s = &PlayerModelData[i];
         PlayerModelData[0].model_max = PlayerModelData[0].model_max;
         if ((s32)s->model_max > (s32)PlayerModelData[0].model_max) {
@@ -4695,7 +4894,7 @@ void GetMaxPlayerModelSize(void) {
             PlayerModelData[0].sfx_arena_max = s->sfx_arena_max;
         }
     }
-    for (i = 1; i < 4; i++) {
+    for (i = 1; i < MAX_PLAYERS; i++) {
         s = &PlayerModelData[i];
         s->model_max = PlayerModelData[0].model_max;
         s->model_buf_max = PlayerModelData[0].model_buf_max;
@@ -5420,7 +5619,7 @@ void do_see_thru(u8 *pp) {
         else
             name = def->name;
 
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (i != player && seethru_chest[i] == ent)
                 name = NULL;
         }
@@ -5649,7 +5848,7 @@ void SetPlayerWindows(s32 forcehide) {
     s32 j;
 
     alpha = forcehide ? 0xFF : 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         for (j = 0; j < 6; j++) {
             if (bkg_blit[i][j] != NULL) {
                 MBBlitSetAlpha(bkg_blit[i][j], alpha);
@@ -5705,8 +5904,11 @@ void do_got_it(void) {
     s32 unused[1];
     s32 type;
     s32 t;
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_PANEL);
+#endif
 
-    for (i = 0; i < 24; i++) {
+    for (i = 0; i < GOT_ITS; i++) {
         e = ((GotIt *)got_it + (i));
         type = e->player;
         switch (e->state) {
@@ -5848,7 +6050,7 @@ static inline void freeHandle(void **p) {
 void kill_got_it(s32 player) {
     s32 i;
 
-    for (i = 0; i < 0x18; i++) {
+    for (i = 0; i < GOT_ITS; i++) {
         if (player == got_it[i].player) {
             got_it[i].state = 0;
             freeHandle(&got_it[i].blit1);
@@ -5863,12 +6065,24 @@ void add_got_it(s32 who, s32 what, s32 value) {
     s32 i;
 
     p = ((GotIt *)got_it);
-    for (i = 0; i < 0x18; i++, p++) {
+#ifdef PLATFORM_PC
+    if (what == 10 || what == 13 || what == 15 || what == 16) {   /* tower.c shows these above every hero who gets them, the finder too: once is enough */
+        for (i = 0; i < GOT_ITS; i++) {
+            if (p[i].player == who && p[i].type == what && p[i].state >= 1 && p[i].state <= 3) {
+                if (p[i].state == 3) {
+                    p[i].timer = 90;
+                }
+                return;
+            }
+        }
+    }
+#endif
+    for (i = 0; i < GOT_ITS; i++, p++) {
         if (p->state == 0) {
             break;
         }
     }
-    if (i >= 0x18) {
+    if (i >= GOT_ITS) {
         return;
     }
     switch (what) {
@@ -5891,7 +6105,7 @@ void init_got_it(void) {
     s32 i;
 
     p = ((GotIt *)got_it);
-    for (i = 0; i < 0x18; i++, p++) {
+    for (i = 0; i < GOT_ITS; i++, p++) {
         p->state = 0;
         if (p->blit2 != NULL) {
             MBRemoveBlit(p->blit2);

@@ -12,10 +12,12 @@
 #include "host.h"
 #include "menu_pc.h"
 #include "prompts.h"
+#include "recolor.h"
+extern const unsigned char pc_base_color[8];   /* player.c */
 
-int pc_input_style(void);        /* port/sdk/pad.c: the device player 1 used last */
 int pc_prompt_vk(int which);           /* port/sdk/pad.c: the key that presses this GameCube button (0 A .. 3 Y) on this screen */
-unsigned pc_prompt_pad(int which);     /* ... and the controller button, a GP_ mask */
+int pc_player_style(int player);       /* port/sdk/pad.c: the device this player (1-8) plays with; 0: the one player 1 used last */
+unsigned pc_prompt_pad(int which, int player);     /* ... and the controller button, a GP_ mask */
 void pc_vk_name(int vk, char* out, int n);
 
 #define CELL PROMPT_SIZE
@@ -176,16 +178,16 @@ static void key_icon(const char* label, unsigned char* out) {
     DeleteDC(dc);
 }
 
-int prompt_key(int which) {
-    int style = pc_input_style();
+int prompt_key(int which, int player) {
+    int style = pc_player_style(player);
     load_atlas();
     if (!s_atlas || style == PAD_STYLE_GAMECUBE) return 0;
     if (style == PAD_STYLE_KEYBOARD) return 0x1000 | pc_prompt_vk(which);
-    return style << 24 | pc_prompt_pad(which);
+    return style << 24 | pc_prompt_pad(which, player);
 }
 
-int prompt_image(int which, unsigned char* rgba) {
-    int style = pc_input_style(), vk, i;
+int prompt_image(int which, int player, unsigned char* rgba) {
+    int style = pc_player_style(player), vk, i;
     char buf[32];
     load_atlas();
     if (!s_atlas || which < 0 || which >= PROMPT_COUNT) return 0;
@@ -198,7 +200,7 @@ int prompt_image(int which, unsigned char* rgba) {
     case PAD_STYLE_PLAYSTATION:
     case PAD_STYLE_NINTENDO: {
         static const unsigned face[4] = {GP_A, GP_B, GP_X, GP_Y};
-        unsigned bit = pc_prompt_pad(which);
+        unsigned bit = pc_prompt_pad(which, player);
         for (i = 0; i < 4; i++)
             if (bit == face[i]) {
                 copy_icon((style == PAD_STYLE_XBOX ? IC_XBOX : style == PAD_STYLE_PLAYSTATION ? IC_PS : IC_NIN) + i, rgba);
@@ -222,8 +224,8 @@ int prompt_image(int which, unsigned char* rgba) {
     return 0;
 }
 
-const char* prompt_start_name(void) {
-    switch (pc_input_style()) {
+const char* prompt_start_name(int player) {
+    switch (pc_player_style(player)) {
     case PAD_STYLE_XBOX: return "MENU";
     case PAD_STYLE_PLAYSTATION: return "OPTIONS";
     case PAD_STYLE_NINTENDO: return "PLUS"; /* the game fonts have no "+" glyph */
@@ -244,7 +246,8 @@ static HCURSOR make_cursor(int style, int colour, int px) {
     HDC dc;
     HBITMAP color, mask;
     HCURSOR cur;
-    int x, y, cell = IC_POINTER + style * 10 + (px > SMALL_PX) * 5 + colour, ax = (cell % 8) * CELL, ay = (cell / 8) * CELL;
+    /* colours 5 to 8 (players 5 to 8) are recoloured from one of 1 to 4, as the heroes are */
+    int x, y, cell = IC_POINTER + style * 10 + (px > SMALL_PX) * 5 + (colour > 4 ? pc_base_color[colour - 1] + 1 : colour), ax = (cell % 8) * CELL, ay = (cell / 8) * CELL;
     memset(&bh, 0, sizeof bh);
     bh.bV5Size = sizeof bh;
     bh.bV5Width = px;
@@ -271,7 +274,9 @@ static HCURSOR make_cursor(int style, int colour, int px) {
                     const unsigned char* s = s_atlas + ((ay + sy) * ATLAS_W + ax + sx) * 4;
                     float wx = (x1 < sx + 1 ? x1 : sx + 1) - (x0 > sx ? x0 : sx);
                     float w = wx * ((y1 < sy + 1 ? y1 : sy + 1) - (y0 > sy ? y0 : sy)) * s[3];
-                    for (c = 0; c < 3; c++) sum[c] += s[c] * w;
+                    unsigned char rgb[3] = {s[0], s[1], s[2]};
+                    if (colour > 4) recolor_rgb(colour - 1, rgb);
+                    for (c = 0; c < 3; c++) sum[c] += rgb[c] * w;
                     sum[3] += w;
                 }
             for (c = 0; c < 3; c++) d[2 - c] = (unsigned char)(sum[3] > 0 ? sum[c] / sum[3] + 0.5f : 0); /* BGRA */
@@ -290,12 +295,12 @@ static HCURSOR make_cursor(int style, int colour, int px) {
 }
 
 HCURSOR prompt_cursor(int style, int colour, int px) {
-    static HCURSOR made[5];
-    static int made_as[5];   /* size and style */
+    static HCURSOR made[9];
+    static int made_as[9];   /* size and style */
     HCURSOR old;
     load_atlas();
     if (!s_atlas) return NULL;
-    if (colour < 0 || colour > 4) colour = 0;
+    if (colour < 0 || colour > 8) colour = 0;
     if (px < 32) px = 32;
     if (px > CELL) px = CELL;
     if (style < 0 || style > 3) style = 0;

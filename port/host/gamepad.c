@@ -1,11 +1,13 @@
 /* Game controllers for the PC host: SDL2 (SDL2.dll beside the program, loaded at run time) when it is there, so
  * Xbox, PlayStation 3/4/5, Switch Pro/Joy-Con and other pads all work with SDL's mapping; otherwise XInput only.
- * Controllers take slots 1-4 in the order they were connected; a slot frees when its controller goes away.
+ * Controllers take slots 1-8 in the order they were connected; a slot frees when its controller goes away.
  * Each pad is reported as an Xbox-style layout (A = bottom face button, B = right, X = left, Y = top). */
 #include <windows.h>
 #include <string.h>
 #include "gamepad.h"
 #include "host.h"
+
+#define NSLOT 8   /* XInput itself knows four */
 
 /* ---- SDL2, by hand (no SDL headers or import library needed) ---- */
 typedef struct SDL_GC SDL_GC;
@@ -47,7 +49,7 @@ static struct {
 static struct {
     SDL_GC* gc;
     int instance;
-} s_slot[4];
+} s_slot[NSLOT];
 
 /* ---- XInput fallback ---- */
 typedef struct { WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } XPad;
@@ -57,7 +59,7 @@ typedef struct { WORD left, right; } XVibration;
 typedef DWORD(WINAPI* XInputSetState_t)(DWORD, XVibration*);
 static XInputGetState_t s_xinput;
 static XInputSetState_t s_xinput_set;
-static DWORD s_xinput_retry[4];   /* an empty XInput slot is slow to ask: ask again only every 2 s */
+static DWORD s_xinput_retry[NSLOT];   /* an empty XInput slot is slow to ask: ask again only every 2 s */
 
 static int s_backend;             /* 0 none, 1 SDL2, 2 XInput */
 
@@ -133,7 +135,7 @@ void gamepad_update(void) {
     int i, n, k;
     if (s_backend != 1) return;
     sdl.update();
-    for (k = 0; k < 4; k++) {
+    for (k = 0; k < NSLOT; k++) {
         if (s_slot[k].gc && !sdl.attached(s_slot[k].gc)) {
             host_log("controllers: slot %d disconnected\n", k + 1);
             sdl.close(s_slot[k].gc);
@@ -145,11 +147,11 @@ void gamepad_update(void) {
         int id, used = 0;
         if (!sdl.is_gc(i)) continue;
         id = sdl.dev_instance(i);
-        for (k = 0; k < 4; k++)
+        for (k = 0; k < NSLOT; k++)
             if (s_slot[k].gc && s_slot[k].instance == id) used = 1;
         if (used) continue;
-        for (k = 0; k < 4 && s_slot[k].gc; k++) {}
-        if (k == 4) break;
+        for (k = 0; k < NSLOT && s_slot[k].gc; k++) {}
+        if (k == NSLOT) break;
         s_slot[k].gc = sdl.open(i);
         if (s_slot[k].gc) {
             s_slot[k].instance = sdl.joy_instance(sdl.joystick(s_slot[k].gc));
@@ -161,8 +163,8 @@ void gamepad_update(void) {
 /* The GameCube pad has one motor, on or off; the game also keeps a strength per vibe (0.2-1.0, the PS2/Xbox
  * pads' level), so PC pads get that strength on both motors. SDL stops a rumble after its duration: a rumble
  * still on is sent again before then (gamepad_get, every frame). */
-static float s_rumble[4];
-static DWORD s_rumble_sent[4];
+static float s_rumble[NSLOT];
+static DWORD s_rumble_sent[NSLOT];
 
 static void rumble_send(int k) {
     WORD lo = (WORD)(s_rumble[k] * 0xC000), hi = (WORD)(s_rumble[k] * 0x9000);
@@ -176,7 +178,7 @@ static void rumble_send(int k) {
 
 int gamepad_get(int slot, GamepadState* out) {
     memset(out, 0, sizeof *out);
-    if (slot < 1 || slot > 4) return 0;
+    if (slot < 1 || slot > (s_backend == 2 ? 4 : NSLOT)) return 0;
     if (s_rumble[slot - 1] > 0 && GetTickCount() - s_rumble_sent[slot - 1] > 1000) rumble_send(slot - 1);
     if (s_backend == 1) {
         /* SDL buttons: A B X Y Back Guide Start LS RS LB RB DUp DDown DLeft DRight */
@@ -221,7 +223,7 @@ int gamepad_get(int slot, GamepadState* out) {
 }
 
 void gamepad_rumble(int slot, float strength) {
-    if (slot < 1 || slot > 4) return;
+    if (slot < 1 || slot > (s_backend == 2 ? 4 : NSLOT)) return;
     if (strength < 0) strength = 0;
     if (strength > 1) strength = 1;
     if (strength == s_rumble[slot - 1]) return;
@@ -231,6 +233,6 @@ void gamepad_rumble(int slot, float strength) {
 
 void gamepad_rumble_all_off(void) {
     int k;
-    for (k = 0; k < 4; k++)
+    for (k = 0; k < NSLOT; k++)
         if (s_rumble[k] > 0) { s_rumble[k] = 0; rumble_send(k); }
 }

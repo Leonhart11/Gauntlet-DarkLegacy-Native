@@ -36,7 +36,7 @@ typedef struct GamepadState {
 
 void gamepad_init(void);
 void gamepad_update(void);                        /* once per read of all pads */
-int gamepad_get(int slot, GamepadState* out);     /* slot 1-4; 0 when nothing is there */
+int gamepad_get(int slot, GamepadState* out);     /* slot 1-8; 0 when nothing is there */
 void gamepad_rumble(int slot, float strength);   /* 0 stops; 0..1 how hard (the game's vibe level) */
 void gamepad_rumble_all_off(void);              /* quitting: no pad left buzzing */
 

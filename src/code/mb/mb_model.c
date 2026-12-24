@@ -21,8 +21,8 @@
 /* ---- data ---- */
 s32 model_count;
 s32 bg_model;
-MBBgLoadInfo model_info[21];
-char model_name[21][0x20];
+MBBgLoadInfo model_info[MAX_MODELS];
+char model_name[MAX_MODELS][0x20];
 s32 lock_model_count[4];
 s32 mb_model_unused[7];
 
@@ -302,7 +302,7 @@ s32 MBOX_AllocModelMem(s32 geosize, s32 texsize, const char *desc) {
         sizeadd = geosize + texsize;
         bytesfree = BytesFree();
         oldcount = mem_count;
-        if (idx >= 21) {
+        if (idx >= MAX_MODELS) {
             FatalErrorC("MBOX_AllocModel: > max models", 0x800000);
         }
         if (sizeadd > bytesfree) {

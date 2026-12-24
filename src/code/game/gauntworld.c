@@ -770,7 +770,7 @@ void GauntWorldInit(void) {
     start_enemyinfo = 0;
     if (BossType >= 0 && BossType < 0x2B) {
         QuestItemState = 0;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             InitPlayerQuestState(i);
         }
     }
@@ -820,7 +820,7 @@ void GauntWorldInit(void) {
     SetupEnemyTexMods();
     SetupWeaponPowerupTexMods();
     SetupItemTexMods();
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         SetupPlayerTexMods(i);
     }
     InitEffects();

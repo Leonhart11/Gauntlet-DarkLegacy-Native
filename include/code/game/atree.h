@@ -138,9 +138,9 @@ typedef struct atreeinfo {
     s32 offset;
 } atreeinfo; /* 0x24 */
 
-extern void* AtreeListList[24];
-extern char AtreeListPrefix[24][0x10];
-extern s32 AtreeListModel[24];
+extern void* AtreeListList[MAX_ATREE_LISTS];
+extern char AtreeListPrefix[MAX_ATREE_LISTS][0x10];
+extern s32 AtreeListModel[MAX_ATREE_LISTS];
 extern s32 NumAtreeList;
 extern s32 MaxNumAnimData;
 extern s32 MaxNumAnodes;

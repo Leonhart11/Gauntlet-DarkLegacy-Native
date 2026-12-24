@@ -130,7 +130,11 @@ typedef struct Enemy {
     f32 damage;                        /* 0x2A0 pending damage           */
     s32 damagetype;                    /* 0x2A4                          */
     f32 damagedir[3];                  /* 0x2A8                          */
+#ifdef PLATFORM_PC
+    f32 pad0x2b4[5];                   /* fxhittime: at the end, for eight players */
+#else
     f32 fxhittime[5];                  /* 0x2B4                          */
+#endif
     s32 fxhitidx;                      /* 0x2C8                          */
     s16 attack_index;                  /* 0x2CC                          */
     s16 attack_count;                  /* 0x2CE                          */
@@ -186,6 +190,9 @@ typedef struct Enemy {
     s32 alpha;                         /* 0x388                          */
     f32 prev_frame;                    /* 0x38C                          */
     s32 anim_done;                     /* 0x390                          */
+#ifdef PLATFORM_PC
+    f32 fxhittime[MAX_PLAYERS + 1];    /* 0: not a player's */
+#endif
 } Enemy;                               /* size 0x394 (916) */
 
 /* -- one enemy_table entry: type id, description and model prefix -- */

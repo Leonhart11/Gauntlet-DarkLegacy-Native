@@ -324,7 +324,7 @@ void DoHelp(void) {
         }
     }
     n = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         state = players[i].state;
         if (state == 1) {
             break;
@@ -334,7 +334,7 @@ void DoHelp(void) {
         }
         n++;
     }
-    if (n == 4) {
+    if (n == MAX_PLAYERS) {
         help_time = 0;
     }
     if (help_flag == 0) {
@@ -385,7 +385,7 @@ static inline void set_help_displayed(int num, int pidx) {
 
     if (pidx < 0) {
         lo = 0;
-        hi = 3;
+        hi = MAX_PLAYERS - 1;
     } else {
         lo = pidx;
         hi = pidx;
@@ -443,7 +443,7 @@ int NewHelp(int num, int pnum, void *pos) {
     }
     if ((num <= 0x1C || (num >= 0x2C && num <= 0x2D) || num == 0x37 || num == 0x50)
         && game_mode != 0x8006 && game_mode != 0x8003 && help_interval > 0) return 0;
-    col = pnum >= 0 ? pnum : 4;
+    col = pnum >= 0 ? BASE_COLOR(pnum) : 4;
     if (pnum < 0) pnum = 0;
     help_lang = 0;
     if (pos != 0) {
@@ -709,7 +709,7 @@ int help_displayed(int num, int pidx) {
     Player *p;
     if (pidx < 0) {
         pidx = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         end = pidx;
     }

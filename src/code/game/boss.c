@@ -66,7 +66,13 @@ static f32 HealthMeterValue[3];
 static f32 HealthMeterMaxValue[3];
 static s32 HealthMeterXL[3];
 static s32 HealthMeterXR[3];
+#ifdef PLATFORM_PC
+#define MAX_SPEW 128        /* eight heroes' coins are 40 a time (up to 5 each) */
+static ITEMSPEW SpewItems[MAX_SPEW];
+#else
 static ITEMSPEW SpewItems[32];
+#define MAX_SPEW 0x20
+#endif
 f32 BossStartPos[3];
 
 /* .sbss */
@@ -172,7 +178,7 @@ void BossDeath(void) {
 #ifdef PLATFORM_PC
     if (!net_follows())   /* online the host gives it to everybody who is there */
 #endif
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         s32 state = players[i].state;
         if (state == 1 || state == 8) {
             PlayerGiveShard(i, GetWorldOrder(CurWorld));
@@ -320,7 +326,7 @@ void HealthMeterUpdate(s32 idx, f32 health) {
 s32 StartSpewItem(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *pos, f32 *vel, f32 time) {
     f32 mat[4][4];
 
-    if (NumSpewItems >= 0x20) {
+    if (NumSpewItems >= MAX_SPEW) {
         return -1;
     }
     CopyMat4(unitmat, (f32 *)mat);
@@ -350,7 +356,7 @@ s32 StartSpewItem(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *p
 #ifdef PLATFORM_PC
 /* online: the host's boss threw it */
 void pc_item_thrown(Item *item, f32 *vel) {
-    if (NumSpewItems < 0x20) {
+    if (NumSpewItems < MAX_SPEW) {
         SpewItems[NumSpewItems].item = item;
         SpewItems[NumSpewItems].vel[0] = vel[0];
         SpewItems[NumSpewItems].vel[1] = vel[1];
@@ -415,7 +421,7 @@ void ProcessSpewItems(void) {
 static inline s32 StartSpewItemCopy(s32 type, s32 subtype, char *desc, s32 value, s32 prop, f32 *pos, f32 *vel, f32 time) {
     f32 mat[4][4];
 
-    if (NumSpewItems >= 0x20) {
+    if (NumSpewItems >= MAX_SPEW) {
         return -1;
     }
     CopyMat4(unitmat, (f32 *)mat);
@@ -513,6 +519,20 @@ static void SkorneSpewItems(f32 *pos, f32 *vel, f32 yawrange) {
     f32 yaw;
     s32 i;
 
+#ifdef PLATFORM_PC
+    {   /* four pieces, as ever, or one for each hero */
+        s32 n = NumActivePlayers > 4 ? NumActivePlayers : 4;
+        dyaw = 2.0f * yawrange / n;
+        yaw = -yawrange + 0.5 * dyaw;
+        for (i = 0; i < n; i++) {
+            CoinIconInfo *b = &boss1_items[i % 4];
+            YawVec3(vel, tvel, yaw);
+            StartSpewItem(1, 9, b->name, b->value, b->properties, pos, tvel, b->duration);
+            yaw += dyaw;
+        }
+        return;
+    }
+#endif
     dyaw = 2.0f * yawrange / 4.0f;
     yaw = -yawrange + 0.5 * dyaw;
     for (i = 0; i < 4; i++) {

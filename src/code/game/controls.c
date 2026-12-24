@@ -38,7 +38,7 @@ typedef struct SMTAB {
 } SMTAB;
 
 typedef struct PadCmds {
-    u32 cmd[4];
+    u32 cmd[MAX_PLAYERS];
 } PadCmds;
 
 typedef struct VibeState {
@@ -50,18 +50,19 @@ typedef struct VibeState {
 
 /* --- .data --- */
 /* rep_speed: auto-repeat delay ladder (frames) */
-/* (assign_controller reaches pad_to_player as rep_speed + 18: GC_ORDERED_DATA keeps the three in this order on the PC) */
-static s32 rep_speed[14] GC_ORDERED_DATA(gdlctl, 01) = { 30, 20, 10, 6, 3, 3, 3, 3, 2, 2, 2, 2, 1, -1 };
+/* (assign_controller reaches pad_to_player as rep_speed + 18; the PC version uses the arrays by name) */
+static s32 rep_speed[14] = { 30, 20, 10, 6, 3, 3, 3, 3, 2, 2, 2, 2, 1, -1 };
 /* player -> pad assignment */
-static s32 player_to_pad[4] GC_ORDERED_DATA(gdlctl, 02) = { -1, -1, -1, -1 };
-/* pad -> player assignment */
-static s32 pad_to_player[8] GC_ORDERED_DATA(gdlctl, 03) = { -1, -1, -1, -1, 0, 0, 0, 0 };
 #ifdef PLATFORM_PC
-void OSPanic(const char* file, int line, const char* msg, ...);
-__attribute__((constructor)) static void pc_check_ctl_block(void) {
-    if (!GC_AT_OFFSET(rep_speed, 18 * sizeof(s32), pad_to_player))
-        OSPanic("controls.c", 0, "controls block layout differs from the GameCube");
-}
+static s32 player_to_pad[MAX_PLAYERS] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+#else
+static s32 player_to_pad[4] = { -1, -1, -1, -1 };
+#endif
+/* pad -> player assignment */
+#ifdef PLATFORM_PC
+static s32 pad_to_player[MAX_PLAYERS] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+#else
+static s32 pad_to_player[8] = { -1, -1, -1, -1, 0, 0, 0, 0 };
 #endif
 /* scePadPortOpen done flags [port][slot] */
 static s32 pad_port_opened[2][4] = {
@@ -182,7 +183,11 @@ static SMTAB joy_tables = {
 static f32 vibe_inten[5] = { 0.2f, 0.4f, 0.6f, 0.8f, 1.0f };
 
 /* .rodata */
+#ifdef PLATFORM_PC
+static const PadCmds vibe_off_cmds = { { 2, 2, 2, 2, 2, 2, 2, 2 } };
+#else
 static const PadCmds vibe_off_cmds = { { 2, 2, 2, 2 } };
+#endif
 /* unreferenced pad-dump format; the original .rodata holds it after vibe_off_cmds (that symbol's
  * 0x58 bytes cover both); removing it shifts .rodata */
 static const char sPadDbgFmt[] = "llo %2d lhi %2d rlo %2d rhi %2d tri %2d circle %2d x %2d  square %2d  \n";
@@ -194,33 +199,33 @@ static s32 mtap_conn_checked[2] = { 0, 0 };
 /* --- .bss --- */
 /* pad state: levels, old levels, right-stick direction bits (right_jstick: Xbox CONTROLS.OBJ name,
  * [4] between old_plr_levels and plr_repedges there too), edges, repeat edges, sw_cnt, sw_idx */
-static u32 plr_levels[4];
-static u32 old_plr_levels[4];
-static u32 right_jstick[4];
-static u32 plr_edges[4];
-static u32 plr_repedges[4];
-static u32 plr_sw_cnt[4];
-static s32 plr_sw_idx[4];
-static s32 sw_cnt[4][12];
-static s32 sw_idx[4][12];
+static u32 plr_levels[MAX_PLAYERS];
+static u32 old_plr_levels[MAX_PLAYERS];
+static u32 right_jstick[MAX_PLAYERS];
+static u32 plr_edges[MAX_PLAYERS];
+static u32 plr_repedges[MAX_PLAYERS];
+static u32 plr_sw_cnt[MAX_PLAYERS];
+static s32 plr_sw_idx[MAX_PLAYERS];
+static s32 sw_cnt[MAX_PLAYERS][12];
+static s32 sw_idx[MAX_PLAYERS][12];
 /* aallPadDmaBuffer, aiPadPhase/Type/LastState/TermID */
-static u8 aallPadDmaBuffer[0x100];
-static s32 aiPadPhase[4];
-static s32 aiPadType[4];
-static s32 aiPadLastState[4];
-static s32 aiPadTermID[4];
+static u8 aallPadDmaBuffer[0x40 * MAX_PLAYERS];
+static s32 aiPadPhase[MAX_PLAYERS];
+static s32 aiPadType[MAX_PLAYERS];
+static s32 aiPadLastState[MAX_PLAYERS];
+static s32 aiPadTermID[MAX_PLAYERS];
 /* per-player special-move recognizer state (13 {step,timer} pairs) */
-static u8 SpecialMoves[4][0x68];
+static u8 SpecialMoves[MAX_PLAYERS][0x68];
 /* JoyAng / JoyMag lookup tables */
 static f32 JoyAng[7][7];
 static f32 JoyMag[7][7];
 /* per-player rumble state (do_vibe, serve_vibes) */
-static VibeState vibes[4];
+static VibeState vibes[MAX_PLAYERS];
 /* per-player assembled control state */
-PLAYERCONTROL PlayerControl[4];
-u32 JoyRepEdges[4];
-u32 JoyEdges[4];
-u32 JoyLevels[4];
+PLAYERCONTROL PlayerControl[MAX_PLAYERS];
+u32 JoyRepEdges[MAX_PLAYERS];
+u32 JoyEdges[MAX_PLAYERS];
+u32 JoyLevels[MAX_PLAYERS];
 
 /* --- .sbss --- */
 /* MWCC lays .sbss out in reverse definition order, so these are defined from the
@@ -237,7 +242,7 @@ s32 updated;
 s32 ctrls_mutex;
 s32 ctrls_initialized;
 s32 mtap_lib;
-u8 abHasActuator[4];
+u8 abHasActuator[MAX_PLAYERS];
 s32 joy_port_state;
 /* pad-port lock that serve_mtap spins on; volatile is needed: without it
  * the spin loop does not reload it and main.dol changes. */
@@ -258,7 +263,7 @@ u64 AuxLevels;
 BOOL active_player_edge(u32 mask) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (players[i].state != 0 && (mask & PlayerControl[i].edges)) {
             return TRUE;
         }
@@ -268,14 +273,14 @@ BOOL active_player_edge(u32 mask) {
 
 /* Defined here, after PlayerControl's first use, they land between PlayerControl
  * and JoyRepEdges; defined with the other .bss statics, .bss changes. */
-static f32 analog_right_ang[4];
-static f32 analog_right_mag[4];
-static f32 analog_left_ang[4];
-static f32 analog_left_mag[4];
-static u32 accum_right_jstick[4];
-static u32 accum_plr_levels[4];
-static u32 StartEdges[4];
-static u32 JoyPrevLevels[4];
+static f32 analog_right_ang[MAX_PLAYERS];
+static f32 analog_right_mag[MAX_PLAYERS];
+static f32 analog_left_ang[MAX_PLAYERS];
+static f32 analog_left_mag[MAX_PLAYERS];
+static u32 accum_right_jstick[MAX_PLAYERS];
+static u32 accum_plr_levels[MAX_PLAYERS];
+static u32 StartEdges[MAX_PLAYERS];
+static u32 JoyPrevLevels[MAX_PLAYERS];
 s32 and_edges(u32 mask);
 
 static inline s32 new_ctrlCopy(u32 mask, s32 player) {
@@ -301,10 +306,10 @@ void controls_remove_active_player(s32 plyr) {
     int i;
 
     if (plyr == -1) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             player_to_pad[i] = -1;
         }
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             plr_edges[i] = 0;
             plr_repedges[i] = 0;
             pad_to_player[i] = -1;
@@ -321,7 +326,7 @@ void controls_remove_active_player(s32 plyr) {
     }
 
     active_players = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (player_to_pad[i] != -1) {
             active_players |= 1 << i;
         }
@@ -330,7 +335,7 @@ void controls_remove_active_player(s32 plyr) {
 s32 controls_first_active_player(void) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (player_to_pad[i] != -1) {
             return i;
         }
@@ -358,7 +363,7 @@ s32 new_menu_accept(s32 hc, s32 startok) {
 
 s32 start_no_assignment(void) {
     s32 i;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (plr_levels[i] & 0x40000) {
             return 1;
         }
@@ -438,7 +443,7 @@ s32 new_up(s32 hc) {
 BOOL any_level(u32 mask) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (mask & plr_levels[i]) {
             return TRUE;
         }
@@ -448,7 +453,7 @@ BOOL any_level(u32 mask) {
 BOOL any(u32 mask) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if ((mask & plr_levels[i]) && !(mask & old_plr_levels[i])) {
             return TRUE;
         }
@@ -483,7 +488,7 @@ s32 and_edges(u32 mask) {
     s32 present;
     s32 r;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         hit = 0;
         present = isPresent(i);
         if (!present) {
@@ -516,6 +521,30 @@ BOOL assigned_controller(s32 ctrl) {
     return FALSE;
 }
 
+#ifdef PLATFORM_PC
+/* a controller plays the hero of its own number where that place is free, else the first free one */
+s32 assign_controller(s32 ctrl) {
+    s32 slot = ctrl;
+    s32 i;
+
+    if (controller_lost != 0 || ctrl < 0 || ctrl >= MAX_PLAYERS) {
+        return -1;
+    }
+    if (pad_to_player[ctrl] >= 0) {
+        return pad_to_player[ctrl];
+    }
+    for (i = 0; player_to_pad[slot] != -1; i++) {
+        if (i == MAX_PLAYERS) {
+            return -1;
+        }
+        slot = i;
+    }
+    player_to_pad[slot] = ctrl;
+    pad_to_player[ctrl] = slot;
+    active_players |= 1 << slot;
+    return slot;
+}
+#else
 s32 assign_controller(s32 ctrl) {
     s32* map;
     s32 slot;
@@ -546,7 +575,7 @@ s32 assign_controller(s32 ctrl) {
         active_players |= 1 << slot;
         return slot;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = (s32 *)((u8 *)player_to_pad + i * sizeof(s32));
         if (*p == -1) {
             *p = ctrl;
@@ -557,6 +586,7 @@ s32 assign_controller(s32 ctrl) {
     }
     return -1;
 }
+#endif
 
 /* PS2/Xbox joyEndShake (vibe_off calls it); GC drops the abHasActuator[portnum] test. */
 static inline void joyEndShake(s32 portnum) {
@@ -572,7 +602,7 @@ void vibrators_off(void) {
     PadCmds cmds = vibe_off_cmds;
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (vibes[i].active != 0) {
             vibes[i].timer = 0;
             vibes[i].active = 0;
@@ -594,6 +624,16 @@ static inline void joyBeginShake(s32 portnum, f32 intensity) {
         scePadSetActDirect(portnum / 4, portnum & 3, actdirect);
     }
 }
+#ifdef PLATFORM_PC
+void do_vibe(s32 p, s32 amt, s32 ticks) {
+    if (p >= 0 && p < MAX_PLAYERS && PlayerControl[p].rumble != 0 && amt >= 0) {
+        joyBeginShake(player_to_pad[p], vibe_inten[amt > 4 ? 4 : amt]);
+        PADControlMotor(player_to_pad[p], 1);
+        vibes[p].active = 1;
+        vibes[p].timer = ticks;
+    }
+}
+#else
 void do_vibe(s32 p, s32 amt, s32 ticks) {
     char *base = (char *)plr_levels;
     /* PlayerControl[player].rumble (+0x6A8) and vibes[player] (+0x658, +0x65C), addressed
@@ -612,6 +652,7 @@ void do_vibe(s32 p, s32 amt, s32 ticks) {
         *(s32 *)(base + p * 8 + 0x65C) = ticks;
     }
 }
+#endif
 
 s32 joyReadPad(s32 port, PadButton *pbuttonlist);
 
@@ -625,9 +666,11 @@ u8 joyGetStatus(s32 idx, PadButton *pbuttonlist) {
 
     port = idx / 4;
     slot = idx & 3;
+#ifndef PLATFORM_PC /* a multitap's extra slots; every place is a real one here */
     if (mtap_status[port] == 3 && slot > 0) {
         return 0;
     }
+#endif
     if (pad_port_opened[port][slot] == 0) {
         return 0;
     }
@@ -903,7 +946,7 @@ static inline void ResetPlayerControlsCopy(s32 val) {
     s32 i;
     s32 j;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         ClearPlayerControl(i, 0);
         for (j = 0; j < 12; j++) {
             sw_cnt[i][j] = val;
@@ -946,7 +989,7 @@ void ResetPlayerControls(void) {
     s32 j;
 
     disable_player_controls = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         ClearPlayerControlCopy(i, 0);
         for (j = 0; j < 12; j++) {
             sw_cnt[i][j] = 0;
@@ -970,7 +1013,7 @@ void InitPlayerControls(void) {
     int i, j;
 
     disable_player_controls = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         clear_button_records_32964(SpecialMoves[i]);
         PlayerControl[i].inactive = 0;
         PlayerControl[i].levels = 0;
@@ -1001,7 +1044,7 @@ void ClearPlayerControl(s32 idx, s32 inactive_frames);
 static inline void ClearControlsCopy(s32 value) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         old_plr_levels[i] = right_jstick[i] = plr_levels[i] = plr_edges[i] = plr_repedges[i] = value;
     }
 }
@@ -1013,7 +1056,7 @@ void ClearAllPlayerControls(s32 inactive_frames) {
         ClearControlsCopy(0);
         inactive_frames = -inactive_frames;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         PlayerControl[i].inactive = inactive_frames;
         PlayerControl[i].levels = 0;
         PlayerControl[i].edges = 0;
@@ -1062,7 +1105,7 @@ static inline void joyEndShakeCopy(s32 portnum) {
 static inline void ClearAllPlayerControlStates(void) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         PlayerControl[i].inactive = 0;
         PlayerControl[i].levels = 0;
         PlayerControl[i].edges = 0;
@@ -1082,7 +1125,7 @@ static inline void serve_vibes(void) {
     s32 *timer;
     s32 *p;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &vibes[i].active;
         if (*p != 0) {
             timer = &vibes[i].timer;
@@ -1101,7 +1144,7 @@ static inline void print_edges(void) {
     s32 k;
     PLAYERCONTROL *e;
 
-    for (k = 0; k < 4; k++) {
+    for (k = 0; k < MAX_PLAYERS; k++) {
         e = &PlayerControl[k];
         if (e->edges != 0) {
             for (j = 8; j <= 17; j++) {
@@ -1130,8 +1173,8 @@ int host_frame_number(void);
    offset from the player on screen is turned back into a ground direction (the screen images of one step along
    world x and z at the player give the 2x2 map) and handed to the game as the right stick's fire angle, which
    pmotion.c already uses to face, aim and strafe (camera-relative, as the stick is). */
-s32 pc_mouse_aimed[4]; /* this frame's fire angle came from the mouse: pmotion.c then fires only on a button */
-f32 pc_mouse_world_yaw[4]; /* that aim as a world heading (pmotion.c faces it exactly, whatever camera yaw it uses) */
+s32 pc_mouse_aimed[MAX_PLAYERS]; /* this frame's fire angle came from the mouse: pmotion.c then fires only on a button */
+f32 pc_mouse_world_yaw[MAX_PLAYERS]; /* that aim as a world heading (pmotion.c faces it exactly, whatever camera yaw it uses) */
 #define PC_AIM_HEIGHT 3.5f /* shots leave this far above the feet (measured) */
 float gfx_wide_factor(void);
 int pc_pad_keyboard_player(void);
@@ -1139,7 +1182,7 @@ int pc_pad_keyboard_player(void);
    followed live while they pick it; 0 while they are not in the game or have no hero yet. */
 int pc_mouse_hero_colour(void) {
     s32 n, pad = pc_pad_keyboard_player();
-    for (n = 0; pad >= 0 && n < 4; n++) {
+    for (n = 0; pad >= 0 && n < MAX_PLAYERS; n++) {
         const Player* p = &players[n];
         if (player_to_pad[n] != pad) {
             continue;
@@ -1151,7 +1194,7 @@ int pc_mouse_hero_colour(void) {
         if (p->state == 2 && p->motion_state != 4 && p->motion_state != 1 && p->motion_state_save != 1 && p->intower == 0) {
             return 0;
         }
-        return (p->class_id & 3) + 1;
+        return (p->class_id & 7) + 1;
     }
     return 0;
 }
@@ -1170,7 +1213,7 @@ static void pc_mouse_aim(s32 n, s32 chan, PLAYERCONTROL* e) {
         return;
     }
     {   /* walking: the hero faces the way they walk; only an attack turns them to the pointer */
-        static f32 attack_left[4];   /* seconds of game time: covers the press until its attack action starts */
+        static f32 attack_left[MAX_PLAYERS];   /* seconds of game time: covers the press until its attack action starts */
         /* quick, slow and magic (held or pressed), the magic shield and throw, the team combo; not every edge: the
            stick's own directions are edges too (the low bits), and setting off would turn the hero to the pointer */
         if ((e->edges & 0x38700) || (e->levels & 0x700)) {
@@ -1273,6 +1316,13 @@ void controls_net_slot(int num, int on) {
 }
 #endif
 
+#ifdef PLATFORM_PC
+int controls_pad_hero(int pad) { return pad >= 0 && pad < MAX_PLAYERS ? pad_to_player[pad] : -1; }
+#endif
+
+#ifdef PLATFORM_PC
+static void pc_join_poll(void);
+#endif
 void PlayerControls(void) {
     s32 n;
     PLAYERCONTROL *e;
@@ -1291,8 +1341,11 @@ void PlayerControls(void) {
     } else {
         joy_port_state = 0x190;
         ReadControls();
+#ifdef PLATFORM_PC
+        pc_join_poll();
+#endif
         serve_vibes();
-        for (n = 0; n < 4; n++) {
+        for (n = 0; n < MAX_PLAYERS; n++) {
             idx = player_to_pad[n];
             if (idx != -1 && (e = &PlayerControl[n])->inactive == 0) {
                 e->levels = v = plr_levels[idx];
@@ -1460,7 +1513,7 @@ void ReadControls(void) {
     u32 c;
     u32 m0;
     u8 prev8;
-    u32 old[4];
+    u32 old[MAX_PLAYERS];
     u32 b27, b24, b25, b26, b29, b28, b31, b30;
     s32 i;
     u8 cur8;
@@ -1472,20 +1525,20 @@ void ReadControls(void) {
     u32 unusedWord;
     s32 delta;
 
-    lf_memcpy(old, plr_levels, 16);
-    lf_memcpy(old_plr_levels, plr_levels, 16);
+    lf_memcpy(old, plr_levels, sizeof(old));
+    lf_memcpy(old_plr_levels, plr_levels, sizeof(old_plr_levels));
 
     if (ctrls_initialized != 0) {
         if (updated == 0) {
             return;
         }
         updated = 0;
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             plr_levels[i] = accum_plr_levels[i];
             right_jstick[i] = accum_right_jstick[i];
         }
     } else {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             plr_levels[i] = right_jstick[i] = 0;
         }
     }
@@ -1514,7 +1567,7 @@ void ReadControls(void) {
     JoyAnyLevel = 0;
     JoyAnyEdge = 0;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         j = player_to_pad[i];
         if (j == -1) {
             j = i;
@@ -1588,7 +1641,11 @@ void ReadControls(void) {
 
     for (i = 0; i < 2; i++) {
         k = i * 4;
+#ifdef PLATFORM_PC /* on the GameCube plr_levels[4] is old_plr_levels[0], pad 1 a frame ago; here it is a fifth player */
+        JoyLevels[i] = i == 0 ? plr_levels[0] : old_plr_levels[0];
+#else
         JoyLevels[i] = plr_levels[k];
+#endif
         JoyEdges[i] = JoyLevels[i] & (JoyPrevLevels[i] ^ JoyLevels[i]);
         JoyRepEdges[i] = JoyEdges[i];
         if (JoyLevels[i] != 0 && JoyLevels[i] == JoyPrevLevels[i]) {
@@ -1611,7 +1668,7 @@ void ReadControls(void) {
         JoyPrevLevels[i] = JoyLevels[i];
     }
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         accum_right_jstick[i] = 0;
         accum_plr_levels[i] = 0;
     }
@@ -1824,7 +1881,7 @@ void ControlsUpdate(void) {
     reads_last_frame++;
     updated = 1;
     joy_port_state = 0xC8;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (joyGetStatus(i, btn)) {
             s32 index = pad_to_player[i];
             t = buttonDownRet(&btn[20]);
@@ -1907,7 +1964,7 @@ void ControlsUpdate(void) {
 static inline void ClearControls(s32 val) {
     int i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         old_plr_levels[i] = right_jstick[i] = plr_levels[i] = plr_edges[i] = plr_repedges[i] = val;
     }
 }
@@ -2022,7 +2079,7 @@ void init_controls(void) {
 #endif
         }
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         chan = i / 4;
         port = i & 3;
         p = &pad_port_opened[chan][port];
@@ -2038,11 +2095,11 @@ void init_controls(void) {
             LogfilePrintf("Unable to open pad port %d %d\n", chan, port);
         }
     }
-    memset(aiPadPhase, 0, 0x10);
-    memset(aiPadType, 0, 0x10);
-    memset(aiPadLastState, 0, 0x10);
-    memset(aiPadTermID, 0, 0x10);
-    memset(abHasActuator, 0, 4);
+    memset(aiPadPhase, 0, sizeof(aiPadPhase));
+    memset(aiPadType, 0, sizeof(aiPadType));
+    memset(aiPadLastState, 0, sizeof(aiPadLastState));
+    memset(aiPadTermID, 0, sizeof(aiPadTermID));
+    memset(abHasActuator, 0, sizeof(abHasActuator));
 }
 
 static inline s32 MtapTryOpen(s32 i) {
@@ -2113,21 +2170,67 @@ f32 sqrtf(f32 x) {
 #ifdef PLATFORM_PC
 /* port/sdk/pad.c: the control style of the player on this pad, so mouse actions follow it */
 int pc_pad_scheme(int chan) {
-    s32 p = chan >= 0 && chan < 4 ? pad_to_player[chan] : -1;
-    if (p < 0 || p > 3) p = chan;
-    return p >= 0 && p < 4 ? PlayerControl[p].scheme : 0;
+    s32 p = chan >= 0 && chan < MAX_PLAYERS ? pad_to_player[chan] : -1;
+    if (p < 0 || p >= MAX_PLAYERS) p = chan;
+    return p >= 0 && p < MAX_PLAYERS ? PlayerControl[p].scheme : 0;
 }
 #endif
 
 #ifdef PLATFORM_PC
 /* port/sdk/pad.c (which device plays which player): the game has a player on this pad port */
 int pc_port_active(int port) {
-    return port >= 0 && port < 4 && (active_players & (1 << port)) != 0;
+    return port >= 0 && port < MAX_PLAYERS && (active_players & (1 << port)) != 0;
 }
 /* ... and that player is playing now (in the tower or a level, no menu up): a lost controller pauses the game */
 extern s32 game_mode;
 extern s32 optmenu_active;
 int pc_port_in_play(int port) {
     return pc_port_active(port) && game_mode == 0x4010 && optmenu_active == 0;
+}
+
+/* Start on a free device while the party is in the tower or a shop, where no hero can be picked at that moment (a menu, a
+   scroll or the shop is up): that player waits, keeps the device, and picks a hero as soon as it can be done
+   (gamemain.c, check_active_players in select.c) */
+extern s32 CurWorld;
+static u32 pc_join_pads;
+extern s32 DemoMode;
+/* ... and in the middle of a level, where the hero is picked in the player's own panel (port/host/latejoin.c) */
+static int pc_join_place(void) {
+    if (DemoMode != 0 || active_players == 0) return 0;
+    return game_mode == 0x4012 || game_mode == 0x4010 || game_mode == 0x400C || game_mode == 0x400D || game_mode == 0x400F || game_mode == 0x4013;
+}
+/* between two levels somebody who waits goes on waiting */
+static int pc_join_keep(void) {
+    return DemoMode == 0 && active_players != 0 && game_mode >= 0x400C && game_mode <= 0x4017 && game_mode != 0x4014 && game_mode != 0x4015;
+}
+static void pc_join_poll(void) {
+    int i;
+    if (game_mode != 0x400B && !pc_join_place() && !pc_join_keep()) {
+        pc_join_pads = 0;
+        return;
+    }
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        if (pad_to_player[i] >= 0) {
+            pc_join_pads &= ~(1 << i);
+        } else if (pc_join_place() && game_mode != 0x400B && (plr_edges[i] & 0x40000) && !(pc_join_pads & (1 << i))) {
+            pc_join_pads |= 1 << i;
+            host_log("join: player %d waits to pick a hero\n", i + 1);
+        }
+    }
+}
+int pc_join_waiting(int port) { return port >= 0 && port < MAX_PLAYERS && (pc_join_pads & (1 << port)) != 0; }
+int pc_join_any(void) { return pc_join_pads != 0; }
+void pc_join_cancel(int port) { pc_join_pads &= ~(1 << port); }
+/* what somebody who waits presses: they are no player of the game's yet */
+u32 pc_join_edges(int port, int repeat) { return repeat ? plr_repedges[port] : plr_edges[port]; }
+/* the hero pick is open, or opens now: those who wait are in */
+void pc_join_enter(void) {
+    int i;
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        if (pc_join_waiting(i) && assign_controller(i) >= 0) {
+            pc_join_cancel(i);
+            host_log("join: player %d picks a hero\n", i + 1);
+        }
+    }
 }
 #endif

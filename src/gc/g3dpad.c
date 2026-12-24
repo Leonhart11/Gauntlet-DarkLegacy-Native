@@ -83,7 +83,7 @@ typedef struct G3DPadAggregate {
 } G3DPadAggregate;
 
 typedef struct G3DPadHardwareState {
-    G3DPadState pad[4];
+    G3DPadState pad[MAX_PLAYERS];
     G3DPadAggregate aggregate;
 } G3DPadHardwareState;
 
@@ -196,7 +196,7 @@ void G3DInitStickCurve(void) {
  * only caller is mbInitControlPads.
  */
 void G3DUpdatePadStatus(void) {
-    PADStatus status[4];
+    PADStatus status[MAX_PLAYERS];
     G3DPadAggregate* aggregate;
     u32 resetMask;
     u32 channelBit;
@@ -208,7 +208,7 @@ void G3DUpdatePadStatus(void) {
     aggregate = &sPadHardware.aggregate;
     aggregate->error = PAD_ERR_NO_CONTROLLER;
     resetMask = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         channelBit = PAD_CHAN0_BIT >> i;
         switch (status[i].err) {
         case PAD_ERR_NONE:
@@ -254,7 +254,7 @@ void G3DUpdatePadStatus(void) {
     aggregate->analogB = 0;
     aggregate->analogA = 0;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         G3DPadState* pad = &sPadHardware.pad[i];
 
         pad->status.err = status[i].err;

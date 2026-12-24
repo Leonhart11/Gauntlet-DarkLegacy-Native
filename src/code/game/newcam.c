@@ -650,7 +650,7 @@ f32 CalcDist(Vec3 *lookdir, Vec3 *attn, NcPlane *normal, f32 yaw, f32 maxDist) {
     for (i = 0; i < 4; i++) {
         invDenom = 1.0f / CalcDistDotVec(*lookdir, normal[i].normal);
         nDotAttn = CalcDistDotVec(*attn, normal[i].normal);
-        for (j = 0; j < 4; j++) {
+        for (j = 0; j < MAX_PLAYERS; j++) {
             e = &((NcPlayer *)players)[j];
             if (CalcDistPlayerValid(e)) {
                 hi = e->campos;
@@ -924,7 +924,7 @@ f32 GetPlayerAvgPos(f32 *avgpos, f32 *minp, f32 *maxp, s32 mode) {
     min[0] = 1e20f;
     min[1] = 1e20f;
     min[2] = 1e20f;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (((NcPlayer *)players)[i].state == 1) {
             if (((NcPlayer *)players)[i].ncflags & 0x20) {
                 pos = ((NcPlayer *)players)[i].altpos;
@@ -1023,7 +1023,7 @@ s32 CamGetPlayerAvgPos(f32 *avgpos, s32 flags) {
     min[1] = 1e20f;
     max[2] = -1e20f;
     min[2] = 1e20f;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         e = &((NcPlayer *)players)[i];
         if (CamIsPlayerIndexValid(i)) {
             count++;

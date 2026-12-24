@@ -1,11 +1,12 @@
 /* PC version of the Nintendo SDK: ARAM (AR, ARQ), the audio interface (AI) and AX.
- * ARAM is a 16 MB block in PC memory and its transfers are copies that finish at once (the callback runs
+ * ARAM is a 32 MB block (the game uses the 16 MB it had) in PC memory and its transfers are copies that finish at once (the callback runs
  * before ARQPostRequest returns, which the game's callers allow: they set their busy flag first).
  * AX keeps a table of 64 voices for the game to fill in. The mixer below plays them as the GameCube's DSP
  * does: 32 kHz stereo in 5 ms frames of 160 samples, the game's AX callback before each frame (under the
  * OSDisableInterrupts lock, as an interrupt would be), DSP-ADPCM / PCM16 / PCM8 voices read from ARAM by
  * nibble, byte or word address, linear resampling, volume and left/right mix with per-sample ramps, loops,
  * and the current address written back for the game to poll.
+ * The player's Music and Sfx volumes are applied here (ax_pc_set_volume), not in the game's own levels.
  * Windowed: a thread feeds waveOut. Headless: no output; each game frame mixes 34 ms (the game's own frame
  * time) so the game sees its voices move on, and -wav writes that mix to audio.wav. */
 #include <stdio.h>
@@ -20,7 +21,7 @@
 #include <dolphin/arq.h>
 #include "../host/host.h"
 
-#define ARAM_SIZE 0x01000000
+#define ARAM_SIZE 0x02000000    /* the console has 16 MB; host/narrator.c keeps its words above that */
 #define ARAM_USER_BASE 0x4000   /* the SDK keeps the first 16 KB for itself */
 u8* g_aram;
 
@@ -201,10 +202,28 @@ static void voice_mix(AXVPB* v, s32* acc, int n) {
 
 static int s_peak, s_active_max;
 
+/* ---- the Music and Sfx volume options ----
+ * The game multiplied its levels by the option, but its level-to-decibel step (bank.c SetChannelVolume) takes off only
+ * 3 dB for each halving, so a bar at a sixth was still just 8 dB under full: loud at every setting but 0. On the PC the
+ * game keeps its default levels, so its own balance and fades stay as made, and the bars turn the finished music and
+ * effects down here: gain goes with the square of the bar (half is a quarter of the amplitude, -12 dB; a tenth is
+ * -40 dB), 0 is silence and full is what the original started at with its bars at half (a choice, not a measurement). */
+#define VOL_FULL 1.0f           /* the game's levels are at the original's default of 128 */
+int dcs_pc_voice_music(const AXVPB* v);   /* bank.c */
+static volatile float s_vol_want[2] = {VOL_FULL / 4, VOL_FULL / 4};   /* effects, music */
+static float s_vol_now[2] = {VOL_FULL / 4, VOL_FULL / 4};
+static int s_part_peak[2];
+
+void ax_pc_set_volume(int music, int level) {
+    float t = (level < 0 ? 0 : level > 255 ? 255 : level) / 255.0f;
+    s_vol_want[music != 0] = VOL_FULL * t * t;
+}
+
 /* one DSP frame: the game's callback, then every running voice */
 static void ax_run_frame(s16* out) {
-    s32 acc[AX_FRAME * 2];
-    int i, active = 0;
+    s32 acc[2][AX_FRAME * 2];   /* effects, music */
+    float gain[2], step[2];
+    int i, k, active = 0;
     BOOL lvl;
     memset(acc, 0, sizeof acc);
     lvl = OSDisableInterrupts();
@@ -212,15 +231,26 @@ static void ax_run_frame(s16* out) {
     if (g_aram) {
         for (i = 0; i < AX_VOICES; i++) {
             if (s_voices[i].priority && s_voices[i].pb.state == 1) {
-                voice_mix(&s_voices[i], acc, AX_FRAME);
+                voice_mix(&s_voices[i], acc[dcs_pc_voice_music(&s_voices[i])], AX_FRAME);
                 active++;
             }
         }
     }
     OSRestoreInterrupts(lvl);
     if (active > s_active_max) s_active_max = active;
+    for (k = 0; k < 2; k++) {   /* a moved bar takes effect over one frame, without a click */
+        float want = s_vol_want[k];
+        gain[k] = s_vol_now[k];
+        step[k] = (want - gain[k]) / AX_FRAME;
+        s_vol_now[k] = want;
+    }
     for (i = 0; i < AX_FRAME * 2; i++) {
-        s32 x = acc[i];
+        s32 part[2], x;
+        for (k = 0; k < 2; k++) {
+            part[k] = (s32)((float)acc[k][i] * (gain[k] + step[k] * (i >> 1)));
+            if (abs(part[k]) > s_part_peak[k]) s_part_peak[k] = abs(part[k]);
+        }
+        x = part[0] + part[1];
         if (x > 32767) x = 32767;
         if (x < -32768) x = -32768;
         if (x > s_peak) s_peak = x;
@@ -329,7 +359,8 @@ void ax_pc_frame(void) {
         fflush(s_wav);
     }
     if (frame % 120 == 0) {
-        host_log("frame %d sound: peak %d, most voices at once %d\n", frame, s_peak, s_active_max);
-        s_peak = s_active_max = 0;
+        host_log("frame %d sound: peak %d, most voices at once %d, music peak %d, effects peak %d\n", frame, s_peak, s_active_max,
+                 s_part_peak[1], s_part_peak[0]);
+        s_peak = s_active_max = s_part_peak[0] = s_part_peak[1] = 0;
     }
 }

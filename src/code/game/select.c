@@ -34,6 +34,7 @@
 #include "code/game/player.h"
 #ifdef PLATFORM_PC
 #include "../../../port/host/net_game.h"
+#include "../../../port/host/cols.h"
 #endif
 
 /* ---- boss-requirement table (.data 0x80121DD8, 12 x 0x24) ---- */
@@ -93,8 +94,13 @@ s32 sel_activate_loadsave(s32 player, s32 mode);
 /* ------------------------------------------------------------------ */
 
 s32 check_active_players(void);
+#ifdef PLATFORM_PC
+static s32 sel_xpos[MAX_PLAYERS] = { 0x000, 0x080, 0x100, 0x180, 0x200, 0x280, 0x300, 0x380 };
+static u32 sel_rgb[MAX_PLAYERS] = { 0x00FFFF80, 0x008080FF, 0x00FF8080, 0x0080FF80, 0x0080FFF0, 0x00D880FF, 0x00FFA870, 0x00FFFFFF };
+#else
 static s32 sel_xpos[4] = { 0x000, 0x080, 0x100, 0x180 };
 static u32 sel_rgb[4] = { 0x00FFFF80, 0x008080FF, 0x00FF8080, 0x0080FF80 };
+#endif
 static BlitPlacement sel_bg_pos[11] = {
     { 0x00, 0x000, 9 },
     { 0x00, 0x100, 9 },
@@ -137,7 +143,7 @@ static OPTMENU_ENTRY sel_yesno_entries[3] = {
     { "No", 1007 },
     { 0 },
 };
-static OPTMENU sel_menus[4] = { 0 };
+static OPTMENU sel_menus[MAX_PLAYERS] = { 0 };
 static OPTMENU sel_def_menu = {
     0, 1.0f, 0, -64, -128, -1, -1, sel_new_entries, 0xC00, 0,
     sel_rgb_off, sel_rgb_on, sel_rgb_hi, 0.667f, 0, 0.033f, -16,
@@ -159,13 +165,13 @@ WORLDSELTAB worldseltab[12] = {
 
 /* Xbox SELECT.OBJ sel_bg: same size (0x210) and .bss position; drawn at sel_bg_pos. */
 /* (setup_vmu_entries ends sel_vmu_entries one entry past its end, in sel_vmu_buf: GC_ORDERED_BSS keeps the GameCube order on the PC) */
-static BlitEntry sel_bg[4][11] GC_ORDERED_BSS(gdlsel, 01);
-static OPTMENU_ENTRY sel_file_entries[4][9] GC_ORDERED_BSS(gdlsel, 02);
+static BlitEntry sel_bg[MAX_PLAYERS][11] GC_ORDERED_BSS(gdlsel, 01);
+static OPTMENU_ENTRY sel_file_entries[MAX_PLAYERS][9] GC_ORDERED_BSS(gdlsel, 02);
 static OPTMENU_ENTRY sel_vmu_entries[1] GC_ORDERED_BSS(gdlsel, 03);
 static char sel_vmu_buf[0x5C] GC_ORDERED_BSS(gdlsel, 04);
 #ifdef PLATFORM_PC
-static OPTMENU_ENTRY pc_file_entries[4][11];  /* the Load/Save list page (pc_setup_file_entries) */
-static s32 pc_file_page[4];
+static OPTMENU_ENTRY pc_file_entries[MAX_PLAYERS][11];  /* the Load/Save list page (pc_setup_file_entries) */
+static s32 pc_file_page[MAX_PLAYERS];
 static s32 pc_file_choice(s32 pidx, s32 f);
 static s32 pc_setup_file_entries(Player *pp, s32 emptyok);
 void OSPanic(const char* file, int line, const char* msg, ...);
@@ -177,6 +183,9 @@ __attribute__((constructor)) static void pc_check_sel_block(void) {
 #endif
 
 /* .sdata, in definition order. All names except select_model are Xbox SELECT.OBJ data names. */
+#ifdef PLATFORM_PC
+#define PC_COLOR_ROW 20 /* the hero pick's "Color" line stands this far above its "Hero" line; the numbers move up for it */
+#endif
 s32 sel_attr_pos[2] = { 0x54, 0xA2 };
 s32 sel_attr_text_font = 7;
 f32 sel_attr_text_scale = 0.5f;
@@ -382,6 +391,10 @@ void setup_tex(s32 pnum, s32 idx, s32 mbflags, s32 hide, const char *fmt, ...) {
     r = MBOX_FindTexture_Err(desc, 0, 1);
     e = &sel_bg[pnum][idx];
     MBBlitSetTex(e->handle, r, 0);
+#ifdef PLATFORM_PC
+    /* the heroes in the new colours */
+    ((MBBlit *)e->handle)->recolor = strncmp(desc, "S12_", 4) == 0 && strlen(desc) == 11 && strcmp(desc + 8, player_color_uc[players[pnum].class_id & (NUM_COLORS - 1)]) == 0 ? players[pnum].class_id : 0;
+#endif
     MBBlitSetHide(e->handle, hide);
     MBBlitSetSize(e->handle, -1, -1);
     MBBlitSetFlags(e->handle, -1, mbflags);
@@ -401,7 +414,7 @@ void hide_select_blits(s32 pidx, s32 all) {
 
     if (pidx < 0) {
         start = 0;
-        end = 3;
+        end = MAX_PLAYERS - 1;
     } else {
         start = end = pidx;
     }
@@ -428,6 +441,9 @@ void init_player_select(s32 fromtower)
     s32 j;
     Player* p;
     u8 _spare[32];
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_SCREEN);
+#endif
 
 #ifdef PLATFORM_PC
     net_menu_screen();
@@ -447,7 +463,7 @@ void init_player_select(s32 fromtower)
         TowerSetStartPos();
         PlayersRestoreHealth();
     }
-    for (i = 0, p = players; i < 4; i++, p++) {
+    for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
         if (!(active_players & (1 << i))) {
             inactivate_player(i);
         }
@@ -479,7 +495,7 @@ void init_player_select(s32 fromtower)
     LoadTowerAndSelect();
     InitCamera(0);
     check_active_players();
-    for (i = 0, p = players; i < 4; i++, p++) {
+    for (i = 0, p = players; i < MAX_PLAYERS; i++, p++) {
         for (j = 0; j < 11; j++) {
             sel_bg[i][j].handle = (void*)MBNewBlit(0, 0, sel_bg_pos[j].x + sel_xpos[i], sel_bg_pos[j].y, -1, -1);
             MBBlitSetHide(sel_bg[i][j].handle, 1);
@@ -488,8 +504,8 @@ void init_player_select(s32 fromtower)
         }
         p->exit_dest = game_wave;
         if (!(Options.skip & 1)) {
-            setup_tex(i, 0, 0, 0, "S1_plyr%d", i + 1);
-            setup_tex(i, 1, 0, 0, "S2_plyr%d", i + 1);
+            setup_tex(i, 0, 0, 0, "S1_plyr%d", PLAYER_PIC(i));
+            setup_tex(i, 1, 0, 0, "S2_plyr%d", PLAYER_PIC(i));
             setup_tex(i, 9, 0x4000, 0, "S1_border");
             setup_tex(i, 10, 0x4000, 0, "S2_border");
             update_class_spec(i);
@@ -688,6 +704,9 @@ void update_class_attr(s32 ii) {
                     s32 lx;
 
                     y = sel_attr_pos[1];
+#ifdef PLATFORM_PC
+                    y -= PC_COLOR_ROW - 2;
+#endif
                     right = sel_xpos[ii] + 0x51;
                     for (i = 0; i < 4; i++) {
                         char* name = GetStringText(0xA7, i, 0);
@@ -761,6 +780,12 @@ s32 check_active_players(void) {
     s32 count;
 
     count = 0;
+#ifdef PLATFORM_PC
+    {
+        void pc_join_enter(void);
+        pc_join_enter();   /* who pressed Start while a menu or the shop was up (controls.c) */
+    }
+#endif
     new_menu_accept(-1, 1);
     p = players;
     i = 0;
@@ -771,7 +796,7 @@ s32 check_active_players(void) {
         }
         i++;
         p++;
-    } while (i < 4);
+    } while (i < MAX_PLAYERS);
     return count;
 }
 #pragma auto_inline reset
@@ -780,7 +805,7 @@ s32 other_players_next_level(s32 me) {
     Player *p = players;
     s32 i;
 
-    for (i = 0; i < 4; i++, p++) {
+    for (i = 0; i < MAX_PLAYERS; i++, p++) {
         if (i != me && (p->state == 1 || p->state == 4 || p->state == 5)) {
             return p->exit_dest;
         }
@@ -959,7 +984,7 @@ s32 verify_vmu_file_ok(Player *pp, s32 f) {
     s32 a = pp->sel_card_chan;
     s32 b = pp->sel_card_slot;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = &players[i];
         if (p != pp && p->state != 0 && p->sel_card_chan == a &&
             p->sel_card_slot == b && p->sel_file_cursor == f) {
@@ -1125,17 +1150,17 @@ s32 setup_file_entries(Player *pp, s32 emptyok) {
 /* the "Select" and "Back" hints do_sel_menu drew in each player's column: clicking them does what they say, and on
    a notice without a visible list ("The Memory Card ... will now be accessed") a click anywhere in the column goes on */
 int host_frame_number(void);
-static struct { s32 frame, select, back; } pc_sel_hint[4];
+static struct { s32 frame, select, back; } pc_sel_hint[MAX_PLAYERS];
 
 /* options.c pc_optmenu_mouse: what a click there does for this menu: 1 select, -1 back, 0 nothing */
 s32 pc_sel_hint_hit(OPTMENU *menu, s32 mx, s32 my) {
     s32 i, h = 16.0f * sel_msg_scale, back_y = sel_msg_dy + 0x106, mid = (0xFC + h + back_y) / 2;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (menu == &sel_menus[i]) {
             break;
         }
     }
-    if (i == 4 || host_frame_number() - pc_sel_hint[i].frame > 2 || mx < sel_xpos[i] || mx >= sel_xpos[i] + 128) {
+    if (i == MAX_PLAYERS || host_frame_number() - pc_sel_hint[i].frame > 2 || mx < sel_xpos[i] || mx >= sel_xpos[i] + 128) {
         return 0;
     }
     if (pc_sel_hint[i].back && my >= mid && my <= back_y + h + 4) {
@@ -1232,7 +1257,17 @@ void do_sel_menu(s32 pidx, s32 mode) {
         line = 0x14;
         MBNewTempBlit(button_l_tex, x2_3 - w, y_3, w, h);
         MBNewTempBlit(button_r_tex, x2_3, y_3, w, h);
+#ifdef PLATFORM_PC
+        /* the disc never says that up and down change the colour, the only way to the four new ones (pc_sel_class_mouse) */
+        TEXT(x2_3 + w + labelGap, y_3 + 4, "Hero");
+        if (pp->respawn_char != 16) {
+            MBNewTempBlit(button_u_tex, x2_3 - w, y_3 - PC_COLOR_ROW, w, h);
+            MBNewTempBlit(button_d_tex, x2_3, y_3 - PC_COLOR_ROW, w, h);
+            TEXT(x2_3 + w + labelGap, y_3 - PC_COLOR_ROW + 4, "Color");
+        }
+#else
         TEXT(x2_3 + w + labelGap, y_3 + 4, "Change");
+#endif
         if (useable_class(pp, pp->respawn_char)) {
             showSelect = 1;
         } else {
@@ -1497,7 +1532,7 @@ static inline s32 other_players_next_levelCopy(s32 idx) {
     s32 state;
     s32 i;
 
-    for (i = 0; i < 4; i++, q++) {
+    for (i = 0; i < MAX_PLAYERS; i++, q++) {
         if (i != idx) {
             state = q->state;
             if (state == 1 || state == 4 || state == 5) {
@@ -1570,7 +1605,8 @@ s32 LimitSeltype(Player *pp, s32 seltype, s32 dsel) {
 #ifdef PLATFORM_PC
 #include "../../../port/host/menu_pc.h"
 /* Hero pick on PC, over this player's quarter of the screen: the wheel changes the colour (as up/down),
-   clicking the left/right arrows row changes the hero (left of the arrows' middle = previous), clicking the
+   clicking the up/down arrows row changes the colour (left of the arrows' middle = up), clicking the left/right
+   arrows row under it changes the hero (left = previous), clicking the
    portrait or "Select" picks it, right click goes back. Returns a do_optmenu code (7/8 colour, 3/4 hero,
    -1 back), 5 to pick, or 0. */
 static s32 pc_sel_class_mouse(s32 pnum, s32 choice) {
@@ -1589,10 +1625,13 @@ static s32 pc_sel_class_mouse(s32 pnum, s32 choice) {
     if (!m->lclick) {
         return 0;
     }
-    if (m->y >= ay - 6 && m->y < 0xFC) { /* "Select" starts at 0xFC */
+    if (m->y >= ay - PC_COLOR_ROW - 2 && m->y < ay - 1 && players[pnum].respawn_char != 16) {
+        return m->x < mid ? 7 : 8;
+    }
+    if (m->y >= ay - 1 && m->y < 0xFC) { /* "Select" starts at 0xFC */
         return m->x < mid ? 3 : 4;
     }
-    if ((m->y >= 0x1C && m->y < 0xA0) || (m->y >= 0xFC - 6 && m->y < 0xFC + w + 6)) {
+    if ((m->y >= 0x1C && m->y < 0x8E) || (m->y >= 0xFC - 6 && m->y < 0xFC + w + 6)) {
         return 5;
     }
     return 0;
@@ -1615,12 +1654,18 @@ s32 do_player_select(void)
     s32 choice;
     s32 ch;
     u8 unused[36];
+#ifdef PLATFORM_PC
+    PC_COLS(PC_COLS_SCREEN);
+#endif
 
     if (psel_load_audio > 0) {
         psel_load_audio--;
         if (psel_load_audio == 0) {
             AudioSelect(1);
         } else {
+#ifdef PLATFORM_PC
+    PC_COLS(0);
+#endif
             DrawGlowText(1.0f, 0x154, 0x104, "Loading...");
         }
     }
@@ -1629,7 +1674,7 @@ s32 do_player_select(void)
     setup_vmu_entries();
 
     pl = (Player *)((u8*)players);
-    for (i = 4; i != 0; i--, pl++) {
+    for (i = MAX_PLAYERS; i != 0; i--, pl++) {
         switch (pl->state) {
         case 2:
             anySelecting = 1;
@@ -1644,7 +1689,7 @@ s32 do_player_select(void)
         psel_abort_req = 1;
     }
     if (anySelecting) {
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < MAX_PLAYERS; i++) {
             if (serve_blits(i) != 0) {
                 fxactive |= 1 << i;
             }
@@ -1668,7 +1713,7 @@ s32 do_player_select(void)
 #define boff (pnum * 132)
 #define moff (pnum * 232)
     pl = (Player *)((u8*)players);
-    for (pnum = 0; pnum < 4; pnum++, pl++) {
+    for (pnum = 0; pnum < MAX_PLAYERS; pnum++, pl++) {
         s32 costume = pl->class_id;
         s32 st;
         OPTMENU *menu;
@@ -1962,7 +2007,7 @@ s32 do_player_select(void)
                             Player* q;
                             s32 qoff = 0;
                             s32 n;
-                            for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
+                            for (n = MAX_PLAYERS; n != 0; n--, qoff += sizeof(Player)) {
                                 q = (Player*)((u8*)players + qoff);
                                 if (q->state == 2 && pl != q &&
                                     q->sel_card_chan == pl->sel_card_chan &&
@@ -2128,7 +2173,7 @@ s32 do_player_select(void)
                         Player* q;
                         s32 qoff = 0;
                         s32 n;
-                        for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
+                        for (n = MAX_PLAYERS; n != 0; n--, qoff += sizeof(Player)) {
                             q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
@@ -2155,7 +2200,7 @@ s32 do_player_select(void)
                         Player* q;
                         s32 qoff = 0;
                         s32 n;
-                        for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
+                        for (n = MAX_PLAYERS; n != 0; n--, qoff += sizeof(Player)) {
                             q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
@@ -2207,7 +2252,7 @@ s32 do_player_select(void)
                         Player* q;
                         s32 qoff = 0;
                         s32 n;
-                        for (n = 4; n != 0; n--, qoff += sizeof(Player)) {
+                        for (n = MAX_PLAYERS; n != 0; n--, qoff += sizeof(Player)) {
                             q = (Player*)((u8*)players + qoff);
                             if (q->state == 2 && pl != q &&
                                 q->sel_card_chan == pl->sel_card_chan &&
@@ -2497,7 +2542,7 @@ s32 do_player_select(void)
                 switch (choice) {
                 case 7:
                     costume++;
-                    if (costume >= 4) {
+                    if (costume >= NUM_COLORS) {
                         costume = 0;
                     }
                     moved = 1;
@@ -2505,7 +2550,7 @@ s32 do_player_select(void)
                 case 8:
                     costume--;
                     if (costume < 0) {
-                        costume = 3;
+                        costume = NUM_COLORS - 1;
                     }
                     moved = 1;
                     break;
@@ -2700,6 +2745,9 @@ s32 do_player_select(void)
         s32 r = LoadTowerDone();
         if (r == 0) {
             if (done != 0 || psel_abort_req != 0) {
+#ifdef PLATFORM_PC
+    PC_COLS(0);
+#endif
                 DrawGlowText(1.0f, -0x100, 0xEA, "Loading...");
                 WritePlayerInfo(-1);
             }
@@ -2707,7 +2755,7 @@ s32 do_player_select(void)
         } else if (LastFinishedWorld == 8 && LastFinishedLevel == 3) {
             if (done != 0 || psel_abort_req != 0) {
                 EndTower();
-                for (i = 0; i < 4; i++) {
+                for (i = 0; i < MAX_PLAYERS; i++) {
                     inactivate_player(i);
                 }
                 init_attract_mode(0x8000);

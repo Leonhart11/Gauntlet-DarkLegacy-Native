@@ -706,13 +706,13 @@ typedef struct PlayerModelSlot {
 
 /* data defined in player.c */
 
-extern Player players[4];
-extern PlayerModelSlot PlayerModelData[4];
+extern Player players[MAX_PLAYERS];
+extern PlayerModelSlot PlayerModelData[MAX_PLAYERS];
 extern f32 PlayerStartPos[3];
 extern f32 PlayerStartYaw;
 extern char player_desc[17][4];
 extern char player_desc_uc[17][4];
-extern char *player_color_uc[4];
+extern char *player_color_uc[MAX_PLAYERS];
 extern char *player_sumner_desc;
 /* Unsized on purpose: declared here with their size (8 bytes or less), MWCC
  * puts their definitions in player.c into .sdata instead of .data. */

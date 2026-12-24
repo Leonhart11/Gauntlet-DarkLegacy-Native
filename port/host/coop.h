@@ -5,6 +5,7 @@
  *   SharedXP    the experience for each kill is split evenly between the heroes still standing
  *   PartyCameras  (on by default) a hero who walks out of the shared view gets a window of their own (party.h)
  *   PlayerMarkers (on by default) arrows on the edge of the screen point to heroes who are out of view (party.c)
+ *   HeroCollision (on by default) heroes block and push each other, as in the original; off: they walk through each other
  *   VeteranMode (on by default) each hero beyond the first adds 35% enemy health, 25% enemy damage, 25% spawn rate and most enemies at
  *               once, and 35% experience and gold (heroes are counted when a level starts)
  *   MultiplayerMode  the original's own option: 0 normal, 1 shots stun other heroes, 2 shots hurt them; GamePrefs.multiplayer
@@ -16,7 +17,7 @@ extern "C" {
 #endif
 
 typedef struct CoopSettings {
-    int revive, shared_loot, shared_xp, veteran, party_cameras, player_markers, multiplayer;
+    int revive, shared_loot, shared_xp, veteran, party_cameras, player_markers, hero_collision, multiplayer;
 } CoopSettings;
 extern CoopSettings g_coop;
 /* headless tests, -coop "TestKill=<frame>,...": at that frame strike down player 2 (Kill), put gold, a key and food by
@@ -24,6 +25,7 @@ extern CoopSettings g_coop;
 extern int g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next, g_coop_test_wave;
 extern int g_coop_test_god;     /* TestGod: heroes keep full health */
 extern int g_coop_test_tour;    /* TestTour, online: the heroes call at every item (net_game.c) */
+extern int g_coop_test_movies;  /* TestMovies=1: -nomovies leaves the ones between the levels */
 extern int g_coop_test_exit;    /* TestExit=N: N frames into each level the heroes walk out by an exit */
 extern int g_coop_test_far;     /* TestFar: the hero has finished everything */
 extern int g_coop_test_find;    /* TestFind=<frame>: finds a crystal, a golden claw, a rune, a boss weakener and beats a boss */
@@ -33,6 +35,8 @@ extern int g_coop_test_secret;  /* TestSecret=N, online: N frames into its first
 extern int g_coop_test_prompts; /* TestPrompts=1: the A, B, X and Y prompts on screen during play */
 extern int g_coop_test_scroll;  /* TestScroll=<frame>: a message on a scroll */
 extern int g_coop_test_quit;    /* TestQuit=<frame>: Quit Game */
+extern int g_coop_test_class;   /* TestClass=N: player p is class p+N-1 */
+extern int g_coop_test_level;   /* TestLevel=N: every hero is of that level */
 extern int g_coop_test_join;    /* TestJoin: -join waits until this frame */
 extern int g_coop_test_door, g_coop_test_open;   /* TestDoor, TestOpen: the host closes and opens the room at these frames */
 extern int g_coop_test_party;   /* TestParty: Veteran Mode counts this many heroes */

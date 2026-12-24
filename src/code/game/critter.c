@@ -286,8 +286,14 @@ extern f32   unitmat[12];
 #define shadowdesc critter_shadowdesc
 #endif
 static char *shadowdesc[3] = { "SHADOW1L1", "SHADOW2L1", "SHADOW3L1" };
+#ifdef PLATFORM_PC
+/* by the number of heroes; five to eight together hurt a boss as much as four do (0.8 of one hero alone) */
+static f32 crit_player_roar_damage_mul[MAX_PLAYERS + 1] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f, 2.0f, 2.0f, 2.0f, 2.0f };
+static f32 crit_player_damage_mul[MAX_PLAYERS + 1] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f, 0.16f, 0.1333f, 0.1143f, 0.1f };
+#else
 static f32 crit_player_roar_damage_mul[5] = { 1.0f, 1.0f, 1.5f, 2.0f, 2.0f };
 static f32 crit_player_damage_mul[5] = { 1.0f, 1.0f, 0.5f, 0.3f, 0.2f };
+#endif
 /* .sbss 0x8034464C..0x80344670, allocated in reverse declaration order after
  * crit_skipcol.  Xbox CRITTER globals: the sibling project gives these names
  * as the PDB's ("public SBSS objects, Xbox CRITTER names"), with widths
@@ -449,7 +455,7 @@ CritterFileHeader CritterHeader[4];
 void *CritterMem[4];
 s32 SafeRockItemIdx[16];
 f32 SafeRockActiveCounter[16];
-f32 CritterPlayerNTargets[4];
+f32 CritterPlayerNTargets[MAX_PLAYERS];
 
 /* Forward declarations. */
 s32 SafeRockNearestTarget(s32 pidx);
@@ -747,7 +753,7 @@ static inline void CritterInitPlayerData(void)
 
     activePlayers = 0;
     player = players;
-    for (i = 0; i < 4; i++, player++) {
+    for (i = 0; i < MAX_PLAYERS; i++, player++) {
         if (player->state == 1) {
             activePlayers++;
         }
@@ -1883,7 +1889,7 @@ void CritterInitInst(Critter *critter, struct CritterHeader *crittype)
     critter->maxfballtime = 0.0f;
     critter->moverad = 0.0f;
     critter->health = ((CritterPackedType *)h)->health * level_data->ene_health;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         critter->playerDamage[i].received = 0.0f;
         critter->playerDamage[i].receivedTime = 0.0f;
         critter->playerDamage[i].dealt = 0.0f;
@@ -4537,7 +4543,7 @@ void CritterUpdateCounters(Critter *critter)
     zero = 0.0;
     timeout = 15.0;
     clear = 0.0f;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         current = critter->playerDamage[i].receivedTime;
         if ((f64)current > zero &&
             (f64)(Time - current) > timeout) {
@@ -4832,7 +4838,7 @@ static inline void CritterAwardExpCopy(s32 pidx, f32 exp) {
         end = pidx + 1;
     } else {
         i = 0;
-        end = 4;
+        end = MAX_PLAYERS;
     }
     for (p = (Player *)&players[i]; i < end; i++, p++) {
         if (p->state == 1) {
@@ -5759,7 +5765,7 @@ void CritterInsertTarget(Critter *critter, CritterTargetInfo *tgt)
     while (insert < count) {
         if (testdist < critter->targets[insert].testdist) {
             for (shift = count; shift > insert; shift--) {
-                if (shift < 4) {
+                if (shift < MAX_PLAYERS) {
                     critter->targets[shift] = critter->targets[shift - 1];
                 }
             }
@@ -5768,10 +5774,10 @@ void CritterInsertTarget(Critter *critter, CritterTargetInfo *tgt)
         insert++;
     }
 
-    if (critter->ntargets < 4) {
+    if (critter->ntargets < MAX_PLAYERS) {
         critter->ntargets++;
     }
-    if (insert < 4) {
+    if (insert < MAX_PLAYERS) {
         critter->targets[insert] = *tgt;
     }
 }
@@ -5793,7 +5799,7 @@ void CritterGetTargetPlayers(Critter *critter)
         return;
     }
     player = players;
-    for (i = 0; i < 4; i++, player++) {
+    for (i = 0; i < MAX_PLAYERS; i++, player++) {
         if (player->state != 1) {
             continue;
         }
@@ -5902,7 +5908,7 @@ void CritterGetSingleTargetPlayer(Critter *critter)
         return;
     }
     player = players;
-    for (i = 0; i < 4; i++, player++) {
+    for (i = 0; i < MAX_PLAYERS; i++, player++) {
         if (player->state != 1 || (player->flags & 4) != 0) {
             continue;
         }
@@ -6133,7 +6139,7 @@ void CritterAwardExp(int who, f32 amount)
         end = who + 1;
     } else {
         who = 0;
-        end = 4;
+        end = MAX_PLAYERS;
     }
     player = &players[who];
     for (; who < end; who++, player++) {
@@ -6188,7 +6194,7 @@ s32 CritterNodePlayerCollide(Critter *critter, struct CritterDamageDef *damage,
     start[1] = critter->moveOrigin[1] + transformed[1];
     start[2] = critter->moveOrigin[2] + transformed[2];
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         player = &players[i];
         if (player->state != 1 || player_can_be_damaged(player) == 0) {
             continue;
@@ -6273,7 +6279,7 @@ void CritterFirePlayerCollide(Critter *c, struct CritterDamageDef *damage)
     end[1] = delta[1] * maxDistance + start[1];
     end[2] = delta[2] * maxDistance + start[2];
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         player = &players[i];
         if (player->state != 1 || Time < player->fxhittime) {
             continue;
@@ -6781,7 +6787,7 @@ s32 CritterCollidePlayers(Critter *critter, f32 *dpos, s32 hit) {
     ncol = 0;
     npos[1] = self[1] + dpos[1];
     npos[2] = self[2] + dpos[2];
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         p = (Player *)((u8 *)&players[i]);
         if ((p->state == 1 || p->state == 4) && !(p->hud_flags & 0x20)) {
             rad = critrad + p->col_radius;

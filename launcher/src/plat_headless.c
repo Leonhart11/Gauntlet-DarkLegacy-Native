@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
       snprintf(o, sizeof o, "%s/controls_padwait.png", argv[3]); img_save_png(&cv, o); }
     /* the game's settings: drag the music bar, click a few rows; the ini files then hold the results */
     { static const struct { int page; float x0, y0, x1; const char *shot; } c[] = {
-          { 2, 1200, 190, 1350, NULL }, { 2, 1200, 256, 900, "audio_drag" }, { 4, 1500, 322, 1500, NULL }, { 4, 1480, 586, 1480, "rules_after" },
+          { 2, 1200, 190, 1350, NULL }, { 2, 1200, 256, 900, "audio_drag" }, { 4, 1500, 322, 1500, NULL }, { 4, 1480, 652, 1480, "rules_after" },
           { 5, 1480, 190, 1480, NULL }, { 5, 1480, 322, 1480, NULL }, { 5, 1360, 390, 1360, NULL }, { 5, 1505, 432, 1505, "options_after" },
           { 3, 874, 347, 874, NULL }, { 3, 855, 413, 855, NULL }, { 3, 1400, 611, 1450, "graphics_after" } };
       for (int i = 0; i < (int)(sizeof c / sizeof c[0]); i++) {

@@ -1,4 +1,4 @@
-/* Online play, the wire: UDP between a host and up to three guests. Nothing here knows the game (net_game.c does).
+/* Online play, the wire: UDP between a host and up to seven guests. Nothing here knows the game (net_game.c does).
  * A small thread sends, resends and confirms, so a long load on the game's side never drops the connection. */
 #ifndef PORT_NET_H
 #define PORT_NET_H
@@ -9,7 +9,7 @@ extern "C" {
 #define NET_PORT 26777          /* used when no port is given */
 #define NET_MAX_MESSAGE 16384   /* a reliable message; an unreliable one must fit a packet, NET_MAX_QUICK */
 #define NET_MAX_QUICK 1150
-#define NET_PEERS 4             /* peers are hero slots: 0 the host, 1-3 the guests */
+#define NET_PEERS 8             /* peers are hero slots: 0 the host, 1-7 the guests */
 
 enum { NET_OFF, NET_HOSTING, NET_JOINING, NET_JOINED, NET_LOST };
 

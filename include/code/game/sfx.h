@@ -48,6 +48,12 @@ struct item;        /* pickup item spawned by an effect */
 struct atreeheader; /* Xbox atreeheader (0x38), defined in code/game/atree.h */
 
 /* Effect / SFX kind. `Effect.type` selects the def-table row. */
+#ifdef PLATFORM_PC
+#define MAX_EFFECTS 128
+#else
+#define MAX_EFFECTS 64
+#endif
+
 typedef enum fx_type {
     FX_NONE = 0,
     FX_HIT = 1,
@@ -147,8 +153,13 @@ typedef enum fx_type {
     FX_DEATH_HEALTH = 95,
     FX_DEATH_EXP = 96,
     FX_CUSTOM1 = 97,
+#ifdef PLATFORM_PC /* each player has some of his own */
+    FX_CUSTOM_LAST = 599,
+    MAXEFFECTTYPES = 600
+#else
     FX_CUSTOM_LAST = 217,
     MAXEFFECTTYPES = 218
+#endif
 } fx_type;
 
 /* Damage class + modifier bitmask. `Effect.damagetype` combines a base class
@@ -269,8 +280,8 @@ struct item;
 struct ThrowMagicFxVec;
 
 /* -- module globals -- */
-extern Effect Effects[64];              /* live effect pool */
-extern EffectHeader EffectHeaders[218]; /* resolved effect definitions */
+extern Effect Effects[MAX_EFFECTS];              /* live effect pool */
+extern EffectHeader EffectHeaders[MAXEFFECTTYPES]; /* resolved effect definitions */
 extern EffectInfoRow EffectInfo[80];
 extern s32 NumEffects;
 extern s32 NumCustomEffects;

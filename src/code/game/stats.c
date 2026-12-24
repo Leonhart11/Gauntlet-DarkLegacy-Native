@@ -18,7 +18,7 @@ u8 StartSessionFlag;
 /* 4 bytes, so it would go to .sbss by default; the target has it in .bss
  * (0x8028BCB8). The ".data" section request does that (it is uninitialised;
  * MWCC rejects ".bss" as a section name here). */
-__declspec(section ".data") static u8 StartGameFlag[4];
+__declspec(section ".data") static u8 StartGameFlag[MAX_PLAYERS];
 
 void StatCloseAll(void) {
     if ((u8) StartSessionFlag != 0) {
@@ -30,7 +30,7 @@ void StatInitFlags(void) {
     s32 i;
 
     StartSessionFlag = 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         StartGameFlag[i] = 0;
     }
 }

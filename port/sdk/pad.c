@@ -1,7 +1,7 @@
 /* PC version of the Nintendo SDK: controllers.
- * Players 1-4 read the keyboard and mouse and/or a controller (port/host/gamepad.c) as controls.ini beside the program says (written by
+ * Players 1-8 read the keyboard and mouse and/or a controller (port/host/gamepad.c) as controls.ini beside the program says (written by
  * Gauntlet Launcher, format in launcher/CONTROLS.md); without it player 1 has the keyboard and controller 1, and
- * players 2-4 controllers 2-4. A player with nothing connected reports no controller. Headless test runs use a script instead (-input "30:down,45:a", or with + between entries:
+ * players 2-8 controllers 2-8. A player with nothing connected reports no controller. Headless test runs use a script instead (-input "30:down,45:a", or with + between entries:
  * at frame 30 press down, at frame 45 press A; each press is held 4 frames). */
 #include <windows.h>
 #include <stdlib.h>
@@ -14,6 +14,9 @@
 #include "../host/gamepad.h"
 #include "../host/menu_pc.h"
 #include "../host/net_game.h"
+#include "../host/chat.h"
+
+#define NPORT 8   /* players: the game reads eight pads (gc/sysservice.c, gc/g3dpad.c) */
 
 BOOL PADInit(void) { return TRUE; }
 BOOL PADReset(u32 mask) { return TRUE; }
@@ -73,12 +76,13 @@ enum { IN_A, IN_B, IN_X, IN_Y, IN_Z, IN_L, IN_R, IN_START, IN_DUP, IN_DDOWN, IN_
           gives that action, so the mouse keeps light/heavy attack in every style */
        IN_QUICK, IN_HEAVY, IN_MAGIC, IN_TURBO, IN_CHARGE,
        IN_AIMMODE,   /* switches cursor aim / movement aim (not a game button) */
+       IN_CHAT,      /* opens and closes the online chat (chat.c; not a game button) */
        IN_ALL };
 #define KEYS_PER_INPUT 3
 static const char* const s_in_names[IN_ALL] = {"A", "B", "X", "Y", "Z", "L", "R", "Start", "DUp", "DDown", "DLeft",
                                                "DRight", "StickUp", "StickDown", "StickLeft", "StickRight",
                                                "QuickAttack", "HeavyAttack", "Magic", "Turbo", "Charge",
-                                               "AimMode"};
+                                               "AimMode", "Chat"};
 /* the button each action is on, by control style (controls.c special_btn_masks):
    Default, Arcade, Robotron, One Handed */
 static const u16 s_action_bits[4][5] = {
@@ -97,8 +101,8 @@ static const struct { const char* name; unsigned mask; } s_xnames[] = {
 
 static struct {
     int loaded;
-    int keyboard[4];                     /* this player reads the keyboard and mouse */
-    int controller[4];                   /* controller slot 1-4, 0: none */
+    int keyboard[NPORT];                    /* this player reads the keyboard and mouse */
+    int controller[NPORT];                  /* controller slot 1-8, 0: none */
     int keys[IN_ALL][KEYS_PER_INPUT];    /* virtual-key codes (mouse buttons are 1, 2, 4, 5, 6), 0: none */
     int cursor_aim;                      /* [Keyboard] CursorAim: 1 attacks and faces go to the pointer, 0 movement */
     unsigned xbtn[IN_BUTTONS];           /* GP_ masks, ORed */
@@ -106,6 +110,13 @@ static struct {
 
 static int s_style = PAD_STYLE_KEYBOARD; /* the device player 1 used last, for the button prompts */
 int pc_input_style(void) { return g_host.style > 0 ? g_host.style - 1 : s_style; }
+static int s_dev_style[NPORT + 1];        /* each controller's own (0 is the keyboard) */
+static int port_device(int p);
+/* the device this player (1-8) plays with, for the prompts in their own column; 0, or nobody's: as above */
+int pc_player_style(int player) {
+    int d = g_host.style > 0 || player < 1 || player > NPORT ? -1 : port_device(player - 1);
+    return d < 0 ? pc_input_style() : d == 0 ? PAD_STYLE_KEYBOARD : s_dev_style[d];
+}
 static void ctl_load(void);
 /* a face button (0 A, 1 B, 2 X, 3 Y) nothing is bound to, asked for by a prompt on screen: the key that prompt shows
    works while it is up (pc_prompt_vk and pc_prompt_pad below) */
@@ -120,17 +131,25 @@ static void ctl_defaults(void) {
         {0}, {VK_SHIFT}, {VK_RETURN, VK_ESCAPE}, {'R'}, {'F'}, {'1'}, {'2'},
         {'W'}, {'S'}, {'A'}, {'D'},
         {'J', VK_SPACE, VK_LBUTTON}, {'I', VK_RBUTTON}, {'L', VK_MBUTTON}, {'E', VK_XBUTTON1}, {'Q', VK_XBUTTON2},
-        {'T'}};
+        {'T'}, {VK_TAB}};
     static const unsigned xb[IN_BUTTONS] = {GP_A, GP_B, GP_X, GP_Y, GP_RB | GP_BACK, GP_LT, GP_RT, GP_START,
                                             GP_DUP, GP_DDOWN, GP_DLEFT, GP_DRIGHT};
     int i;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < NPORT; i++) {
         s_ctl.keyboard[i] = i == 0;
         s_ctl.controller[i] = i + 1;
     }
     memcpy(s_ctl.keys, keys, sizeof keys);
     memcpy(s_ctl.xbtn, xb, sizeof xb);
     s_ctl.cursor_aim = 1;
+}
+
+/* the chat's own key is new to these keys: it stays off when they use it for something else */
+static void chat_key_free(int (*keys)[KEYS_PER_INPUT]) {
+    int i, k;
+    for (i = 0; i < IN_CHAT; i++)
+        for (k = 0; k < KEYS_PER_INPUT; k++)
+            if (keys[i][k] == keys[IN_CHAT][0]) memset(keys[IN_CHAT], 0, sizeof keys[IN_CHAT]);
 }
 
 static void ctl_load(void) {
@@ -144,11 +163,11 @@ static void ctl_load(void) {
         return;
     }
     s_ctl.cursor_aim = GetPrivateProfileIntA("Keyboard", "CursorAim", 1, path) != 0;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < NPORT; i++) {
         snprintf(sect, sizeof sect, "Player%d", i + 1);
         s_ctl.keyboard[i] = GetPrivateProfileIntA(sect, "Keyboard", s_ctl.keyboard[i], path) != 0;
         s_ctl.controller[i] = GetPrivateProfileIntA(sect, "Controller", s_ctl.controller[i], path);
-        if (s_ctl.controller[i] < 0 || s_ctl.controller[i] > 4) s_ctl.controller[i] = 0;
+        if (s_ctl.controller[i] < 0 || s_ctl.controller[i] > NPORT) s_ctl.controller[i] = 0;
     }
     for (i = 0; i < IN_ALL; i++) { /* "74,32,1": up to three key codes; a key that is there but empty means none */
         if (GetPrivateProfileStringA("Keyboard", s_in_names[i], "\x01", buf, sizeof buf, path) && buf[0] != 1) {
@@ -159,6 +178,8 @@ static void ctl_load(void) {
             memset(s_ctl.keys[i], 0, sizeof s_ctl.keys[i]);
         }
     }
+    if (GetPrivateProfileStringA("Keyboard", s_in_names[IN_CHAT], "\x01", buf, sizeof buf, path) && buf[0] == 1)
+        chat_key_free(s_ctl.keys);   /* a file from before the chat */
     for (i = 0; i < IN_BUTTONS; i++) {
         if (GetPrivateProfileStringA("Controller", s_in_names[i], "\x01", buf, sizeof buf, path) && buf[0] != 1) {
             char* tok = strtok(buf, ", ");
@@ -172,9 +193,11 @@ static void ctl_load(void) {
             s_ctl.xbtn[i] = 0;
         }
     }
-    host_log("controls.ini read: keyboard on player %d%d%d%d, controllers %d %d %d %d\n", s_ctl.keyboard[0],
-             s_ctl.keyboard[1], s_ctl.keyboard[2], s_ctl.keyboard[3], s_ctl.controller[0], s_ctl.controller[1],
-             s_ctl.controller[2], s_ctl.controller[3]);
+    {
+        char on[80] = "";
+        for (i = 0; i < NPORT; i++) snprintf(on + strlen(on), sizeof on - strlen(on), " %s%d", s_ctl.keyboard[i] ? "k" : "", s_ctl.controller[i]);
+        host_log("controls.ini read: players 1-8 on controllers (k: keyboard)%s\n", on);
+    }
     s_ctl.loaded = 1;
 }
 
@@ -215,6 +238,7 @@ static int pad_state(int slot, GamepadState* g) {
     return slot == 1;
 }
 static int key(int vk) {
+    if (chat_takes_keys()) return 0;   /* a line is being written: neither the hero nor a menu hears it */
     /* while a menu is up the mouse buttons point and click there (menu_pc.c) instead of pressing bound buttons */
     if ((vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2) &&
         pc_menu_mouse_owned())
@@ -275,22 +299,26 @@ static s8 axis(int v) {
 }
 
 /* ---- which device plays which player (the join plan) ----
- * Devices: 0 the keyboard and mouse, 1-4 the controllers in connect order. No device belongs to anyone at first:
+ * Devices: 0 the keyboard and mouse, 1-8 the controllers in connect order. No device belongs to anyone at first:
  * Start (Enter/Esc on the keyboard) on a free device gives it to a player, the one waiting for a new device
  * (Change Input, or its controller was lost) or else the first player not in the game, so on the title it becomes
  * player 1 and during play it joins a new player; a free device's other buttons do nothing. A player who leaves the
  * game frees its device after a moment. controls.ini [PlayerN] Keyboard/Controller are no longer used. */
-#define NDEV 5
-static int s_owner[NDEV] = {-1, -1, -1, -1, -1};   /* the pad port (player) each device plays, -1 free */
+#define NDEV (1 + NPORT)
+static int s_owner[NDEV] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};   /* the pad port (player) each device plays, -1 free */
 static int s_start_prev[NDEV];
+static int s_wants[NDEV];    /* Start was pressed on this free device; until which frame it waits for a place in the match */
 static int s_swallow[NDEV];   /* the Start that took over a player in play is not a pause: ignored until released */
-static int s_wait[4];       /* this player waits for a device */
-static int s_inject[4];     /* press Start once for this player (its controller was lost in play: pause) */
-static double s_idle[4];    /* host_seconds since this player's device has had no player in the game */
+static int s_wait[NPORT];       /* this player waits for a device */
+static int s_inject[NPORT];     /* press Start once for this player (its controller was lost in play: pause) */
+static double s_idle[NPORT];    /* host_seconds since this player's device has had no player in the game */
 int pc_port_active(int port);    /* controls.c: the game has a player on this pad port */
+int pc_join_waiting(int port);   /* controls.c: a new player waits here for the hero pick */
+void pc_join_cancel(int port);
 int pc_port_in_play(int port);   /* controls.c: ... and it is playing (a game mode, no menu) */
 static const char* dev_name(int d) {
-    static const char* n[NDEV] = {"keyboard and mouse", "controller 1", "controller 2", "controller 3", "controller 4"};
+    static const char* n[NDEV] = {"keyboard and mouse", "controller 1", "controller 2", "controller 3", "controller 4",
+                                  "controller 5", "controller 6", "controller 7", "controller 8"};
     return n[d];
 }
 static int port_device(int p) {
@@ -299,16 +327,50 @@ static int port_device(int p) {
         if (s_owner[d] == p) return d;
     return -1;
 }
+/* -input2..8 online: which player each script is; its first Start takes a place as a device's does */
+static int s_script_port[NPORT] = {-1, -1, -1, -1, -1, -1, -1, -1};
+static int s_script_port_used(int p) {
+    int i;
+    for (i = 1; i < NPORT; i++)
+        if (s_script_port[i] == p) return 1;
+    return 0;
+}
+static int script_port(int i, int start) {
+    int p = s_script_port[i], n;
+    if (i == 0) return net_first_slot();
+    if (!net_on()) {
+        s_script_port[i] = -1;
+        return i;
+    }
+    if (p >= 0 && !net_remote(p)) return p;
+    s_script_port[i] = -1;
+    if (!start) return -1;
+    if (net_first_slot() > 0) {
+        for (n = 1; (p = net_seat(n)) >= 0; n++)
+            if (!s_script_port_used(p)) return s_script_port[i] = p;
+        return -1;
+    }
+    for (p = 1; p < NPORT; p++)
+        if (!s_script_port_used(p) && !pc_port_active(p) && net_slot_free(p)) return s_script_port[i] = p;
+    return -1;
+}
 static int claim_port(void) {
     int p;
-    for (p = 0; p < 4; p++)
+    for (p = 0; p < NPORT; p++)
         if (s_wait[p] && port_device(p) < 0) return p;
     p = net_first_slot();   /* online: this PC's own place in the party */
-    if (p > 0) return port_device(p) < 0 ? p : -1;
-    for (p = 0; p < 4; p++)
+    if (p > 0) {
+        int n;
+        if (port_device(p) < 0) return p;
+        for (n = 1; (p = net_seat(n)) >= 0; n++)   /* a friend beside a guest */
+            if (port_device(p) < 0 && !pc_port_active(p)) return p;
+        return -1;
+    }
+    for (p = 0; p < NPORT; p++)
         if (port_device(p) < 0 && !pc_port_active(p) && net_slot_free(p)) return p;
     return -1;
 }
+int pc_pad_port_used(int port) { return port_device(port) >= 0 || s_script_port_used(port); }
 static void release_port(int p, const char* why) {
     int d = port_device(p);
     if (d >= 0) host_log("input: %s freed (player %d %s)\n", dev_name(d), p + 1, why);
@@ -318,7 +380,7 @@ static void release_port(int p, const char* why) {
 
 /* Change Input (pause menu, options.c): the player's device is freed; Start on any free device takes over */
 void pc_pad_change_input(int port) {
-    if (port < 0 || port > 3) return;
+    if (port < 0 || port >= NPORT) return;
     release_port(port, "changes input");
     s_wait[port] = 1;
 }
@@ -331,10 +393,10 @@ void pc_pad_move_port(int from, int to) {
     s_wait[from] = 0;
     s_idle[from] = s_idle[to] = 0;
 }
-/* the first player waiting for a device, 1-4, or 0 (gamemain.c shows a notice) */
+/* the first player waiting for a device, 1-8, or 0 (gamemain.c shows a notice) */
 int pc_pad_waiting(void) {
     int p;
-    for (p = 0; p < 4; p++)
+    for (p = 0; p < NPORT; p++)
         if (s_wait[p]) return p + 1;
     return 0;
 }
@@ -365,8 +427,9 @@ static int s_aimmode_down;
    in cursor aim always while the play pointer shows; in movement aim never (attacks go where the hero faces).
    Headless runs: cursor aim whenever a -mouse script is given. */
 int pc_pad_mouse_aim(int chan) {
-    if (chan < 0 || chan > 3) return 0;
+    if (chan < 0 || chan >= NPORT) return 0;
     if (!s_ctl.loaded) ctl_load();
+    if (chat_typing()) return 0;   /* the mouse is the chat window's */
     if (g_host.headless) return chan == 0 && g_host.mouse[0] != 0 && s_ctl.cursor_aim;
     return s_owner[0] == chan && s_ctl.cursor_aim && gfx_focused() && !pc_menu_mouse_owned() && pc_mouse_play_pointer();
 }
@@ -402,38 +465,91 @@ typedef struct {
     u32 size;                            /* sizeof(HeroBinds): another layout is not read */
     HeroBinds b;
 } HeroBindsFile;
-static HeroBinds s_hb[4];
+typedef struct {                         /* ... from before the chat had a key */
+    char magic[4];
+    u32 version, size;
+    int custom;
+    int keys[IN_CHAT][KEYS_PER_INPUT];
+    unsigned xbtn[IN_BUTTONS];
+} HeroBindsOld;
+static HeroBinds s_hb[NPORT];
 int pc_hero_binds_read(int num, void* buf, int size);          /* card.c */
 int pc_hero_binds_write(int num, const void* buf, int size);
 static int (*port_keys(int port))[KEYS_PER_INPUT] {
-    return port >= 0 && port < 4 && s_hb[port].custom ? s_hb[port].keys : s_ctl.keys;
+    return port >= 0 && port < NPORT && s_hb[port].custom ? s_hb[port].keys : s_ctl.keys;
 }
 static const unsigned* port_xbtn(int port) {
-    return port >= 0 && port < 4 && s_hb[port].custom ? s_hb[port].xbtn : s_ctl.xbtn;
+    return port >= 0 && port < NPORT && s_hb[port].custom ? s_hb[port].xbtn : s_ctl.xbtn;
 }
 /* a hero was loaded on this player (player.c): its own mapping, if it has one */
 void pc_pad_hero_binds_load(int port, int file) {
     static HeroBindsFile f;
-    if (port < 0 || port > 3) return;
+    if (port < 0 || port >= NPORT) return;
     s_hb[port].custom = 0;
     if (file >= 0 && pc_hero_binds_read(file, &f, sizeof f) && !memcmp(f.magic, "GDLB", 4) && f.version == 1 &&
         f.size == sizeof(HeroBinds) && f.b.custom) {
         s_hb[port] = f.b;
         host_log("binds: player %d uses hero file %d's own mapping\n", port + 1, file);
+    } else if (file >= 0) {
+        static HeroBindsOld old;
+        if (!pc_hero_binds_read(file, &old, sizeof old) || memcmp(old.magic, "GDLB", 4) || old.version != 1 ||
+            old.size != sizeof old - 12 || !old.custom) return;
+        if (!s_ctl.loaded) ctl_load();
+        s_hb[port].custom = 1;
+        memcpy(s_hb[port].keys, old.keys, sizeof old.keys);
+        memcpy(s_hb[port].keys[IN_CHAT], s_ctl.keys[IN_CHAT], sizeof s_ctl.keys[IN_CHAT]);
+        chat_key_free(s_hb[port].keys);
+        memcpy(s_hb[port].xbtn, old.xbtn, sizeof old.xbtn);
+        host_log("binds: player %d uses hero file %d's own mapping, from before the chat\n", port + 1, file);
     }
 }
 /* a new hero: controls.ini's binds until it is changed */
 void pc_pad_hero_binds_clear(int port) {
-    if (port >= 0 && port < 4) s_hb[port].custom = 0;
+    if (port >= 0 && port < NPORT) s_hb[port].custom = 0;
 }
 void pc_pad_hero_binds_save(int port, int file) {
     static HeroBindsFile f;
-    if (port < 0 || port > 3 || file < 0) return;
+    if (port < 0 || port >= NPORT || file < 0) return;
     memcpy(f.magic, "GDLB", 4);
     f.version = 1;
     f.size = sizeof(HeroBinds);
     f.b = s_hb[port];
     if (!pc_hero_binds_write(file, &f, sizeof f)) host_log("binds: can't save hero file %d's mapping\n", file);
+}
+
+static int is_mouse(int vk);
+/* the online chat's key (chat.c): it works whoever plays with the keyboard, and in the waiting room */
+static const int* chat_keys(void) {
+    if (!s_ctl.loaded) ctl_load();
+    return (pc_menu_mouse_owned() || s_owner[0] < 0 ? s_ctl.keys : port_keys(s_owner[0]))[IN_CHAT];
+}
+int pc_chat_key_down(void) {
+    const int* keys = chat_keys();
+    int k;
+    if (!keys_live() || vk_down(VK_MENU)) return 0;   /* Alt+Tab */
+    for (k = 0; k < KEYS_PER_INPUT; k++)
+        if (keys[k] > 0 && keys[k] < 256 && vk_down(keys[k])) return 1;
+    return 0;
+}
+/* it is a letter or another sign, so while a line is written it writes instead of closing the chat */
+int pc_chat_key_types(void) {
+    const int* keys = chat_keys();
+    int k;
+    for (k = 0; k < KEYS_PER_INPUT; k++)
+        if (keys[k] > 0 && !is_mouse(keys[k]) && (MapVirtualKeyA(keys[k], 2 /* to a character */) & 0x7FFF) >= 32) return 1;
+    return 0;
+}
+/* the keys that end the chat are still held */
+int pc_chat_keys_held(void) {
+    return pc_chat_key_down() || (keys_live() && (vk_down(VK_RETURN) || vk_down(VK_ESCAPE) || vk_down(VK_LBUTTON) || vk_down(VK_RBUTTON)));
+}
+void pc_vk_name(int vk, char* out, int n);
+void pc_chat_key_name(char* out, int size) {
+    const int* keys = chat_keys();
+    int k;
+    out[0] = 0;
+    for (k = 0; k < KEYS_PER_INPUT && out[0] == 0; k++)
+        if (keys[k] > 0) pc_vk_name(keys[k], out, size);
 }
 
 static int is_mouse(int vk) {
@@ -471,13 +587,13 @@ int pc_prompt_vk(int which) {
     }
     return 0;
 }
-/* the same for player 1's controller: a GP_ mask */
-unsigned pc_prompt_pad(int which) {
+/* the same for a player's controller (1-8; 0: player 1's): a GP_ mask */
+unsigned pc_prompt_pad(int which, int player) {
     unsigned m;
     int i;
     if (!s_ctl.loaded) ctl_load();
     if (which < 0 || which > IN_Y) return 0;
-    m = (pc_menu_mouse_owned() ? s_ctl.xbtn : port_xbtn(0))[which];
+    m = (pc_menu_mouse_owned() ? s_ctl.xbtn : port_xbtn(player > 0 ? player - 1 : 0))[which];
     if (m & s_face_bits[which]) return s_face_bits[which];
     for (i = 0; i < 4; i++)
         if (m & s_face_bits[i]) return s_face_bits[i];
@@ -492,7 +608,7 @@ static const struct { int in; const char* name; } s_rows_kb[] = {
     {IN_QUICK, "Attack"}, {IN_HEAVY, "Heavy Attack"}, {IN_MAGIC, "Magic"}, {IN_TURBO, "Turbo"},
     {IN_CHARGE, "Charge"}, {IN_Z, "Team Combo"}, {IN_R, "Strafe"}, {IN_START, "Pause"},
     {IN_DUP, "Use Item"}, {IN_DDOWN, "Close Items"}, {IN_DLEFT, "Previous Item"}, {IN_DRIGHT, "Next Item"},
-    {IN_AIMMODE, "Aim Mode"}};
+    {IN_AIMMODE, "Aim Mode"}, {IN_CHAT, "Chat"}};
 static const struct { int in; const char* name; } s_rows_pad[] = {
     {IN_A, "Attack"}, {IN_B, "Turbo and Block"}, {IN_X, "Magic"}, {IN_Y, "Heavy Attack"}, {IN_Z, "Team Combo"},
     {IN_L, "Charge"}, {IN_R, "Strafe"}, {IN_START, "Pause"}, {IN_DUP, "Use Item"}, {IN_DDOWN, "Close Items"},
@@ -566,7 +682,7 @@ static void binds_own(int port) {   /* the hero takes its own copy before the fi
     s_hb[port].custom = 1;
 }
 void pc_pad_bind_reset(int port) {
-    if (port >= 0 && port < 4) s_hb[port].custom = 0;
+    if (port >= 0 && port < NPORT) s_hb[port].custom = 0;
 }
 
 /* press-to-set: the next key or button from the player's own device becomes the row's (Esc, or 6 s, cancels);
@@ -576,7 +692,7 @@ static struct {
     double t0;
 } s_cap;
 void pc_pad_bind_capture(int port, int kind, int row) {
-    if (port < 0 || port > 3 || row < 0 || row >= pc_pad_bind_count(kind)) return;
+    if (port < 0 || port >= NPORT || row < 0 || row >= pc_pad_bind_count(kind)) return;
     s_cap.active = 1;
     s_cap.port = port;
     s_cap.kind = kind;
@@ -652,21 +768,22 @@ static void capture_step(int dev) {
     }
 }
 
-/* controller slot 1-4 into st; returns whether it is connected */
+/* controller slot 1-8 into st; returns whether it is connected */
 static int read_controller(int slot, int port, PADStatus* st) {
     GamepadState g;
     int sx, sy, i;
     unsigned b;
     const unsigned* xbtn = port_xbtn(port);
     if (!pad_state(slot, &g)) return 0;
+    s_dev_style[slot] = g.style;
     b = g.buttons;
     if (g.lt > 160) b |= GP_LT;
     if (g.rt > 160) b |= GP_RT;
-    if (port >= 0 && port < 4) {
+    if (port >= 0 && port < NPORT) {
         /* a hero's own mapping is for playing: in menus the buttons stay controls.ini's, so A still selects and B
            goes back; what is held as a menu opens or closes does nothing until let go */
-        static int was_menu[4];
-        static unsigned held[4];
+        static int was_menu[NPORT];
+        static unsigned held[NPORT];
         int menu = pc_menu_mouse_owned() != 0;
         if (!s_hb[port].custom) held[port] = 0;
         else if (menu != was_menu[port]) held[port] = b;
@@ -732,7 +849,7 @@ static int read_keys(int port, PADStatus* st, int owned) {
     return 1;
 }
 
-/* headless -devsim "F:k,F:1,F:1-,F:2+": at frame F device k (keyboard) or 1-4 presses Start (2 frames), "-" is
+/* headless -devsim "F:k,F:1,F:1-,F:2+": at frame F device k (keyboard) or 1-8 presses Start (2 frames), "-" is
    unplugged, "+" plugged in without a press; a device is there from its first mention */
 static int sim_device(int d, int port, PADStatus* st) {
     const char* p = g_host.devsim;
@@ -756,8 +873,9 @@ static int sim_device(int d, int port, PADStatus* st) {
         while (*p && *p != ',') p++;
         if (*p == ',') p++;
     }
-    if (conn && d < 2) {   /* -input plays on the keyboard, -input2 on controller 1 */
-        const char* script = d == 0 ? g_host.input : g_host.input2;
+    if (conn && d > 0) s_dev_style[d] = PAD_STYLE_XBOX + (d - 1) % 3;   /* Xbox, PlayStation, Nintendo, Xbox... */
+    if (conn) {   /* -input plays on the keyboard, -input2 on controller 1, -input3 on 2 ... */
+        const char* script = d == 0 ? g_host.input : d == 1 ? g_host.input2 : d < 8 ? g_host.input3[d - 2] : "";
         if (script[0]) {
             if (d == 0) s_script_aim = 0;
             st->button |= scripted_buttons(script, now, &st->stickX, &st->stickY);
@@ -784,7 +902,7 @@ static u32 read_players(PADStatus* status) {
     u32 mask = 0;
     int d, p, guests = 1;
     double now = host_seconds();
-    for (p = 0; p < 4; p++)
+    for (p = 0; p < NPORT; p++)
         if (s_wait[p] || port_device(p) >= 0 || pc_port_active(p)) guests = 0;   /* somebody is here already */
     for (d = 0; d < NDEV; d++) {
         PADStatus s;
@@ -810,9 +928,12 @@ static u32 read_players(PADStatus* status) {
             if (s_swallow[d]) s.button &= ~PAD_BUTTON_START;
             status[o] = s;
             mask |= PAD_CHAN0_BIT >> o;
-        } else if (start && !s_start_prev[d]) {
+        } else if ((start && !s_start_prev[d]) || s_wants[d] > host_frame_number()) {
             p = claim_port();
+            if (p < 0 && net_first_slot() > 0 && s_wants[d] == 0) s_wants[d] = host_frame_number() + 120;   /* online: the host is being asked for a place */
             if (p >= 0) {
+                if (s_wants[d] != 0) s.button |= PAD_BUTTON_START;
+                s_wants[d] = 0;
                 if (s_wait[p] && pc_port_in_play(p)) {
                     s_swallow[d] = 1;
                     s.button &= ~PAD_BUTTON_START;
@@ -828,11 +949,13 @@ static u32 read_players(PADStatus* status) {
             status[0].button |= s.button & ~PAD_BUTTON_START;
             mask |= PAD_CHAN0_BIT;
         }
+        if (s_wants[d] <= host_frame_number()) s_wants[d] = 0;
         s_start_prev[d] = start;
     }
-    for (p = 0; p < 4; p++) {
+    for (p = 0; p < NPORT; p++) {
         if (s_wait[p]) {   /* still in the game: no device for now, but not unplugged either */
             if (!pc_port_active(p)) {
+                pc_join_cancel(p);
                 s_wait[p] = 0;
             } else {
                 mask |= PAD_CHAN0_BIT >> p;
@@ -840,7 +963,7 @@ static u32 read_players(PADStatus* status) {
                 s_inject[p] = 0;
             }
         }
-        if (port_device(p) >= 0 && !pc_port_active(p)) {   /* the player left the game (or never joined) */
+        if (port_device(p) >= 0 && !pc_port_active(p) && !pc_join_waiting(p)) {   /* the player left the game (or never joined) */
             if (s_idle[p] == 0) s_idle[p] = now;
             else if (now - s_idle[p] > 1.5) {
                 release_port(p, "is not in the game");
@@ -851,7 +974,7 @@ static u32 read_players(PADStatus* status) {
             s_idle[p] = 0;
         }
     }
-    for (p = 0; p < 4; p++) {
+    for (p = 0; p < NPORT; p++) {
         if (!(mask & (PAD_CHAN0_BIT >> p))) continue;
         status[p].err = PAD_ERR_NONE;
         if (status[p].button & PAD_BUTTON_A) status[p].analogA = 0xFF;
@@ -862,19 +985,19 @@ static u32 read_players(PADStatus* status) {
 
 u32 PADRead(PADStatus* status) {
     int i;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < NPORT; i++) {
         memset(&status[i], 0, sizeof status[i]);
         status[i].err = PAD_ERR_NO_CONTROLLER;
     }
     if (g_host.headless && g_host.padtest) { /* the controller layer without a window: log what it sees */
-        static unsigned last[4];
+        static unsigned last[NPORT];
         GamepadState g;
         if (!s_ctl.loaded) {
             gamepad_init();
             ctl_load();
         }
         gamepad_update();
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < NPORT; i++) {
             unsigned now = gamepad_get(i + 1, &g) ? (g.buttons | 0x80000000u) : 0;
             if (now != last[i])
                 host_log("padtest: slot %d %s buttons %05X style %d lx %d ly %d\n", i + 1, now ? "on" : "off",
@@ -885,13 +1008,23 @@ u32 PADRead(PADStatus* status) {
     if (g_host.input[0] && !g_host.devsim[0]) {
         u32 mask = 0;
         s_script_aim = 0;
-        for (i = 0; i < 2; i++) {
-            const char* script = i == 0 ? g_host.input : g_host.input2;
+        for (i = 0; i < NPORT; i++) {
+            const char* script = i == 0 ? g_host.input : i == 1 ? g_host.input2 : g_host.input3[i - 2];
             u16 b;
             int port;
             if (!script[0]) continue;
-            port = i == 0 ? net_first_slot() : i;
-            b = scripted_buttons(script, host_frame_number(), &status[port].stickX, &status[port].stickY);
+            {
+                static int wants[NPORT];   /* until which frame: the Start of a player whose place is asked for */
+                s8 x = 0, y = 0;
+                b = scripted_buttons(script, host_frame_number(), &x, &y);
+                if (b & PAD_BUTTON_START) wants[i] = host_frame_number() + 60;
+                port = script_port(i, host_frame_number() < wants[i]);
+                if (port < 0) continue;
+                if (host_frame_number() < wants[i] && !pc_port_active(port)) b |= host_frame_number() & 4 ? PAD_BUTTON_START : 0;
+                else wants[i] = 0;
+                status[port].stickX = x;
+                status[port].stickY = y;
+            }
             status[port].err = PAD_ERR_NONE;
             status[port].button = b;
             if (b & PAD_TRIGGER_L) status[port].triggerLeft = 0xFF;
@@ -950,7 +1083,7 @@ static void clamp_trigger(u8* t, int min, int max) {
 }
 void PADClamp(PADStatus* status) {
     int i;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < NPORT; i++) {
         PADStatus* s = &status[i];
         if (s->err != PAD_ERR_NONE) continue;
         clamp_stick(&s->stickX, &s->stickY, 72, 40, 15);
@@ -961,12 +1094,12 @@ void PADClamp(PADStatus* status) {
 }
 
 /* how hard the next rumble on a pad is: the game's vibe level (controls.c do_vibe -> scePadSetActDirect) */
-static float s_rumble_level[4] = {1, 1, 1, 1};
+static float s_rumble_level[NPORT] = {1, 1, 1, 1, 1, 1, 1, 1};
 void pc_pad_rumble_level(int chan, float level) {
-    if (chan >= 0 && chan < 4 && level > 0) s_rumble_level[chan] = level;
+    if (chan >= 0 && chan < NPORT && level > 0) s_rumble_level[chan] = level;
 }
 void PADControlMotor(s32 chan, u32 command) {
-    if (chan < 0 || chan >= 4 || !s_ctl.loaded) return;
+    if (chan < 0 || chan >= NPORT || !s_ctl.loaded) return;
     {
         int d = port_device(chan);   /* the player's own controller, if it plays with one */
         if (d >= 1) gamepad_rumble(d, command == PAD_MOTOR_RUMBLE ? s_rumble_level[chan] : 0);
@@ -975,5 +1108,5 @@ void PADControlMotor(s32 chan, u32 command) {
 }
 void PADControlAllMotors(const u32* commandArray) {
     int i;
-    for (i = 0; i < 4; i++) PADControlMotor(i, commandArray[i]);
+    for (i = 0; i < NPORT; i++) PADControlMotor(i, commandArray[i]);
 }

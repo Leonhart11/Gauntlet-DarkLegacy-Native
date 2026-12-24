@@ -1,7 +1,7 @@
 /* Online play, the game's side. The host's PC runs the enemies, their shots, the items and the level's switches; every PC
  * runs its own heroes, so their moves and hits are felt at once. The heroes of the other PCs are puppets here: they stand
  * where their owner says, do what their owner's hero does, and hurt nothing themselves.
- * `num` is a hero slot (0-3), the same on every PC. Offline, every call leaves the game as it is.
+ * `num` is a hero slot (0-7), the same on every PC. Offline, every call leaves the game as it is.
  * Program options: -host PORT, -join ADDRESS[:PORT]; tests: -netsim LOSS%,DELAYms,JITTERms */
 #ifndef PORT_NET_GAME_H
 #define PORT_NET_GAME_H
@@ -17,6 +17,7 @@ typedef struct NetHead {
 #define NET_K_NAME 9         /* online.c: who a player is, before their hero is known */
 #define NET_K_SAY 11         /* online.c: a line somebody wrote */
 #define NET_K_LOBBY 10       /* online.c: the match, as the host sees it */
+#define NET_K_READY 12       /* online.c: a guest in the waiting room is ready, or not any more */
 
 struct item;
 struct Enemy;
@@ -46,6 +47,10 @@ int net_guest(void);              /* another PC runs the enemies and items */
 int net_follows(void);            /* ... and this PC is in the host's level with them */
 int net_remote(int num);          /* this hero belongs to another PC */
 int net_first_slot(void);         /* pad.c: the first hero slot of this PC (0; a guest's own) */
+/* A PC takes part with the slot the host gave it (net_slot) and one more, a seat, for each friend beside it. */
+int net_owner(int num);           /* the PC (its first slot) of another PC's hero, else 0; the host's view, and a guest's */
+int net_extra_seat(int num);      /* a friend beside a guest has this slot */
+int net_seat(int friend_number);  /* a guest: the slot of its 1st, 2nd... friend; -1 not yet, the host is asked for it */
 int net_slot_free(int num);       /* pad.c: a device here may take this slot */
 int net_no_help(void);            /* tutorial.c, message.c: hint boxes would hold everybody up */
 
@@ -67,12 +72,26 @@ void net_quit_level(void);        /* options.c: Quit Level */
 void net_quit_game(void);         /* gamemain.c: Quit Game: a guest leaves the game, a host ends it for the others */
 void net_level_ends(void);        /* gamemain.c: the level is over, by whatever way */
 int net_guest_wave(int wave);     /* gamemain.c */
+void net_shop_open(void);         /* shop.c: the results screen opens after a level: the other PCs' heroes get their columns too */
+int net_shop_page(int num);       /* ... the page (shop_x) this hero's owner is on, with the hero's numbers; 0: not known yet */
+const char* net_hero_name(int num);
+int net_hero_colour(int num);     /* chat.c: of another PC's hero, 0-7; -1: not known yet */
 void net_menu_screen(void);       /* options.c, gamemain.c: hero select or the shop opens over the tower */
 int net_camera_skips(int num);    /* newcam.c, party.c: not this PC's hero */
 int net_camera_players(int count);        /* newcam.c */
 int net_near(const float* pos, float radius);          /* party.c: another PC's hero is close enough to see it */
 const float* net_focus(const float* pos, const float* focus);  /* party.c: the nearer of `focus` and another PC's hero */
 int net_enemy_parts(void);        /* party.c: heroes of other PCs who are far from this PC's */
+
+/* movies (MoviePlayer.cpp, auxscreen.c). Offline each call leaves the player as it is */
+enum { NET_MOVIE_WAITS, NET_MOVIE_GOES, NET_MOVIE_OVER };
+int net_movie_called(void);
+int net_movie_begin(const char* name);                 /* 0: the others are past it: not to be shown */
+int net_movie_frame(void);                             /* every frame of it */
+int net_movie_press(int pad);                          /* 1: it was a vote, 0: the game's own skip */
+const char* net_movie_text(void);                      /* what stands over the picture, or NULL */
+int net_movie_seen(void);
+void net_movie_end(void);
 
 /* puppets (pmotion.c, action.c) */
 int net_puppet_camera(int num, float* yaw);

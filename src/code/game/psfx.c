@@ -38,10 +38,10 @@ static const char psfx_str_nofile[] = "No player data file: %s";
  * plyr_data_copy, plyr_data_size, PlayerData and plyr_data_mem are PS2 psfx.c names (by
  * LoadPlyrData/LoadPdataFile/InitPlyrData use and sizes). */
 static char tbuf[0x20];
-static s32 plyr_data_type[4];
-static void *plyr_data_copy[4];
+static s32 plyr_data_type[MAX_PLAYERS];
+static void *plyr_data_copy[MAX_PLAYERS];
 static s32 plyr_data_size[16];
-plyr_data *PlayerData[4];
+plyr_data *PlayerData[MAX_PLAYERS];
 u8 *partner_parent;
 s32 weaptrail_dalpha = 32;
 
@@ -780,7 +780,7 @@ static inline void ClearPlyrDataCopy(s32 index) {
 void ClearAllPlyrData(void) {
     s32 i;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MAX_PLAYERS; i++) {
         if (PlayerData[i] != NULL) {
             ClearPlyrDataCopy(i);
         }
@@ -1017,7 +1017,7 @@ void InitPlyrData(void)
     plyr_data_mem[i] = NULL;
     if (LoadPdataFile(i) > max) { max = plyr_data_size[i]; }
   }
-  for (i = 0; i < 4; i++) {
+  for (i = 0; i < MAX_PLAYERS; i++) {
     plyr_data_type[i] = -1;
     plyr_data_copy[i] = AllocMem(max);
     PlayerData[i] = NULL;
