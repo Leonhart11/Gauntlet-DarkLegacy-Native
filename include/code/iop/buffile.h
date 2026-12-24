@@ -29,7 +29,12 @@ typedef struct FILEBUF_OPEN {
     u32 length;
 } FILEBUF_OPEN;
 
-extern FileBuf gFileBuf[1];
+#ifdef PLATFORM_PC
+#define FILE_BUFS 2   /* a bank can be read while the music streams (sounds.c pc_hero_banks) */
+#else
+#define FILE_BUFS 1
+#endif
+extern FileBuf gFileBuf[FILE_BUFS];
 
 s32 FileBufClose(FileBuf* file);
 s32 FileBufSeek(FileBuf* file, s32 pos, s32 seek);

@@ -75,6 +75,8 @@ int net_guest_wave(int wave);     /* gamemain.c */
 void net_shop_open(void);         /* shop.c: the results screen opens after a level: the other PCs' heroes get their columns too */
 int net_shop_page(int num);       /* ... the page (shop_x) this hero's owner is on, with the hero's numbers; 0: not known yet */
 const char* net_hero_name(int num);
+float net_listen_distance(const float* pos);   /* from pos to the nearest hero who listens on this PC */
+void net_hero_sound(int num, int sound, int vol, int pri);   /* this PC's hero made it: the others hear it from there */
 int net_hero_colour(int num);     /* chat.c: of another PC's hero, 0-7; -1: not known yet */
 void net_menu_screen(void);       /* options.c, gamemain.c: hero select or the shop opens over the tower */
 int net_camera_skips(int num);    /* newcam.c, party.c: not this PC's hero */
@@ -86,6 +88,13 @@ int net_enemy_parts(void);        /* party.c: heroes of other PCs who are far fr
 /* movies (MoviePlayer.cpp, auxscreen.c). Offline each call leaves the player as it is */
 enum { NET_MOVIE_WAITS, NET_MOVIE_GOES, NET_MOVIE_OVER };
 int net_movie_called(void);
+/* loading (auxscreen.c): every frame of the map screen; done: this PC is. 1: the level may start, everybody has loaded it */
+int net_all_loaded(int done);
+/* back from a secret level (recorder.c, pmotion.c, for net_game.c and each other) */
+const float* pc_stage_pos(void);
+void pc_stage_place(int wave, int leader, const float* pos);
+void pc_place_beside(int num, int other, const float* at);
+int pc_loading_picture(void);                          /* auxscreen.c, for gamemain.c */
 int net_movie_begin(const char* name);                 /* 0: the others are past it: not to be shown */
 int net_movie_frame(void);                             /* every frame of it */
 int net_movie_press(int pad);                          /* 1: it was a vote, 0: the game's own skip */

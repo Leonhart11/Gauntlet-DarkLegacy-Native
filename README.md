@@ -35,6 +35,8 @@ emulator.
 **Co-op for up to 8 players**, on one PC, online or mixed
 - Four new hero colors anyone can pick: teal, purple, orange and white. The narrator says their names too
 - When a hero finds a crystal, claw or rune, every hero who gets credit for it sees their own count
+- When a hero waits at a level's exit, the others can press Close Items (F, or D-pad down) to teleport beside it. Not in boss
+  fights or bonus levels
 
 Each of these can be switched off:
 - Party Cameras: in local co-op, a hero who walks away from the group gets their own window instead of being stopped at
@@ -51,6 +53,8 @@ Each of these can be switched off:
 - Optional passwords, a waiting room where friends say when they are ready, and muting or removing players
 - A text chat from the waiting room into the game: Tab opens it, Enter sends, and it fades out again. While it is open,
   drag it anywhere and pull its corner to resize it. Turn it off in Game Options
+- Levels start once everyone has loaded, and everyone goes into bonus levels and comes back together
+- You hear the players near you, and they fade out with distance
 - Movies between the levels start and end together; more than half of the heroes must press a button to skip one
 - Matches run directly between the players' PCs. A small lobby service only helps them find each other, and the game tries
   to connect through home routers without port forwarding. Some connections will not get through yet

@@ -127,6 +127,43 @@ static inline s32 test_location(f32 *pos, f32 radius) {
     return 1;
 }
 
+#ifdef PLATFORM_PC
+/* online: hero num stands beside `at`, where hero `other` of another PC is (or will be); on `at` itself when there is no room */
+void pc_place_beside(int num, int other, const f32* at) {
+    Player* p = &players[num];
+    f32 rad = 0.5 + p->col_radius;
+    f32 from[3], to[3], pos[3];
+    s32 i;
+    from[0] = at[0];
+    from[1] = at[1] + p->anchor_fwd[1];
+    from[2] = at[2];
+    for (i = -1; i < 16; i++) {
+        s32 k = (num * 2 + i) & 15;
+        pos[0] = at[0] + rad * (i < 0 ? new_offset_start[num][0] - new_offset_start[other][0] : new_offset[k][0]);
+        pos[1] = at[1];
+        pos[2] = at[2] + rad * (i < 0 ? new_offset_start[num][1] - new_offset_start[other][1] : new_offset[k][1]);
+        if (!test_location(pos, 0.5 * rad)) {
+            continue;
+        }
+        to[0] = pos[0];
+        to[1] = pos[1] + p->anchor_fwd[1];
+        to[2] = pos[2];
+        if (PlayerWallCollide(from, to, NULL, 1.0f) == NULL) {
+            break;
+        }
+    }
+    if (i == 16) {
+        pos[0] = at[0];
+        pos[1] = at[1];
+        pos[2] = at[2];
+    }
+    p->pos[0] = pos[0];
+    p->pos[1] = pos[1];
+    p->pos[2] = pos[2];
+    p->floor_base = pos[1];
+}
+#endif
+
 /* Place player playerIdx (state 1 or 4). In MG_ROUND_START or during the level
  * intro, first next to the first earlier active player without hud_flags 0x20,
  * at the new_offset_start spacing (mode 2 accepts that spot even if

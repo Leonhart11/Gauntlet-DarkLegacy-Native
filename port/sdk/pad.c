@@ -403,7 +403,7 @@ int pc_pad_waiting(void) {
 
 /* the player with the keyboard and mouse, or -1 */
 int pc_pad_keyboard_player(void) {
-    if (g_host.headless && !g_host.devsim[0]) return 0;
+    if (g_host.headless && !g_host.devsim[0]) return net_first_slot();
     return s_owner[0];
 }
 /* a left click on "Press Enter" (attract.c): the keyboard and mouse join as Start would; its player, or -1 */
@@ -674,6 +674,16 @@ void pc_pad_bind_label(int port, int kind, int row, char* out, int n) {
             }
     }
     if (!out[0]) snprintf(out, n, "None");
+}
+/* exitjump.c: what this player presses for Close Items, the first one when there are more */
+void pc_pad_close_items_name(int port, char* out, int n) {
+    int kind = pc_pad_bind_device(port) == 1, r;
+    char* more;
+    for (r = 0; r < pc_pad_bind_count(kind); r++)
+        if ((kind ? s_rows_pad[r].in : s_rows_kb[r].in) == IN_DDOWN) break;
+    pc_pad_bind_label(port, kind, r, out, n);
+    more = strstr(out, " or ");
+    if (more) *more = 0;
 }
 static void binds_own(int port) {   /* the hero takes its own copy before the first change */
     if (s_hb[port].custom) return;

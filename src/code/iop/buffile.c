@@ -13,7 +13,7 @@
 #include "game/libc.h"
 
 /* .bss: Xbox BUFFILE.OBJ gFileBuf (one handle). */
-FileBuf gFileBuf[1];
+FileBuf gFileBuf[FILE_BUFS];
 
 
 /* 0x800D42E4  Xbox BUFFILE.OBJ */
@@ -242,13 +242,13 @@ FileBuf* FileBufStart(FILEBUF_OPEN* desc)
         return gFileBuf;
     }
 
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < FILE_BUFS; i++) {
         if (gFileBuf[i].cursor == 0) {
             file = &gFileBuf[i];
             break;
         }
     }
-    if (i >= 1) {
+    if (i >= FILE_BUFS) {
         printf("DCSERROR: ");
         printf("No more FILEBUF handles\n");
     } else {

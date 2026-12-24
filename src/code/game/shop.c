@@ -256,6 +256,8 @@ s32 do_shop(void) {
     s32 ok = SelectLoadDone();
 #ifdef PLATFORM_PC
     PC_COLS(PC_COLS_SCREEN);
+    pc_menu_owns_mouse();   /* also while it loads: the click that chose Inventory in the menu, still held, was the bound
+                               attack button then, and closed the page as soon as it opened */
 #endif
 
     if (ok != 0 && shop_did_setup == 0) {

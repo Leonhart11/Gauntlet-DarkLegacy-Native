@@ -164,6 +164,20 @@ void SaveStage(s32 exitidx, s32 player, f32* pos, u32 unused) {
     numwobjbak = count;
 }
 
+#ifdef PLATFORM_PC
+/* online: where the hero who took the way to a secret level stood; everybody comes back there */
+const f32* pc_stage_pos(void) {
+    return secret_pos;
+}
+void pc_stage_place(int wave, int leader, const f32* pos) {
+    recorded_wave = wave;
+    secret_leader[0] = leader;
+    secret_pos[0] = pos[0];
+    secret_pos[1] = pos[1];
+    secret_pos[2] = pos[2];
+}
+#endif
+
 void LoadAllRecords(void) {
     u8 unused[16];
     s32 i;
@@ -176,6 +190,11 @@ void LoadAllRecords(void) {
                 first = 0;
                 players[i].pos[1] = secret_pos[1];
                 players[i].pos[2] = secret_pos[2];
+#ifdef PLATFORM_PC
+                if (net_on() && i != secret_leader[0]) {
+                    pc_place_beside(i, secret_leader[0], secret_pos);   /* not inside the hero of another PC */
+                }
+#endif
             } else {
                 get_player_pos(i, 2);
             }
@@ -186,6 +205,11 @@ void LoadAllRecords(void) {
     init_game_cam(1);
     ExitState = 0;
     GetRightPath();
+#ifdef PLATFORM_PC
+    if (net_follows()) {
+        return;   /* this PC's camera was wherever its hero had been: it starts anew by the hero */
+    }
+#endif
     CopyCam(&cam_bak, Cam);
 
     for (i = 0; i < 7; i++) {

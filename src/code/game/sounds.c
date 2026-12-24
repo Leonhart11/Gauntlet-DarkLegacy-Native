@@ -30,6 +30,8 @@
 void AudioWithName(s32, s32, s32, s32, f32);
 #ifdef PLATFORM_PC
 #include "../../../port/host/narrator.h"
+#include "../../../port/host/net_game.h"
+#include "../../../port/host/host.h"
 #endif
 void AudioLoadStage(char*, s32);
 void BGPlayStream(void);
@@ -539,6 +541,12 @@ s32 AudioExp(s32 player, s32 type, s32 lv) {
 }
 
 void AudioKey(s32 player) {
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, 0x25, 0x7F, 0x42);
+#endif
     AudioSFX2(0x25, pantab[player], 0x7F, 0x42);
 }
 
@@ -546,6 +554,12 @@ void AudioPickupRune(s32 player) {
     f32 volScale;
     f32 t;
 
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, 0x28, 0x7F, 0x28);
+#endif
     AudioSFX2(0x28, pantab[player], 0x7F, 0x28);
     volScale = 0.5f;
     t = AudioSoundLength(0x28) - 1.0;
@@ -589,6 +603,12 @@ void AudioPickupSpecial(s32 player, s32 subtype, u32 sp) {
         }
         break;
     }
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, id, vol, 0x42);
+#endif
     AudioSFX2(id, snd, vol, 0x42);
 }
 
@@ -610,10 +630,22 @@ void AudioPickupGold(s32 player, s32 value) {
             break;
         }
     }
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, id, 0x7F, 0x42);
+#endif
     AudioSFX2(id, snd, 0x7F, 0x42);
 }
 
 void AudioPickup(s32 player) {
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, 0x26, 0x7F, 0x42);
+#endif
     AudioSFX2(0x26, pantab[player], 0x7F, 0x42);
 }
 
@@ -1364,6 +1396,11 @@ void AudioHeartBeat(s32 player) {
     f32 v = players[player].health;
     s32 snd = pantab[player];
 
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;
+    }
+#endif
     if (v <= 10.0) {
         AudioSFX2(0, snd, 0xCA, 9);
     } else if (v < 25.0) {
@@ -1381,11 +1418,20 @@ void AudioPlayerDies(s32 player) {
 
     p = &players[player];
     if (p->state == 1) {
+#ifdef PLATFORM_PC
+        if (net_remote(player)) {
+            return;
+        }
+#endif
         AudioSFX(1, p->pos, 0x7F, 8);
         id = snd_dievox[p->char_type];
         if (p->flags & 0x400) {
             id = 0x62;
         }
+#ifdef PLATFORM_PC
+        net_hero_sound(player, 1, 0x7F, 8);
+        net_hero_sound(player, id, 0xE0, 7);
+#endif
         AudioSFX(id, p->pos, 0xE0, 7);
     }
 }
@@ -1393,6 +1439,12 @@ void AudioPlayerDies(s32 player) {
 
 void AudioPlayerHit(s32 player, s32 type) {
     if (players[player].state == 1) {
+#ifdef PLATFORM_PC
+        if (net_remote(player)) {
+            return;   /* the hero's own PC sends this one (net_hero_sound) */
+        }
+        net_hero_sound(player, snd_dmg[type][BASE_COLOR(player)], 0x7F, 0x4A);
+#endif
         AudioSFX(snd_dmg[type][BASE_COLOR(player)], players[player].pos, 0x7F, 0x4A);
     }
 }
@@ -1503,6 +1555,12 @@ void AudioPlayerStolen(s32 me, s32 thief) {
 
     p = &players[me];
     if (!(p->flags & 0x400) && snd_stolen[p->char_type] >= 0) {
+#ifdef PLATFORM_PC
+        if (net_remote(thief)) {
+            return;
+        }
+        net_hero_sound(me, snd_stolen[p->char_type], 0xC0, 0x6E);
+#endif
         vol = AudioAng(p->pos);
         AudioQueAdd4(snd_stolen[p->char_type], 0xC0, vol, 0x6E, -1.0f, 1.0f);
     }
@@ -1520,6 +1578,12 @@ void AudioPlayerPoison(s32 player) {
         if (p->flags & 0x400) {
             id = 0x62;
         }
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, id, 0xC0, 0x42);
+#endif
         AudioQueAdd4(id, 0xC0, vol, 0x42, -1.0f, 1.0f);
     }
 }
@@ -1533,10 +1597,18 @@ void AudioPlayerEatSFX(s32 player, s32 type) {
     Player *p = PlayerByIndex(player);
     s32 vol;
 
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+#endif
     if ((s32)RandInt(4) == 0) {
         if (!(p->flags & 0x400)) {
             if (snd_eat[p->char_type][type] >= 0) {
                 vol = AudioAng(p->pos);
+#ifdef PLATFORM_PC
+                net_hero_sound(player, snd_eat[p->char_type][type], 0xC0, 0x42);
+#endif
                 AudioQueAdd4(snd_eat[p->char_type][type], 0xC0, vol, 0x42, -1.0f, 1.0f);
             }
         }
@@ -1547,6 +1619,9 @@ void AudioPlayerEatSFX(s32 player, s32 type) {
             if (p->flags & 0x400) {
                 type = 0x61;
             }
+#ifdef PLATFORM_PC
+            net_hero_sound(player, type, 0xC0, 0x42);
+#endif
             AudioQueAdd4(type, 0xC0, vol, 0x42, -1.0f, 1.0f);
         }
     }
@@ -1564,6 +1639,12 @@ void AudioPlayerSeverePain(s32 player) {
             if (p->flags & 0x400) {
                 id = 0x60;
             }
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, id, 0xE0, 0x3E);
+#endif
             AudioSFX(id, p->pos, 0xE0, 0x3E);
         }
     }
@@ -1582,6 +1663,12 @@ void AudioPlayerPain(s32 player) {
         if (p->flags & 0x400) {
             id = 0x60;
         }
+#ifdef PLATFORM_PC
+    if (net_remote(player)) {
+        return;   /* the hero's own PC sends this one (net_hero_sound) */
+    }
+    net_hero_sound(player, id, 0xE0, 0x64);
+#endif
         AudioQueAdd4(id, 0xE0, vol, 0x64, -1.0f, 1.0f);
     }
 }
@@ -2151,11 +2238,40 @@ void AudioSelect(s32 state) {
     }
 }
 
+#ifdef PLATFORM_PC
+extern s32 pc_keep_music;   /* audio.c */
+
+/* Each class has a sound bank of its own, which was loaded with the level for the heroes who stood in it then. Who comes
+ * later (a hero of another PC, somebody who joins in the middle) had no voice and no attack sounds. */
+static void pc_hero_banks(void) {
+    char part[16];
+    s32 i;
+
+    if (game_mode != MG_PLAY || end_of_stage != 0) {
+        return;
+    }
+    pc_keep_music = 1;
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        if (players[i].state == 1) {
+            sprintf(part, "PLAYER%d", (int)i + 1);
+            if (AudioReplaceBank(part, player_desc_uc[players[i].char_type], 2) != 2) {
+                AudioStillLoading(0);
+                host_log("sound: player %d's %s\n", (int)i + 1, player_desc_uc[players[i].char_type]);
+            }
+        }
+    }
+    pc_keep_music = 0;
+}
+#endif
+
 void BGMusicUpdate(void) {
     f32 newVolF;
     s32 volDelta;
     s32 vol;
 
+#ifdef PLATFORM_PC
+    pc_hero_banks();
+#endif
     if (AudioEnabled() != 0 && BGMusicIdx >= 0) {
         BGPlayStream();
         if (attn_change_now == 1 && attn_area != BGMusicArea && level_data->audio->nareas > 1) {

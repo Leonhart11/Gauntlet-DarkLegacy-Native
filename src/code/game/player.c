@@ -809,6 +809,9 @@ void WritePlayerInfo(s32 num) {
     s32 unused[2];
 #ifdef PLATFORM_PC
     PC_COLS(PC_COLS_PANEL);
+    if (game_mode == MG_MAPSCREEN && pc_loading_picture()) {
+        return;   /* it covers the panels, but their text would stand on it */
+    }
 #endif
 
     if ((game_mode & 0x8000) && exit_attract != 0) {
@@ -3557,6 +3560,10 @@ s32 activate_player(s32 ii) {
         return 1;
     }
     load_player_geo(ii);
+#ifdef PLATFORM_PC
+    p->prev_state = 0;   /* the new model is hidden until do_players sees the state change; after a menu screen it was still 1
+                            from before, and the hero stayed invisible */
+#endif
     if (start_of_stage == 0) {
         PlayerAddPowerup(p, 9, 4, 0.0f, 5.0f);
     }
@@ -6153,6 +6160,10 @@ static inline void mini_inventory_set_selection_info(s32 player, s32 n) {
     }
 }
 
+#ifdef PLATFORM_PC
+int pc_items_open(int num) { return mini_inv[num].state != 0; }
+#endif
+
 void mini_inventory_update(s32 plyr) {
     Player *pp = &players[plyr];
     MiniInvState *sel;
@@ -6258,6 +6269,9 @@ void mini_inventory_draw_label(s32 plyr) {
         s32 y = mini_inv[plyr].center_y[0] - 0x19;
         y += 0x80 - e->transition_counter;
         switch (players[plyr].powerup_state[e->selection]) {
+#ifdef PLATFORM_PC
+        case 0:   /* from the hero's save file, not used yet: had no name in the item bar until the next item was found */
+#endif
         case 1:
         case 3:
             DrawTextScaled(x, y, 6, 0xFFFFFF, 0.45f, mini_inv[plyr].label_string);

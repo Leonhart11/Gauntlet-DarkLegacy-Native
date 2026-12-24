@@ -624,6 +624,11 @@ s32 BankLoad(FILEBUF_OPEN* fileopen) {
         }
         FileBufClose(h);
     }
+#ifdef PLATFORM_PC
+    else {
+        err = 1;   /* told as a failure: with 0 the game would wait for it for ever */
+    }
+#endif
     if (gCancelLoad != 0) {
         ret = -2;
     } else if (err != 0) {

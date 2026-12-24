@@ -50,10 +50,13 @@ the launcher applies the next time the game starts.
 The mouse works in the menus too. The pointer is a gauntlet in your hero's color; choose its finish in Game Options.
 
 Co-op: up to 8 players. Press Start on a free controller or keyboard to join, also in the middle of a level.
+Exits: when a hero waits at a level's exit, the others see a prompt and can press Close Items (F, or D-pad down) to teleport
+beside it. You still step onto the exit yourself. It is off in boss fights and bonus levels.
 Hero colors: on the hero pick screen, up and down change the color. There are eight, with any number of players.
 Volume: 100% on the Music and Sfx bars is as loud as 50% was in 1.0.0-beta1. If the game is too quiet after an update, turn
 them up.
-Online: up to 8 players. Everyone in a match needs the same version of the game.
+Online: up to 8 players. Everyone in a match needs the same version of the game: 1.0.0-beta3 can't play with beta1 or beta2.
+A level starts once everyone has loaded it. The game waits up to a minute for a slow PC, which then comes in later.
 Online chat: while it is open, drag it to another place with the left mouse button or pull its lower right corner to
 resize it. The game remembers both. Game Options turns the chat off.
 Matches run directly between the players' PCs, so players in a match can see each other's internet address.

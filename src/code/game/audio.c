@@ -123,6 +123,34 @@ static inline f32 AudioVolMul(f32 *pos) {
     return vol;
 }
 
+#ifdef PLATFORM_PC
+#include "../../../port/host/net_game.h"
+#include "../../../port/host/coop.h"
+#include "../../../port/host/host.h"
+extern s32 BossType;
+s32 pc_keep_music;   /* a bank is loaded in the middle of play: the music needn't stop for it here */
+
+/* how loud something at pos is. Online the heroes can be far apart, each PC with its own view: only this PC's heroes
+ * listen, and what they can't see soon fades. Loudness goes with the square root of the level (bank.c), hence the fourth
+ * power: 12 dB less halfway. In a boss fight everybody is in the one arena and the original's levels hold. */
+static f32 pc_sound_mul(f32 *pos, s32 fades) {
+    f32 f;
+
+    if (pos == NULL || !net_on() || BossType >= 0) {
+        return fades ? AudioVolMul(pos) : 1.0f;
+    }
+    f = (45.0f - net_listen_distance(pos)) / 30.0f;
+    if (f <= 0.0f) {
+        return 0.0f;
+    }
+    if (f >= 1.0f) {
+        return 1.0f;
+    }
+    f *= f;
+    return f * f;
+}
+#endif
+
 static inline s32 EmptyTempTrack(void) {
     s32 i;
 
@@ -754,7 +782,11 @@ s32 AudioLoadBank(s32 pidx, s32 bidx, s32 play, s32 attempt) {
     if (NO_AUDIO != 0) {
         return 0;
     }
+#ifdef PLATFORM_PC
+    if (!NO_STREAM && !pc_keep_music) {
+#else
     if (!NO_STREAM) {
+#endif
         AudioStreamStop();
     }
     i = EmptyDcsLoad();
@@ -1265,6 +1297,10 @@ u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri) {
     s32 whole = idx;
 
     idx = NARRATOR_SOUND(idx);
+    if (g_coop_test_sounds) {
+        host_log("sound test: %X vol %d pri %d %s %.1f, bank %s\n", (int)idx, (int)vol, (int)pri, pos ? "at" : "everywhere",
+                 pos ? net_listen_distance(pos) : 0.0f, AudioData->entries[idx >> 16].handle ? "here" : "MISSING");
+    }
 #endif
 
     handle = 0;
@@ -1375,6 +1411,12 @@ u16 AudioSFX(s32 idx, f32 *pos, s32 svol, s32 pri) {
         return 0;
     }
     pan = AudioAngCopy(pos);
+#ifdef PLATFORM_PC
+    svol = svol * pc_sound_mul(pos, 0);
+    if (svol <= 0) {
+        return 0;
+    }
+#endif
     return AudioTrack4(-1, idx, svol, pos, pan, pri);
 }
 
@@ -1399,7 +1441,11 @@ u16 AudioSFX3(s32 idx, f32 *pos, s32 svol, s32 pri) {
     if (idx < 0) {
         return 0;
     }
+#ifdef PLATFORM_PC
+    volmul = pc_sound_mul(pos, 1);
+#else
     volmul = AudioVolMul(pos);
+#endif
     if (volmul <= 0.0) {
         return 0;
     }

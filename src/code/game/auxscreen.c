@@ -769,6 +769,13 @@ static inline s32 ClampInt(s32 v, s32 lo, s32 hi) {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
+#ifdef PLATFORM_PC
+static s32 pc_map_shown;   /* the world's map comes first, then the loading picture over the whole screen */
+int pc_loading_picture(void) {
+    return pc_map_shown && map_glow_timer > mapglow_tottime;
+}
+#endif
+
 s32 do_mapscreen(s32 comeback) {
     s32 done = 1;
     s32 i;
@@ -864,6 +871,11 @@ s32 do_mapscreen(s32 comeback) {
         }
     }
     maptimeleft -= vb_elapsed;
+#ifdef PLATFORM_PC
+    if (!net_all_loaded(paused == 0 && maploaddone == 0x63 && done && maptimeleft <= 0)) {
+        return 0;   /* online everybody starts together */
+    }
+#endif
     if (paused == 0 && maploaddone == 0x63 && done && maptimeleft <= 0) {
         MapMusicEnd();
         return 1;
@@ -887,6 +899,9 @@ s32 init_mapscreen(s32 time, s32 comeback) {
         setup_player_display(i);
     }
     ret = LoadGauntWorldStart(id);
+#ifdef PLATFORM_PC
+    pc_map_shown = comeback == 0 && level_data->mapdata != NULL;
+#endif
     if (comeback == 0 && level_data->mapdata != NULL) {
         sprintf(tbuf, "maps/level%s", level_data->name);
         mapmodel = LoadModel(tbuf, 0, 0, -1);

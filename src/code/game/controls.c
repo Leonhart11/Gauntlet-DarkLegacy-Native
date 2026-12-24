@@ -1179,16 +1179,16 @@ f32 pc_mouse_world_yaw[MAX_PLAYERS]; /* that aim as a world heading (pmotion.c f
 float gfx_wide_factor(void);
 int pc_pad_keyboard_player(void);
 /* The colour of the mouse pointer (gfx_cursor_colour): the hero colour of the player on keyboard and mouse, class_id + 1,
-   followed live while they pick it; 0 while they are not in the game or have no hero yet. */
+   followed live while they pick it (of the first hero on this PC when nobody plays with them); 0 while they are not in the game or have no hero yet. */
+int pc_hero_pad(int num) { return num >= 0 && num < MAX_PLAYERS ? player_to_pad[num] : -1; }
 int pc_mouse_hero_colour(void) {
     s32 n, pad = pc_pad_keyboard_player();
-    for (n = 0; pad >= 0 && n < MAX_PLAYERS; n++) {
+    for (n = 0; n < MAX_PLAYERS; n++) {
         const Player* p = &players[n];
-        if (player_to_pad[n] != pad) {
+        /* online the slots of the other PCs' heroes have the numbers of pads here too; with everybody here on
+           controllers it is this PC's first hero */
+        if ((pad >= 0 ? player_to_pad[n] != pad : player_to_pad[n] < 0) || p->state == 0 || net_remote(n)) {
             continue;
-        }
-        if (p->state == 0) {
-            return 0;
         }
         /* choosing a hero for the first time: the first menu and the name come before the colour (motion_state 4) */
         if (p->state == 2 && p->motion_state != 4 && p->motion_state != 1 && p->motion_state_save != 1 && p->intower == 0) {

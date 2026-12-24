@@ -3566,7 +3566,11 @@ void ProcessItems(void) {
             if (o->data.sound.parent != NULL) {
                 GetWorldMat(o->data.sound.parent, o->objgrp.worldmat[0], 0);
             }
+#ifdef PLATFORM_PC
+            d = net_listen_distance(o->objgrp.worldmat[3]);   /* online: from this PC's own heroes */
+#else
             d = DistanceToClosestPlayer(o->objgrp.worldmat[3]);
+#endif
             if (o->data.sound.musicarea > 0) {
                 if (d < range && o->data.sound.musicarea - 1 > bestTime) {
                     bestId = o->data.sound.fade;

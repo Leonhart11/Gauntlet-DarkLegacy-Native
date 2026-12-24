@@ -1134,7 +1134,9 @@ void game_main(void)
         net_play_frame();
         {
             void pc_late_join_frame(void);   /* port/host/latejoin.c: new players pick a hero in their panel and come in */
+            void pc_exit_jump_frame(void);   /* port/host/exitjump.c: to a hero who waits on the exit */
             pc_late_join_frame();
+            pc_exit_jump_frame();
         }
 #endif
         world_update();
@@ -1245,6 +1247,12 @@ void game_main(void)
                     }
                     mapLoadTime = 120;
                     game_preload_model = init_mapscreen(mapLoadTime, flag2);
+#ifdef PLATFORM_PC
+                    if (net_guest()) {
+                        game_preload_wave = game_wave;   /* the host's level is the one in memory; with the one just left here
+                                                            a guest went back and forth between it and a secret level */
+                    }
+#endif
                 }
             }
         } else {

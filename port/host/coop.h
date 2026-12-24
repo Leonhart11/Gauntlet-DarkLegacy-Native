@@ -26,11 +26,14 @@ extern int g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next,
 extern int g_coop_test_god;     /* TestGod: heroes keep full health */
 extern int g_coop_test_tour;    /* TestTour, online: the heroes call at every item (net_game.c) */
 extern int g_coop_test_movies;  /* TestMovies=1: -nomovies leaves the ones between the levels */
-extern int g_coop_test_exit;    /* TestExit=N: N frames into each level the heroes walk out by an exit */
+extern int g_coop_test_exit;    /* TestExit=N: N frames into each level the heroes walk out by an exit; odd: only the first of them */
 extern int g_coop_test_far;     /* TestFar: the hero has finished everything */
 extern int g_coop_test_find;    /* TestFind=<frame>: finds a crystal, a golden claw, a rune, a boss weakener and beats a boss */
 extern int g_coop_test_boss;    /* TestBoss=N, online: from N frames into a boss level the heroes hit the boss (net_game.c) */
 extern int g_coop_test_weak;    /* TestWeak: the hero brings the weakener for the boss of TestWave */
+extern int g_coop_test_slow;    /* TestSlow=N, online: this PC takes N frames longer to load a level */
+extern int g_coop_test_sounds;  /* TestSounds=1: every sound goes to the log */
+extern int g_coop_test_item;    /* TestItem=N, online: N frames after the hero first stands somewhere they have a shield, switched on */
 extern int g_coop_test_secret;  /* TestSecret=N, online: N frames into its first level the host goes to a secret level */
 extern int g_coop_test_prompts; /* TestPrompts=1: the A, B, X and Y prompts on screen during play */
 extern int g_coop_test_scroll;  /* TestScroll=<frame>: a message on a scroll */

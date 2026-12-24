@@ -19,6 +19,8 @@
 #include "code/game/psfx.h"
 #include "code/game/tower.h"
 #include "code/game/sounds.h"
+#include "code/game/audio.h"
+extern u16 AudioSFX(s32 idx, f32* pos, s32 svol, s32 pri);
 #include "code/game/bosscam.h"
 #include "code/game/boss.h"
 #include "code/game/auxscreen.h"
@@ -68,7 +70,7 @@ int controls_pad_hero(int pad);
 enum { Q_HERO = 1, Q_ENEMIES, Q_CRITTERS, Q_ANIMS, Q_BOSS, Q_PAGE };
 enum {
     K_LEVEL = 1, K_HERO, K_STATS, K_HURT, K_HEAL, K_XP, K_COINS, K_LEFT,
-    K_NAME = NET_K_NAME, K_LOBBY = NET_K_LOBBY, K_SAY = NET_K_SAY, K_READY = NET_K_READY, K_GAIN, K_SEAT, K_MOVIE,
+    K_NAME = NET_K_NAME, K_LOBBY = NET_K_LOBBY, K_SAY = NET_K_SAY, K_READY = NET_K_READY, K_GAIN, K_SEAT, K_MOVIE, K_LOAD, K_SOUND,
     K_BOUND,   /* from here on they belong to the level they were sent in */
     K_HIT, K_CHIT, K_SHOT,
     K_LOGGED,  /* ... and from here on somebody who joins later needs them too */
@@ -77,22 +79,28 @@ enum {
 #pragma pack(push, 1)
 typedef NetHead Head;
 /* from: the level this one is left from, when everybody goes there together (0: come at once); quit: given up from the menu */
-typedef struct { Head h; u16 from; u8 quit; s8 quest; s32 wave; u32 seed; u8 party, revive, shared_loot, shared_xp, veteran, hero_collision, multiplayer; NetProgress progress; } MLevel;
+typedef struct { Head h; u16 from; u8 quit; s8 quest; s32 wave; u32 seed; u8 party, revive, shared_loot, shared_xp, veteran, hero_collision, multiplayer; NetProgress progress;
+    s32 back_wave; u8 back_hero; f32 back[3]; } MLevel;   /* a secret level: where it was entered from; and on the way back */
 typedef struct {
     f32 health;
     s32 exp, gold, keys, potions, level, potion_type[9], npowerups;
     PlayerPowerup powerup[11];
+    u8 powerup_state[11];        /* 2: switched on, so the others see and feel it */
 } Stats;
 typedef struct { Head h; Stats s; } MStats;
 typedef struct { Head h; s16 character, class_id; u8 sumner; u16 shards, runes; Stats s; PlayerSave save; } MHero;
 typedef struct { Head h; f32 amount; s32 sound, type; f32 dir[3]; u8 has_dir; } MHurt;
 typedef struct { Head h; f32 amount; } MAmount;
+typedef struct { Head h; s32 sound; u8 vol, pri; } MSound;
 typedef struct { Head h; u8 gain; u16 index; } MGain;
 /* a guest: how many slots it needs for friends beside it, and which it gives back (bits); the host: who has which slot */
 typedef struct { Head h; u8 want, back, owner[8]; } MSeat;
 /* a guest says what it shows (a: its heroes, b: those who want to skip; bits); the host how it goes (a of b want to skip) */
 enum { MOVIE_SHOWN = 1, MOVIE_GOES, MOVIE_OVER };
 typedef struct { Head h; u32 id; u8 what, a, b, done; } MMovie;
+/* a guest: it loads level `target`, or has; the host: whose heroes (bits) are not there yet, or everybody is: go */
+enum { LOAD_ON = 1, LOAD_DONE, LOAD_WAIT, LOAD_GO };
+typedef struct { Head h; u16 target; u8 what, slots; } MLoad;
 typedef struct { Head h; s16 enemy; u8 gen; f32 amount; s32 type; f32 dir[3]; u8 has_dir; } MHit;
 typedef struct { Head h; s16 enemy; u8 gen, shot; f32 to[3], from[3]; } MShot;
 #define EDGES 4
@@ -146,6 +154,7 @@ static NetProgress s_progress;   /* what the party has reached, in the host's le
 static int s_members;            /* bits: this PC's heroes who have entered the match's game: from then on they get what it finds */
 static double s_save_at;         /* they are written to their files then */
 static int s_called_away;
+static struct { s32 wave; int hero; f32 pos[3]; } s_back = {-1};   /* guest: MLevel's back */
 static double s_joined_at;
 static u32 s_seed;
 static s32 s_party_size;
@@ -174,6 +183,7 @@ typedef struct {
     int hero_sent;               /* 0: the others need the whole hero again */
     u32 sent_progress;
     s32 sent_character, sent_class;
+    s32 told_exp, told_character; /* the level Sumner knows of (tower.c), kept while they are away */
 } Hero;
 static Hero s_h[NPLAYERS];
 
@@ -352,6 +362,7 @@ static int draw_line(int row, const char* text) {   /* returns the rows it takes
     return pc_draw_prompt(0.55f, (start_of_stage != 0 && game_mode == MG_PLAY ? 84 : 16) + 22 * row, 20, 1, text);   /* clear of the level's name */
 }
 
+static const char* load_text(void);
 static void draw_notes(void) {
     static double alone_since;
     double now = host_seconds();
@@ -361,6 +372,7 @@ static void draw_notes(void) {
     for (i = 0; i < NPLAYERS; i++) seen |= s_h[i].puppet;
     if (!net_guest() || !in_level() || seen) alone_since = now;
     if (now - alone_since > 3.0) row += draw_line(row, "Waiting for the host");
+    if (load_text() != NULL) row += draw_line(row, load_text());
     for (i = NOTES - 1; i >= 0; i--)
         if (now < s_note[i].until) row += draw_line(row, s_note[i].text);
 }
@@ -378,6 +390,7 @@ static void get_stats(const Player* p, Stats* s) {
     s->npowerups = p->npowerups;
     for (i = 0; i < 9; i++) s->potion_type[i] = p->potion_type[i];
     memcpy(s->powerup, p->powerup, sizeof s->powerup);
+    memcpy(s->powerup_state, p->powerup_state, sizeof s->powerup_state);
 }
 static void put_stats(Player* p, const Stats* s) {
     int i;
@@ -389,6 +402,9 @@ static void put_stats(Player* p, const Stats* s) {
     p->npowerups = s->npowerups;
     for (i = 0; i < 9; i++) p->potion_type[i] = s->potion_type[i];
     memcpy(p->powerup, s->powerup, sizeof s->powerup);
+    memcpy(p->powerup_state, s->powerup_state, sizeof s->powerup_state);
+    for (i = 0; i < 11; i++)   /* the hourglass at the edge of the screen runs from here */
+        if ((p->powerup[i].specialflags & 8) && p->powerup_state[i] == 2 && p->powerup[i].timeleft > MaxStopTime) MaxStopTime = p->powerup[i].timeleft;
 }
 
 /* ---- what the party has reached: crystals, runes, levels done. It is the host's heroes' and the connected ones' together,
@@ -623,6 +639,9 @@ static void puppet_add(int num) {
     p->index = num;
     if (num == s_quest && BossType >= 0 && QuestItemState >= 1 && QuestItemState <= 3) p->quest_state = 1;
     p->save = h->hero.save;
+    p->save.atts[h->hero.character].exp = h->hero.s.exp;
+    p->save_backup = p->save;
+    if (h->told_character == h->hero.character + 1) p->save_backup.atts[h->hero.character].exp = h->told_exp;   /* a new level since: told once */
     p->hidden_code = NULL;
     p->character = h->hero.character;
     LoadPlyrData(num, p->character, 0);
@@ -668,6 +687,14 @@ static void puppets_frame(void) {
         } else if (h->puppet && p->state == 1) {
             p->health = h->m.health;
             p->power_target = h->m.power;
+            if (p->node != NULL && (p->node->flags & 2) && p->prev_state == 1) {
+                host_log("online: hero %d was hidden here\n", i + 1);
+                p->prev_state = 0;   /* do_players shows them */
+            }
+        }
+        if (h->puppet && p->state == 1) {
+            h->told_character = p->character + 1;
+            h->told_exp = p->save_backup.atts[p->character].exp;
         }
     }
 }
@@ -778,6 +805,34 @@ static void puppet_controls(void) {
     }
 }
 
+/* ---- sounds ----
+ * Steps, blows and shots come with a hero's movements, which are done here as well. A cry, a meal or a pickup is known to the
+ * hero's own PC only, which tells the others. */
+float net_listen_distance(const float* pos) {
+    f32 best = 1e12f, d;
+    int i, any = 0;
+    if (!net_on()) return DistanceToClosestPlayer((f32*)pos);
+    for (i = 0; i < NPLAYERS; i++) {
+        if (!net_local(i) || players[i].state != 1) continue;
+        d = dist2(players[i].pos, pos);
+        if (d < best) best = d;
+        any = 1;
+    }
+    if (!any) best = dist2(Cam[0].attn, pos);   /* they fell: what the camera looks at */
+    return sqrtf(best);
+}
+
+void net_hero_sound(int num, int sound, int vol, int pri) {
+    MSound m;
+    if (!net_on() || !net_local(num) || sound < 0 || !s_ready || !in_level()) return;
+    memset(&m, 0, sizeof m);
+    head(&m.h, K_SOUND, num);
+    m.sound = sound;
+    m.vol = (u8)vol;
+    m.pri = (u8)pri;
+    tell(&m, sizeof m);
+}
+
 int net_puppet_camera(int num, float* yaw) {
     if (!net_remote(num) || !s_h[num].puppet) return 0;
     *yaw = s_h[num].m.camyaw;
@@ -817,6 +872,7 @@ void net_puppet_grabs(struct Player* p) {
 }
 
 /* ---- levels ---- */
+#define SECRET(wave) ((wave) >> 8 == 12)
 static void level_message(MLevel* m) {
     memset(m, 0, sizeof *m);
     head(&m->h, K_LEVEL, 0);
@@ -832,6 +888,12 @@ static void level_message(MLevel* m) {
     m->veteran = (u8)g_coop.veteran;
     m->hero_collision = (u8)g_coop.hero_collision;
     m->multiplayer = (u8)g_coop.multiplayer;
+    m->back_wave = -1;
+    if (recorded_wave >= 0 && (SECRET(s_target_wave) || (s_goes_on && recorded_wave == s_target_wave))) {
+        m->back_wave = recorded_wave;
+        m->back_hero = (u8)secret_leader[0];
+        memcpy(m->back, pc_stage_pos(), 12);
+    }
 }
 
 static void forget_enemies(void) {
@@ -853,7 +915,6 @@ void net_level_over(void) {
     for (i = 0; i < NPLAYERS; i++) puppet_remove(i, "level over");
 }
 
-#define SECRET(wave) ((wave) >> 8 == 12)
 static void new_target(s32 wave) {
     int i, at, k;
     if (SECRET(wave) && !SECRET(s_target_wave) && s_target != 0 && recorded_wave == s_target_wave) {
@@ -910,10 +971,117 @@ static void tell_target(int peer, const MLevel* m) {
     }
 }
 
+/* ---- loading: everybody who comes along to a level starts it together. A PC shows the loading picture until the host
+ * knows that all have loaded; whoever is slow, silent or gone holds nobody up for ever, and comes in later ---- */
+#define LOAD_SILENT 15.0     /* seconds the host waits for a PC that has not said a word about the level */
+#define LOAD_SLOW 60.0       /* ... and for one that is still loading; counted from when the host has loaded it */
+static struct { u16 target; int began, done, gone; double at, sent, said; u8 slots; } s_load;
+static struct { u16 target; u8 along, done; } s_loads[NET_PEERS];   /* host: the other PCs */
+
+static void send_load(int peer, int what, u16 target, int slots) {
+    MLoad m;
+    head(&m.h, K_LOAD, net_guest() ? net_slot() : 0);
+    m.target = target;
+    m.what = (u8)what;
+    m.slots = (u8)slots;
+    net_send(peer, &m, sizeof m);
+}
+/* host, as a level is left: the PCs whose heroes are in it come along */
+static void load_expect(void) {
+    int p, i;
+    for (p = 1; p < NET_PEERS; p++) {
+        s_loads[p].along = 0;
+        for (i = 1; i < NPLAYERS && net_connected(p); i++)
+            if (net_owner(i) == p && s_h[i].at > 0 && host_seconds() - s_h[i].at < HERO_LOST && s_h[i].m.h.seq == s_loaded) s_loads[p].along = 1;
+    }
+}
+static void got_load(int peer, const MLoad* m) {
+    if (net_guest()) {
+        if (m->target != s_target) return;
+        if (m->what == LOAD_GO) s_load.gone = m->target;
+        s_load.slots = m->slots;
+        return;
+    }
+    if (peer <= 0 || peer >= NET_PEERS || (m->what != LOAD_ON && m->what != LOAD_DONE)) return;
+    s_loads[peer].target = m->target;
+    s_loads[peer].done = m->what == LOAD_DONE;
+    if (m->what == LOAD_DONE && m->target == s_target && (s_load.gone == s_target || (!s_announced && s_loaded == s_target)))
+        send_load(peer, LOAD_GO, m->target, 0);   /* the others are in it already */
+}
+
+int net_all_loaded(int done) {
+    static int slow;
+    double now = host_seconds();
+    int i, p, slots = 0;
+    slow = done ? slow + 1 : 0;   /* headless test */
+    if (slow <= g_coop_test_slow) done = 0;
+    if (!net_on() || s_target == 0 || game_wave != s_target_wave || (!net_guest() && !s_announced)) {
+        s_load.began = 0;
+        return done;
+    }
+    if (!s_load.began || s_load.target != s_target) {
+        int gone = s_load.gone;
+        memset(&s_load, 0, sizeof s_load);
+        s_load.gone = gone;
+        s_load.began = 1;
+        s_load.target = s_target;
+        if (net_guest()) send_load(0, LOAD_ON, s_target, 0);
+    }
+    if (done && !s_load.done) {
+        s_load.done = 1;
+        s_load.at = now;
+        host_log("online: level %03X is loaded here\n", (int)game_wave);
+        if (net_guest()) send_load(0, LOAD_DONE, s_target, 0);
+    }
+    if (net_guest()) {
+        if (!done) return 0;
+        if (s_load.gone != s_target && !(s_h[0].at > 0 && s_h[0].m.h.seq == s_target) && now - s_load.at < LOAD_SLOW + 5.0) return 0;
+    } else {
+        for (p = 1; p < NET_PEERS; p++) {
+            int said = s_loads[p].target == s_target;
+            if (!net_connected(p) || (said ? s_loads[p].done : !s_loads[p].along)) continue;
+            if (done && now - s_load.at > (said ? LOAD_SLOW : LOAD_SILENT)) continue;
+            for (i = 1; i < NPLAYERS; i++)
+                if (net_owner(i) == p) slots |= 1 << i;
+        }
+        s_load.slots = (u8)(slots | (done ? 0 : 1));
+        if (!done || slots) {
+            if (now - s_load.sent > 0.5) {
+                s_load.sent = now;
+                send_load(-1, LOAD_WAIT, s_target, s_load.slots);
+            }
+            return 0;
+        }
+        s_load.gone = s_target;
+        send_load(-1, LOAD_GO, s_target, 0);
+    }
+    host_log("online: level %03X starts for everybody, %.1f s after it was loaded here\n", (int)game_wave, now - s_load.at);
+    s_load.began = 0;
+    return 1;
+}
+
+static const char* load_text(void) {
+    static char text[80];
+    int i, n = 0, len;
+    if (!s_load.began || !s_load.done || !net_on() || host_seconds() - s_load.at < 0.7) return NULL;
+    len = snprintf(text, sizeof text, "Waiting for ");
+    for (i = 0; i < NPLAYERS; i++)
+        if ((s_load.slots & (1 << i)) && net_remote(i)) {
+            if (n++ == 3) {
+                snprintf(text + len, sizeof text - len, " and others");
+                break;
+            }
+            len += snprintf(text + len, sizeof text - len, "%s%s", n > 1 ? ", " : "", hero_name(i));
+        }
+    if (n == 0) snprintf(text + len, sizeof text - len, "the others");
+    return text;
+}
+
 /* host: the level is over, the others end it too and come along to `wave` */
 static void announce(s32 wave, int quit) {
     MLevel m;
     if (!net_on() || net_guest() || s_loaded == 0 || s_announced) return;
+    load_expect();
     new_target(wave);
     s_announced = 1;
     collect_progress();
@@ -2186,6 +2354,13 @@ static void expire(struct item* item, int time) {
 /* takes the host's word on the level: a guest, or the host doing its own again */
 static int follows(void) { return net_guest() || s_replaying; }
 
+/* what another PC's hero took, above that hero's panel; gold that is shared above everybody's who got a part */
+static void show_find(int num, int kind, int value) {
+    int i;
+    for (i = 0; i < NPLAYERS; i++)
+        if (s_h[i].puppet && players[i].state == 1 && (i == num || (kind == 1 && coop_shares_loot()))) add_got_it(i, kind, value);
+}
+
 static void apply_item(const Head* h, int size) {
     const MItem* m = (const MItem*)h;
     struct item* item;
@@ -2259,11 +2434,15 @@ static void apply_item(const Head* h, int size) {
         AudioDoor(item->objgrp.coll_pos, item->info->info.subtype);
         break;
     case K_GOLD:
-        if (item->info->type == 2) expire(item, 8);
+        if (item->info->type != 2) break;
+        if (!s_replaying) show_find(num, 1, item->data.powerup.value);
+        expire(item, 8);
         break;
     case K_GRAB: {
         int kind = item->info->info.subtype;
         if (item->info->type != 1) break;
+        if (!s_replaying && kind != 10 && kind != 13 && kind != 15 && kind != 16)   /* those came with K_GAIN */
+            show_find(num, kind, item->data.powerup.value);
         item->data.powerup.value = m->type;
         if (!m->index) break;
         if (kind == 1 && !s_replaying) pc_secret_coin();
@@ -2467,6 +2646,9 @@ static void got_message(int peer, const u8* data, int size) {
         s_log_size = 0;
         s_seed = m->seed;
         s_party_size = m->party;
+        s_back.wave = m->back_wave;
+        s_back.hero = m->back_hero & (NPLAYERS - 1);
+        memcpy(s_back.pos, m->back, 12);
         g_coop.revive = m->revive;
         g_coop.shared_loot = m->shared_loot;
         g_coop.shared_xp = m->shared_xp;
@@ -2491,6 +2673,7 @@ static void got_message(int peer, const u8* data, int size) {
             to->legend_items = c->legend_items;
             players[num].runes = s_h[num].hero.runes;
             players[num].shards = s_h[num].hero.shards;
+            if (players[num].state == 1 || players[num].state == 4) put_stats(&players[num], &s_h[num].hero.s);
         }
         if (!s_h[num].greeted) {
             s_h[num].greeted = 1;
@@ -2526,6 +2709,17 @@ static void got_message(int peer, const u8* data, int size) {
     case K_MOVIE:
         if (size >= (int)sizeof(MMovie)) got_movie(peer, (const MMovie*)data);
         break;
+    case K_LOAD:
+        if (size >= (int)sizeof(MLoad)) got_load(peer, (const MLoad*)data);
+        break;
+    case K_SOUND: {
+        const MSound* m = (const MSound*)data;
+        if (size < (int)sizeof *m || !net_remote(num) || (!net_guest() && net_owner(num) != peer)) break;
+        if (!net_guest()) tell_but(peer, data, size);
+        if (s_h[num].puppet && in_level() && h->seq == s_loaded && m->sound >= 0 && (m->sound >> 16) < (s32)AudioData->numEntries)
+            AudioSFX(m->sound, players[num].pos, m->vol, m->pri);
+        break;
+    }
     case K_STATS:
         if (size < (int)sizeof(MStats) || !net_remote(num) || (!net_guest() && net_owner(num) != peer)) break;
         s_h[num].hero.s = ((const MStats*)data)->s;
@@ -2660,6 +2854,7 @@ static void test_exit(void);
 static void test_boss(void);
 extern f32 BossActivateTime;   /* critter.c */
 static void test_secret(void);
+static void test_item(void);
 void net_input(void) {
     static int last_state;
     int st, i;
@@ -2738,6 +2933,7 @@ void net_input(void) {
         test_tour();
         test_boss();
         test_secret();
+        test_item();
         test_exit();
     }
 }
@@ -2758,7 +2954,9 @@ void net_play_frame(void) {
             int me = net_first_slot();
             skip_wave = (s_target_wave & 0xFF) + 3;
             SaveStage(-1, me, players[me].pos, s_target_wave & 0xFF);
-        } else if (SECRET(game_wave) && recorded_wave >= 0 && recorded_wave == s_target_wave) {
+        } else if (!SECRET(s_target_wave) && s_back.wave == s_target_wave) {   /* back to the secret level's entrance, wherever
+                                                                                  this PC's hero was when it was left */
+            pc_stage_place(s_back.wave, s_back.hero, s_back.pos);
             skip_wave = 13;
             s_came_back = 1;
         } else {
@@ -2844,7 +3042,7 @@ static void test_exit(void) {
         memcpy(pos, Items[i].objgrp.worldmat[3], 12);
         host_log("online test: hero %d to the exit at %.1f %.1f %.1f (state %d)\n", me + 1, pos[0], pos[1], pos[2], (int)p->state);
         for (i = 0; i < NPLAYERS; i++)
-            if (net_local(i) && players[i].state == 1) place(&players[i], pos, PI);
+            if (net_local(i) && players[i].state == 1 && (i == me || !(g_coop_test_exit & 1))) place(&players[i], pos, PI);
     }
 }
 
@@ -2911,7 +3109,10 @@ static void test_secret(void) {
         frames = 0;
     }
     frames++;
-    if (SECRET(game_wave) && frames == 1) MaxLevelCoins = 40;
+    if (SECRET(game_wave) && frames == 1) {
+        MaxLevelCoins = 40;
+        if (WaveTimer > 12.0f) WaveTimer = 12.0f;
+    }
     if (SECRET(game_wave) && frames % 30 == 0)
         host_log("online test: secret level %03X: coins %d %d of %d, time %.1f, classes %X\n", (int)game_wave, (int)players[0].got_count,
                  (int)players[1].got_count, (int)MaxLevelCoins, WaveTimer, (int)players[me].save.class_unlock);
@@ -2930,6 +3131,30 @@ static void test_secret(void) {
         skip_wave = 3;
         SaveStage(-1, me, players[me].pos, 0);
     }
+}
+
+static void test_item(void) {
+    static int frames;
+    Player* p = &players[net_first_slot()];
+    int i;
+    if (!g_coop_test_item || !in_level() || p->state != 1) return;
+    if (++frames % 60 == 0) {   /* what everybody has, as seen here */
+        int k;
+        char line[256];
+        for (k = 0; k < NPLAYERS; k++) {
+            int n = snprintf(line, sizeof line, "online test: hero %d has", k + 1);
+            if (players[k].state != 1) continue;
+            for (i = 0; i < 11; i++)
+                if (players[k].powerup[i].type != 0) n += snprintf(line + n, sizeof line - n, " %d:%X state %d", (int)players[k].powerup[i].type, (int)players[k].powerup[i].specialflags, (int)players[k].powerup_state[i]);
+            host_log("%s, shield flags %X, level %d\n", line, (int)players[k].shield_flags, (int)players[k].level);
+        }
+    }
+    if (frames != g_coop_test_item) return;
+    PlayerAddPowerup(p, 6, 0x20000, 0.0f, 300.0f);
+    if (g_coop_test_level) coop_net_xp(net_first_slot(), 30000.0f);
+    for (i = 0; i < 11; i++)
+        if (p->powerup[i].type == 6) p->powerup_state[i] = 2;
+    host_log("online test: a shield for hero %d\n", net_first_slot() + 1);
 }
 
 static void test_tour(void) {
