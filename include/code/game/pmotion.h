@@ -23,7 +23,7 @@ void DoPlayerStart(Player *pp);
 void get_player_pos(s32 num, s32 start_mode);
 s32 try_location(struct Player *pp, Player *new_plyr, f32 *tpos, f32 *altpos, s32 *foundalt, s32 floor);
 s32 GetPlayerDMotion(Player *pp, f32 camyaw);
-f32 GetAttackDir(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, u32 target);
+f32 GetAttackDir(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, uptr target);
 int ModifyPlayerDpos(Player *pp, f32 *ppos, f32 *dpos, f32 *npos, f32 *newpos);
 void PlayerWorldDamage(Player *pp, worldobj *wobj, f32 *ppos, f32 *colpos);
 s32 PlayerKnockback(Player *pp, f32 *kbyaw, f32 pyaw);

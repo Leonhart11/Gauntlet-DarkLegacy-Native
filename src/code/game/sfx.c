@@ -75,6 +75,19 @@ typedef struct EffectPage {
     Effect fx[MAX_EFFECTS];                     /* 0xBA0 == Effects       */
 } EffectPage;
 
+/* where Effects[0], its node and its hit_audio are, in bytes from EffectHeaders */
+#ifdef PLATFORM_PC /* more effect types there: the tables before Effects are larger */
+#define FX_OFS ((s32)offsetof(EffectPage, fx))
+#define FX_NODE_OFS (FX_OFS + (s32)offsetof(Effect, node))
+#define FX_AUDIO_OFS (FX_OFS + (s32)offsetof(Effect, hit_audio))
+#define FX_SIZE ((s32)sizeof(Effect))
+#else
+#define FX_OFS 2976
+#define FX_NODE_OFS 2996
+#define FX_AUDIO_OFS 3180
+#define FX_SIZE 240
+#endif
+
 /* The TU's .data from fw_color (0x80122088) as one record, for the functions
  * that address these tables from fw_color, as the original code does. The
  * order is the .data order (see the definitions below). */
@@ -497,7 +510,7 @@ void DmgFxAdd(s32 idx) {
     f32 r;
     f64 step;
 
-    p = (Effect *)(Effects + idx * 0xF0);
+    p = (Effect *)(Effects + idx * FX_SIZE);
     flags = 0x401808;
     if ((p->flags & 0x20) && p->mindp > (-1.0)) {
         r = acosf(p->mindp);
@@ -561,12 +574,12 @@ s32 StartHealFx(u8 *mat, s32 fx) {
 
     ret = -1;
     if (fx >= 0) {
-        idx = StartFXSub(fx, (f32 *)((s32)(mat + 0x30)), 0, 0x800, 0.0f);
+        idx = StartFXSub(fx, (f32 *)((sptr)(mat + 0x30)), 0, 0x800, 0.0f);
         ret = idx;
         if (idx >= 0) {
             p = &Effects[idx];
             if (mat != NULL) {
-                CopyMat3((void *)((s32)mat), p->node);
+                CopyMat3((void *)((sptr)mat), p->node);
             }
         }
     }
@@ -595,7 +608,7 @@ static inline s32 StartFXSub_Death(EffectPage *t, s32 snd, s32 flags) {
     return idx;
 }
 
-static inline void SfxSetParent_Death(EffectPage *t, s32 idx, s32 parent) {
+static inline void SfxSetParent_Death(EffectPage *t, s32 idx, sptr parent) {
     if (idx >= 0) {
         Effect *s = (Effect *)((u8 *)&t->fx[0] + idx * sizeof(Effect));
         MBNodeSetParent((void *)s->node, (void *)parent);
@@ -613,7 +626,12 @@ s32 StartDeathFX(void *parent, s32 lvl, s32 mbflags) {
     snd = (lvl == 2) ? 0x60 : 0x5F;
     idx = StartFXSub_Death(t, snd, mbflags);
 
-    SfxSetParent_Death(t, idx, (s32)parent);
+    SfxSetParent_Death(t, idx, (sptr)parent);
+#ifdef PLATFORM_PC
+    if (idx < 0) {
+        return idx;
+    }
+#endif
     t->fx[idx].minendtime = 0.5 + ATime;
     return idx;
 }
@@ -639,13 +657,13 @@ s32 StartGenHitFx(u8 *mat, s32 type, s32 die) {
         id = t->hitfx[type];
     }
     if (id >= 0) {
-        idx = StartFXSub(id, (f32 *)((s32)(mat + 0x30)), 0, 0x800, 0.0f);
+        idx = StartFXSub(id, (f32 *)((sptr)(mat + 0x30)), 0, 0x800, 0.0f);
         ret = idx;
         if (idx >= 0) {
             /* the cast to its own type makes MWCC add t first, as the original does */
             p = &((Effect *)t->fx)[idx];
             if (mat != NULL) {
-                CopyMat3((void *)((s32)mat), p->node);
+                CopyMat3((void *)((sptr)mat), p->node);
             }
         }
     }
@@ -655,8 +673,8 @@ s32 StartGenHitFx(u8 *mat, s32 type, s32 die) {
 #pragma push
 static inline void SfxSetDamage_EnemyDeath(u8 *base, s32 idx, s32 tf) {
     if (idx >= 0) {
-        Effect *mp = (Effect *)(base + idx * 240);
-        mp = (Effect *)((u8 *)mp + 2976);
+        Effect *mp = (Effect *)(base + idx * FX_SIZE);
+        mp = (Effect *)((u8 *)mp + FX_OFS);
         if ((tf & 15) >= 5) {
             tf &= ~0xC;
         }
@@ -678,7 +696,7 @@ s32 StartEnemyDeathFX(f32 *mat) {
     u8 *slot;
     u8 *fxp;
     s32 off;
-    s32 node;
+    sptr node;
     f32 yaw;
     f32 v[5];
     f32 *vp = &v[2];
@@ -692,23 +710,23 @@ s32 StartEnemyDeathFX(f32 *mat) {
         idx = -1;
         if (q->atree != 0 &&
             (idx = StartFXTree(q->atree, ep + 12, flags, 0x20800, 0.0f)) >= 0) {
-            off = idx * 240;
+            off = idx * FX_SIZE;
             fxp = base;
             fxp += off;
             /* Effects[idx].node; typed, the code changes (same length) */
-            node = *(s32 *)(fxp += 2996);
+            node = *(sptr *)(fxp += FX_NODE_OFS);
             MBTreeSetZMod((void *)node, q->zmod, 1);
-            MBTreeSetAlpha((void *)(*(s32 *)fxp), q->alpha, 1);
+            MBTreeSetAlpha((void *)(*(sptr *)fxp), q->alpha, 1);
             fxp = base + off;
-            ((Effect *)(fxp + 2976))->type = 88;
+            ((Effect *)(fxp + FX_OFS))->type = 88;
         }
         v[2] = (f32)(20.0 * ep[8]);
         v[3] = (f32)(20.0 * ep[9]);
         v[4] = (f32)(20.0 * ep[10]);
         if (idx >= 0) {
             Effect *e;
-            slot = base + idx * 240;
-            slot += 2976;
+            slot = base + idx * FX_SIZE;
+            slot += FX_OFS;
             e = (Effect *)slot;
             yaw = vp[2];
             yaw = atan2(vp[0], yaw);
@@ -723,11 +741,11 @@ s32 StartEnemyDeathFX(f32 *mat) {
         }
         SfxSetDamage_EnemyDeath(base, idx, 0x100020);
         if (idx >= 0) {
-            u8 *r = base + idx * 240;
-            ((Effect *)(r + 2976))->fxmorph = 89;
-            ((Effect *)(r + 2976))->fxmorph2 = -1;
-            ((Effect *)(r + 2976))->flags |= 0x4000;
-            ((Effect *)(r + 2976))->morphtime = 3.0f;
+            u8 *r = base + idx * FX_SIZE;
+            ((Effect *)(r + FX_OFS))->fxmorph = 89;
+            ((Effect *)(r + FX_OFS))->fxmorph2 = -1;
+            ((Effect *)(r + FX_OFS))->flags |= 0x4000;
+            ((Effect *)(r + FX_OFS))->morphtime = 3.0f;
         }
     }
     return idx;
@@ -736,7 +754,7 @@ s32 StartEnemyDeathFX(f32 *mat) {
 
 
 
-static inline s32 StartFXSub_EnemyAtk(s32 type, s32 pos, s32 flags, s32 treeflags) {
+static inline s32 StartFXSub_EnemyAtk(s32 type, sptr pos, s32 flags, s32 treeflags) {
     EffectPage *t = (EffectPage *)EffectHeaders;
     s32 idx = -1;
     EffectHeader *entry;
@@ -763,12 +781,12 @@ s32 StartEnemyAtkFX(f32 *pos, s32 which) {
     if (t->info[which + 0x56].atree == 0) {
         return -1;
     }
-    return StartFXSub_EnemyAtk(which + 0x56, (s32)pos, 0, 0x800);
+    return StartFXSub_EnemyAtk(which + 0x56, (sptr)pos, 0, 0x800);
 }
 
 
 
-static inline s32 StartFXSub_Gen(s32 type, s32 pos, s32 flags, s32 treeflags) {
+static inline s32 StartFXSub_Gen(s32 type, sptr pos, s32 flags, s32 treeflags) {
     EffectPage *t = (EffectPage *)EffectHeaders;
     s32 idx = -1;
     EffectHeader *entry;
@@ -801,13 +819,13 @@ s32 StartGenFX(f32 *pos, s32 lvl) {
     if (t->info[i + 0x51].atree == 0) {
         return -1;
     }
-    result = StartFXSub_Gen(lvl + 0x50, (s32)pos, 0, 0x800);
+    result = StartFXSub_Gen(lvl + 0x50, (sptr)pos, 0, 0x800);
     return result;
 }
 
 
 
-static inline s32 StartFXSub_Gem(EffectPage *t, s32 id, s32 pos, s32 flags, s32 treeflags) {
+static inline s32 StartFXSub_Gem(EffectPage *t, s32 id, sptr pos, s32 flags, s32 treeflags) {
     s32 idx = -1;
     EffectHeader *entry;
 
@@ -832,12 +850,12 @@ s32 StartGemFX(f32 *pos, s32 idx) {
     s32 flags = 0x80880;
 
     if (idx == 0x400) {
-        return StartFXSub_Gem(t, 0x4F, (s32)pos, 0, flags);
+        return StartFXSub_Gem(t, 0x4F, (sptr)pos, 0, flags);
     }
     if (idx == 0x100) {
-        return StartFXSub_Gem(t, 0x4E, (s32)pos, 0, flags);
+        return StartFXSub_Gem(t, 0x4E, (sptr)pos, 0, flags);
     }
-    return StartFXSub_Gem(t, idx + 0x45, (s32)pos, 0, flags);
+    return StartFXSub_Gem(t, idx + 0x45, (sptr)pos, 0, flags);
 }
 
 typedef struct {
@@ -845,10 +863,10 @@ typedef struct {
 } BagFxVec;
 
 
-static inline s32 StartFXSub_Bag(EffectPage *data, s32 sound, s32 pos, s32 flags, s32 treeflags, f32 vol) {
+static inline s32 StartFXSub_Bag(EffectPage *data, s32 sound, sptr pos, s32 flags, s32 treeflags, f32 vol) {
     EffectHeader *snd = &data->info[sound];
     s32 idx = -1;
-    u32 handle = (u32)snd->atree;
+    uptr handle = (uptr)snd->atree;
 
     if (handle != 0) {
         idx = StartFXTree((void *)handle, (f32 *)pos, flags, treeflags, vol);
@@ -916,12 +934,26 @@ s32 StartBagFX(f32 *pos, struct item *item, f32 speed) {
     pyrvel.x = 0.26179938783333334 + Random(1.0471976f);
     pyrvel.y = 0.0f;
     pyrvel.z = 0.0f;
-    idx = StartFXSub_Bag(data, 0x44, (s32)pos, 0x200004, 0, 3.0f);
+    idx = StartFXSub_Bag(data, 0x44, (sptr)pos, 0x200004, 0, 3.0f);
     if (idx >= 0) {
         data->fx[idx].fxhit = 0x45;
         data->fx[idx].hit_audio = 0;
         data->fx[idx].wall_sound = 0;
     }
+#ifdef PLATFORM_PC
+    if (idx < 0) { /* no bag to fly: the item lies there at once (as at the end of ProcessEffects) */
+        item->minoff = 0;
+        MBTreeClearFlags(item->objgrp.node, 2, 0);
+        if (item->info->type == 1) {
+            item->data.powerup.nograb = 10;
+        }
+        item->objgrp.worldmat[3][0] = pos[0];
+        item->objgrp.worldmat[3][1] = pos[1];
+        item->objgrp.worldmat[3][2] = pos[2];
+        pc_place_dropped(item);
+        return idx;
+    }
+#endif
     SfxSetPhysics_Bag(data->fx, idx, vel, (f32 *)&pyrvel, spd, tm);
     data->fx[idx].additem = item;
     return idx;
@@ -929,7 +961,7 @@ s32 StartBagFX(f32 *pos, struct item *item, f32 speed) {
 #pragma pop
 
 
-static inline s32 StartFXSub_Enter(s32 pos, s32 flags, s32 state) {
+static inline s32 StartFXSub_Enter(sptr pos, s32 flags, s32 state) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     EffectHeader *sub = &data->info[FX_ENTER];
     s32 idx = -1;
@@ -947,13 +979,13 @@ static inline s32 StartFXSub_Enter(s32 pos, s32 flags, s32 state) {
 
 s32 StartEnterFX(f32 *pos) {
     s32 flags = 0x80880;
-    s32 idx = StartFXSub_Enter((s32)pos, flags, 0x43);
+    s32 idx = StartFXSub_Enter((sptr)pos, flags, 0x43);
     return idx;
 }
 
 
 
-static inline void SfxSetParent_Block(EffectPage *t, s32 idx, s32 parent) {
+static inline void SfxSetParent_Block(EffectPage *t, s32 idx, sptr parent) {
     if (idx >= 0) {
         Effect *s = (Effect *)((u8 *)&t->fx[0] + idx * sizeof(Effect));
         MBNodeSetParent((void *)s->node, (void *)parent);
@@ -967,7 +999,7 @@ static inline void blockFxAttachToPlayer(EffectPage *t, s32 idx, s32 player) {
     if (idx >= 0) {
         MBTreeSetColor(t->fx[idx].node, streak_color[players[player].class_id], 1);
         MBTreeSetAlpha(t->fx[idx].node, 0x40, 1);
-        SfxSetParent_Block(t, idx, (s32)players[player].node);
+        SfxSetParent_Block(t, idx, (sptr)players[player].node);
     }
 }
 
@@ -1007,7 +1039,7 @@ s32 StartBlockFX(s32 idx, f32 maxlen) {
 
 #define fw_color (*(SfxData *)fw_color)
 
-static inline s32 StartFXSub_Combo(EffectPage *data, s32 pos, s32 sound, s32 flags) {
+static inline s32 StartFXSub_Combo(EffectPage *data, sptr pos, s32 sound, s32 flags) {
     s32 idx = -1;
     EffectHeader *sub;
 
@@ -1060,7 +1092,7 @@ s32 StartComboFX(f32 *pos, s32 idx1, s32 idx2) {
 
     if (idx2 >= 0) {
         flags = 0x80980;
-        idx = StartFXSub_Combo(data, (s32)pos, tbl->ComboEffects[4], flags);
+        idx = StartFXSub_Combo(data, (sptr)pos, tbl->ComboEffects[4], flags);
         if (idx >= 0) {
             MBTreeSetColor(data->fx[idx].node, streak_color[idx2], 1);
             MBTreeSetAmbientAdd(data->fx[idx].node, 0x1FF, 1);
@@ -1069,7 +1101,7 @@ s32 StartComboFX(f32 *pos, s32 idx1, s32 idx2) {
     }
     if (idx1 >= 0) {
         flags = 0x400880;
-        idx_b = StartFXSub_Combo(data, (s32)pos, comboFxType(tbl, idx1), flags);
+        idx_b = StartFXSub_Combo(data, (sptr)pos, comboFxType(tbl, idx1), flags);
         idx = idx_b;
         if (idx_b >= 0) {
             MBTreeSetAmbientAdd(data->fx[idx].node, 0x1FF, 1);
@@ -1079,7 +1111,7 @@ s32 StartComboFX(f32 *pos, s32 idx1, s32 idx2) {
 }
 #undef fw_color
 
-static inline s32 StartFXSub_LevelUp(s32 pos, s32 sound, s32 flags) {
+static inline s32 StartFXSub_LevelUp(sptr pos, s32 sound, s32 flags) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     s32 idx = -1;
     EffectHeader *sub;
@@ -1099,14 +1131,14 @@ static inline s32 StartFXSub_LevelUp(s32 pos, s32 sound, s32 flags) {
     }
     return idx;
 }
-s32 StartLevelUpFX(s32 pos, s32 idx) {
+s32 StartLevelUpFX(sptr pos, s32 idx) {
     s32 fxidx = StartFXSub_LevelUp(pos, LevelUpEffects[BASE_COLOR(idx)], 0x880800);
     return fxidx;
 }
 
 #define fw_color (*(SfxData *)fw_color)
 
-static inline s32 StartFXMissile_Shield(EffectPage *data, s32 sound, s32 pos, s32 flags, f32 vol, s32 vel, s32 be,
+static inline s32 StartFXMissile_Shield(EffectPage *data, s32 sound, sptr pos, s32 flags, f32 vol, sptr vel, s32 be,
                                 s32 cc, s32 d0) {
     s32 idx = StartFXSub(sound, (f32 *)pos, flags, 0x800, vol);
     if (idx < 0) {
@@ -1200,7 +1232,7 @@ s32 StartShieldFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad) {
     s32 idx;
     f32 (*vecs)[3];
 
-    idx = StartFXMissile_Shield(data, tbl->ShieldEffects[dmgtype & 0xF], (s32)pos, 0x13A, 3.0f, 0, 0, 0, 0);
+    idx = StartFXMissile_Shield(data, tbl->ShieldEffects[dmgtype & 0xF], (sptr)pos, 0x13A, 3.0f, 0, 0, 0, 0);
     SfxSetPhysics_Shield(data, idx, rad);
     SfxSetDamage_Shield(data, idx, dmgtype, owner, amt, rad);
     scale = clamp_Shield(scale, 0.33, 1.0);
@@ -1212,7 +1244,7 @@ s32 StartShieldFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad) {
 }
 #undef fw_color
 
-static inline s32 StartFXSub_MagicHeal(s32 pos, s32 flags, s32 state) {
+static inline s32 StartFXSub_MagicHeal(sptr pos, s32 flags, s32 state) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     EffectHeader *sub = &data->info[FX_MAGICHEAL];
     s32 idx = -1;
@@ -1249,7 +1281,7 @@ static inline void ScaleFX_i(s32 idx, f32 x, f32 y, f32 z) {
 
 s32 StartMagicHealFX(f32 *pos, f32 rad) {
     f32 scale = 0.03125 * rad;
-    s32 idx = StartFXSub_MagicHeal((s32)pos, 0x880, 0x33);
+    s32 idx = StartFXSub_MagicHeal((sptr)pos, 0x880, 0x33);
 
     scale = clampScaleToOne(scale);
     ScaleFX_i(idx, scale, scale, scale);
@@ -1257,7 +1289,7 @@ s32 StartMagicHealFX(f32 *pos, f32 rad) {
 }
 
 
-static inline s32 StartFXSub_MagicPlayer(s32 pos, s32 flags, s32 state) {
+static inline s32 StartFXSub_MagicPlayer(sptr pos, s32 flags, s32 state) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     EffectHeader *sub = &data->info[FX_START_MAGIC];
     s32 idx = -1;
@@ -1275,7 +1307,7 @@ static inline s32 StartFXSub_MagicPlayer(s32 pos, s32 flags, s32 state) {
 
 s32 StartMagicPlayerFX(f32 *pos) {
     s32 flags = 0x880;
-    s32 idx = StartFXSub_MagicPlayer((s32)pos, flags, 0x22);
+    s32 idx = StartFXSub_MagicPlayer((sptr)pos, flags, 0x22);
     return idx;
 }
 
@@ -1285,7 +1317,7 @@ typedef struct ThrowMagicFxVec {
 
 #define fw_color (*(SfxData *)fw_color)
 
-static inline s32 StartFXSub_ThrowMagic(EffectPage *data, s32 id, s32 pos) {
+static inline s32 StartFXSub_ThrowMagic(EffectPage *data, s32 id, sptr pos) {
     s32 idx = -1;
     EffectHeader *def;
 
@@ -1380,7 +1412,7 @@ s32 StartThrowMagicFX(f32 *pos, ThrowMagicFxVec *vel, u32 dmgtype, s32 owner, s3
     s32 type;
 
     type = dmgtype & 0xF;
-    idx = StartFXSub_ThrowMagic(data, tbl->ThrowMagicEffects[(u8)dmgtype & 0xF], (s32)pos);
+    idx = StartFXSub_ThrowMagic(data, tbl->ThrowMagicEffects[(u8)dmgtype & 0xF], (sptr)pos);
     SfxSetPhysics_ThrowMagic(data->fx, idx, vel, (ThrowMagicFxVec *)tbl->pyrvel, weight);
     SfxSetHit_ThrowMagic(data->fx, idx, tbl->MagicEffects[type], aud);
     SfxSetDamage_ThrowMagic(data->fx, idx, dmgtype, owner, amt, rad);
@@ -1392,7 +1424,7 @@ s32 StartThrowMagicFX(f32 *pos, ThrowMagicFxVec *vel, u32 dmgtype, s32 owner, s3
 
 #define fw_color (*(SfxData *)fw_color)
 
-static inline s32 StartFXMissile_Magic(EffectPage *data, s32 sound, s32 pos, s32 flags) {
+static inline s32 StartFXMissile_Magic(EffectPage *data, s32 sound, sptr pos, s32 flags) {
     s32 idx = StartFXSub(sound, (f32 *)pos, flags, 0x800, 0.0f);
     if (idx < 0) {
         return -1;
@@ -1446,7 +1478,7 @@ s32 StartMagicFX(f32 *pos, s32 dmgtype, s32 owner, f32 amt, f32 rad) {
     f32 (*vecs)[3];
     f32 *color;
 
-    idx = StartFXMissile_Magic(data, tbl->MagicEffects[dmgtype & 0xF], (s32)pos, 0x12A);
+    idx = StartFXMissile_Magic(data, tbl->MagicEffects[dmgtype & 0xF], (sptr)pos, 0x12A);
     SfxSetDamage_Magic(data, idx, dmgtype, owner, amt, rad);
     if (scale > 1.0) {
         scale = 1.0f;
@@ -1575,7 +1607,7 @@ static inline void nodeMoveY_Suicide(EffectPage* data, s32 idx, f64 dy)
 
 static inline void SfxSetMorph_Suicide(EffectPage* data, s32 idx, s32 c0, s32 c2, f32 v74)
 {
-    EffectPage* view = (EffectPage*)((u8*)data + idx * 0xF0);
+    EffectPage* view = (EffectPage*)((u8*)data + idx * FX_SIZE);
     Effect* ent;
 
     if (idx >= 0) {
@@ -1610,10 +1642,10 @@ s32 SuicideExplosion(f32* pos, f32 amt)
         if (ret < 0) {
             return -1;
         }
-        ro = ret * 240;
+        ro = ret * FX_SIZE;
         /* ha + idx*240 is Effects[idx].hit_audio (EffectHeaders + 0xBA0 + 0xCC), also used
          * below; written through Effect, the code changes */
-        ha = (poolBytes = (u8*)data) + 3180;
+        ha = (poolBytes = (u8*)data) + FX_AUDIO_OFS;
         *(s32*)(ha + ro) = 4;
         SfxSetDamage_Suicide(data, ret, 0x421, -1, amt, 6.0f);
         ScaleFX_Suicide(data, ret, 1.0f, 1.0f);
@@ -1623,7 +1655,7 @@ s32 SuicideExplosion(f32* pos, f32 amt)
         } else {
             SfxSetPhysics(idx, (f32*)0, (f32*)0, 0.0f, 0.0f);
             data->fx[idx].fxhit = 0;
-            *(s32*)(ha + idx * 240) = 0;
+            *(s32*)(ha + idx * FX_SIZE) = 0;
             data->fx[idx].wall_sound = 0;
         }
         ScaleFX_Suicide2(data, idx, 1.2f, 1.2f);
@@ -1658,7 +1690,7 @@ static inline s32 StartFXMissile_i(s32 sound, f32 *pos, s32 flags, f32 vol, f32 
 }
 
 static inline void SfxSetMorph_i(s32 idx, s32 a, s32 b, f32 t) {
-    EffectPage *view = (EffectPage *)((u8 *)EffectHeaders + idx * 240);
+    EffectPage *view = (EffectPage *)((u8 *)EffectHeaders + idx * FX_SIZE);
     Effect *entry;
     if (idx < 0) {
         return;
@@ -1802,7 +1834,7 @@ s32 StartExplosion(u8 *mat, s32 type, f32 amt)
             if (idx >= 0) {
                 Effects[idx].damageradius = 6.0f;
                 Effects[idx].hitcount = 180;
-                MBPsysFlame(0, (s32)Effects[idx].node, bvector, maxlen, 0.5f, 2.0f);
+                MBPsysFlame(0, (sptr)Effects[idx].node, bvector, maxlen, 0.5f, 2.0f);
             }
         }
     }
@@ -1896,7 +1928,7 @@ s32 StartFamiliarFireBall(s32 idx, s32 pidx, f32 *pos, f32 *dir, f32 speed, f32 
 
 
 
-static inline s32 playEntry(s32 type, s32 pos, s32 flags, s32 treeflags) {
+static inline s32 playEntry(s32 type, sptr pos, s32 flags, s32 treeflags) {
     EffectPage *t = (EffectPage *)EffectHeaders;
     s32 idx = -1;
     EffectHeader *entry;
@@ -1918,10 +1950,10 @@ static inline s32 playEntry(s32 type, s32 pos, s32 flags, s32 treeflags) {
 }
 
 s32 StartFXNoLoop(s32 fx, f32 *pos) {
-    return playEntry(fx, (s32)pos, 0, 0x800);
+    return playEntry(fx, (sptr)pos, 0, 0x800);
 }
 
-static inline s32 StartFXSub_Missile(s32 sound, s32 pos, s32 flags, f32 vol) {
+static inline s32 StartFXSub_Missile(s32 sound, sptr pos, s32 flags, f32 vol) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     s32 idx = -1;
     EffectHeader *sub;
@@ -1966,7 +1998,7 @@ static inline void SfxSetHit_Missile(EffectPage *data, s32 idx, s16 a, s32 b, s3
     data->fx[idx].wall_sound = c;
 }
 
-s32 StartFXMissile(s32 fx, s32 pos, f32 *vel, s32 flags, s32 fxhit, s32 killsound, s32 wallsnd, f32 maxlen) {
+s32 StartFXMissile(s32 fx, sptr pos, f32 *vel, s32 flags, s32 fxhit, s32 killsound, s32 wallsnd, f32 maxlen) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     s32 idx = StartFXSub_Missile(fx, pos, flags, maxlen);
     if (idx < 0) {
@@ -2105,7 +2137,7 @@ void SfxSetMat(s32 fxidx, u8 *mat, f32 *pos) {
     if (fxidx >= 0) {
         entry = &Effects[fxidx];
         if (mat != NULL) {
-            CopyMat3((void *)((s32)mat), entry->node);
+            CopyMat3((void *)((sptr)mat), entry->node);
         }
         if (pos != NULL) {
             entry->node->mat[3][0] = pos[0];
@@ -2129,7 +2161,7 @@ void SfxSetParent(s32 fxidx, void *parent) {
 }
 
 
-static inline s32 StartFXSub_WallHit(s32 pos, s32 sound, s32 flags) {
+static inline s32 StartFXSub_WallHit(sptr pos, s32 sound, s32 flags) {
     EffectPage *data = (EffectPage *)EffectHeaders;
     s32 idx = -1;
     EffectHeader *sub;
@@ -2151,7 +2183,7 @@ static inline s32 StartFXSub_WallHit(s32 pos, s32 sound, s32 flags) {
 }
 
 s32 AddWallHitCol(f32 *pos, u32 type) {
-    s32 idx = StartFXSub_WallHit((s32)pos, WallHitEffects[type & 0xF], 0x880);
+    s32 idx = StartFXSub_WallHit((sptr)pos, WallHitEffects[type & 0xF], 0x880);
     AudioEffect(5, pos);
     return idx;
 }
@@ -2159,7 +2191,7 @@ s32 AddWallHitCol(f32 *pos, u32 type) {
 #define fw_color (*(SfxData *)fw_color)
 
 
-static inline s32 StartFXSub_PlayerHit(EffectPage *data, s32 pos, s32 sound) {
+static inline s32 StartFXSub_PlayerHit(EffectPage *data, sptr pos, s32 sound) {
     EffectHeader *sub;
     s32 idx = -1;
 
@@ -2178,7 +2210,7 @@ static inline s32 StartFXSub_PlayerHit(EffectPage *data, s32 pos, s32 sound) {
     return idx;
 }
 
-static inline s32 playerHitStartByType(EffectPage *data, s32 pos, s32 *sounds, s32 type) {
+static inline s32 playerHitStartByType(EffectPage *data, sptr pos, s32 *sounds, s32 type) {
     s32 sound = sounds[type];
     return StartFXSub_PlayerHit(data, pos, sound);
 }
@@ -2190,19 +2222,19 @@ s32 AddPlayerHitCol(f32 *pos, u32 type, s32 kill) {
 
     if (gore_level != 0) {
         if (kill != 0) {
-            return playerHitStartByType(data, (s32)pos, tbl->KillHitEffects, kind);
+            return playerHitStartByType(data, (sptr)pos, tbl->KillHitEffects, kind);
         }
-        return playerHitStartByType(data, (s32)pos, tbl->DamageHitEffects, kind);
+        return playerHitStartByType(data, (sptr)pos, tbl->DamageHitEffects, kind);
     }
     if (kill != 0) {
-        return playerHitStartByType(data, (s32)pos, tbl->KillBloodEffects, kind);
+        return playerHitStartByType(data, (sptr)pos, tbl->KillBloodEffects, kind);
     }
-    return playerHitStartByType(data, (s32)pos, tbl->DamageBloodEffects, kind);
+    return playerHitStartByType(data, (sptr)pos, tbl->DamageBloodEffects, kind);
 }
 #undef fw_color
 
 
-static inline s32 StartFXSub_ItemHit(EffectPage *t, s32 type, s32 pos, s32 flags, s32 treeflags) {
+static inline s32 StartFXSub_ItemHit(EffectPage *t, s32 type, sptr pos, s32 flags, s32 treeflags) {
     EffectHeader *entry;
     s32 idx = -1;
 
@@ -2235,15 +2267,15 @@ s32 AddItemHitCol(f32 *pos, s32 type, s32 kill) {
 
     type &= 0xF;
     if (kill != 0) {
-        return StartFXSub_ItemHit(t, SoundIdAlt(type), (s32)pos, 0, 0x880);
+        return StartFXSub_ItemHit(t, SoundIdAlt(type), (sptr)pos, 0, 0x880);
     }
-    return StartFXSub_ItemHit(t, SoundId(type), (s32)pos, 0, 0x880);
+    return StartFXSub_ItemHit(t, SoundId(type), (sptr)pos, 0, 0x880);
 }
 
 
 #define fw_color (*(SfxData *)fw_color)
 
-static inline s32 StartFXSub_EnemyHit(EffectPage *data, s32 pos, s32 sound, s32 flags) {
+static inline s32 StartFXSub_EnemyHit(EffectPage *data, sptr pos, s32 sound, s32 flags) {
     s32 idx = -1;
     EffectHeader *sub;
 
@@ -2334,7 +2366,7 @@ s32 AddEnemyHitCol(f32 *pos, f32 *mat, s32 dmgtype, s32 kill, s32 etype, f32 hht
         sound = (sfx_ene_bloodidx & 1) + 8;
         sfx_ene_bloodidx++;
     }
-    idx = StartFXSub_EnemyHit(data, (s32)pos, sound, 0x880);
+    idx = StartFXSub_EnemyHit(data, (sptr)pos, sound, 0x880);
     if (idx < 0) {
         return idx;
     }
@@ -2369,11 +2401,11 @@ s32 StartFXMat(s32 fxtype, u8 *mat) {
     s32 pad;
 
     pad = 0;
-    ret = StartFXSub(fxtype, (f32 *)((s32)(mat + 0x30)), 0, 0x800, 0.0f);
+    ret = StartFXSub(fxtype, (f32 *)((sptr)(mat + 0x30)), 0, 0x800, 0.0f);
     if (ret >= 0) {
         p = &Effects[ret];
         if (mat != NULL) {
-            CopyMat3((void *)((s32)mat), p->node);
+            CopyMat3((void *)((sptr)mat), p->node);
         }
     }
     return ret;
@@ -3451,7 +3483,7 @@ void ProcessEffects(void)
                 /* result unused, but the call still advances the random sequence */
                 Random(0.5f);
                 fireNode = MBNewNode(SfxParentNode, mat, 1);
-                MBPsysFirework(0, (s32)fireNode, e->damageradius, 0.0f, count,
+                MBPsysFirework(0, (sptr)fireNode, e->damageradius, 0.0f, count,
                                fw_color[c0], fw_color[c1], 0xff000000,
                                0.01f, 0.2f, 0.1f);
                 hit = -2;
@@ -3614,7 +3646,11 @@ void ProcessEffects(void)
                     item->objgrp.worldmat[3][0] = mat[12];
                     item->objgrp.worldmat[3][1] = mat[13];
                     item->objgrp.worldmat[3][2] = mat[14];
+#ifdef PLATFORM_PC
+                    pc_place_dropped(spawned);
+#else
                     PlaceItem(spawned);
+#endif
                 }
                 DeleteEffect(i, 1);
                 continue;
@@ -3639,7 +3675,7 @@ s32 SfxSkipItem(Item *ip, u32 flags, u32 dmgtype) {
     u32 *info = (u32 *)ip->info;
     s32 r = 0;
     u32 type = info[0];
-    s32 sub = info[1];
+    s32 sub = info[offsetof(iteminfo, info.subtype) / 4];
 
     switch (type) {
     case 3:
@@ -3777,6 +3813,11 @@ s32 FindEffectIdx(void) {
         if (t <= 0.0) {
             break;
         }
+#ifdef PLATFORM_PC
+        if (p->additem != NULL) { /* a bag with an item: cut short, the item would be lost */
+            continue;
+        }
+#endif
         if (!(p->flags & 0x80080000)) {
             if (0.0 == mintime || t < mintime) {
                 mintime = t;
@@ -3801,7 +3842,7 @@ void *SfxGetNode(s32 sfxidx) {
 
 #define Effects ((u8 *)Effects)
 void PlaceEffectOnFloor(s32 idx, mbnode *mat) {
-    Effect *e = (Effect *)(Effects + idx * 0xF0);
+    Effect *e = (Effect *)(Effects + idx * FX_SIZE);
 
     if (mat == NULL) {
         mat = (mbnode *)((u8 *)e->node);
@@ -3964,7 +4005,7 @@ s32 DeleteEffect(s32 idx, s32 force) {
 
 #define Effects ((u8 *)Effects)
 void ZeroEffect(s32 idx) {
-    Effect *e = (Effect *)(Effects + idx * 0xF0);
+    Effect *e = (Effect *)(Effects + idx * FX_SIZE);
 
     e->vel[0] = 0.0f;
     e->vel[1] = 0.0f;
@@ -4230,7 +4271,7 @@ s32 InitCustomEffectSub(void *anim_list, char *fxdesc, s32 zmod, s32 alpha, s32 
         return -1;
     }
     n = NumCustomEffects;
-    for (i = 0, handle = 0; i < n; i++, handle += 0xC) {
+    for (i = 0, handle = 0; i < n; i++, handle += sizeof(EffectHeader)) {
         if (((EffectHeader *)(table + handle))[0x61].atree == NULL) {
             break;
         }
@@ -4243,7 +4284,7 @@ s32 InitCustomEffectSub(void *anim_list, char *fxdesc, s32 zmod, s32 alpha, s32 
         NumCustomEffects++;
     }
     handle = i + 0x61;
-    *(void **)(table + handle * 0xC) = res; /* EffectHeader.atree; typed, the code changes */
+    *(void **)(table + handle * (s32)sizeof(EffectHeader)) = res; /* EffectHeader.atree; typed, the code changes */
     ((EffectHeader *)table)[handle].zmod = zmod;
     ((EffectHeader *)table)[handle].alpha = alpha;
     return handle;

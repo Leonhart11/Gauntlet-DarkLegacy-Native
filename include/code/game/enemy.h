@@ -211,7 +211,7 @@ typedef struct EnemyTypeName {
 #endif
 extern Enemy enemies[ENEMY_SLOTS];  /* 0x80251C18 active enemy records */
 extern s32 NumEnemies;     /* 0x80344744 usable slots (level's maxenemies) */
-extern u32 enemy_anim[45];
+extern uptr enemy_anim[45];
 extern s32 enedir[256];
 extern s32 enedirdest[256];
 extern s32 enemy_model[45];

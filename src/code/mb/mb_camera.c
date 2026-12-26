@@ -200,6 +200,26 @@ int MBWorldSphereClip(f32* center_w, f32 radius)
     return 0;
 }
 
+#ifdef PLATFORM_PC
+/* What is drawn, and which particle effects keep running, for a node with this world matrix: like MBWorldSphereVisible, with
+ * a buffer around the view, so that a fire doesn't go out while part of it can still be seen at the edge. The original's
+ * test takes an object's radius without the node's scale. Game rules go on asking MBWorldSphereVisible. */
+int pc_near_view(f32* mat, f32 radius)
+{
+    PBWINDOW* w = pbg->cwin_p;
+    f32 v[4], scale = 1.0f, l;
+    int i;
+
+    for (i = 0; i < 12; i += 4) {
+        l = mat[i] * mat[i] + mat[i + 1] * mat[i + 1] + mat[i + 2] * mat[i + 2];
+        if (l > scale) scale = l;
+    }
+    pbApplyMatrix(v, mat + 12, w->camera);
+    radius = radius * __builtin_sqrtf(scale) + 5.0f + 0.15f * (v[2] > 0.0f ? v[2] : 0.0f);
+    return MBWorldSphereVisible(mat + 12, radius);
+}
+#endif
+
 /* 0x800B582C - MBCameraUpdate : per-frame MB camera / projection setup. */
 void MBCameraUpdate(f32* pos, f32* uvs)
 {

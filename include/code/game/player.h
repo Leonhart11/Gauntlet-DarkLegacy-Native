@@ -388,6 +388,9 @@ typedef struct Player {
     /* 0x0008 */ s32 char_type;      /* base class 0..7: character, minus 8 if >= 8 */
     /* 0x000C */ s32 character;      /* PlayerCharType 0..15; indexes save.stuff/atts/stats */
     /* 0x0010 */ s32 respawn_char;   /* character shown while dead/selecting [player.c] */
+#ifdef PC_PTR8
+    s32 pad_0014;                 /* mat to objgrp_flags are an OBJGRP, so they start at a multiple of 8 */
+#endif
     /* 0x0014 */ f32 mat[12];        /* world orient+pos matrix (GetObjWorldMat arg) [player.c] */
     /* 0x0044 */ f32 pos[4];         /* world position x,y,z (VERIFIED lfs @68/72/76);
                                       * [3] is Xbox OBJGRP.worldmat[3][3], not accessed */
@@ -457,7 +460,7 @@ typedef struct Player {
     /* 0x06CC */ struct mbnode* lhand;      /* effect anchor node [pmotion.c] */
     /* 0x06D0 */ struct mbnode* hand_node;    /* off-hand FX parent: shield objects, weapon-hold tree [player.c] */
     /* 0x06D4 */ struct mbnode* weapon_node;  /* weapon FX parent: wand/gem objects, breath familiars [player.c] */
-    /* 0x06D8 */ s32 glow;      /* cleared with grab_node in the teardown block [player.c] */
+    /* 0x06D8 */ sptr glow;      /* cleared with grab_node in the teardown block [player.c] */
     /* 0x06DC */ struct mbnode* grab_node;    /* node handed to PlayerSetParent as the carry parent;
                                       * stored from the model's node in load_player and
                                       * zeroed beside it (VERIFIED: not padding -- teardown
@@ -470,7 +473,7 @@ typedef struct Player {
     /* 0x0738 */ s32 death_effect;      /* StartDeathFX effect id, < 0 when off [player.c] */
     /* 0x073C */ struct mbnode* cloak;    /* node handle, MBRemoveNode-cleaned (VERIFIED: not padding -- remove_player_geo teardown) [player.c] */
     /* 0x0740 */ struct mbnode* marker_object;   /* overhead marker model [player.c] */
-    /* 0x0744 */ s32 dmgdbgnode;      /* cleared with the attachment nodes in load_player [player.c] */
+    /* 0x0744 */ sptr dmgdbgnode;      /* cleared with the attachment nodes in load_player [player.c] */
     /* 0x0748 */ struct atree familiar;   /* attached familiar [player.c PlayerProcessFamiliar] */
     /* 0x0790 */ struct atree special_anim; /* runtime powerup overlay, ends at 0x7D8 */
     /* 0x07D8 */ s32 wtreeidx;        /* PDB player.wtreeidx (no GC consumer) */
@@ -686,7 +689,7 @@ typedef struct PlayerModelSlot {
     /* 0x00 */ s32 cur_class;      /* loaded class id, -1 = empty */
     /* 0x04 */ s32 cur_pad;        /* controller/costume index at load */
     /* 0x08 */ s32 cur_tier;       /* level/10 weapon tier at load */
-    /* 0x0C */ u32 cur_override;   /* hidden-char name ptr at load (0 = none) */
+    /* 0x0C */ uptr cur_override;   /* hidden-char name ptr at load (0 = none) */
     /* 0x10 */ void* arena;        /* texture arena (PlayerModel() handle) */
     /* 0x14 */ s32 anim_remap;     /* anim remap table (SetupAtreeList), -1 */
     /* 0x18 */ u32 model_max;      /* model arena byte budget   (0x0B800) */
@@ -807,8 +810,8 @@ void player_save_controls(s32 idx);
 void setup_player_models(void);
 void GetMaxPlayerModelSize(void);
 s32 PlayerModel(s32 num);
-s32 load_player_model(s32 num, s32 *pp, s32 color, s32 hidden);
-s32 load_player_model_sub(s32 num, Player *pp, s32 color, u32 hidden, PlayerModelSlot *pinfo);
+s32 load_player_model(s32 num, s32 *pp, s32 color, sptr hidden);
+s32 load_player_model_sub(s32 num, Player *pp, s32 color, uptr hidden, PlayerModelSlot *pinfo);
 void load_player(s32 num, Player *pp);
 void remove_player_geo(s32 num);
 s32 set_hidden_player(Player *pp);

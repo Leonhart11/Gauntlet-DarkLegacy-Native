@@ -9,6 +9,7 @@
 #include "menu_pc.h"
 #include "cols.h"
 #include "chat.h"
+#include "tryout.h"
 
 static PcMouse s_m;
 static int s_polled = -1;           /* frame of the last poll */
@@ -23,10 +24,22 @@ static int s_text_frame = -100;     /* last frame a text field was up */
 static char s_typed[32];            /* characters typed this frame */
 static int s_typed_n, s_typed_at;
 
+static int s_click_frame = -100;    /* last frame something outside the menus could be clicked */
+
+int pc_pad_pointer_aims(void);   /* pad.c: the player on keyboard and mouse uses cursor aim */
+int pc_pad_waiting(void);        /* pad.c: a click takes the keyboard and mouse */
+int pc_key_echo(int vk);    /* pad.c: a key or click that only repeats a button of a handheld */
 static int phys_button(int right) {
     int vk = right ? VK_RBUTTON : VK_LBUTTON;
     if (GetSystemMetrics(SM_SWAPBUTTON)) vk = right ? VK_LBUTTON : VK_RBUTTON;
-    return (GetAsyncKeyState(vk) & 0x8000) != 0;
+    return (GetAsyncKeyState(vk) & 0x8000) != 0 && !pc_key_echo(vk);
+}
+
+/* in play, outside menus: with cursor aim the pointer shows while the mouse is the latest thing used besides keys, gone
+   once a controller is used. Without cursor aim nothing follows it, so it only shows where a click does something */
+static int play_pointer_shows(int frame) {
+    if (!pc_mouse_play_pointer()) return 0;
+    return pc_pad_pointer_aims() || frame - s_click_frame <= 2 || pc_text_active() || pc_pad_waiting();
 }
 
 /* -mouse "300:256+200,310:L,320:U": at frame 300 move to (256,200), at 310 left click, at 320 wheel up;
@@ -78,7 +91,12 @@ static void mouse_poll(void) {
         while ((c = gfx_text_pop()) != 0)
             if (keep && s_typed_n < (int)sizeof s_typed) s_typed[s_typed_n++] = (char)c;
     }
-    if (g_host.headless) {
+    if (pc_tryout()) {   /* the launcher's small window (tryout.h) */
+        float x, y;
+        s_m.moved = tryout_mouse(&x, &y);
+        s_m.x = (int)(256 + (x - 0.5f) * 512 * gfx_wide_factor());
+        s_m.y = (int)(y * 384);
+    } else if (g_host.headless) {
         scripted(frame, &s_m);
     } else {
         GfxMouse g;
@@ -100,15 +118,21 @@ static void mouse_poll(void) {
     s_m.inside = s_m.x >= 0 && s_m.x < 512 && s_m.y >= 0 && s_m.y < 384;
     if (s_m.moved || s_m.lclick || s_m.rclick || s_m.wheel) s_move_frame = frame;
     if (s_m.moved || s_m.lclick || s_m.rclick || s_m.wheel) s_move_time = host_seconds();
-    /* the pointer: in menus after the mouse moved, gone after 5 s or as soon as a pad or key is used; in play
-       (mouse aim) while the mouse is the latest thing used besides keys, gone once a controller is used */
-    if (!g_host.headless) {
+    /* the pointer: in menus after the mouse moved, gone after 5 s or as soon as a pad or key is used; in play see above */
+    {
+        static int shown = -1;
+        int show;
         if (chat_typing())   /* the chat's window can be dragged */
-            gfx_cursor_visible(host_seconds() - s_move_time < 5.0);
+            show = host_seconds() - s_move_time < 5.0;
         else if (frame - s_owned <= 2)
-            gfx_cursor_visible(host_seconds() - s_move_time < 5.0 && s_move_frame > s_pad_frame);
+            show = host_seconds() - s_move_time < 5.0 && s_move_frame > s_pad_frame;
         else
-            gfx_cursor_visible(s_move_frame > 0 && s_move_frame > s_ctrl_frame);
+            show = play_pointer_shows(frame);
+        if (!g_host.headless)
+            gfx_cursor_visible(show);
+        else if (g_host.mouse[0] && show != shown)   /* no window: say it, for tests */
+            host_log("frame %d: pointer %s\n", frame, show ? "shown" : "hidden");
+        shown = show;
     }
 }
 
@@ -121,16 +145,30 @@ const PcMouse* pc_mouse(void) {
     return &col;
 }
 
+/* notches turned since the last call, + = up: for the actions bound to the wheel (pad.c). Counted apart from the menus' own,
+   so that reading it never takes a notch from them */
+int pc_wheel_notches(void) {
+    static int last;
+    int now, n;
+    if (pc_tryout()) return tryout_wheel();
+    if (g_host.headless) return g_host.mouse[0] ? pc_mouse()->wheel : 0;
+    now = gfx_wheel_total();
+    n = now - last;
+    last = now;
+    return gfx_focused() ? n : 0;
+}
+
 void pc_menu_owns_mouse(void) {
     s_owned = host_frame_number();
     pc_mouse();
 }
+void pc_mouse_clickable(void) { s_click_frame = host_frame_number(); }
 int pc_menu_mouse_owned(void) { return host_frame_number() - s_owned <= 2; }
 void pc_mouse_note_pad(void) { s_pad_frame = host_frame_number(); }
 void pc_mouse_note_controller(void) { s_ctrl_frame = s_pad_frame = host_frame_number(); }
-/* the pointer is showing: the mouse, not a pad, is driving the menu */
-/* the play pointer is showing (it hides once a controller is used): cursor aim follows it (pad.c) */
+/* the mouse was used after any controller: cursor aim follows it (pad.c) */
 int pc_mouse_play_pointer(void) { return s_move_frame > 0 && s_move_frame > s_ctrl_frame; }
+/* the pointer is showing: the mouse, not a pad, is driving the menu */
 int pc_mouse_active(void) { return pc_menu_mouse_owned() && s_move_frame > s_pad_frame; }
 
 void pc_text_begin(void) {

@@ -139,6 +139,35 @@ void pbTreeTraverse(void)
     pbPageEnd(1);
 }
 
+#ifdef PLATFORM_PC
+/* port/host/itemicon.c: one node and what hangs from it, without the rest of the scene */
+static void draw_alone(void* node, PolyContext* polys, int world)
+{
+    InitSortObjects();
+    CopyMat4(MboxWinPtr->cammat, (f32 *)matrix_stack);
+    node_flags[0] = 1;
+    matrix_level = 0;
+    alpha_tree_dist = -1.0f;
+    clear_alpha_dist = 0;
+    pbNextTexPage();
+    pbLoadPalettes();
+    pbLoadLightMaps();
+    pbPageEnd(0);
+    pbTraverseDrawObjects((PBTREENODE *)node, 0, 0);
+    MBDrawDistObjects();
+    MBDrawSortObjects();
+    if (world) {
+        MBDrawPolyInsts(polys);
+        MBDrawPsysObjects();
+    }
+    pb_draw_count = 0;
+    pbPageEnd(1);
+}
+extern "C" void pc_tree_draw_alone(void* node) { draw_alone(node, 0, 0); }
+/* heroview.c: with its particles, and polygons of the caller's own */
+extern "C" void pc_tree_draw_world(void* node, PolyContext* polys) { draw_alone(node, polys, 1); }
+#endif
+
 /* 0x800C7A70  pbTraverseDrawObjects: recursive sibling-list walker with the
  * Xbox PushMatrix/PopMatrix statics inlined.  doparent 0 = walk this sibling
  * list only; doparent 1 = also resume with the parent's next sibling when the
@@ -264,12 +293,12 @@ void pbRenderNode(PBTREENODE* node)
         break;
 
     case 14:
-        if (!MBDrawPsysTest((mbnode*)node, (s32)mat)) {
+        if (!MBDrawPsysTest((mbnode*)node, (sptr)mat)) {
             skiped_nodes++;
             break;
         }
         if (EnableDrawPsys != 0) {
-            MBTraversePsys((mbnode*)node, (s32)mat);
+            MBTraversePsys((mbnode*)node, (sptr)mat);
         }
         break;
 

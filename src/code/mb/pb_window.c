@@ -483,6 +483,17 @@ static inline void getLights(PBGLOBAL* g, f32** lights)
     }
 }
 
+/* the block's members that come after a pointer */
+#ifdef PC_PTR8
+#define ATTR_PLIGHTS_VU offsetof(PBGLOBAL_ATTRIBUTE, plights_vu)
+#define ATTR_PLIGHTS_RADIUS offsetof(PBGLOBAL_ATTRIBUTE, plights_radius)
+#define WIN_CAMERA offsetof(PBWINSTATIC, camera)
+#else
+#define ATTR_PLIGHTS_VU 0xDC
+#define ATTR_PLIGHTS_RADIUS 0x25C
+#define WIN_CAMERA 0x790
+#endif
+
 void pbWinSetup(void)
 {
     /* The packets and matrices after window_list are reached as base + offset
@@ -590,7 +601,7 @@ void pbWinSetup(void)
 
         sceSamp0Normalize(p->cwin_p->cam_look, p->cwin_p->cam_look);
         sceVu0CameraMatrix(p->cwin_p->camera, p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
-        sceSamp0RotCameraMatrix((f32 (*)[4]) (base + 0x790), p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
+        sceSamp0RotCameraMatrix((f32 (*)[4]) (base + WIN_CAMERA), p->cwin_p->cam_pos, p->cwin_p->cam_look, p->cwin_p->cam_up);
         sceVu0InversMatrix(p->cwin_p->icamera, p->cwin_p->camera);
         p->cwin_p->cam_dirty = 0;
     }
@@ -697,12 +708,12 @@ void pbCameraUpdate(u32 *pkt)
     pi = 0;
     one = 1.0f;
     for (l = g->attribute_p->plight_list; l != 0; l = l->next) {
-        pk = (PBPOSLIGHTVU*) ((u8*) g->attribute_p + pi + 0xDC); /* plights_vu; the field form orders the adds differently */
+        pk = (PBPOSLIGHTVU*) ((u8*) g->attribute_p + pi + ATTR_PLIGHTS_VU); /* plights_vu; the field form orders the adds differently */
         sceVu0CopyVectorXYZ(pk->pos, l->pos);
         sceVu0ScaleVectorXYZ(pk->color, l->color, 128.0f);
         pk->k = one / (l->radius * l->radius);
         pk->intensity = l->atten * g->attribute_p->scale_plights;
-        *(f32*) ((u8*) g->attribute_p + ri + 0x25C) = l->radius; /* plights_radius; as above */
+        *(f32*) ((u8*) g->attribute_p + ri + ATTR_PLIGHTS_RADIUS) = l->radius; /* plights_radius; as above */
         count++;
         ri += 4;
         pi += 0x20;
@@ -930,7 +941,7 @@ u32 pb_gard_clip_mtx_ref[4] GC_ORDERED_BSS(gdlwin, 03);
 u32 pb_scrn_clip_mtx_ref[4] GC_ORDERED_BSS(gdlwin, 02);
 PBWINDOW window_list[1] GC_ORDERED_BSS(gdlwin, 01);
 #ifdef PLATFORM_PC
-typedef char pc_pbwindow_size[sizeof(PBWINDOW) == 0x3C0 && sizeof(PBGLOBAL_WINDOW) == 0x10 ? 1 : -1];
+typedef char pc_pbwindow_size[sizeof(PBWINDOW) == 0x3C0 && sizeof(PBGLOBAL_WINDOW) == 0xC + sizeof(void*) + (sizeof(void*) - 4) ? 1 : -1];
 void OSPanic(const char* file, int line, const char* msg, ...);
 __attribute__((constructor)) static void pc_check_win_block(void) {
     if (!GC_AT_OFFSET(window_list, offsetof(PBWINSTATIC, projD3D), gPerspProjMtx) ||

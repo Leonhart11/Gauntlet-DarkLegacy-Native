@@ -33,6 +33,11 @@ u8 pb_global_mem[0x18];
 /* .sbss (reverse definition order) */
 s32 sp_mem_idx; /* ping-pong index into spaddr_mem (PS2 pbSPNextBuf) */
 s32 pb_mem_tracking_enabled; /* set by pbInitMem/pbResetMem, cleared by PS2 pbCloseMem */
+#ifdef PLATFORM_PC
+/* The free list's own nodes. fake_spr_mem1 does not follow fake_spr_mem0 here, so the list
+ * ran past it every frame, into the sound's track table (looping sounds could not be stopped). */
+static PBSPRBUF pc_spr_bufs[8];
+#endif
 
 
 void *pbSPBufMalloc(void) {
@@ -64,7 +69,11 @@ void pbSPFreeAll(void) {
         pb_spr_buf_sema_id = CreateSema(pb_spr_buf_sema_param);
     }
     p->mem_p->spr_buf_sema_id = pb_spr_buf_sema_id;
+#ifdef PLATFORM_PC
+    p->mem_p->spr_free_head = pc_spr_bufs;
+#else
     p->mem_p->spr_free_head = (PBSPRBUF *)fake_spr_mem0;
+#endif
     for (i = 0; i < 7; i++) {
         p->mem_p->spr_free_head[i].next = &p->mem_p->spr_free_head[i + 1];
     }

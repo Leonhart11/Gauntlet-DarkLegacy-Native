@@ -15,6 +15,9 @@
 #include "code/game/camera.h"
 #include "code/game/gauntworld.h"
 #include "code/game/items.h"
+#ifndef offsetof
+#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
+#endif
 #include "code/game/critter.h"
 #include "code/game/sfx.h"
 #include "code/game/clock.h"
@@ -414,7 +417,7 @@ void ProcessSpewItems(void) {
         }
         damp(&SpewItems[i].vel[0], fr);
         damp(&SpewItems[i].vel[2], fr);
-        UpdateObjWorldMat((OBJGRP*)((char *)SpewItems[i].item + 4));
+        UpdateObjWorldMat((OBJGRP*)((char *)SpewItems[i].item + offsetof(Item, objgrp)));
     }
 }
 

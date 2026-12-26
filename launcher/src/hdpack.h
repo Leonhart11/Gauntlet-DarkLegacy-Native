@@ -11,6 +11,7 @@ typedef struct {
     HdState state;
     int where, gone;                      /* gone: the folder asked for doesn't exist (or its drive) */
     int ok, changed, missing, extra;      /* files of the download; other packs */
+    long long part;                       /* of the zip, from a download that was interrupted */
 } HdInfo;
 
 enum { HD_IDLE, HD_CHECKING, HD_DOWNLOADING, HD_VERIFYING, HD_UNPACKING, HD_STOPPING };
@@ -19,7 +20,7 @@ void hd_init(const char *datadir);
 void hd_check(const char *folder, const char *install, int again);  /* again: read every file, whatever is remembered */
 int hd_download(const char *folder, const char *install);           /* 0: something else is running */
 void hd_cancel(void);
-void hd_stop(void);                       /* the launcher closes: cancels and waits for the clean-up */
+void hd_stop(void);                       /* the launcher closes: stops, what is there of a download stays for the next time */
 void hd_poll(void);                       /* once a frame: takes a finished result over */
 int hd_phase(void);
 int hd_downloading(void);                 /* a download, from its start to the finished folder */

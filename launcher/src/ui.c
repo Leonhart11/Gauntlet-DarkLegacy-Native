@@ -3,6 +3,10 @@
 #include "controls.h"
 #include "hdpack.h"
 #include "saves.h"
+#include "music.h"
+#include "trywin.h"
+#include "../../port/host/padart.h"
+#include "../../port/host/tryout.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -242,7 +246,7 @@ static void play_page(void) {
     if (g->state == G_READY && button(10, LW - 56 - 164 - 12 - 150, 862, 150, 54, "Open folder", 0, 1)) plat_open_folder(g->install);
     const char *pl = g->state == G_READY ? "PLAY" : g->state == G_NEEDS_FOLDER ? (setup_have() ? "SET UP" : "SET FOLDER") : "PLANNED";
     if (button(11, LW - 56 - 164, 862, 164, 54, pl, 1, g->state != G_PLANNED)) {
-        if (g->state == G_READY) { char err[256], a[16]; if (game_launch(g, log_args(a, sizeof a), err, sizeof err)) status("Starting %s...", g->title); else status("%s", err); }
+        if (g->state == G_READY) { char err[256], a[16]; if (game_launch(g, log_args(a, sizeof a), err, sizeof err)) { music_game_starts(); status("Starting %s...", g->title); } else status("%s", err); }
         else ui_set_page(P_SETUP);
     }
     if (g->state == G_READY) { char v[40], t[48]; read_line(g->install, "version.txt", v, sizeof v);   /* the installed game's, not the launcher's */
@@ -284,102 +288,258 @@ static void ctl_migrate(Game *g) {
         ini_set(f, "Keyboard", ctl_old_keys[i][0], "");
     }
 }
+/* files from before the wheel could be bound: it gets its default job, Previous and Next item, beside the keys there, as the
+ * game does when it reads such a file (pad.c wheel_key_add). A full row, or a wheel that has a job, stays as it is */
+static int ctl_uses(Game *g, int pad, int except, const char *val);
+static void ctl_wheel(Game *g) {
+    char f[PATHMAX + 64]; ctl_file(g, f);
+    if (!plat_exists(f) || ini_geti(f, "Keyboard", "Wheel", 0)) return;
+    static const char *const job[2][2] = { { "DLeft", "256" }, { "DRight", "257" } };
+    for (int j = 0; j < 2; j++) {
+        if (ctl_uses(g, 0, -1, job[j][1])) continue;
+        for (int i = 0; i < ctl_nkeys; i++) if (!strcmp(ctl_keys[i].key, job[j][0])) {
+            char v[CTL_SLOTS][24]; ctl_get(g, "Keyboard", &ctl_keys[i], v);
+            for (int k = 0; k < CTL_SLOTS; k++) if (!v[k][0]) { snprintf(v[k], 24, "%s", job[j][1]); ctl_put(g, "Keyboard", &ctl_keys[i], v); break; } }
+    }
+    ini_set(f, "Keyboard", "Wheel", "1");
+}
+static const char *ctl_sec(int pad) { return pad ? "Controller" : "Keyboard"; }
+static const CtlAction *ctl_row(int pad, int i) { return pad ? &ctl_pad[i] : &ctl_keys[i]; }
+static char b_note[160]; static long long b_noted;        /* what the last press on the bind screen did */
+static void ctl_say(const char *fmt, const char *a, const char *b) { snprintf(b_note, sizeof b_note, fmt, a, b); b_noted = plat_now_ms(); }
 static void ctl_assign(Game *g, const char *val) {   /* the captured key or button goes to its slot; an empty val clears it */
-    int pad = cap.kind == 2; const CtlAction *a = pad ? &ctl_pad[cap.idx] : &ctl_keys[cap.idx]; const char *sec = pad ? "Controller" : "Keyboard";
-    char v[CTL_SLOTS][24]; ctl_get(g, sec, a, v);
-    snprintf(v[cap.slot], 24, "%s", val);
-    for (int k = 0; k < CTL_SLOTS; k++) if (k != cap.slot && val[0] && !strcmp(v[k], val)) v[k][0] = 0;   /* the same input twice in one row: once is enough */
-    ctl_put(g, sec, a, v); cap.kind = 0;
+    int pad = cap.kind == 2, moved = -1; const CtlAction *a = ctl_row(pad, cap.idx);
+    char v[CTL_SLOTS][24], was[24]; ctl_get(g, ctl_sec(pad), a, v);
+    snprintf(was, sizeof was, "%s", v[cap.slot]);
+    for (int k = 0; k < CTL_SLOTS; k++) if (k != cap.slot && val[0] && !strcmp(v[k], val)) { snprintf(v[k], 24, "%s", was); was[0] = 0; }   /* two boxes of one row trade places */
+    snprintf(v[cap.slot], 24, "%s", val); ctl_put(g, ctl_sec(pad), a, v); cap.kind = 0;
+    for (int i = 0; val[0] && i < (pad ? ctl_npad : ctl_nkeys); i++) { if (i == cap.idx) continue;   /* one job per button: the row that had it gets the old one, as in the game */
+        char o[CTL_SLOTS][24]; int hit = 0; ctl_get(g, ctl_sec(pad), ctl_row(pad, i), o);
+        for (int k = 0; k < CTL_SLOTS; k++) if (!strcmp(o[k], val)) { snprintf(o[k], 24, "%s", was); was[0] = 0; hit = 1; moved = i; }
+        if (hit) ctl_put(g, ctl_sec(pad), ctl_row(pad, i), o); }
+    if (!val[0]) ctl_say("%s: that box is empty now.%s", a->label, "");
+    else if (moved < 0) ctl_say("%s is set.%s", a->label, "");
+    else { char o[CTL_SLOTS][24]; ctl_get(g, ctl_sec(pad), ctl_row(pad, moved), o);
+        ctl_say(o[0][0] ? "%s is set. %s had it, and has the other one now." : "%s is set. %s had it, and has none now.", a->label, ctl_row(pad, moved)->label); }
+    try_reload();
 }
 static int ctl_uses(Game *g, int pad, int except, const char *val) {   /* another row has this input too */
     for (int i = 0; i < (pad ? ctl_npad : ctl_nkeys); i++) { if (i == except) continue;
-        char v[CTL_SLOTS][24]; ctl_get(g, pad ? "Controller" : "Keyboard", pad ? &ctl_pad[i] : &ctl_keys[i], v);
+        char v[CTL_SLOTS][24]; ctl_get(g, ctl_sec(pad), ctl_row(pad, i), v);
         for (int k = 0; k < CTL_SLOTS; k++) if (!strcmp(v[k], val)) return 1; }
     return 0;
 }
-/* one row: the label and two boxes, each a key or button; a click waits for the new one */
-static void bind_row(Game *g, int id, float x, float y, float w, int pad, int i) {
-    const CtlAction *a = pad ? &ctl_pad[i] : &ctl_keys[i]; char v[CTL_SLOTS][24]; ctl_get(g, pad ? "Controller" : "Keyboard", a, v);
-    R(x, y, w, 48, 4, HEX(0x19171c, 225)); FR(x, y, w, 48, 4, 1, C_BOX_LINE);
-    T(F_MED, 15, 0, x + 18, y + 14, C_PAPER, a->label);
-    int ns = pad ? 2 : CTL_SLOTS;
-    for (int k = 0; k < ns; k++) {
-        float bw = pad ? 150 : 106, bx = x + w - 12 - (ns - k) * (bw + 8); int on = cap.kind == (pad ? 2 : 1) && cap.idx == i && cap.slot == k, hv = inside(bx, y + 8, bw, 32);
-        if (hv) hot_id = id + k;
-        char nm[32]; const char *shown = "-"; int dup = 0;
-        if (on) shown = pad ? "Press a button" : "Press a key";
-        else if (v[k][0]) { if (pad) shown = ctl_pad_shown(v[k]); else shown = ctl_key_name(atoi(v[k]), nm, sizeof nm); dup = ctl_uses(g, pad, i, v[k]); }
-        R(bx, y + 8, bw, 32, 3, on ? accd : hv ? C_BTN_HOV : C_WELL); FR(bx, y + 8, bw, 32, 3, 1, on ? acc : dup ? alpha(C_WARN, 200) : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
-        float tw = TW(F_REG, 13.5f, 0, shown); T(F_REG, 13.5f, 0, bx + (bw - tw) / 2, y + 16, on ? HEX(0xffffff, 255) : dup ? C_WARN : v[k][0] ? C_TEXT2 : C_DIM, shown);
-        if (hv && mclick) { cap.kind = pad ? 2 : 1; cap.idx = i; cap.slot = k; cap.held = plat_pad_buttons(); }
-    }
-}
 static void ctl_reset(Game *g, int pad) {
     char f[PATHMAX + 64]; ctl_file(g, f);
-    for (int i = 0; i < (pad ? ctl_npad : ctl_nkeys); i++) { const CtlAction *a = pad ? &ctl_pad[i] : &ctl_keys[i]; ini_set(f, pad ? "Controller" : "Keyboard", a->key, a->def); }
+    for (int i = 0; i < (pad ? ctl_npad : ctl_nkeys); i++) ini_set(f, ctl_sec(pad), ctl_row(pad, i)->key, ctl_row(pad, i)->def);
     if (!pad) for (int i = 0; i < 5; i++) ini_set(f, "Keyboard", ctl_old_keys[i][0], "");
+    ctl_say("%s: every action is back on its first button.%s", pad ? "Controllers" : "Keyboard and mouse", ""); try_reload();
 }
+
+/* ---- the bind screen: a picture of the controller or the keyboard, every action with its buttons, and the game itself in a small
+ * window to try them (tryout.c). The drawings are the game's own (port/host/padart.c) ---- */
+static int b_open, b_fam = -1, b_over = -1;                /* b_over: the row under the pointer, its buttons light up */
+static unsigned char b_keys[256]; static unsigned b_pad;    /* held now */
+static void centred(int f, float px, float x, float y, float w, Color c, const char *s) {   /* in a box this wide, smaller when it has to be */
+    float tw = TW(f, px, 0, s); while (tw > w && px > 7) { px -= .5f; tw = TW(f, px, 0, s); }
+    T(f, px, 0, x + (w - tw) / 2, y - px * .62f, c, s);
+}
+static void img_from_rgba(Image *im, const unsigned char *p) { for (int i = 0; i < im->w * im->h; i++, p += 4) im->px[i] = RGBA(p[0], p[1], p[2], p[3]); }
+static const Image *b_picture(int fam, float w) {         /* made at the size it is shown in */
+    static Image im[2]; static int of[2] = { -1, -1 }, next; int pw = (int)(X(w) + .5f), ph = pw * PADART_H / PADART_W;
+    for (int i = 0; i < 2; i++) if (of[i] == fam && im[i].w == pw) return &im[i];
+    int i = next; next ^= 1; img_free(&im[i]); im[i] = img_new(pw, ph); of[i] = fam;
+    unsigned char *p = malloc((size_t)pw * ph * 4); if (p) { padart_draw(fam, pw, ph, p); img_from_rgba(&im[i], p); free(p); }
+    return &im[i];
+}
+static void b_sign(int sign, float x, float y, float size, unsigned rgb) {
+    static Image im[SIGN_COUNT]; static unsigned was[SIGN_COUNT]; Image *m = &im[sign];
+    if (!m->w) { unsigned char *p = malloc(64 * 64 * 4); if (!p) return; *m = img_new(64, 64); padart_draw_sign(sign, 64, p); img_from_rgba(m, p); free(p); was[sign] = 0xFFFFFF; }
+    if (was[sign] != rgb) { for (int i = 0; i < 64 * 64; i++) m->px[i] = (m->px[i] & 0xFF000000) | rgb; was[sign] = rgb; }
+    gfx_image(C, m, X(x), X(y), X(size), X(size), 1);
+}
+static unsigned b_id(int pad, const char *v) { return !v[0] ? 0 : pad ? ctl_pad_bit(v) : (unsigned)atoi(v); }
+static const char *b_name(int fam, unsigned id, char *room, int cap_) {
+    const char *t = padart_label(fam, id);
+    return fam == PADART_KEYS && (!t[0] || id < 8 || id > 255) ? ctl_key_name((int)id, room, cap_) : t;
+}
+static int b_down(int pad, unsigned id) {
+    if (pad) return (b_pad & id) != 0;
+    if (id > 255) return 0;
+    return b_keys[id] || (id == 16 && (b_keys[160] || b_keys[161])) || (id == 17 && (b_keys[162] || b_keys[163])) || (id == 18 && (b_keys[164] || b_keys[165]));
+}
+static void b_button(int fam, unsigned id, float x, float y, float w, float h) {   /* a button as it looks on that controller */
+    unsigned back, ink; char room[32]; int sign = padart_sign(fam, id);
+    padart_colours(fam, id, &back, &ink);
+    if (padart_round(fam, id)) gfx_circle(C, X(x + w / 2), X(y + h / 2), X(h / 2), HEX(back, 255));
+    else { R(x, y, w, h, 4, HEX(back, 255)); if (fam != PADART_KEYS) FR(x, y, w, h, 4, 1, HEX(0x5c5f6d, 255)); }
+    if (sign >= 0) b_sign(sign, x + w / 2 - h * .34f, y + h * .16f, h * .68f, ink);
+    else centred(F_SEMI, 13.5f, x + 5, y + h / 2, w - 10, HEX(ink, 255), b_name(fam, id, room, sizeof room));
+}
+static void b_device(Game *g, float x, float y, float w) {
+    PadPart p[PADART_PARTS]; int pad = b_fam != PADART_KEYS, n = padart_parts(b_fam, p), rows = pad ? ctl_npad : ctl_nkeys, slots = pad ? 2 : CTL_SLOTS; float k = w / PADART_W;
+    unsigned ids[24][CTL_SLOTS]; int asks = cap.kind == (pad ? 2 : 1), over = -1; char room[32];
+    for (int r = 0; r < rows; r++) { char v[CTL_SLOTS][24]; ctl_get(g, ctl_sec(pad), ctl_row(pad, r), v); for (int s = 0; s < CTL_SLOTS; s++) ids[r][s] = s < slots ? b_id(pad, v[s]) : 0; }
+    { const Image *im = b_picture(b_fam, w); gfx_image(C, im, X(x), X(y), im->w, im->h, 1); }
+    for (int i = 0; i < n; i++) {
+        const PadPart *q = &p[i]; float px = x + q->x * k, py = y + q->y * k, pw = q->w * k, ph = q->h * k, a = 0; int used = -1, sign = padart_sign(b_fam, q->id), round = q->r >= q->w / 2 - .1f && q->w == q->h, stick = pad && (q->id == 0x40 || q->id == 0x80);
+        for (int r = 0; r < rows; r++) for (int s = 0; s < slots; s++) if (ids[r][s] && padart_same_key(ids[r][s], q->id)) { used = r; if (r == b_over) a = .6f; }
+        int hv = inside(px, py, pw, ph); if (hv) { over = used; hot_id = 2700 + i; if (!asks && used < 0) over = -1; }
+        if (asks) a = padart_same_key(ids[cap.idx][cap.slot], q->id) ? .85f : hv && pad ? .7f : pad ? .16f : 0;
+        else if (!pad && used >= 0 && a == 0) a = .28f;
+        int gold = !pad && a == .28f; if (b_down(pad, q->id)) a = .95f, gold = 0;
+        if (a > 0) { Color c = gold ? alpha(C_GOLD, (int)(a * 255)) : alpha(acc, (int)(a * 255)); if (round) gfx_circle(C, X(px + pw / 2), X(py + ph / 2), X(pw / 2), c); else R(px, py, pw, ph, q->r * k, c); }
+        unsigned back, ink; padart_colours(b_fam, q->id, &back, &ink); if (a > .5f) ink = 0xffffff;
+        if (sign >= 0) b_sign(sign, px + pw * .2f, py + ph * .2f, pw * .6f, ink);
+        else if (!stick && (pad || (q->id >= 8 && q->id < 256))) centred(F_SEMI, pad ? 13 : 10, px + 1, py + ph / 2, pw - 2, HEX(ink, used < 0 && !pad && a == 0 ? 150 : 255), b_name(b_fam, q->id, room, sizeof room));
+        if (asks && pad && hv && mclick) { const char *nm = ctl_pad_name(q->id); if (nm) { ctl_assign(g, nm); mclick = 0; asks = 0; } }   /* for controllers the launcher can't hear */
+    }
+    if (over >= 0 && !asks) { const char *t = ctl_row(pad, over)->label; float tw = TW(F_MED, 14, 0, t) + 24; float ty = y + w * PADART_H / PADART_W - 34; R(x, ty, tw, 30, 3, HEX(0x000000, 200)); T(F_MED, 14, 0, x + 12, ty + 6, C_PAPER, t); }
+}
+static void b_row(Game *g, float x, float y, float w, float h, int pad, int i) {
+    char v[CTL_SLOTS][24]; int ns = pad ? 2 : CTL_SLOTS, live = 0; ctl_get(g, ctl_sec(pad), ctl_row(pad, i), v);
+    for (int k = 0; k < ns; k++) if (b_down(pad, b_id(pad, v[k])) && b_id(pad, v[k])) live = 1;
+    if (!cap.kind && inside(x, y, w, h)) b_over = i;
+    R(x, y, w, h, 4, live ? accd : HEX(0x19171c, 235)); FR(x, y, w, h, 4, 1, live ? acc : b_over == i ? C_BTN_LINE_HOV : C_BOX_LINE);
+    T(F_MED, 15, 0, x + 16, y + (h - 19) / 2, C_PAPER, ctl_row(pad, i)->label);
+    for (int k = 0; k < ns; k++) {
+        float bw = pad ? 132 : 108, bh = h - 10, bx = x + w - 8 - (ns - k) * (bw + 6), by = y + 5; int on = cap.kind == (pad ? 2 : 1) && cap.idx == i && cap.slot == k, hv = inside(bx, by, bw, bh);
+        if (!v[k][0] && k && !v[k - 1][0] && !on) break;    /* one empty box is enough */
+        if (hv) hot_id = 2200 + i * 4 + k;
+        if (on) { R(bx, by, bw, bh, 4, accd); FR(bx, by, bw, bh, 4, 1, acc); centred(F_REG, 13.5f, bx + 4, by + bh / 2, bw - 8, HEX(0xffffff, 255), pad ? "Press a button" : "Press a key"); }
+        else if (v[k][0]) { b_button(b_fam, b_id(pad, v[k]), bx, by, bw, bh); if (hv) FR(bx - 2, by - 2, bw + 4, bh + 4, 5, 2, acc); }
+        else { R(bx, by, bw, bh, 4, hv ? C_BTN_HOV : C_WELL); FR(bx, by, bw, bh, 4, 1, hv ? C_BTN_LINE_HOV : C_BTN_LINE); centred(F_REG, 15, bx, by + bh / 2, bw, C_DIM, "+"); }
+        if (hv && mclick && cap.kind != 1) { cap.kind = pad ? 2 : 1; cap.idx = i; cap.slot = k; cap.held = plat_pad_buttons(); mclick = 0; }
+    }
+}
+/* the two button layouts there are to pick, in the order of ctl_pad; the game has the same two (port/sdk/pad.c s_layouts) */
+static const char *const b_layout[2][12] = { { "A", "B", "X", "Y", "RB,Back", "LT", "RT", "Start", "DUp", "DDown", "DLeft", "DRight" },
+    { "A,RT", "B,LB", "X", "Y,RB", "RS,Back", "LS", "LT", "Start", "DUp", "DDown", "DLeft", "DRight" } };
+static int b_same(const char *a, const char *b) {        /* the same buttons, in any order */
+    char x[CTL_SLOTS][24], y[CTL_SLOTS][24]; if (ctl_split(a, x) != ctl_split(b, y)) return 0;
+    for (int i = 0; i < CTL_SLOTS && x[i][0]; i++) { int hit = 0; for (int k = 0; k < CTL_SLOTS; k++) if (!strcmp(x[i], y[k])) hit = 1; if (!hit) return 0; }
+    return 1;
+}
+static int b_layout_now(Game *g) {
+    char f[PATHMAX + 64], b[64]; ctl_file(g, f);
+    for (int l = 0; l < 2; l++) { int same = 1; for (int i = 0; i < ctl_npad && same; i++) { ini_gets(f, "Controller", ctl_pad[i].key, ctl_pad[i].def, b, sizeof b); same = b_same(b, b_layout[l][i]); } if (same) return l; }
+    return -1;
+}
+static int b_in_window(float x, float y) { float w = LW - 332 - 716; return x >= 992 && x < 992 + w && y >= 204 && y < 204 + w * TRY_H / TRY_W; }   /* as bind_page lays it out */
+static struct { int on, held, seen, inside; float x, y, w, h; long long until; } lv;   /* the small window as the page drew it (ui_live) */
+static void b_close(void) { b_open = 0; b_over = -1; cap.kind = 0; try_stop(); }
+static void bind_page(Game *g) {
+    float x = 276, y = 44, w = LW - 276 - 56; int pad = b_fam != PADART_KEYS, trying = try_state() != TRY_OFF && try_state() != TRY_FAILED;
+    char eb[96]; snprintf(eb, sizeof eb, "%s  ·  CONTROLS", g->title); upper(eb); eyebrow(x, y, eb);
+    T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Bind Controls");
+    if (!plat_keys(b_keys)) memset(b_keys, 0, sizeof b_keys);
+    { static unsigned was; float wx = x + 716, ww = w - 716, wh = ww * TRY_H / TRY_W, wy = y + 160;
+      b_pad = plat_pad_buttons() | try_pad();
+      if (try_held() && b_pad & ~was & 0x10) try_hold(0);   /* Start lets go, as Esc does */
+      was = b_pad; try_input(b_keys, (mx - wx) / ww, (my - wy) / wh, inside(wx, wy, ww, wh) && !cap.kind); }
+    if (cap.kind == 2) { unsigned fresh = b_pad & ~cap.held; cap.held = b_pad; const char *nm = ctl_pad_name(fresh); if (nm) ctl_assign(g, nm); }   /* a newly pressed controller button */
+    { const char *t = pad ? "Click a box, then press the controller button for it. What another action had trades places." : "Click a box, then press the key or mouse button for it. What another action had trades places.";
+      if (cap.kind == 1) t = "Press the key or mouse button, or turn the wheel, now. Esc stops, Backspace empties the box.";
+      else if (cap.kind) t = "Press the controller button now, or click it in the picture. Esc stops, Backspace empties the box.";
+      else if (b_note[0] && plat_now_ms() - b_noted < 6000) t = b_note;
+      T(F_REG, 15, 0, x, y + 76, cap.kind ? C_WARN : t == b_note ? C_OK : C_TEXT2, t); }
+    if (button(2100, x + w - 130, y + 20, 130, 40, "Back", 0, 1)) { b_close(); mclick = 0; return; }
+    float ty = y + 108;
+    for (int i = 0; i < PADART_FAMILIES; i++) {
+        float bw = 130, bx = x + i * bw; int hv = cap.kind != 1 && inside(bx, ty, bw - 6, 38), on = b_fam == i; if (hv) hot_id = 2110 + i;
+        R(bx, ty, bw - 6, 38, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, ty, bw - 6, 38, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+        centred(F_MED, 15, bx + 6, ty + 19, bw - 18, on ? HEX(0xffffff, 255) : C_TEXT2, padart_family(i));
+        if (hv && mclick && !on) { b_fam = i; pad = i != PADART_KEYS; cap.kind = 0; b_over = -1; b_note[0] = 0; ini_seti(g_cfg, "Launcher", "ControlsPicture", i); mclick = 0; }
+    }
+    if (pad) { static const char *const nm[2] = { "Original", "Thumbs on Sticks" }; int now = b_layout_now(g); float bx = x + w - 136 - 172 - 112;
+        for (int l = 0; l < 2; l++) { float bw = l ? 166 : 106; int hv = !cap.kind && inside(bx, ty, bw, 38), on = now == l; if (hv) hot_id = 2120 + l;
+            R(bx, ty, bw, 38, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, ty, bw, 38, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+            centred(F_REG, 14, bx + 4, ty + 19, bw - 8, on ? HEX(0xffffff, 255) : C_TEXT2, nm[l]);
+            if (hv && mclick && !on) { char f[PATHMAX + 64]; ctl_file(g, f); for (int i = 0; i < ctl_npad; i++) ini_set(f, "Controller", ctl_pad[i].key, b_layout[l][i]);
+                ctl_say(l ? "%s: attack and heavy attack are also on the shoulder buttons, so both thumbs can stay on the sticks.%s" : "%s: the buttons as on the GameCube.%s", nm[l], ""); try_reload(); mclick = 0; }
+            bx += bw + 6; } }
+    if (button(2102, x + w - 130, ty, 130, 38, "Reset", 0, !cap.kind)) ctl_reset(g, pad);
+    float top = ty + 52, dw = 700, dh = dw * PADART_H / PADART_W, wx = x + dw + 16, ww = w - dw - 16, wh = ww * TRY_H / TRY_W;
+    R(x, top, dw, dh, 5, HEX(0x141217, 235)); FR(x, top, dw, dh, 5, 1, C_BOX_LINE);
+    b_device(g, x + 14, top + 7, dw - 28);
+    /* the game in its small window */
+    R(wx, top, ww, wh, 0, HEX(0x000000, 255));
+    { int seen = try_shown(); const Image *im = try_picture(); int st = try_state(), over = cap.kind != 1 && inside(wx, top, ww, wh); float my_ = top + wh / 2;
+      if (st == TRY_LIVE && im) gfx_picture(C, im, X(wx), X(top), X(ww), X(wh));
+      if (st == TRY_OFF || st == TRY_FAILED) {
+          centred(F_REG, 14, wx + 20, my_ - 58, ww - 40, C_TEXT2, st == TRY_FAILED ? try_error() : "Your last hero in an empty room: walk, fight and try your buttons.");
+          if (button(2130, wx + ww / 2 - 110, my_ - 28, 220, 50, st == TRY_FAILED ? "Try again" : "Try the controls", 1, !cap.kind)) { try_start(g); mclick = 0; }
+          centred(F_REG, 12.5f, wx + 20, my_ + 52, ww - 40, C_DIM, "Nothing is saved, and it closes by itself when you leave this page.");
+      } else if (st == TRY_LOADING) centred(F_REG, 15, wx + 20, my_, ww - 40, C_TEXT2, "Getting your hero ready...");
+      if (trying && over && mclick) { try_hold(1); mclick = 0; }
+      lv.on = st == TRY_LIVE && im && !cap.kind; lv.seen = seen; lv.held = try_held(); lv.x = wx; lv.y = top; lv.w = ww; lv.h = wh;
+      FR(wx - 1, top - 1, ww + 2, wh + 2, 0, 2, try_held() && st == TRY_LIVE ? acc : C_BOX_LINE); }
+    if (trying) {
+        float by = top + wh + 10; if (button(2131, wx + ww - 100, by, 100, 38, "Stop", 0, 1)) { try_stop(); mclick = 0; }
+        T(F_REG, 13.5f, 0, wx, by + 10, C_TEXT2, try_state() == TRY_LOADING ? "Just a moment." : try_held() ? "You have control. Esc or Start lets go." : "Click the picture to take control.");
+    }
+    b_over = -1;
+    /* the actions, in the order of the game's page */
+    static const signed char rp[] = { 0, 6, 3, 7, 2, 8, 1, 9, 5, 10, 4, 11 }, rk[] = { 0, 4, 1, 5, 2, 6, 3, 7, 12, 8, 13, 9, 14, 10, 15, 11, 16, 17 };
+    const signed char *ord = pad ? rp : rk; int n = pad ? (int)sizeof rp : (int)sizeof rk; float ry = top + dh + 14, pitch = pad ? 54 : 38.5f, cw = (w - 16) / 2;
+    for (int j = 0; j < n; j++) b_row(g, x + (j & 1) * (cw + 16), ry + (j / 2) * pitch, cw, pitch - 5, pad, ord[j]);
+}
+static void bind_open(void) {
+    if (b_fam < 0) { b_fam = ini_geti(g_cfg, "Launcher", "ControlsPicture", plat_handheld() ? PADART_DECK : PADART_KEYS); if (b_fam < 0 || b_fam >= PADART_FAMILIES) b_fam = PADART_KEYS; }
+    b_open = 1; b_note[0] = 0; mclick = 0;
+}
+static float controls_pointer(float x, float y, float w);   /* below, with the other settings */
+static float controls_rumble(float x, float y, float w);
+static float controls_items(float x, float y, float w, int pad);
 static void controls_page(void) {
     Game *g = &g_games[g_sel]; float x = 276, y = 44, w = LW - 276 - 56; static float total;
-    static int pad;                                       /* which half is shown: the keyboard and mouse at every start */
+    static int pad = -1;                                  /* whose settings are shown */
+    if (pad < 0) pad = plat_handheld();
+    if (g->state == G_READY && !cap.kind) { ctl_migrate(g); ctl_wheel(g); }   /* older files: one bind per action, and the wheel */
+    if (b_open && g->state == G_READY) { bind_page(g); return; }
     char eb[96]; snprintf(eb, sizeof eb, "%s  ·  CONTROLS", g->title); upper(eb); eyebrow(x, y, eb);
     T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Controls");
     if (g->state != G_READY) { T(F_REG, 15, 0, x, y + 78, C_WARN, "Choose the game folder on the Set up page first."); return; }
-    if (!cap.kind) ctl_migrate(g);                        /* older files: one bind per action */
-    T(F_REG, 15, 0, x, y + 78, cap.kind ? C_WARN : C_TEXT2, cap.kind == 1 ? "Press the key or mouse button now. Esc stops, Backspace clears the box." : cap.kind ? "Press the controller button now. Esc stops, Backspace clears the box."
-        : pad ? "Click a box, then press the controller button for it. Changes apply the next time the game starts." : "Click a box, then press the key or mouse button for it. Changes apply the next time the game starts.");
-    if (cap.kind == 2) {                                 /* a newly pressed controller button */
-        unsigned b = plat_pad_buttons(), fresh = b & ~cap.held; cap.held = b;
-        const char *nm = ctl_pad_name(fresh); if (nm) ctl_assign(g, nm);
-    }
-    static const char *const which[2] = { "Keyboard / Mouse", "Controller" };
-    for (int i = 0; i < 2; i++) {
-        float bw = 220, bx = x + i * bw, by = y + 112; int hv = !cap.kind && inside(bx, by, bw, 40), on = pad == i; if (hv) hot_id = 2110 + i;
-        R(bx, by, bw, 40, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, by, bw, 40, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
-        float tw = TW(F_MED, 15, 0, which[i]); T(F_MED, 15, 0, bx + (bw - tw) / 2, by + 11, on ? HEX(0xffffff, 255) : C_TEXT2, which[i]);
-        if (hv && mclick && !on) { pad = i; scroll[g_page] = 0; mclick = 0; }
-    }
-    if (button(2100 + pad, x + w - 180, y + 112, 180, 40, pad ? "Reset controller" : "Reset keyboard", 0, !cap.kind)) ctl_reset(g, pad);
-    float top = y + 168, view = LH - top - 24, maxs = total - view; if (maxs < 0) maxs = 0;
+    T(F_REG, 15, 0, x, y + 78, C_TEXT2, "Changes apply the next time the game starts.");
+    float top = y + 112, view = LH - top - 24, maxs = total - view; if (maxs < 0) maxs = 0;
     if (inside(x, top, w, view) && wheel != 0) { scroll[g_page] -= wheel * 60; wheel = 0; }
     if (scroll[g_page] < 0) scroll[g_page] = 0; if (scroll[g_page] > maxs) scroll[g_page] = maxs;
     int click = mclick; if (!inside(x, top, w, view)) mclick = 0;
     gfx_clip((int)X(x - 4), (int)X(top), (int)X(w + 8), (int)X(view));
-    float yy = top - scroll[g_page], y0 = yy, cw = (w - 16) / 2;
-    /* groups of ctl_keys and ctl_pad rows */
-    static const struct { int pad, from, to; const char *title; } grp[] = {
-        { 0, 0, 4, "MOVING" }, { 0, 4, 12, "ACTIONS" }, { 0, 12, 16, "ITEM BAR" }, { 0, 16, 18, "AIMING AND CHAT" },
-        { 1, 0, 8, "ACTIONS  ·  THE LEFT STICK MOVES" }, { 1, 8, 12, "ITEM BAR" } };
-    for (int q = 0; q < (int)(sizeof grp / sizeof grp[0]); q++) {
-        if (grp[q].pad != pad) continue;
-        eyebrow(x, yy + 6, grp[q].title); yy += 28;
-        for (int i = grp[q].from; i < grp[q].to; i++) { int j = i - grp[q].from; bind_row(g, (pad ? 2400 : 2200) + i * 4, x + (j & 1) * (cw + 16), yy + (j / 2) * 54, cw, pad, i); }
-        yy += (grp[q].to - grp[q].from + 1) / 2 * 54 + 10;
+    float yy = top - scroll[g_page], y0 = yy;
+    { int hv = inside(x, yy, w, 176); if (hv) hot_id = 2105;   /* the way to the bind screen */
+      R(x, yy, w, 176, 5, hv ? HEX(0x211f25, 240) : HEX(0x19171c, 230)); FR(x, yy, w, 176, 5, 1, hv ? acc : C_BOX_LINE);
+      T(F_SEMI, 22, 0, x + 28, yy + 30, C_PAPER, "Bind Controls");
+      TWRAP(F_REG, 14, 20, x + 28, yy + 66, 400, C_TEXT2, "See every button on a picture of your controller or keyboard, change it, and try it in the game itself.");
+      if (button(2106, x + 28, yy + 122, 190, 40, "Open", 1, 1)) bind_open();
+      static const int two[2] = { PADART_KEYS, PADART_XBOX }; float pw = 288;
+      for (int i = 0; i < 2; i++) { int f = i ? plat_handheld() ? PADART_DECK : two[1] : two[0]; const Image *im = b_picture(f, pw); gfx_image(C, im, X(x + w - (2 - i) * (pw + 24)), X(yy + 13), im->w, im->h, 1); }
+      if (hv && mclick) bind_open();
+      yy += 194; }
+    static const char *const which[2] = { "Keyboard / Mouse", "Controller" };
+    for (int i = 0; i < 2; i++) {
+        float bw = 220, bx = x + i * bw; int hv = inside(bx, yy, bw, 40), on = pad == i; if (hv) hot_id = 2110 + i;
+        R(bx, yy, bw, 40, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, yy, bw, 40, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+        centred(F_MED, 15, bx, yy + 20, bw, on ? HEX(0xffffff, 255) : C_TEXT2, which[i]);
+        if (hv && mclick && !on) { pad = i; mclick = 0; }
     }
+    yy += 50;
     if (!pad) {                                           /* the mode the game starts in (the game saves it when the key is pressed) */
         char f[PATHMAX + 64]; ctl_file(g, f); int on = ini_geti(f, "Keyboard", "CursorAim", 1);
-        yy -= 10; int hv = inside(x, yy, w, 58); if (hv) hot_id = 2190;
+        int hv = inside(x, yy, w, 58); if (hv) hot_id = 2190;
         R(x, yy, w, 58, 4, HEX(0x19171c, 225)); FR(x, yy, w, 58, 4, 1, C_BOX_LINE);
         T(F_MED, 15, 0, x + 18, yy + 10, C_PAPER, "Default to Cursor Aim");
         T(F_REG, 12.5f, 0, x + 18, yy + 32, C_DIM, "On: the hero faces and attacks toward the mouse pointer. Off: attacks go where the hero is walking.");
         float sx = x + w - 18 - 46; RH(sx, yy + 16, 46, 26, 13, on ? acc : HEX(0x38343f, 255), on ? acc2 : HEX(0x2c2a30, 255));
         gfx_circle(C, X(on ? sx + 33 : sx + 13), X(yy + 29), X(10), HEX(0xf1eadb, 255));
-        if (hv && mclick && !cap.kind) ini_seti(f, "Keyboard", "CursorAim", !on);
-        yy += 68;
-    }
+        if (hv && mclick) ini_seti(f, "Keyboard", "CursorAim", !on);
+        yy += 66; yy += controls_pointer(x, yy, w) + 2;
+    } else yy += controls_rumble(x, yy, w) + 2;
+    yy += controls_items(x, yy, w, pad) + 8;
     yy += TWRAP(F_REG, 13, 19, x, yy, w, C_DIM, pad ?
-        "Xbox, PlayStation, Switch Pro and most other controllers work; buttons are named by where they sit on an Xbox controller (A is the bottom face button). The launcher hears Xbox-style controllers when you press a button; for others, pick the position from the bar that opens.\nEvery player picks a device in the game: press Start on a controller, or Enter on the keyboard, to join." :
-        "Every player picks a device in the game: press Enter on the keyboard, or Start on a controller, to join. Switch Device in the pause menu moves a player to another one.");
-    if (pad) yy += 80;                                    /* room to scroll the last rows above the bar below */
-    total = yy - y0; mclick = click; gfx_noclip(C);
-    if (cap.kind == 2) {                                  /* or pick the position: for controllers the launcher can't hear */
-        float by = LH - 74, bw = (w - 40 - 15 * 6) / 16;
-        SH(x, by, w, 60, 4, 20, HEX(0x000000, 160)); R(x, by, w, 60, 4, HEX(0x201e25, 250)); FR(x, by, w, 60, 4, 1, alpha(acc, 200));
-        for (int i = 0; ctl_pad_list(i); i++) {
-            const char *nm = ctl_pad_list(i); float bx = x + 20 + i * (bw + 6);
-            if (button(2600 + i, bx, by + 12, bw, 36, nm, 0, 1)) { ctl_assign(g, nm); break; }
-        }
-    }
+        "Xbox, PlayStation, Switch Pro and most other controllers work.\nEvery player picks a device in the game: press Start on a controller, or Enter on the keyboard, to join." :
+        "Every player picks a device in the game: press Enter on the keyboard, or Start on a controller, to join. Change Input in the pause menu moves a player to another one; there a left click picks the keyboard and mouse too.");
+    total = yy - y0; mclick = click && !b_open; gfx_noclip(C);
 }
 
 /* ---- the game's own settings: the same pages as its Options menu, in the files it reads at start (port/host/settings.h, coop.h):
@@ -462,6 +622,100 @@ static int gs_head(const char *title, const char *text) {
     T(F_REG, 15, 0, x, y + 78, C_TEXT2, text); return 1;
 }
 #define GS_APPLY "Changes apply the next time the game starts."
+/* two settings that stand on the Controls page, as in the game */
+static float controls_pointer(float x, float y, float w) {
+    static const char *const n_cur[] = { "Steel", "Gilded", "Blackened", "Painted" };
+    static const GSet s = { "Mouse Pointer", "The gauntlet pointer's finish; its color follows your hero", "graphics.ini", "Graphics", "Cursor", GS_PICK, 0, 0, 0, 0, v0123, n_cur, 4 };
+    return gs_row(3220, x, y, w, &s, !cap.kind);
+}
+static float controls_rumble(float x, float y, float w) {   /* each player's own: a lit button is on */
+    R(x, y, w, 58, 4, HEX(0x19171c, 225)); FR(x, y, w, 58, 4, 1, C_BOX_LINE);
+    T(F_MED, 15, 0, x + 18, y + 10, C_PAPER, "Rumble");
+    T(F_REG, 12.5f, 0, x + 18, y + 32, C_DIM, "The controller shakes when the hero is hit. Lit players have it on.");
+    for (int i = 0; i < 8; i++) {
+        char sec[16], t[16]; snprintf(sec, sizeof sec, "Player%d", i + 1); snprintf(t, sizeof t, "Player %d", i + 1);
+        GSet s = { "Rumble", NULL, "game.ini", sec, "Rumble", GS_SWITCH, 1 };
+        float bw = 84, px = x + w - 12 - (8 - i) * bw, by = y + 13; int on = gs_get(&s), hv = !cap.kind && inside(px, by, bw - 6, 32); if (hv) hot_id = 3230 + i;
+        R(px, by, bw - 6, 32, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, by, bw - 6, 32, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, px + (bw - 6 - tw) / 2, by + 7, on ? HEX(0xffffff, 255) : C_TEXT2, t);
+        if (hv && mclick) gs_put(&s, !on);
+    }
+    return 66;
+}
+/* whose settings a page shows: Controls and Game Options go by the same tabs */
+static int g_who;
+static float player_tabs(int id, float x, float y, float w) {
+    for (int i = 0; i < 8; i++) {
+        char t[16]; float st = w / 8, bw = st - 6, px = x + i * st + 3; int hv = !cap.kind && inside(px, y, bw, 32); if (hv) hot_id = id + i; snprintf(t, sizeof t, "Player %d", i + 1);
+        R(px, y, bw, 32, 3, i == g_who ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, y, bw, 32, 3, 1, i == g_who ? acc : C_BTN_LINE);
+        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, px + (bw - tw) / 2, y + 7, i == g_who ? HEX(0xffffff, 255) : C_TEXT2, t);
+        if (hv && mclick) g_who = i;
+    }
+    return 44;
+}
+/* special items: how each device picks them, and which item is kept in which box (the game's Item Slots page). The names are in the
+ * order of port/host/itemicon.c, whose numbers from 1 are what ItemSlot1-12 hold; by_name is that list sorted, without the second Speed */
+static float controls_items(float x, float y, float w, int pad) {
+    static const char *const n_it[] = { "Original", "Bar", "Grid" };
+    static const char *const names[] = { "Any item",
+        "Fire Amulet", "Electric Amulet", "Light Amulet", "Acid Amulet", "Three Way Shot", "Super Shot", "Reflective Shot",
+        "Five Way Shot", "Thunder Hammer", "Rapid Fire", "Gas Mask", "Invulnerable", "Reflective Shield", "Halo",
+        "Gold Invulnerable", "Fire Shield", "Electric Shield", "Speed", "Levitation", "X Ray", "Invisible",
+        "Stop Time", "Fire Breath", "Acid Breath", "Electric Breath", "Phoenix", "Growth", "Shrink Enemies",
+        "Pojo", "Boss Horns", "Boss Mask", "Right Gauntlet", "Left Gauntlet", "Speed", "Turbo",
+        "Mikey", "Hand Of Death", "Health Vampire" };
+    static const unsigned char by_name[] = { 0, 4, 24, 30, 31, 2, 25, 17, 1, 23, 16, 8, 11, 15, 27, 14, 37, 38, 21, 12, 33, 19, 3, 36, 26, 29, 10, 13, 7, 32, 28, 18, 22, 6, 5, 9, 35, 20 };
+    static const signed char at[12][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 }, { 0, -2 }, { 2, 0 }, { 0, 2 }, { -2, 0 } };
+    static int box = -1; float y0 = y; char sec[16], key[16], f[PATHMAX + 64]; int v[12];
+    eyebrow(x, y + 6, "SPECIAL ITEMS  ·  EACH PLAYER'S OWN"); y += 30; y += player_tabs(3300, x, y, w);
+    snprintf(sec, sizeof sec, "Player%d", g_who + 1); snprintf(f, sizeof f, "%s/game.ini", g_games[g_sel].install);
+    GSet s = { "Special items", pad ? "Bar: a row of slots that turns. Grid: the D-pad opens the slots, A uses, B closes." : "Bar: a row of slots that turns. Grid: Previous and Next Item go through the slots.",
+        "game.ini", sec, pad ? "ItemsController" : "ItemsKeyboard", GS_PICK, ini_geti(f, sec, "Items", 1), 0, 0, 0, v0123, n_it, 3 };
+    y += gs_row(3310, x, y, w, &s, !cap.kind);
+    if (!gs_get(&s)) return y - y0;
+    static int open;                                      /* closed at first, so that the keys below stay near: a page of its own in the game */
+    R(x, y, w, 58, 4, HEX(0x19171c, 225)); FR(x, y, w, 58, 4, 1, C_BOX_LINE);
+    int bar = gs_get(&s) == 1;                            /* the bar's slots in a row, the grid's as a diamond */
+    T(F_MED, 15, 0, x + 18, y + 10, C_PAPER, bar ? "Bar slots" : "Grid slots");
+    T(F_REG, 12.5f, 0, x + 18, y + 32, C_DIM, bar ? "Choose the items on the bar and their order, and keep slots for items you don't have yet" : "Choose which item goes where in the grid, and keep slots for items you don't have yet");
+    if (button(3319, x + w - 12 - 118, y + 13, 112, 32, open ? "Close" : "Customize", 0, !cap.kind)) { open = !open; box = -1; mclick = 0; }
+    y += 66;
+    if (!open) return y - y0;
+    T(F_REG, 13, 0, x, y + 4, C_DIM, box < 0 ? bar ? "The bar from left to right; after 12 comes 1 again. Click a slot to choose its item. The grid uses the same slots." : "Click a slot to choose its item. The bar uses the same slots, in the order of their numbers." : "Now click the item for the lit slot. One that is in another slot trades places.");
+    for (int i = 0; i < 12; i++) { snprintf(key, sizeof key, "ItemSlot%d", i + 1); v[i] = ini_geti(f, sec, key, 0); if (v[i] < 0 || v[i] > 38) v[i] = 0; }
+    y += 32; float st = w / 5;
+    for (int i = 0; bar && i < 12; i++) {
+        char t[8]; snprintf(t, sizeof t, "%d", i + 1); float bw = w / 12 - 6, px = x + i * w / 12 + 3; int hv = !cap.kind && inside(px, y, bw, 58); if (hv) hot_id = 3320 + i;
+        R(px, y, bw, 58, 3, i == box ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, y, bw, 58, 3, 1, i == box ? acc : v[i] ? C_BTN_LINE_HOV : C_BTN_LINE);
+        float tw = TW(F_MED, 15, 0, t); T(F_MED, 15, 0, px + (bw - tw) / 2, y + 8, i == box ? HEX(0xffffff, 255) : C_TEXT2, t);
+        float sz = 12.5f; tw = TW(F_REG, sz, 0, names[v[i]]); while (tw > bw - 10 && sz > 8) { sz -= 0.5f; tw = TW(F_REG, sz, 0, names[v[i]]); }
+        T(F_REG, sz, 0, px + (bw - tw) / 2, y + 32, i == box ? HEX(0xffffff, 255) : v[i] ? C_PAPER : C_DIM, names[v[i]]);
+        if (hv && mclick) { box = box == i ? -1 : i; mclick = 0; }
+    }
+    for (int i = 0; !bar && i < 12; i++) {
+        char t[48]; snprintf(t, sizeof t, "%d   %s", i + 1, names[v[i]]); float bw = st - 8, px = x + (at[i][0] + 2) * st + 4, py = y + (at[i][1] + 2) * 44; int hv = !cap.kind && inside(px, py, bw, 36); if (hv) hot_id = 3320 + i;
+        R(px, py, bw, 36, 3, i == box ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, py, bw, 36, 3, 1, i == box ? acc : v[i] ? C_BTN_LINE_HOV : C_BTN_LINE);
+        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, px + (bw - tw) / 2, py + 9, i == box ? HEX(0xffffff, 255) : v[i] ? C_PAPER : C_DIM, t);
+        if (hv && mclick) { box = box == i ? -1 : i; mclick = 0; }
+    }
+    if (button(3318, bar ? x + 3 : x, y + (bar ? 68 : 4 * 44), st - 8, 36, "Reset slots", 0, !cap.kind)) { for (int i = 0; i < 12; i++) if (v[i]) { snprintf(key, sizeof key, "ItemSlot%d", i + 1); ini_seti(f, sec, key, 0); } box = -1; }
+    y += bar ? 68 + 44 + 10 : 5 * 44 + 10;
+    if (box >= 0) {
+        int n = (int)sizeof by_name;
+        for (int i = 0; i < n; i++) {
+            int id = by_name[i]; float bw = st - 8, px = x + (i % 5) * st + 4, py = y + (i / 5) * 38; int on = v[box] == id, hv = !cap.kind && inside(px, py, bw, 32); if (hv) hot_id = 3340 + i;
+            R(px, py, bw, 32, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, py, bw, 32, 3, 1, on ? acc : C_BTN_LINE);
+            float tw = TW(F_REG, 13.5f, 0, names[id]); T(F_REG, 13.5f, 0, px + (bw - tw) / 2, py + 7, on ? HEX(0xffffff, 255) : C_TEXT2, names[id]);
+            if (hv && mclick) {
+                for (int k = 0; id && k < 12; k++) if (k != box && v[k] == id) { snprintf(key, sizeof key, "ItemSlot%d", k + 1); ini_seti(f, sec, key, v[box]); }
+                snprintf(key, sizeof key, "ItemSlot%d", box + 1); if (!ini_seti(f, sec, key, id)) status("Couldn't write %s", f);
+                box = -1; mclick = 0; break;
+            }
+        }
+        y += (n + 4) / 5 * 38 + 10;
+    }
+    return y - y0;
+}
 static void audio_page(void) {
     static const char *const n_st[] = { "Mono", "Stereo" };
     static const GSet s[] = {
@@ -486,30 +740,20 @@ static void rules_page(void) {
     float y = 160; for (int i = 0; i < 8; i++) y += gs_row(3100 + i * 4, 276, y, LW - 276 - 56, &s[i], 1);
 }
 static void options_page(void) {
-    static const char *const n_df[] = { "Easy", "Medium", "Hard" }, *const n_cur[] = { "Steel", "Gilded", "Blackened", "Painted" }, *const n_cam[] = { "Original", "Tight" };
+    static const char *const n_df[] = { "Easy", "Medium", "Hard" };
     static const GSet s[] = {
         { "Difficulty", NULL, "game.ini", "Game", "Difficulty", GS_PICK, 1, 0, 0, 0, v0123, n_df, 3 },
-        { "Compass", "Shows the way in the levels", "game.ini", "Game", "Compass", GS_SWITCH, 0 },
-        { "Mouse Pointer", "The gauntlet pointer's finish; its color follows your hero", "graphics.ini", "Graphics", "Cursor", GS_PICK, 0, 0, 0, 0, v0123, n_cur, 4 },
-        { "Online chat", "Read and write messages in online matches", "game.ini", "Chat", "Show", GS_SWITCH, 1 },
-        { "Camera", "Original trails behind the hero, Tight stays close", "game.ini", "Game", "Camera", GS_PICK, 0, 0, 0, 0, v0123, n_cam, 2 } };
+        { "Compass", "Shows the way in the levels", "game.ini", "Game", "Compass", GS_SWITCH, 0 } };
     static const char *const sec[] = { "Player1", "Player2", "Player3", "Player4", "Player5", "Player6", "Player7", "Player8" };
     GSet p[] = {
-        { "Rumble", NULL, "game.ini", NULL, "Rumble", GS_SWITCH, 1 },
         { "Auto aim", NULL, "game.ini", NULL, "AutoAim", GS_SWITCH, 1 },
         { "Auto attack", NULL, "game.ini", NULL, "AutoAttack", GS_SWITCH, 1 } };
-    static int who; float x = 276, w = LW - 276 - 56, y = 160;
+    float x = 276, w = LW - 276 - 56, y = 160;
     if (!gs_head("Game Options", GS_APPLY)) return;
-    for (int i = 0; i < 5; i++) y += gs_row(3200 + i * 4, x, y, w, &s[i], 1);
+    for (int i = 0; i < 2; i++) y += gs_row(3200 + i * 4, x, y, w, &s[i], 1);
     y += 16; eyebrow(x, y + 8, "EACH PLAYER'S OWN"); y += 30;
-    for (int i = 0; i < 8; i++) {
-        char t[16]; float st = w / 8, bw = st - 6, px = x + i * st + 3; int hv = inside(px, y, bw, 32); if (hv) hot_id = 3240 + i; snprintf(t, sizeof t, "Player %d", i + 1);
-        R(px, y, bw, 32, 3, i == who ? accd : hv ? C_BTN_HOV : C_BTN); FR(px, y, bw, 32, 3, 1, i == who ? acc : C_BTN_LINE);
-        float tw = TW(F_REG, 13.5f, 0, t); T(F_REG, 13.5f, 0, px + (bw - tw) / 2, y + 7, i == who ? HEX(0xffffff, 255) : C_TEXT2, t);
-        if (hv && mclick) who = i;
-    }
-    y += 44;
-    for (int i = 0; i < 3; i++) { p[i].sec = sec[who]; y += gs_row(3260 + i * 4, x, y, w, &p[i], 1); }
+    y += player_tabs(3240, x, y, w);
+    for (int i = 0; i < 2; i++) { p[i].sec = sec[g_who]; y += gs_row(3260 + i * 4, x, y, w, &p[i], 1); }
 }
 static void graphics_page(void) {
     static const char *const n_dm[] = { "Windowed", "Fullscreen" }, *const n_sc[] = { "Fit", "Pixel perfect", "Stretch" }, *const n_uf[] = { "Smooth", "Sharp" },
@@ -545,8 +789,15 @@ static void graphics_page(void) {
 }
 
 /* ---- setup: the game built on this PC from the player's own disc (setup\setup.ps1 beside the launcher, in a release) ---- */
+#ifdef LAUNCHER_LINUX
+#define DISC_WHAT "GameCube disc"
+#define SETUP_NOTE "The game folder then holds your disc's files: keep it to yourself and share this release instead."
+#else
+#define DISC_WHAT "GameCube disc (*.iso, *.gcm, *.ciso) or extracted disc (sys\\main.dol)"
+#define SETUP_NOTE "The built game contains the game's own program: keep it to yourself and share this release instead."
+#endif
 static struct { int on, pct, code, done; char msg[256], left[64], err[400]; } su;
-static int setup_have(void) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/setup/setup.ps1", g_root); return plat_exists(p); }
+static int setup_have(void) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/" SETUP_FILE, g_root); return plat_exists(p); }
 static void setup_open(void) { ui_select_game(0); ui_set_page(P_SETUP); }   /* Dark Legacy's, whichever game was selected */
 static int setup_made(const char *dir) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/.made-by-setup", dir); return dir[0] && plat_exists(p); }
 static void read_line(const char *dir, const char *rel, char *out, int cap) {
@@ -557,11 +808,15 @@ static void read_line(const char *dir, const char *rel, char *out, int cap) {
 /* the game was built from another release than this launcher's (source\ is only in releases) */
 static int setup_update(Game *g, char *have, char *want, int cap) {
     if (strcmp(g->id, "darklegacy") || g->state != G_READY || !setup_have() || !setup_made(g->install)) return 0;
-    read_line(g->install, "version.txt", have, cap); read_line(g_root, "source/port/version.txt", want, cap);
+    read_line(g->install, "version.txt", have, cap); read_line(g_root, VERSION_FILE, want, cap);
     return want[0] && strcmp(have, want);
 }
 /* the game goes into a folder beside the launcher unless the player picks another */
+#ifdef LAUNCHER_MAC        /* beside its gldata: the app can be anywhere, also where it can't be written to */
+static void setup_default_dir(char *out, int cap) { snprintf(out, cap, "%.*sGauntletDL-Native", (int)(strrchr(g_data, '/') + 1 - g_data), g_data); }
+#else
 static void setup_default_dir(char *out, int cap) { snprintf(out, cap, "%s%sGauntletDL-Native", g_root, strchr(g_root, '/') ? "/" : "\\"); }
+#endif
 /* Play's folder from now on; the launcher's pictures are taken from the game there again */
 static void use_folder(Game *g, const char *dir) {
     char m[PATHMAX + 64]; snprintf(m, sizeof m, "%s/art/%s/" ART_MARK, g_data, g->id);
@@ -579,11 +834,20 @@ static void setup_line(const char *l) {
     if (l[0] == '[' && sscanf(l + 1, "%d%%", &p) == 1) { const char *b = strchr(l, ']'); su.pct = p < 0 ? 0 : p > 100 ? 100 : p; if (b && b[1]) snprintf(su.msg, sizeof su.msg, "%s", b + 2);
         char *e = strstr(su.msg, " | "); su.left[0] = 0; if (e) { snprintf(su.left, sizeof su.left, "%s", e + 3); *e = 0; } }
 }
+#ifdef LAUNCHER_LINUX
+static const char *quoted(char *out, int cap, const char *s) {        /* one word for the shell, whatever is in it */
+    int n = 0; out[n++] = '\''; for (; *s && n < cap - 6; s++) if (*s == '\'') { memcpy(out + n, "'\\''", 4); n += 4; } else out[n++] = *s;
+    out[n++] = '\''; out[n] = 0; return out;
+}
+#endif
 static void setup_start(Game *g, const char *disc, const char *dir) {
     char cmd[PATHMAX * 4], err[256], root[PATHMAX]; snprintf(root, sizeof root, "%s", g_root);
 #ifdef _WIN32
     for (char *p = root; *p; p++) if (*p == '/') *p = '\\';
     snprintf(cmd, sizeof cmd, "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%s\\setup\\setup.ps1\" -Root \"%s\" -Data \"%s\" -Disc \"%s\"", root, root, dir, disc);
+#elif defined LAUNCHER_LINUX
+    char a[PATHMAX + 32], q[3][PATHMAX + 64]; snprintf(a, sizeof a, "%s/" SETUP_FILE, root);
+    snprintf(cmd, sizeof cmd, "%s -setup %s -disc %s", quoted(q[0], sizeof q[0], a), quoted(q[1], sizeof q[1], dir), quoted(q[2], sizeof q[2], disc));
 #else
     snprintf(cmd, sizeof cmd, "\"%s/setup/setup_test.sh\" \"%s\" \"%s\"", root, dir, disc);
 #endif
@@ -594,16 +858,24 @@ static void setup_start(Game *g, const char *disc, const char *dir) {
 /* the disc chosen here, or the one the game was made from */
 static void setup_disc(Game *g, const char *dir, char *disc, int cap) {
     ini_gets(g_cfg, g->id, "Disc", "", disc, cap); if (!disc[0]) read_line(dir, "setup-files/disc.txt", disc, cap);
+#if defined LAUNCHER_LINUX && !defined LAUNCHER_MAC    /* (a Mac would ask the player about each folder that is looked in) */
+    static char found[PATHMAX]; static int looked;            /* a Steam Deck in Gaming Mode has no window to choose a file */
+    if (!disc[0] && !looked) { looked = 1; if (!plat_find_disc(found, sizeof found)) found[0] = 0; }
+    if (!disc[0]) snprintf(disc, cap, "%s", found);
+#endif
 }
 
 /* ---- updates (setup\update.ps1): look for a newer release on GitHub, swap it in, restart, and run the setup ---- */
 static struct { int on, quiet, pct; char msg[256], err[300], ver[40]; } up;      /* on: 1 looking, 2 installing */
-static int update_have(void) { char p[PATHMAX + 64], v[64]; snprintf(p, sizeof p, "%s/setup/update.ps1", g_root); read_line(g_root, "source/port/version.txt", v, sizeof v); return v[0] && plat_exists(p); }
+static int update_have(void) { char p[PATHMAX + 64], v[64]; snprintf(p, sizeof p, "%s/" UPDATE_FILE, g_root); read_line(g_root, VERSION_FILE, v, sizeof v); return v[0] && plat_exists(p); }
 static int update_run(const char *script, const char *what, char *err, int cap) {
     char cmd[PATHMAX * 3], root[PATHMAX]; snprintf(root, sizeof root, "%s", g_root);
 #ifdef _WIN32
     for (char *q = root; *q; q++) if (*q == '/') *q = '\\';
     snprintf(cmd, sizeof cmd, "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%s\\%s\\update.ps1\" -Root \"%s\" %s", root, script, root, what);
+#elif defined LAUNCHER_LINUX
+    char a[PATHMAX + 32], q[2][PATHMAX + 64]; snprintf(a, sizeof a, "%s/%s/update.py", root, script);
+    snprintf(cmd, sizeof cmd, "exec python3 -I %s --root %s %s", quoted(q[0], sizeof q[0], a), quoted(q[1], sizeof q[1], root), what);
 #else
     snprintf(cmd, sizeof cmd, "\"%s/%s/update_test.sh\" %s", root, script, what);
 #endif
@@ -633,7 +905,7 @@ static void update_poll(void) {
         up.err[0] = 0; return; }
     if (bad) { if (!up.err[0]) snprintf(up.err, sizeof up.err, "The update was stopped."); return; }
     if (up.pct < 100) { status("You have the newest version.", 0); return; }          /* (taken back meanwhile) */
-    char exe[PATHMAX + 64], err[256]; snprintf(exe, sizeof exe, "%s/GauntletLauncher.exe", g_root);
+    char exe[PATHMAX + 64], err[256]; snprintf(exe, sizeof exe, "%s/" LAUNCHER_EXE, g_root);
     ini_seti(g_cfg, "Launcher", "AfterUpdate", 1);
     if (plat_run(exe, "", g_root, err, sizeof err)) g_quit = 1; else snprintf(up.err, sizeof up.err, "Updated. Close the launcher and start it again.");
 }
@@ -660,7 +932,7 @@ static void setup_folder(Game *g, float x, float y, float w, const char *dir) {
     if (!button(601, x + w - 144, y + 26, 120, 44, "Change...", 0, !su.on && up.on != 2)) return;
     char f[PATHMAX - 24], d[PATHMAX]; if (!plat_pick_folder(f, sizeof f, "Choose the game's folder, or where a new one should go")) return;
     size_t L = strlen(f); while (L && (f[L - 1] == '\\' || f[L - 1] == '/')) f[--L] = 0;
-    if (g->find_install(f) || setup_made(f) || (L > 17 && !strcmp(f + L - 17, "GauntletDL-Native"))) snprintf(d, sizeof d, "%s", f); else snprintf(d, sizeof d, "%s\\GauntletDL-Native", f);
+    if (g->find_install(f) || setup_made(f) || (L > 17 && !strcmp(f + L - 17, "GauntletDL-Native"))) snprintf(d, sizeof d, "%s", f); else snprintf(d, sizeof d, "%s%sGauntletDL-Native", f, strchr(f, '/') ? "/" : "\\");
     ini_set(g_cfg, g->id, "SetupFolder", d); use_folder(g, d);
     status(g->state == G_READY ? "Found %s." : "No game there yet. The setup will build it.", g->title);
 }
@@ -673,14 +945,22 @@ static void setup_page(void) {
         setup_folder(g, x, y + 290, w, dir);
         return;
     }
+#ifdef LAUNCHER_LINUX
+    TWRAP(F_REG, 16, 26, x, y + 78, w, C_TEXT2, "The game needs the files of your own disc (USA, Revision 1). The setup copies them out of your disc image, which takes a minute or so and about 1.2 GB of space, and puts the game together. Saves and settings are kept when you run it again.");
+#else
     TWRAP(F_REG, 16, 26, x, y + 78, w, C_TEXT2, "The game is built on this PC from your own disc (USA, Revision 1). It extracts the disc, downloads the compiler once (about 180 MB) and compiles the game from its source code: a few minutes on a fast PC, longer on a slow laptop, and about 2.5 GB of space. Saves and settings are kept when you run it again.");
+#endif
     setup_dir(g, dir, sizeof dir); setup_disc(g, dir, disc, sizeof disc);
     float yy = y + 200;
     R(x, yy, w, 236, 4, HEX(0x19171c, 225)); FR(x, yy, w, 236, 4, 1, HEX(0x37333e, 255));
+#ifdef LAUNCHER_LINUX
+    eyebrow(x + 24, yy + 20, "YOUR DISC (.ISO, .GCM OR .CISO)");
+#else
     eyebrow(x + 24, yy + 20, "YOUR DISC (.ISO, .GCM, .CISO, OR SYS\\MAIN.DOL OF AN EXTRACTED DISC)");
+#endif
     path_box(x + 24, yy + 46, w - 184, disc, "No disc chosen");
     if (button(600, x + w - 144, yy + 46, 120, 44, "Browse...", 0, !su.on)) { char f[PATHMAX];
-        if (plat_pick_file(f, sizeof f, "Choose your Gauntlet Dark Legacy (USA, Revision 1) disc", "GameCube disc (*.iso, *.gcm, *.ciso) or extracted disc (sys\\main.dol)", "*.iso;*.gcm;*.ciso;main.dol")) ini_set(g_cfg, g->id, "Disc", f); }
+        if (plat_pick_file(f, sizeof f, "Choose your Gauntlet Dark Legacy (USA, Revision 1) disc", DISC_WHAT, DISC_FILES)) ini_set(g_cfg, g->id, "Disc", f); }
     setup_folder(g, x, yy + 118, w, dir);
     yy += 256;
     int upd = setup_update(g, v0, v1, sizeof v0);
@@ -700,7 +980,7 @@ static void setup_page(void) {
         float eh = TWRAP(F_MONO, 12.5f, 20, x, yy + 54, w - 220, su.err[0] ? C_WARN : C_TEXT2, su.err[0] ? su.err : su.msg);
         if (su.done && su.code && upd) T(F_REG, 14, 0, x, yy + 66 + eh, C_DIM, "Your old version of the game still works.");
     } else if (upd) { char t[200]; snprintf(t, sizeof t, v0[0] ? "This launcher is version %s; your game was built from %s." : "Your game was built from an older version than %s.", v1, v0); T(F_MED, 15, 0, x, yy + 18, C_WARN, t); }
-    else T(F_REG, 14, 0, x, yy + 18, C_DIM, "The built game contains the game's own program: keep it to yourself and share this release instead.");
+    else T(F_REG, 14, 0, x, yy + 18, C_DIM, SETUP_NOTE);
 }
 void ui_first_page(void) {
     Game *g = &g_games[0]; if (g->state != G_READY && setup_have()) setup_open();
@@ -765,7 +1045,7 @@ static void extras_page(void) {
     else if (in->state == HD_OWN) { dot = C_OK; head = "Your own art"; snprintf(b, sizeof b, "%d packs that aren't from the download. The game uses them.", in->extra); }
     else if (in->state == HD_NONE) { dot = C_WARN; head = "Not found"; snprintf(b, sizeof b, own && in->gone ? "This folder isn't there right now. Is its drive connected?" : "There is no HD art in this folder yet. Download it below, or choose the folder that has it."); }
     if (in->state != HD_NONE && in->where != HD_THERE) { char t[300]; snprintf(t, sizeof t, "%s", b); dot = C_WARN;
-        snprintf(b, sizeof b, in->where == HD_LOOSE ? "Found beside GauntletDL.exe instead: %s" : in->gone ? "This folder isn't there right now, so the game uses the art in its own folder: %s" : "Nothing in this folder, so the game uses the art in its own folder: %s", t); }
+        snprintf(b, sizeof b, in->where == HD_LOOSE ? "Found beside " GAME_EXE " instead: %s" : in->gone ? "This folder isn't there right now, so the game uses the art in its own folder: %s" : "Nothing in this folder, so the game uses the art in its own folder: %s", t); }
     if (ph == HD_CHECKING) { long long dn, to; hd_progress(&dn, &to);    /* (reading the files; a look that finds nothing new says nothing) */
         if (to > 0) { dot = C_DIM; head = "Checking..."; snprintf(b, sizeof b, "%d%%", (int)(dn * 100 / to)); } }
     float sy = y + 102, hw = TW(F_SEMI, 15, 0, head);
@@ -777,7 +1057,8 @@ static void extras_page(void) {
     float dy = y + 157;
     if (dl) {
         static long long at, had; static float rate; long long dn, to, now = plat_now_ms(); hd_progress(&dn, &to);
-        if (dn < had || !at || !dn) { at = now; had = dn; rate = 0; }
+        if (dn < had || !at || !dn || !had) {       /* (what an earlier download left is no speed) */
+            at = now; had = dn; rate = 0; }
         else if (now - at >= 1000) { float r = (dn - had) * 1000.f / (now - at); rate = rate > 0 && r > 0 ? rate * .7f + r * .3f : r; at = now; had = dn; }
         if (ph == HD_STOPPING) snprintf(b, sizeof b, "Stopping...");
         else if (ph == HD_UNPACKING) snprintf(b, sizeof b, "Unpacking...");
@@ -795,14 +1076,16 @@ static void extras_page(void) {
     }
     const char *note = hd_note(&bad); int have = in->state == HD_VALID && in->where == HD_THERE, fix = extras_bad() && in->where == HD_THERE;
     snprintf(b, sizeof b, have ? "Nothing to download." : fix ? "Repair downloads the %s again from the Internet Archive. Files you changed are kept beside the new ones." : "Downloads the art (%s) from the Internet Archive into this folder.", sz);
+    if (!have && in->part > 0) snprintf(b, sizeof b, "Part of the download is here already (%.0f of %s). It goes on from there.", in->part / 1e6, sz);
     TWRAP(F_REG, 14, 20, x + 24, dy + (note[0] ? 2 : 12), w - 48 - 330, note[0] ? bad ? C_WARN : C_OK : C_TEXT2, note[0] ? note : b);
     if (button(3521, bx - 162, dy, 150, 44, "Web page", 0, 1)) plat_open_folder(HD_PAGE);
-    snprintf(b, sizeof b, fix ? "Repair" : "Download");
+    snprintf(b, sizeof b, !have && in->part > 0 ? "Continue" : fix ? "Repair" : "Download");
     if (button(3522, bx, dy, 150, 44, b, !have, !have && in->state != HD_UNKNOWN && up.on != 2)) {
         if (!hd_download(dir, g->install)) status("Wait until the current task is done.", 0); }
 }
 
 /* ---- Save files: the heroes in the game's save folder, their backups, and putting one back (saves.c) ---- */
+static void mp_load(void);
 static struct { int rev; long long at; char open[64]; } sv;      /* open: the backup whose heroes are listed */
 static int day_no(const int *v) { int y = v[0] - (v[1] <= 2), m = (v[1] + 9) % 12; return y * 365 + y / 4 - y / 100 + y / 400 + (m * 153 + 2) / 5 + v[2]; }
 static char *sv_when(const int *v, char *out, int cap) {
@@ -822,7 +1105,7 @@ static void sv_fit(int f, float px, float w, char *s) {           /* too long: e
     size_t n = strlen(s); if (TW(f, px, 0, s) <= w) return;
     while (n > 3 && TW(f, px, 0, s) > w) { n--; snprintf(s + n - 3, 4, "..."); }
 }
-static void sv_did(int ok, const char *msg) { (void)ok; status("%s", msg); sv.at = 0; }
+static void sv_did(int ok, const char *msg) { (void)ok; status("%s", msg); sv.at = 0; text_size_load(); mp_load(); }   /* a restore can change the launcher's own settings */
 /* a backup's hero: what it is, what it would replace, and the button. 0: pressed, the lists are new */
 static int sv_backup_hero(Game *g, int id, float x, float y, float w, const SaveBackup *b, const SaveHero *h, int *replaces, int *can) {
     char t[160], u[64], line[400], msg[256]; const SaveHero *now = NULL; int num = h->state == SV_OK ? saves_target(h, &now) : -2;
@@ -840,15 +1123,25 @@ static int sv_backup_hero(Game *g, int id, float x, float y, float w, const Save
     if (num >= 0 && button(id, x + w - 120, y + 7, 120, 36, now ? "Replace" : "Restore", 0, !saves_game_running())) { sv_did(saves_restore(g->install, b->id, h->num, sv.rev, msg, sizeof msg), msg); return 0; }
     return 1;
 }
+/* and its settings, as one line like a hero's */
+static int sv_backup_settings(Game *g, int id, float x, float y, float w, const SaveBackup *b, int *replaces, int *can) {
+    char what[160], line[300], msg[256]; int n = saves_settings_differ(b, what, sizeof what);
+    T(F_REG, 14.5f, 0, x, y + 6, C_PAPER, "Settings of the game and the launcher");
+    if (n) snprintf(line, sizeof line, "Changes back: %s. A copy of the settings you have now is kept.", what); else snprintf(line, sizeof line, "The same as your settings now.");
+    T(F_REG, 13, 0, x, y + 29, n ? C_WARN : C_DIM, line);
+    if (n) { ++*can; ++*replaces; }
+    if (n && button(id, x + w - 120, y + 7, 120, 36, "Replace", 0, !saves_game_running())) { sv_did(saves_restore(g->install, b->id, SV_SETTINGS, sv.rev, msg, sizeof msg), msg); return 0; }
+    return 1;
+}
 static void saves_page(void) {
     static float total; Game *g = &g_games[g_sel]; float x = 276, w = LW - 276 - 56, top = 150, view = LH - top - 30; char msg[256], p[PATHMAX + 64], t[400], u[64];
-    if (!gs_head("Save files", "Your heroes, as the game last saved them. Each class a hero has played keeps its own level and gold.")) return;
+    if (!gs_head("Save files", "Your heroes, as the game last saved them. \"Back up all\" also keeps the settings of the game and the launcher.")) return;
     long long tick = plat_now_ms(); static char was[PATHMAX];
     if (!sv.at || tick - sv.at >= 2000 || strcmp(was, g->install)) { sv.rev = saves_look(g->install, 0); sv.at = tick; snprintf(was, sizeof was, "%s", g->install); }
     int nh, nb, run = saves_game_running(); const SaveHero *hs = saves_heroes(&nh);
     if (button(3600, x + w - 150, 72, 150, 44, "Open folder", 0, 1)) { snprintf(p, sizeof p, "%s/save", g->install);
         if (plat_exists(p)) plat_open_folder(p); else status("There is no save folder yet. The game makes it when it first saves.", 0); }
-    if (button(3601, x + w - 312, 72, 150, 44, "Back up all", 0, nh > 0)) { sv_did(saves_backup(g->install, -1, msg, sizeof msg), msg); return; }
+    if (button(3601, x + w - 312, 72, 150, 44, "Back up all", 0, 1)) { sv_did(saves_backup(g->install, SV_ALL, msg, sizeof msg), msg); return; }
 
     float maxs = total - view; if (maxs < 0) maxs = 0;
     if (inside(x, top, w, view) && wheel != 0) { scroll[g_page] -= wheel * 60; wheel = 0; }
@@ -876,22 +1169,24 @@ static void saves_page(void) {
     }
     y += 14; eyebrow(x, y + 8, "BACKUPS"); y += 34;
     const SaveBackup *bs = saves_backups(&nb);
-    if (run && nb) { T(F_REG, 14, 0, x, y, C_WARN, "The game is running. Close it to restore a hero."); y += 30; }
-    if (!nb) { T(F_REG, 14.5f, 0, x, y, C_DIM, "None yet. A backup is a copy of your heroes that you can put back later."); y += 30; }
+    if (run && nb) { T(F_REG, 14, 0, x, y, C_WARN, "The game is running. Close it to restore a backup."); y += 30; }
+    if (!nb) { T(F_REG, 14.5f, 0, x, y, C_DIM, "None yet. A backup is a copy of your heroes and settings that you can put back later."); y += 30; }
     for (int i = 0; i < nb; i++) {
-        const SaveBackup *b = &bs[i]; int on = !strcmp(sv.open, b->id), many = b->n > 1; float h = 58 + (on ? b->n * 56 + 8 + many * 52 : 0);
+        const SaveBackup *b = &bs[i]; int on = !strcmp(sv.open, b->id), rows = b->n + (b->has != 0), many = rows > 1; float h = 58 + (on ? rows * 56 + 8 + many * 52 : 0);
         if (y > LH || y + h < top) { y += h + 8; continue; }
         R(x, y, w, h, 4, HEX(0x19171c, 225)); FR(x, y, w, h, 4, 1, on ? alpha(acc, 150) : C_BOX_LINE);
         T(F_MED, 15.5f, 0, x + 20, y + 19, C_PAPER, sv_when(b->when, u, sizeof u));
         size_t n = 0; t[0] = 0; for (int k = 0; k < b->n && n + 24 < sizeof t; k++) n += snprintf(t + n, sizeof t - n, "%s%s", k ? ", " : "", b->h[k].state == SV_OK ? b->h[k].name : "a file that can't be read");
+        if (b->has && n + 24 < sizeof t) snprintf(t + n, sizeof t - n, "%s", n ? ", settings" : "Settings");
         sv_fit(F_REG, 14.5f, 440, t); T(F_REG, 14.5f, 0, x + 250, y + 20, C_TEXT2, t);
-        if (b->kept) T(F_REG, 13, 0, x + 720, y + 21, C_DIM, "Replaced by a restore");
+        if (b->kept) T(F_REG, 13, 0, x + 720, y + 21, C_DIM, b->kept == SV_DELETED ? "Deleted in the game" : "Replaced by a restore");
         if (button(3900 + i, x + w - 140, y + 9, 120, 40, on ? "Close" : "Restore...", 0, 1)) snprintf(sv.open, sizeof sv.open, "%s", on ? "" : b->id);
         else if (on) {
             int rep = 0, can = 0; float yy = y + 58; gfx_line(C, X(x + 20), X(yy), X(x + w - 20), X(yy), 1, C_LINE); yy += 4;
             for (int k = 0; k < b->n; k++) { if (!sv_backup_hero(g, 100000 + k, x + 20, yy, w - 40, b, &b->h[k], &rep, &can)) goto done; yy += 56; }
+            if (b->has) { if (!sv_backup_settings(g, 3603, x + 20, yy, w - 40, b, &rep, &can)) goto done; yy += 56; }
             if (many) { char id[64]; snprintf(id, sizeof id, "%s", b->id); snprintf(t, sizeof t, rep ? "Restore all, replacing %d" : "Restore all", rep);
-                if (button(3602, x + w - 20 - 240, yy + 6, 240, 36, t, 0, can > 0 && !run)) { sv_did(saves_restore(g->install, id, -1, sv.rev, msg, sizeof msg), msg); goto done; } }
+                if (button(3602, x + w - 20 - 240, yy + 6, 240, 36, t, 0, can > 0 && !run)) { sv_did(saves_restore(g->install, id, SV_ALL, sv.rev, msg, sizeof msg), msg); goto done; } }
         }
         y += h + 8;
     }
@@ -924,6 +1219,53 @@ static void log_page(void) {
     gfx_noclip(C);
 }
 
+/* ---- the music player at the bottom of the sidebar (music.c) ---- */
+enum { MP_PREV = 30, MP_PLAY, MP_NEXT, MP_MUTE, MP_VOL };
+static int mp_vol = 50, mp_mute, mp_changed;
+static void mp_load(void) { mp_vol = ini_geti(g_cfg, "Music", "Volume", 50); mp_mute = ini_geti(g_cfg, "Music", "Mute", 0) != 0; mp_vol = mp_vol < 0 ? 0 : mp_vol > 100 ? 100 : mp_vol; music_volume(mp_vol, mp_mute); }
+static int mp_start(void) { return ini_geti(g_cfg, "Music", "Play", 1); }
+static void mp_tri(float x, float y, float w, float h, Color c) {      /* points right; left when w < 0 */
+    float a = w < 0 ? -w : w; int n = (int)(X(a) + .5f); if (n < 1) n = 1;
+    for (int i = 0; i < n; i++) { float k = (i + .5f) / n, hh = h * (w < 0 ? k : 1 - k); gfx_rect(C, X(x) + i, X(y - hh / 2), 1, X(hh) < 1 ? 1 : X(hh), 0, c); }
+}
+static int mp_button(int id, float x, float y, float w) {
+    int hv = inside(x, y, w, 34); if (hv) hot_id = id;
+    R(x, y, w, 34, 3, hv ? C_BTN_HOV : C_BTN); FR(x, y, w, 34, 3, 1, hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+    return hv && mclick;
+}
+static void music_player(void) {
+    const Song *s = music_song(); if (!s) return;
+    float x = 26, w = 168, y = 696; char t[80]; int at, len;
+    gfx_line(C, X(22), X(y - 10), X(198), X(y - 10), 1, C_LINE);
+    snprintf(t, sizeof t, "%s", s->title); sv_fit(F_SEMI, 15, w, t); T(F_SEMI, 15, 0, x, y, C_PAPER, t);
+    snprintf(t, sizeof t, "%s", music_waiting() ? "Quiet while you play" : s->place); sv_fit(F_REG, 12.5f, w, t); T(F_REG, 12.5f, 0, x, y + 22, C_DIM, t);
+    music_time(&at, &len);
+    R(x, y + 46, w, 4, 2, C_WELL); if (len && at) RH(x, y + 46, w * at / len, 4, 2, acc2, acc);
+    snprintf(t, sizeof t, "%d:%02d", at / 60, at % 60); T(F_REG, 11, 0, x, y + 56, C_DIM, t);
+    if (len) { snprintf(t, sizeof t, "%d:%02d", len / 60, len % 60); T(F_REG, 11, 0, x + w - TW(F_REG, 11, 0, t), y + 56, C_DIM, t); }
+    float by = y + 78, cy = by + 17; Color ink = HEX(0xdcd4c4, 255);
+    if (mp_button(MP_PREV, x, by, 50)) music_step(-1);
+    R(x + 18, cy - 6, 2, 12, 0, ink); mp_tri(x + 21, cy, -10, 12, ink);
+    if (mp_button(MP_PLAY, x + 56, by, 56)) music_play(!music_on());
+    if (music_on()) { R(x + 78, cy - 7, 4, 14, 0, ink); R(x + 86, cy - 7, 4, 14, 0, ink); } else mp_tri(x + 79, cy, 12, 15, ink);
+    if (mp_button(MP_NEXT, x + 118, by, 50)) music_step(1);
+    mp_tri(x + 137, cy, 10, 12, ink); R(x + 148, cy - 6, 2, 12, 0, ink);
+    /* the speaker (mute) and the volume */
+    float vy = by + 54, bx = x + 38, bw = w - 46; int hv = inside(x - 4, vy - 14, 32, 28), quiet = mp_mute || !mp_vol; Color c = hv ? HEX(0xffffff, 255) : quiet ? C_WARN : ink;
+    if (hv) hot_id = MP_MUTE;
+    R(x, vy - 3.5f, 5, 7, 0, c); mp_tri(x + 3, vy, -8, 15, c);
+    if (quiet) { gfx_line(C, X(x + 15), X(vy - 4), X(x + 23), X(vy + 4), 1.8f * S, c); gfx_line(C, X(x + 15), X(vy + 4), X(x + 23), X(vy - 4), 1.8f * S, c); }
+    else { R(x + 15, vy - 3, 2, 6, 1, c); if (mp_vol > 40) R(x + 19, vy - 6, 2, 12, 1, c); }
+    if (hv && mclick) { mp_mute = !quiet; if (!mp_vol) mp_vol = 50; mp_changed = 1; }
+    if (mpress && inside(bx - 8, vy - 14, bw + 16, 28)) active_id = MP_VOL;
+    if (active_id == MP_VOL) { float p = (mx - bx) / bw; int v = (int)((p < 0 ? 0 : p > 1 ? 1 : p) * 100 + .5f); if (v != mp_vol || mp_mute) { mp_vol = v; mp_mute = 0; mp_changed = 1; } }
+    if (wheel != 0 && inside(x - 4, vy - 14, w + 8, 28)) { mp_vol += wheel > 0 ? 5 : -5; mp_vol = mp_vol < 0 ? 0 : mp_vol > 100 ? 100 : mp_vol; mp_mute = 0; mp_changed = 1; }
+    float p = mp_mute ? 0 : mp_vol / 100.f;
+    R(bx, vy - 3, bw, 6, 3, C_WELL); FR(bx, vy - 3, bw, 6, 3, 1, C_BTN_LINE); if (p > 0) RH(bx, vy - 3, bw * p, 6, 3, acc2, acc);
+    gfx_circle(C, X(bx + bw * p), X(vy), X(active_id == MP_VOL ? 8 : 7), HEX(0xf1eadb, 255));
+    if (mp_changed) { music_volume(mp_vol, mp_mute); if (active_id != MP_VOL) { ini_seti(g_cfg, "Music", "Volume", mp_vol); ini_seti(g_cfg, "Music", "Mute", mp_mute); mp_changed = 0; } }
+}
+
 /* ---- sidebar and frame ---- */
 static void emblem(float ex, float ey) {   /* an original sword through a ring */
     gfx_frame(C, X(ex + 3), X(ey + 6), X(32), X(32), X(16), 2 * S, C_GOLD);
@@ -950,6 +1292,7 @@ static void sidebar(void) {
         if (hov) { hot_id = 100 + i; if (mclick) ui_set_page(i); }
         y += 42;
     }
+    music_player();
     if (update_have()) { char lb[64]; snprintf(lb, sizeof lb, up.on == 2 ? "Updating..." : up.on == 1 && !up.quiet ? "Checking..." : up.ver[0] ? "Get %s" : "Check for updates", up.ver);
       if (button(20, 26, 854, 166, 36, lb, up.ver[0] && !up.on, !up.on && !proc_running())) update_start(up.ver[0] != 0, 0); }
     T(F_REG, 12, 0, 26, 902, C_DIM, "Unofficial fan project."); T(F_REG, 12, 0, 26, 918, C_DIM, g->playable ? "Your own disc required." : "Your own copy required.");
@@ -986,26 +1329,52 @@ void ui_invalidate_bg(void) { bg_key = -1; }
 /* ---- public ---- */
 void ui_select_game(int i) {
     if (i < 0 || i >= g_ngames) return;
-    g_sel = i; Game *g = &g_games[i];
+    b_close(); g_sel = i; Game *g = &g_games[i];
     game_load_art(g, g_data);
     if (!page_on(g, g_page)) ui_set_page(P_PLAY);
     if (!g->playable || (g->state == G_READY && g->art_bg.w)) { acc = g->accent; acc2 = g->accent2; accd = g->accent_dark; }
     else { acc = A_DEF; acc2 = A_DEF2; accd = A_DEFD; }
     g_shot = 0; g_shot_t = 0; bg_key = -1;
     ini_set(g_cfg, "Launcher", "LastGame", g->id);
+    music_select(g, mp_start());
 }
-void ui_set_page(int p) { if (p >= 0 && p < P_COUNT && page_on(&g_games[g_sel], p)) g_page = p; cap.kind = 0; }
+void ui_set_page(int p) { if (p >= 0 && p < P_COUNT && page_on(&g_games[g_sel], p)) g_page = p; b_close(); }
 int ui_should_quit(void) { return g_quit; }
 int ui_busy(void) { return up.on != 1; }
-int ui_next_ms(void) {   /* how long the window may sleep before the picture changes by itself */
+int ui_binding(void) { return cap.kind ? cap.kind : try_held() ? 3 : 0; }
+static int next_ms(int live) {   /* how long the window may sleep before the picture changes by itself */
     long long now = plat_now_ms(), best = -1;
     Game *g = &g_games[g_sel];
     if (g_page == P_PLAY && g->n_shots > 1 && g_shot_t) best = 5000 - (now - g_shot_t);
     if (g_status[0] && now - g_status_t < 5000) { long long s = 5000 - (now - g_status_t); if (best < 0 || s < best) best = s; }
     if (su.on || up.on || hd_phase() != HD_IDLE) { if (best < 0 || best > 200) best = 200; }
+    if (live && b_note[0] && now - b_noted < 6000 && (best < 0 || best > 6000 - (now - b_noted))) best = 6000 - (now - b_noted);
+    if (!live && b_open && g_page == P_CONTROLS && (best < 0 || best > 60)) best = 60;   /* what is held lights up */
     if (g_page == P_EXTRAS && (best < 0 || best > 5100)) best = 5100;      /* it looks at the folder again */
     if (g_page == P_SAVES && (best < 0 || best > 2000)) best = 2000;        /* and at the saves */
+    { int m = music_next_ms(); if (m >= 0 && (best < 0 || best > m)) best = m; }
     if (best < 0) return -1; return best < 1 ? 1 : (int)best;
+}
+int ui_next_ms(void) { return next_ms(0); }
+
+int ui_live(int part[4]) {
+    unsigned char keys[256]; int n;
+    if (!lv.on || !b_open || g_page != P_CONTROLS || cap.kind || mclick || mpress || wheel || active_id || try_state() != TRY_LIVE || try_held() != lv.held) return -1;
+    if (lv.until && plat_now_ms() >= lv.until) return -1;
+    if ((n = try_shown()) == lv.seen || !part) return 0;
+    if (!plat_keys(keys)) memset(keys, 0, sizeof keys);
+    if (memcmp(keys, b_keys, sizeof keys) || (plat_pad_buttons() | try_pad()) != b_pad) return -1;   /* what is held lights up on the page */
+    lv.seen = n;
+    try_input(b_keys, (mx - lv.x) / lv.w, (my - lv.y) / lv.h, inside(lv.x, lv.y, lv.w, lv.h));
+    int x0 = (int)X(lv.x + 1) + 1, y0 = (int)X(lv.y + 1) + 1, x1 = (int)X(lv.x + lv.w - 1), y1 = (int)X(lv.y + lv.h - 1);      /* without its frame, which is there */
+    gfx_clip(x0, y0, x1 - x0, y1 - y0); gfx_picture(C, try_picture(), X(lv.x), X(lv.y), X(lv.w), X(lv.h)); gfx_noclip(C);
+    part[0] = x0; part[1] = y0; part[2] = x1 - x0; part[3] = y1 - y0; return 1;
+}
+int ui_quiet(const Event *e) {
+    int was = lv.inside, in = lv.inside = b_in_window(mx, my);
+    if (!lv.on || !b_open || g_page != P_CONTROLS || try_held() != lv.held) return 0;
+    if (e->type == EV_MOVE) return was && in;
+    return lv.held && (e->type == EV_KEY || e->type == EV_WHEEL);   /* the game's: ui_live sees which key it was */
 }
 
 void ui_init(const char *root, const char *data) {
@@ -1016,8 +1385,8 @@ void ui_init(const char *root, const char *data) {
       if (plat_exists(p) && update_run("update", "-Recover", err, sizeof err)) while (proc_running()) plat_sleep(20); }
     static const char *fn[F_COUNT] = { "Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf", "JetBrainsMono-Regular.ttf" };
     for (int i = 0; i < F_COUNT; i++) { char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/fonts/%s", g_root, fn[i]); if (!font_load(i, p)) fprintf(stderr, "font missing: %s\n", p); }
-    text_size_load();
-    games_init(g_data, g_cfg); hd_init(g_data);
+    text_size_load(); mp_load();
+    games_init(g_data, g_cfg); hd_init(g_data); saves_init(g_cfg);
     make_default_bg();
     if (!g_games[0].install[0]) {   /* the launcher put in the game folder, or a set-up game beside it: find that game */
         char d[PATHMAX]; snprintf(d, sizeof d, "%s", g_root);
@@ -1030,6 +1399,18 @@ void ui_init(const char *root, const char *data) {
 
 void ui_event(const Event *e) {
     static int eat_up;                                    /* the release of a mouse button that was bound, not a click */
+    static long long spun = -1000; static float turned;   /* when the wheel was bound: the rest of that spin must not scroll the page */
+    if (e->type == EV_WHEEL && cap.kind == 1) {
+        if (turned * e->wheel < 0) turned = 0;
+        turned += e->wheel;                               /* smooth wheels send parts of a notch */
+        if (turned > -1 && turned < 1) return;
+        ctl_assign(&g_games[g_sel], turned > 0 ? "256" : "257"); turned = 0; spun = plat_now_ms(); return; }
+    if (e->type == EV_DOWN) turned = 0;
+    if (try_held()) {                                     /* the player has the small window: keys are the game's */
+        if (e->type == EV_KEY) { if (e->vk == 27) try_hold(0); return; }
+        if (e->type == EV_WHEEL) { try_wheel(e->wheel); return; }
+        if (e->type == EV_DOWN && !b_in_window(e->x, e->y)) try_hold(0); }
+    if (e->type == EV_WHEEL && plat_now_ms() - spun < 250) { spun = plat_now_ms(); return; }
     if (e->type == EV_DOWN && cap.kind == 1) {            /* the left mouse button (the platform says which physical one) */
         char b[16]; snprintf(b, sizeof b, "%d", e->vk ? e->vk : 1); ctl_assign(&g_games[g_sel], b); eat_up = 1; return; }
     if (e->type == EV_UP && eat_up) { eat_up = 0; mdown = 0; return; }
@@ -1056,11 +1437,11 @@ void ui_event(const Event *e) {
 }
 
 int ui_frame(Image *canvas, float scale) {
-    C = canvas; S = scale; gfx_noclip(C);
+    C = canvas; S = scale; gfx_noclip(C); lv.on = 0;
     gfx_clear(C, C_BG);
     hot_id = 0;
     background();
-    setup_poll(); update_poll(); extras_poll();
+    setup_poll(); update_poll(); extras_poll(); music_poll();
     switch (g_page) {
     case P_PLAY: play_page(); break;
     case P_CONTROLS: controls_page(); break;
@@ -1077,7 +1458,9 @@ int ui_frame(Image *canvas, float scale) {
         static const Setting cu = { "Look for updates at start", "Asks GitHub for a newer version when the launcher starts. Nothing is installed until you press the button.", "Launcher", "CheckUpdates", S_TOGGLE, 1 };
         setting_row(1300, 276, 300, LW - 276 - 56, &ts); text_size_load();
         if (update_have()) setting_row(1301, 276, 366, LW - 276 - 56, &cu);
-        simple_page("LAUNCHER", "Launcher", "Gauntlet Launcher starts the native PC versions of the Gauntlet games. Its own settings and the art pulled from your game files are kept in the gldata folder next to the launcher; the game's saves are in the game folder.\n\nThis is an unofficial fan project, not affiliated with or endorsed by Warner Bros. Games, Midway or Nintendo. You need your own copy of each game."); break; }
+        static const Setting mu = { "Play music", "A random song from your own game files when the launcher opens or you pick a game. It stops while the game runs.", "Music", "Play", S_TOGGLE, 1 };
+        int had = mp_start(); setting_row(1302, 276, update_have() ? 432 : 366, LW - 276 - 56, &mu); if (mp_start() != had) music_play(!had);
+        simple_page("LAUNCHER", "Launcher", "Gauntlet Launcher starts the native PC versions of the Gauntlet games. Its own settings and the art pulled from your game files are kept in " GLDATA_WHERE "; the game's saves are in the game folder.\n\nThis is an unofficial fan project, not affiliated with or endorsed by Warner Bros. Games, Midway or Nintendo. You need your own copy of each game."); break; }
     }
     sidebar();
     if (g_status[0] && plat_now_ms() - g_status_t < 5000) {
@@ -1088,5 +1471,6 @@ int ui_frame(Image *canvas, float scale) {
     mclick = 0; mpress = 0; wheel = 0;
     Game *g = &g_games[g_sel];
     long long now = plat_now_ms();
-    return (g_page == P_PLAY && g->n_shots > 1 && now - g_shot_t < 650) || active_id || cap.kind == 2;
+    if (lv.on) { int ms = next_ms(1); lv.until = ms < 0 ? 0 : now + ms; }
+    return (g_page == P_PLAY && g->n_shots > 1 && now - g_shot_t < 650) || active_id || cap.kind == 2 || try_state() == TRY_LIVE;
 }

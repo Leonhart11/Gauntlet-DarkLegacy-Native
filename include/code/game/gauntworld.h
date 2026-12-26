@@ -131,7 +131,7 @@ void GetEnemyTypes(void);
 void ResolveWorldData(void);
 void DoWorldAnimation(void);
 void PrintWorldMemSizes(void);
-struct worldanim *FindWobjWanim(s32 wobj);
+struct worldanim *FindWobjWanim(sptr wobj);
 void WorldObjectExplode(worldobj *wobj, f32 *colp);
 s32 WorldExplosion(f32 *pos);
 s32 LoadGauntWorldDone(s32 p, s32 abort);

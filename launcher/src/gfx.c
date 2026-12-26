@@ -178,6 +178,30 @@ void gfx_image(Image *c, const Image *im, float x, float y, float w, float h, fl
     }
 }
 
+/* c = a + (b - a) * f / 256 for each of the four bytes */
+static inline uint32_t mix(uint32_t a, uint32_t b, uint32_t f) {
+    uint32_t g = 256 - f;
+    return (((a & 0xFF00FF) * g + (b & 0xFF00FF) * f) >> 8 & 0xFF00FF) | (((a >> 8 & 0xFF00FF) * g + (b >> 8 & 0xFF00FF) * f) & 0xFF00FF00u);
+}
+void gfx_picture(Image *c, const Image *im, float x, float y, float w, float h) {
+    enum { MOST = 8192 }; static uint32_t line[2][MOST]; static int from[MOST]; static unsigned char part[MOST];
+    if (!im || !im->w) return;
+    int x0, y0, x1, y1, have[2] = { -1, -1 }; bounds(c, x, y, w, h, &x0, &y0, &x1, &y1);
+    if (x1 - x0 > MOST || im->w < 2) { gfx_image(c, im, x, y, w, h, 1); return; }
+    for (int i = 0; i < x1 - x0; i++) {
+        float u = (x0 + i + .5f - x) * im->w / w - .5f; if (u < 0) u = 0; if (u > im->w - 1.004f) u = im->w - 1.004f;
+        from[i] = (int)u; part[i] = (unsigned char)((u - from[i]) * 256); }
+    for (int py = y0; py < y1; py++) {
+        float v = (py + .5f - y) * im->h / h - .5f; if (v < 0) v = 0; if (v > im->h - 1) v = im->h - 1;
+        int r = (int)v, f = (int)((v - r) * 256); uint32_t *to = c->px + py * c->w + x0;
+        for (int k = 0; k < 2; k++) {                          /* the picture's two lines around this one, already as wide as they get */
+            int row = r + k < im->h ? r + k : im->h - 1; const uint32_t *s = im->px + row * im->w;
+            if (have[row & 1] == row) continue;
+            have[row & 1] = row; for (int i = 0; i < x1 - x0; i++) line[row & 1][i] = mix(s[from[i]], s[from[i] + 1], part[i]); }
+        const uint32_t *a = line[r & 1], *b = r + 1 < im->h ? line[(r + 1) & 1] : a;
+        for (int i = 0; i < x1 - x0; i++) to[i] = mix(a[i], b[i], f) | 0xFF000000u; }
+}
+
 void gfx_image_cover(Image *c, const Image *im, float x, float y, float w, float h, float op) {
     if (!im || !im->w) return;
     float s = w / im->w > h / im->h ? w / im->w : h / im->h, dw = im->w * s, dh = im->h * s;

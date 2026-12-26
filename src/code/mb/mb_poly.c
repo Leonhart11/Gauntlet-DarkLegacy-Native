@@ -26,9 +26,19 @@ static const f32 stvals[2][4][2] = {
     { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } },
 };
 
+#ifdef PLATFORM_PC /* a streak for every effect (MAX_EFFECTS); MBNewPoly marks the entry after the last one */
+#define POLY_INSTS 1024
+#define POLY_VERTS (POLY_INSTS * 4)
+static PolyInstance PolyInstanceList[POLY_INSTS + 1];
+static PolyHeader   PolyHeaderList[16];
+static PolyVert     PolyVertPool[POLY_VERTS];
+#else
+#define POLY_INSTS 128
+#define POLY_VERTS 256
 static PolyInstance PolyInstanceList[128];   /* 0x80321C30 (0x1200) */
 static PolyHeader   PolyHeaderList[16]; /* 0x80322E30 (0x100)  */
 static PolyVert     PolyVertPool[512];  /* 0x80322F30 (0x4000) */
+#endif
 static s32          NumPolyInsts;       /* 0x80345300 high-water instance count */
 static s32          NumPolyHeaders; /* 0x80345304 */
 static s16          PolyTypeZMod;      /* 0x80345308 context zmod plus dzmods; never read */
@@ -60,7 +70,7 @@ void MBInitPolys(BOOL create) {
     NumPolyVerts = 0;
 
     if (create) {
-        ctx = MBNewPolyNode(256);
+        ctx = MBNewPolyNode(POLY_VERTS);
         MBPolyDefaultNode.value = ctx;
         ctx->flags |= 4;
     } else {
@@ -111,7 +121,7 @@ PolyInstance* MBNewPoly(PolyContext* node, s32 nverts, s32 texidx, f32* xyz) {
         }
         free++;
     }
-    if (free >= 128) {
+    if (free >= POLY_INSTS) {
         Errorf("PolyInstanceList Full");
         return NULL;
     }

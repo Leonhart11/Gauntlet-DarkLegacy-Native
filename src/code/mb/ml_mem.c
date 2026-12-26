@@ -96,6 +96,7 @@ void serve_io(void)
     }
 }
 
+#ifndef PC_PTR8
 static inline int* MBFindInWad(int* wad, int tag)
 {
     int* entry;
@@ -133,6 +134,7 @@ void* MBGetFromWad(void* wad, u32 tag, s32* length)
     }
     return (void*)result[1];
 }
+#endif
 
 /* set up a WAD table for a loaded file at base: swap the TOC offset, count
  * and entries in place and relocate the entry offsets; 0 if already done */
@@ -164,6 +166,43 @@ typedef struct MbSwapWorkspace {
 } while (0)
 #endif
 
+#ifdef PC_PTR8
+/* the file stays as it is: {offset of the entries, their number} at its start, entry = {key, ofs, size, pad} */
+u8 MBSetupWad(void* wad, char* base)
+{
+    sptr* words = (sptr*)wad;
+
+    if (words == NULL) {
+        return 0;
+    }
+    words[0] = (sptr)base;
+    words[1] = ((u32*)base)[1];
+    words[2] = (sptr)(base + ((u32*)base)[0]);
+    return 1;
+}
+
+void* MBGetFromWad(void* wad, u32 tag, s32* length)
+{
+    sptr* words = (sptr*)wad;
+    u32* entry;
+    sptr n;
+
+    if (words != NULL) {
+        for (n = 0, entry = (u32*)words[2]; n < words[1]; n++, entry += 4) {
+            if (entry[0] == tag) {
+                if (length != NULL) {
+                    *length = entry[2];
+                }
+                return (u8*)words[0] + entry[1];
+            }
+        }
+    }
+    if (length != NULL) {
+        *length = 0;
+    }
+    return NULL;
+}
+#else
 u8 MBSetupWad(void* wad, char* base)
 {
     int* words = (int*)wad;
@@ -191,6 +230,7 @@ u8 MBSetupWad(void* wad, char* base)
     }
     return 1;
 }
+#endif
 
 /* open a file into the async handle slot */
 MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destbufsize,
@@ -246,6 +286,9 @@ MLFILE* StartFileRead(const char* dir, const char* name, int XXXstart, int destb
         size += 0x10 - (size & 0xf);
     }
     strncpy(f->filename, fullpath, 0x100);
+#ifdef PC_PTR8
+    pc_native_forget(destbuf, size);
+#endif
     f->destbuf = destbuf;
     f->destbufsize = destbufsize;
     sceLseek(fd, 0, 0);
@@ -352,7 +395,7 @@ void InitMemHandler(void)
     memset(mem_pool, 0, MEM_BYTES);
     LogfilePrintf("Available Memory = %d\n", MEM_BYTES);
     mem_count = 0;
-    mem_pool = (u8*)(((u32)mem_pool + 0x3f) & 0xffffffc0);
+    mem_pool = (u8*)(((uptr)mem_pool + 0x3f) & ~(uptr)0x3f);
     MEM_BYTES = (MEM_BYTES & 0xffffffc0) - 0x40;
     InitMemHandlerClearLocks();
     finfo_list[0].done = FINFO_FREE;
@@ -391,6 +434,9 @@ void FreeUnlockedMem(int level)
     int i;
 
     mem_count = mem_lock_count[level];
+#ifdef PC_PTR8
+    pc_native_forget(mem_pool + mem_count, MEM_BYTES - mem_count);
+#endif
     for (i = level + 1; i < 8; i++) {
         mem_lock_count[i] = 0;
     }
@@ -453,8 +499,8 @@ void* AllocMem32(int amt)
 
 void* AllocHiMem(u32 amount)
 {
-    u32 tmp;
-    u32 result;
+    uptr tmp;
+    uptr result;
 
     if (mem_reserved != 0) {
         bp_error_rgb = 0x808000;
@@ -468,8 +514,8 @@ void* AllocHiMem(u32 amount)
         FatalErrorf("AllocHiMem failed: %d bytes, exceeds free by %d bytes",
                     amount, (mem_count + amount) - MEM_BYTES);
     }
-    tmp = ((u32)mem_pool + MEM_BYTES) - amount;
-    result = tmp & 0xffffff80;
+    tmp = ((uptr)mem_pool + MEM_BYTES) - amount;
+    result = tmp & ~(uptr)0x7f;
     amount += tmp - result;
     MEM_BYTES -= amount;
     himem_alloced += amount;
@@ -642,6 +688,9 @@ int xReadFileSection(const char* dir, const char* name, int maxsize, void* dest)
     if (maxsize <= 0 || maxsize > size) {
         maxsize = size;
     }
+#ifdef PC_PTR8
+    pc_native_forget(dest, maxsize);
+#endif
     read = sceRead(fd, dest, maxsize);
     sceClose(fd);
     return read;

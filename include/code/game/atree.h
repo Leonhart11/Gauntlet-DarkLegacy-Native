@@ -82,7 +82,24 @@ typedef struct atreeheader {
     /* 0x14 */ s32 numseqs;
     /* 0x18 */ char prefix[30];
     /* 0x36 */ s16 model;
+#ifdef PC_PTR8 /* where the file has the three; a node's offset counts from there */
+    uptr file[3]; /* seq, animheader, oanimheader */
+#endif
 } atreeheader; /* 0x38 */
+
+/* The records behind a list pointer. With 8-byte pointers that pointer still names the loaded file, and SetupAtreeList
+ * keeps the list and its trees apart from it (pc_native.h); NULL before that. */
+#ifdef PC_PTR8
+typedef struct PcAtreeList {
+    atreelist list;
+    atreeheader trees[1];
+} PcAtreeList;
+#define ATREE_LIST(p) ((atreelist *)pc_native_find(p))
+#define ATREE_TREE(p, idx) (&((PcAtreeList *)(p))->trees[idx])
+#else
+#define ATREE_LIST(p) (p)
+#define ATREE_TREE(p, idx) ((atreeheader *)((u8 *)(p) + (p)->atreeinfo[idx].offset))
+#endif
 
 /* Xbox WORLDPSYS (0x138): a particle-system record from the game data
  * (anim.ps2 psys table, worlds.ps2 worldpsys; AtreeXlatPSys swaps it).
@@ -161,7 +178,7 @@ void AtreeRemoveNodeChild(anode *child);
 void AtreeRemoveNodeSub(struct anode *anode);
 anode *AtreeRemoveNode(struct anode *anode, s32 delchildren, struct anode *root);
 anode *AtreeInitSub(struct atreeheader *atreeheader, struct atree *atree, char *prefix, s32 flags, s32 fatal);
-void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, s32 *info, anodeinfo *nodeinfo, s32 model);
+void AtreeNodeInit(struct anode *anode, struct anode *parent, char *mbdesc, sptr *info, anodeinfo *nodeinfo, s32 model);
 void AtreeNodeInsert(struct anode *anode, struct anode *parent, struct anode *root);
 anode *AtreeCreateNodes(s32 num);
 animdata *GetAnimData(void);
@@ -185,7 +202,7 @@ void AtreeInitLists(s32 level);
 s32 AtreeFindSeq(struct atree *atree, char *desc);
 s32 AtreeHeaderFindSeq(atreeheader *atreehdr, char *desc);
 s32 AtreeFindNodeIdx(char *anodeinfo, s32 nanodes, char *desc, s32 maxlen);
-s32 AtreeFindNode(struct atree *atree, char *desc, s32 maxlen);
+sptr AtreeFindNode(struct atree *atree, char *desc, s32 maxlen);
 void InitTexMods(atreelist *list, s32 model);
 s32 FindTexMod(atreelist *list, const char *name, TEXMOD **tmod);
 void DoTexMods(atreelist *list);

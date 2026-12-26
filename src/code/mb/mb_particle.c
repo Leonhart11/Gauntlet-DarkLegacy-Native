@@ -325,10 +325,10 @@ void setAngle(Psys* psys, f32 a);
 
 
 void* createPsysNode();  /* 4 params; two callers pass only three */
-mbnode* MBNewPsysDescrip(s32 mtx, u32 parent, s32 flags, void* descr);
-mbnode* MBPsysFirework(s32 mtx, s32 parent, f32 radius, f32 delay, s32 count, s32 color0, s32 color1, s32 color2,
+mbnode* MBNewPsysDescrip(sptr mtx, uptr parent, s32 flags, void* descr);
+mbnode* MBPsysFirework(sptr mtx, sptr parent, f32 radius, f32 delay, s32 count, s32 color0, s32 color1, s32 color2,
                          f32 width0, f32 width1, f32 width2);
-mbnode* MBPsysFlame(s32 mtx, s32 parent, f32* direction, f32 duration, f32 radius, f32 length);
+mbnode* MBPsysFlame(sptr mtx, sptr parent, f32* direction, f32 duration, f32 radius, f32 length);
 
 
 typedef struct PsysList {
@@ -749,6 +749,22 @@ phaseD:
             psys_projpix_y = psys_proj16pix_y / 16.0f;
             psys_proj_top = -1.0f - psys_proj16pix_y;
             psys_proj_bot = 1.0f + psys_proj16pix_y;
+#ifdef PLATFORM_PC
+            {   /* the PC's view can be wider than 4:3 and reach down behind the status panels: the edges of the view
+                 * that pbProjCalc culls with (pb_window.c), 1 for the original's */
+                PBWINDOW* win = g->cwin_p;
+                f32 x = win->hva_sin_x / win->hva_cos_x * win->projection[0][0] - 1.0f;
+                f32 y = win->hva_sin_y / win->hva_cos_y * -win->projection[1][1] - 1.0f;
+                if (x > 0.001f) {
+                    psys_proj_left -= x;
+                    psys_proj_right += x;
+                }
+                if (y > 0.001f) {
+                    psys_proj_top -= y;
+                    psys_proj_bot += y;
+                }
+            }
+#endif
         }
         p->p_nactive = 0;
         if (oldest != NULL) {
@@ -858,7 +874,10 @@ void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width)
     s32 TexHeight;
     GXColor c;
 
-    if (psys_num_rendered <= 0x800) {
+#ifndef PLATFORM_PC /* no limit there: every particle that lives is drawn, in the Party Cameras' windows too */
+    if (psys_num_rendered <= 0x800)
+#endif
+    {
         f32 ProjX1;
         f32 ProjY1;
         f32 ProjX2;
@@ -890,24 +909,35 @@ void DrawPsysSub(f32 *pos, u32 color, s32 texidx, s32 texw, s32 texh, f32 width)
         }
         ProjX1 = xpos_cam1[0] * mgr->cwin_p->projection[0][0] / xpos_cam1[2];
         ProjY1 = xpos_cam1[1] * mgr->cwin_p->projection[1][1] / xpos_cam1[2];
+#ifndef PLATFORM_PC
         if (ProjX1 < psys_proj_left || ProjX1 >= psys_proj_right) {
             return;
         }
         if (ProjY1 < psys_proj_top || ProjY1 >= psys_proj_bot) {
             return;
         }
+#endif
         VecScaleAdd(p, cam, width, pos);
         VecScaleAdd(p, cam + 4, width, p);
         sceVu0CopyVectorXYZ(q, p);
         sceSamp0MultVec(xpos_cam2, gCameraMtx, q);
         ProjX2 = xpos_cam2[0] * mgr->cwin_p->projection[0][0] / xpos_cam2[2];
         ProjY2 = xpos_cam2[1] * mgr->cwin_p->projection[1][1] / xpos_cam2[2];
+#ifndef PLATFORM_PC
         if (ProjX2 < psys_proj_left || ProjX2 >= psys_proj_right) {
             return;
         }
         if (ProjY2 < psys_proj_top || ProjY2 >= psys_proj_bot) {
             return;
         }
+#else
+        /* the original drops a particle as soon as one corner is 5% outside the view, so a large flame went out while
+         * half of it was still to be seen: here only one that lies outside as a whole */
+        if ((ProjX1 < psys_proj_left && ProjX2 < psys_proj_left) || (ProjX1 >= psys_proj_right && ProjX2 >= psys_proj_right) ||
+            (ProjY1 < psys_proj_top && ProjY2 < psys_proj_top) || (ProjY1 >= psys_proj_bot && ProjY2 >= psys_proj_bot)) {
+            return;
+        }
+#endif
         {
             f32 d = ProjX2 - ProjX1;
             if (d < 0.0f) {
@@ -1153,7 +1183,7 @@ static inline void getConeDirCopy(f32 *newvec, f32 (*mmtx)[4], f32 a, f32 *dir, 
     newvec[2] = pitch_cos * dir[2] + yaw_cos * o1[2] + yaw_sin * o2[2];
 }
 
-s32 getNewDirConeUnique(Psys *psys, s32 mmtx, s32 p_idx) {
+s32 getNewDirConeUnique(Psys *psys, sptr mmtx, s32 p_idx) {
     s32 idx;
     f32 o1[3];
     f32 o2[3];
@@ -1170,7 +1200,7 @@ s32 getNewDirConeUnique(Psys *psys, s32 mmtx, s32 p_idx) {
 }
 
 
-s32 getNewDirConeShare(Psys *psys, s32 mmtx)
+s32 getNewDirConeShare(Psys *psys, sptr mmtx)
 {
   s32 idx;
   f32 o1[4];
@@ -1302,7 +1332,7 @@ s32 getNewDirSphere(Psys *psys) {
     return idx;
 }
 
-s32 getNewDirFrame(Psys *psys, s32 mmtx, s32 p_idx) {
+s32 getNewDirFrame(Psys *psys, sptr mmtx, s32 p_idx) {
     PsysModuleGlobals *s = &psi;
     s32 idx;
 
@@ -1323,7 +1353,7 @@ s32 getNewDirSingle2(void) {
     return 0;
 }
 
-s32 getNewDirSingle1(Psys *psys, s32 mmtx, s32 p_idx) {
+s32 getNewDirSingle1(Psys *psys, sptr mmtx, s32 p_idx) {
     psys->dir_func = (PsysDirFunc)getNewDirSingle2;
     psys->flags &= ~8;
     getCurrentDir(psys, (f32 *)mmtx, psys->init_dir_lst[0]);
@@ -1406,13 +1436,17 @@ f32 getSinCos(f32 *cos_ptr, f32 as) {
     return as * u + as;
 }
 
-static inline s32 psysVisibleTest(Psys *p, s32 mtx) {
+static inline s32 psysVisibleTest(Psys *p, sptr mtx) {
     s32 visible;
 
     if (p->e_phase >= 6U) {
         visible = 1;
     } else {
+#ifdef PLATFORM_PC
+        visible = pc_near_view((f32 *)mtx, p->max_dist);
+#else
         visible = MBWorldSphereVisible((f32 *)(mtx + 0x30), p->max_dist);
+#endif
     }
     p->e_isvis = visible;
     if ((visible == 0) && (p->p_nactive != 0)) {
@@ -1421,14 +1455,14 @@ static inline s32 psysVisibleTest(Psys *p, s32 mtx) {
     return visible;
 }
 
-s32 MBDrawPsysTest(mbnode *node, s32 mat) {
+s32 MBDrawPsysTest(mbnode *node, sptr mat) {
     if (psysVisibleTest(node->data.psys, mat) != 0) {
         return 1;
     }
     return 0;
 }
 
-s32 MBTraversePsys(mbnode *node, s32 mtx) {
+s32 MBTraversePsys(mbnode *node, sptr mtx) {
     Psys *p;
     PsysModuleGlobals *g;
 
@@ -1503,7 +1537,19 @@ static void setupNewPMode(Psys* psys) {
     f32 el;
     f32 t;
     f32 pt;
+#ifdef PC_PTR8
+    PsysModuleGlobals* pi = &psi;
+#define PSI_MAX_ENTRIES pi->maxEntries
+#define PSI_DIR_ENTRIES pi->directionEntries
+#define PSI_POS_USAGE pi->positionUsage
+#define PSI_WORLD_BYTES pi->pool.world_bytes
+#else
     s32*  pi = (s32*)psyspreset_list;
+#define PSI_MAX_ENTRIES pi[34]
+#define PSI_DIR_ENTRIES pi[35]
+#define PSI_POS_USAGE pi[36]
+#define PSI_WORLD_BYTES pi[25]
+#endif
     u16 fl = psys->flags;
     s32 posUse;
     s32 hasDir;
@@ -1771,13 +1817,13 @@ static void setupNewPMode(Psys* psys) {
         break;
     case 2:
     case 3:
-        nDir = pi[34];
+        nDir = PSI_MAX_ENTRIES;
         { void* tt = (void*)getNewDirSphere;
         dirFn = tt; }
-        psys->init_dir_lst = (f32(*)[3])pi[35];
+        psys->init_dir_lst = (f32(*)[3])PSI_DIR_ENTRIES;
         hasDir = 0;
         dirCap = nDir;
-        psys->dir_use_lst = (u8*)pi[36];
+        psys->dir_use_lst = (u8*)PSI_POS_USAGE;
         break;
     case 4:
     {
@@ -1845,7 +1891,7 @@ static void setupNewPMode(Psys* psys) {
     }
 
     bits = 0;
-    if (psys->init_dir_lst == (f32(*)[3])pi[35]) {
+    if (psys->init_dir_lst == (f32(*)[3])PSI_DIR_ENTRIES) {
         bits |= 1;
     }
     if (0.0 != psys->p_drag) {
@@ -1887,7 +1933,7 @@ static void setupNewPMode(Psys* psys) {
     total += posUse;
     if (psys->worldname != NULL) {
         buf = AllocMem(total);
-        pi[25] += total;
+        PSI_WORLD_BYTES += total;
     } else {
         buf = allocPsysMem(total, psys->id);
     }
@@ -2036,7 +2082,7 @@ void setupParms(Psys *psys) {
  * entry 0), remove != 0 removes every copy of node; returns the top or 0. The
  * Xbox map puts the static `list` (0x190 bytes) and `cnt` right after
  * MBPsysSetDebugNode, matching debug_node_list and debug_node_cnt. */
-s32 MBPsysSetDebugNode(u32 node, s32 clear) {
+uptr MBPsysSetDebugNode(uptr node, s32 clear) {
     s32 i;
     s32 j;
 
@@ -2063,12 +2109,12 @@ s32 MBPsysSetDebugNode(u32 node, s32 clear) {
         }
     }
     if (debug_node_cnt > 0) {
-        return (s32)debug_node_list[debug_node_cnt - 1];
+        return (sptr)debug_node_list[debug_node_cnt - 1];
     }
     return 0;
 }
 
-mbnode *MBNewWorldPsys(s32 mtx, void *parent, WORLDPSYS *wpsys, s32 dynamic, char *name, f32 *e_dir) {
+mbnode *MBNewWorldPsys(sptr mtx, void *parent, WORLDPSYS *wpsys, s32 dynamic, char *name, f32 *e_dir) {
     Psys *data;
     mbnode *obj;
 
@@ -2333,7 +2379,7 @@ static inline void normalize(f32 *out, f32 *in) {
     out[1] = y;
     out[2] = z;
 }
-mbnode *MBPsysFlame(s32 mtx, s32 parent, f32 *direction, f32 duration, f32 radius, f32 length) {
+mbnode *MBPsysFlame(sptr mtx, sptr parent, f32 *direction, f32 duration, f32 radius, f32 length) {
     PsysDataView *g = (PsysDataView *)psyspreset_list;
 
     if (length <= 0.0f) {
@@ -2370,7 +2416,7 @@ mbnode *MBPsysFlame(s32 mtx, s32 parent, f32 *direction, f32 duration, f32 radiu
     return MBNewPsysDescrip(mtx, parent, 0, &g->presets.flame);
 }
 
-mbnode *MBPsysFirework(s32 mtx, s32 parent, f32 radius, f32 delay, s32 count, s32 color0, s32 color1, s32 color2, f32 width0, f32 width1, f32 width2) {
+mbnode *MBPsysFirework(sptr mtx, sptr parent, f32 radius, f32 delay, s32 count, s32 color0, s32 color1, s32 color2, f32 width0, f32 width1, f32 width2) {
     PsysDataView *g = (PsysDataView *)psyspreset_list;
     mbnode *r;
 
@@ -2512,14 +2558,14 @@ static inline void MBPsysSetEForever(mbnode *node) {
 }
 
 
-mbnode *MBNewPsysDescrip(s32 mtx, u32 parent, s32 flags, void *descr) {
+mbnode *MBNewPsysDescrip(sptr mtx, uptr parent, s32 flags, void *descr) {
     PsysDataView *g = (PsysDataView *)psyspreset_list;
     PsysDescrip *p = descr;
     Psys *psys;
     mbnode *obj;
 
     if (p->fields_used & 8) {
-        parent = (u32)p->parent;
+        parent = (uptr)p->parent;
     }
     if (parent == 0) {
         return NULL;
@@ -2659,7 +2705,7 @@ mbnode *MBNewPsysDefault(void *mtx, void *parent, s32 flags, s32 dynamic) {
 }
 
 
-void *createPsysNode(s32 mtx, s32 parent, s32 world, s32 dynamic) {
+void *createPsysNode(sptr mtx, sptr parent, s32 world, s32 dynamic) {
     PsysModuleGlobals *g = &psi;
     mbnode *obj;
     Psys *psys;
@@ -2701,8 +2747,8 @@ static inline PBGLOBAL *psysWinGlobals(void) {
     return pbg;
 }
 
-static inline u32 psysRomTex(PBGLOBAL *mgr, long id) {
-    return (u32)&mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
+static inline uptr psysRomTex(PBGLOBAL *mgr, long id) {
+    return (uptr)&mgr->model_p->info[id >> 16].header->romtexs[id & 0xFFFF];
 }
 
 void *allocPsys(s32 world)
@@ -2758,7 +2804,7 @@ void *allocPsys(s32 world)
   }
   }
 
-  if (((u32)s->defaultTexXp == 0) || ((u32)s->defaultTexA == 0))
+  if (((uptr)s->defaultTexXp == 0) || ((uptr)s->defaultTexA == 0))
   {
     s32 a = MBOX_FindTexture("particle2_a", 0);
     s32 b = MBOX_FindTexture("particle2_xp", 0);
@@ -2949,7 +2995,7 @@ static inline void newDebugPsys(PsysDataView *b, void *descr) {
     if (r == NULL) {
         r = (void *)MBPsysSetDebugNode(0, 0);
     }
-    x->debug_node = MBNewPsysDescrip(0, (s32)r, 0, descr);
+    x->debug_node = MBNewPsysDescrip(0, (sptr)r, 0, descr);
 }
 
 static inline void flushPendingDebugPsys(PsysDataView *b, PsysModuleGlobals *s) {
@@ -3085,7 +3131,7 @@ void *allocPsysMem(s32 size, s32 id) {
         return NULL;
     }
     start = heap->next;
-    bsize = (size + 0x1F) & ~0xF;
+    bsize = (size + (s32)sizeof(PsysMemBlock) + 0xF) & ~0xF;
     blk = start;
     for (;;) {
         if (blk->bytes >= bsize) {
@@ -3116,7 +3162,7 @@ void *allocPsysMem(s32 size, s32 id) {
         blk->bytes = -bsize;
         heap->alloc_cnt++;
         heap->free_bytes -= bsize;
-        return (u8 *)blk + 0x10;
+        return (u8 *)blk + sizeof(PsysMemBlock);
     }
     if (blk->next == NULL) {
         heap->next = heap->frst;
@@ -3128,7 +3174,7 @@ void *allocPsysMem(s32 size, s32 id) {
     heap->alloc_cnt++;
     heap->free_cnt--;
     heap->free_bytes -= n;
-    return (u8 *)blk + 0x10;
+    return (u8 *)blk + sizeof(PsysMemBlock);
 }
 
 
@@ -3146,7 +3192,7 @@ void freePsysMem(void *ptr) {
     s32 psize;
 
     heap = &psi.pool;
-    blk = (PsysMemBlock *)((u8 *)ptr - 0x10);
+    blk = (PsysMemBlock *)((u8 *)ptr - sizeof(PsysMemBlock));
     nextbytes = 0;
     psize = 0;
     size = -blk->bytes;
@@ -3158,7 +3204,7 @@ void freePsysMem(void *ptr) {
             err = 1;
             goto error;
         }
-        if ((u8 *)blk + size != (u8 *)((u32)heap->addr + heap->pool_bytes)) {
+        if ((u8 *)blk + size != (u8 *)((uptr)heap->addr + heap->pool_bytes)) {
             err = 0xB;
             goto error;
         }
@@ -3189,8 +3235,12 @@ void freePsysMem(void *ptr) {
             goto error;
         }
     } else {
+#ifdef PC_PTR8
+        if (prev->next != blk) {
+#else
         psize = (s32)prev->next;
         if ((PsysMemBlock *)psize != blk) {
+#endif
             err = 5;
             goto error;
         }
@@ -3213,12 +3263,12 @@ void freePsysMem(void *ptr) {
     if (mnext != NULL) {
         nextCopy = mnext->next;
         next = nextCopy;
-        ((PsysMemBlock *)((u8 *)ptr - 0x10))->next = next;
-        heap->next = (PsysMemBlock *)((u8 *)ptr - 0x10);
+        ((PsysMemBlock *)((u8 *)ptr - sizeof(PsysMemBlock)))->next = next;
+        heap->next = (PsysMemBlock *)((u8 *)ptr - sizeof(PsysMemBlock));
         if (next != NULL) {
-            nextCopy->prev = (PsysMemBlock *)((u8 *)ptr - 0x10);
+            nextCopy->prev = (PsysMemBlock *)((u8 *)ptr - sizeof(PsysMemBlock));
         } else {
-            heap->last = (PsysMemBlock *)((u8 *)ptr - 0x10);
+            heap->last = (PsysMemBlock *)((u8 *)ptr - sizeof(PsysMemBlock));
         }
         size += nextbytes;
         heap->free_cnt--;
@@ -3282,12 +3332,24 @@ void initPresetList(void) {
 
 
 
+#ifdef PLATFORM_PC
+/* 1: no particles are set up, or their memory is gone (MBOX_ResetUnlockedModels 0). Never set them up again while they are in use:
+ * the old ones still in the scene then end up in the new lists, which become a circle */
+int pc_psys_none = 1;
+static u8* pc_psys_block;   /* where they go then, apart from the game's memory */
+#endif
 void MBInitPsys(void) {
     PsysDataView *g = (PsysDataView *)psyspreset_list;
     u32 *psize = &g->psi.pool.free_bytes;
     PsysModuleGlobals *m = &g->psi;
     s32 size;
     s32 *q;
+#ifdef PLATFORM_PC
+    extern int pc_tree_generation;   /* mb_tree.c */
+
+    pc_tree_generation++;
+    pc_psys_none = 0;
+#endif
 
     g->psi.list = NULL;
     g->psi.active = 0;
@@ -3300,27 +3362,81 @@ void MBInitPsys(void) {
     g->psi.frameFrac = 0.0f;
     *(s32 *)(psd + 20) = 0; /* psd's type is not recovered */
     g->psi.pool.world_bytes = 0;
+#ifdef PLATFORM_PC
+    size = 0x400000; /* some 1500 particle systems at once */
+#else
     size = 120000;
+#endif
     g->psi.pool.pool_bytes = size;
     *psize = size;
     g->psi.pool.free_cnt = 1;
     g->psi.pool.alloc_cnt = 0;
+#ifdef PLATFORM_PC
+    if (pc_psys_block != NULL) {
+        g->psi.pool.addr = (void*)pc_psys_block;
+    } else
+#endif
     g->psi.pool.addr = AllocMem(size);
     g->psi.pool.next = g->psi.pool.addr;
     g->psi.pool.frst = g->psi.pool.addr;
     g->psi.pool.last = g->psi.pool.addr;
     q = (s32 *)&g->psi.pool.next;
     q = *(s32 **)q;
+#ifdef PC_PTR8
+    memset(q, 0, sizeof(PsysMemBlock));
+    q[0] = *psize;
+#else
     q[0] = *psize;
     q[1] = 0;
     q[2] = 0;
     q[3] = 0;
+#endif
     if (m->maxEntries == 0) {
         m->maxEntries = 1023;
     }
     size = m->maxEntries;
-    m->directionEntries = AllocMem(size * 12);
-    m->positionUsage = AllocMem(size);
+#ifdef PLATFORM_PC
+    if (pc_psys_block != NULL) {   /* the game frees its own memory with the next level and keeps the particles */
+        m->directionEntries = pc_psys_block + 0x400000;
+        m->positionUsage = pc_psys_block + 0x400000 + size * 12;
+    } else
+#endif
+    {
+        m->directionEntries = AllocMem(size * 12);
+        m->positionUsage = AllocMem(size);
+    }
     memset(m->positionUsage, 0, size);
     initPresetList();
 }
+
+#ifdef PLATFORM_PC
+/* between 1 and 0 the particles' time is the real one, in their steps of 1/30 s, and not the game's, which menus stop */
+void pc_psys_clock(int on) {
+    double host_seconds(void);
+    PsysModuleGlobals* s = &((PsysDataView*)psyspreset_list)->psi;
+    static s32 frame;
+    static f32 frac;
+
+    if (on) {
+        double now = host_seconds() * 30;
+        frame = s->frame;
+        frac = s->frameFrac;
+        s->frame = (s32)now;
+        s->frameFrac = (f32)(now - (s32)now);
+    } else {
+        s->frame = frame;
+        s->frameFrac = frac;
+    }
+}
+/* particles for the bind screen's window, also in the menus before a level */
+void pc_psys_ready(void) {
+    static u8* block;
+
+    if (!pc_psys_none) return;
+    if (block == NULL) block = malloc(0x400000 + 1023 * 13);   /* the pool and MBInitPsys' two tables */
+    if (block == NULL) return;
+    pc_psys_block = block;
+    MBInitPsys();
+    pc_psys_block = NULL;
+}
+#endif

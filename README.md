@@ -1,11 +1,11 @@
 # Gauntlet: Dark Legacy, native PC version
 
-This project preserves the GameCube version of Gauntlet: Dark Legacy and builds a native Windows version on top of it,
-with quality of life improvements and modern multiplayer, while keeping the spirit of the original game.
+This project preserves the GameCube version of Gauntlet: Dark Legacy and builds native Windows and Linux versions on top
+of it, with quality of life improvements and modern multiplayer, while keeping the spirit of the original game.
 
 It is a fork of [TechLovin's matching decompilation](https://github.com/TechLovin/gauntlet-dark-legacy-gune5d), which
-turned the whole game back into C/C++ source code. The PC version is that source code compiled for Windows, not an
-emulator.
+turned the whole game back into C/C++ source code. The PC version is that source code compiled for Windows and Linux, not
+an emulator.
 
 **You need your own copy of the game** (GameCube, USA, Revision 1, disc ID `GUNE5D`). No game files are included here.
 
@@ -13,6 +13,7 @@ emulator.
 
 - **PC version: beta.** Get it from [Releases](https://github.com/Leonhart11/Gauntlet-DarkLegacy-Native/releases). Expect
   bugs.
+- **Linux and Steam Deck: new in 1.0.0-beta5.** A native program, without Wine or Proton. Played on a Steam Deck so far.
 - **Online play: early.** It works, but has had little testing between real homes.
 - **Decompilation: complete.** The GameCube build still produces a `main.dol` identical to the original, byte for byte.
 
@@ -21,13 +22,14 @@ emulator.
 **Picture**
 - Windowed or fullscreen, widescreen 3D view, and render scale up to 400%
 - Real frame rates from 30 to 240, or unlimited, with the game running at its original speed
-- The camera trails the hero as in the original at every frame rate, or stays close with Camera: Tight in Game Options
+- The camera trails the hero as in the original at every frame rate
 - Anti-aliasing, texture filtering, VSync, UI scale, brightness, contrast, saturation and gamma
 
 **Controls**
 - Keyboard and mouse, with the hero facing the pointer or the direction of movement
 - Xbox, PlayStation, Switch Pro and most other controllers, with rumble
-- Button mapping in the game and in the launcher, and button prompts that match your device and your own keys
+- Button mapping with pictures of your controller or keyboard in the game and in the launcher, with a small window to try
+  your buttons in, and button prompts that match your device and your own keys
 - Mouse support in the menus, including volume bars you can drag, with a gauntlet pointer in your hero's color and a choice
   of four finishes
 - Players join with Start on any free device, also from the tower's pages and in the middle of a level, and can change device
@@ -36,6 +38,9 @@ emulator.
 **Co-op for up to 8 players**, on one PC, online or mixed
 - Four new hero colors anyone can pick: teal, purple, orange and white. The narrator says their names too
 - When a hero finds a crystal, claw or rune, every hero who gets credit for it sees their own count
+- Special items: a bar of twelve slots that turns above your panel, or the same slots as a grid you steer with the D-pad (A uses,
+  B closes), or the original. Both hide when you stop. Each player picks one for the keyboard and one for the controller in Controls, and can
+  keep slots for the items they choose (Bar Slots or Grid Slots)
 - When a hero waits at a level's exit, the others can press Close Items (F, or D-pad down) to teleport beside it. Not in boss
   fights or bonus levels
 
@@ -53,7 +58,7 @@ Each of these can be switched off:
 - Host a match, browse open matches, quick join, or join with an invite code or address
 - Optional passwords, a waiting room where friends say when they are ready, and muting or removing players
 - A text chat from the waiting room into the game: Tab opens it, Enter sends, and it fades out again. While it is open,
-  drag it anywhere and pull its corner to resize it. Turn it off in Game Options
+  drag it anywhere and pull its corner to resize it
 - Levels start once everyone has loaded, and everyone goes into bonus levels and comes back together
 - You hear the players near you, and they fade out with distance
 - Movies between the levels start and end together; more than half of the heroes must press a button to skip one
@@ -72,7 +77,7 @@ Each of these can be switched off:
 
 - A relay for online connections that can't be made directly
 
-## Installing
+## Installing on Windows
 
 You need 64-bit Windows 10 or 11, a graphics card with OpenGL 3.3, about 2.5 GB of free space and your own disc (USA,
 Revision 1) as a `.iso`, `.gcm` or `.ciso` image, or as an extracted folder. Convert `.rvz` and `.gcz` to ISO in Dolphin
@@ -88,6 +93,20 @@ When a new version is out, press the **Get** button at the bottom left of the la
 and keeps your saves and settings.
 
 Share the release zip, never the game folder it makes: that contains data from your disc.
+
+## Installing on Linux and the Steam Deck
+
+You need a 64-bit Intel or AMD PC with OpenGL 3.3 and SDL2, or a Steam Deck, about 1.5 GB of free space and your own disc (USA,
+Revision 1) as a `.iso`, `.gcm` or `.ciso` image.
+
+1. Download `GauntletDL-Native-v<version>-linux-x64.tar.gz` from
+   [Releases](https://github.com/Leonhart11/Gauntlet-DarkLegacy-Native/releases) and extract it into a folder of its own. On a
+   Steam Deck, do this in Desktop Mode.
+2. Start `GauntletLauncher`. On **Set up**, press **START SETUP**. It looks for your disc image by itself.
+3. Press **PLAY**.
+
+To play in Gaming Mode, right-click `GauntletLauncher` and choose Add to Steam. The file that ends in `-no-launcher` holds only the
+game: start `gauntlet_dl`, and it finds your disc image itself. `README.txt` in each download has the details.
 
 ## Optional HD art
 
@@ -124,6 +143,8 @@ To compile only the program while working on the code, put your `main.dol` in pl
 `python port/build_pc.py --toolchain <llvm-mingw folder>`. Changes to the game's source for the PC stay behind
 `#ifdef PLATFORM_PC`, so the GameCube build still matches.
 
+- The Linux version is built on Linux from the same source: `python3 port/tools/unix_sysroot.py <folder>` once, then
+  `python3 port/tools/package_linux.py --sysroot <folder>` builds it and makes both downloads.
 - `port\tools\package.ps1 -Llvm <llvm-mingw folder>` builds the release zip. The launcher's updates need the release's tag to be
   `v` plus `port/version.txt`, and the zip published as it is, under its own name. Never replace a published zip: raise the
   version instead.

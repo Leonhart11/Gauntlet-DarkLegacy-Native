@@ -227,6 +227,17 @@ static void pc_render_plain(MBTextMsg* msg, MBBlitCell* ent) {
 }
 #endif
 
+#ifdef PLATFORM_PC
+void pc_text_labels(void (*place)(MBTextMsg* msg)) {
+    s32 i;
+    for (i = 0; i < message_count; i++) {
+        if (messages[i].label != NULL) {
+            place(&messages[i]);
+        }
+    }
+}
+#endif
+
 void MBUnlockMessages(s32 level) {
     message_lock_level = level - 1;
     if (message_lock_level < 0) {
@@ -294,6 +305,9 @@ void MBRenderText(void)
     s32 glyphValue;
     MBTextMsg* msg;
     u32 ch;
+#ifdef PLATFORM_PC
+    f32 left;
+#endif
 
     if (fonts_just_removed) {
         fonts_just_removed = 0;
@@ -444,6 +458,9 @@ void MBRenderText(void)
                         MBBlitSetTex((MBBlit *)ent, -1, extra);
                     }
                 }
+#ifdef PLATFORM_PC
+                left = msg->fx + (x - msg->x);   /* the letter's own place, for a text with an exact one */
+#endif
                 ent->x = (s16)(s32)(0.5 + (f32)x * wg->blit_p->scale_x);
                 ent->y = (s16)(s32)(0.5 + (f32)y * wg->blit_p->scale_y);
                 ent->depth = (s32)(32.0 * msg->z);
@@ -458,9 +475,20 @@ void MBRenderText(void)
                 }
                 x += (s32)((f32)glyph * msg->xspace);
 #ifdef PLATFORM_PC
+                if (msg->exact) {
+                    pc_letter_box[0] = left * wg->blit_p->scale_x;
+                    pc_letter_box[1] = (msg->fy + (y - baseY)) * wg->blit_p->scale_y;
+                    if (msg->flags & 0x4000) {
+                        pc_letter_box[0] -= sx;
+                        pc_letter_box[1] -= sy;
+                    }
+                    pc_letter_box[2] = ent->width;
+                    pc_letter_box[3] = ent->height;
+                }
                 pc_blit_letter = 1;   /* a letter has only the start of an MBBlit */
                 DrawBlit((MBBlit*)ent);
                 pc_blit_letter = 0;
+                pc_letter_box[2] = 0;
 #else
                 DrawBlit((MBBlit*)ent);
 #endif
@@ -568,6 +596,8 @@ MBTextMsg* MBDrawSysText(s32 x, s32 y, char* str) {
     e->color = fontColor;
     e->flags = fontFlags;
 #ifdef PLATFORM_PC
+    e->exact = 0;
+    e->label = NULL;
     e->flags |= pc_cols_now();
 #endif
     e->seq = -1;
@@ -681,6 +711,8 @@ MBTextMsg* MBDrawText(s32 x, s32 y, const char* str) {
     e->color = fontColor;
     e->flags = fontFlags;
 #ifdef PLATFORM_PC
+    e->exact = 0;
+    e->label = NULL;
     e->xscale *= fit;
     e->yscale *= fit;
     e->xspace *= fit;

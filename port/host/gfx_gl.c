@@ -12,9 +12,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gfx.h"
+#include "chat.h"
 #include "cols.h"
 #include "hdart.h"
 #include "host.h"
+#include "tryout.h"
+#include "lowmem.h"
 #include "online.h"
 #include "prompts.h"
 #include "settings.h"
@@ -90,7 +93,7 @@ static HWND s_wnd;
 static HDC s_dc;
 static int s_ok, s_headless, s_focus = 1, s_fullscreen;
 static int s_win_w, s_win_h;          /* window client size */
-static int s_mouse_x, s_mouse_y, s_mouse_wheel, s_cursor_on, s_cursor_colour, s_cursor_shape;
+static int s_mouse_x, s_mouse_y, s_mouse_wheel, s_wheel_total, s_wheel_rest, s_cursor_on, s_cursor_colour, s_cursor_shape;
 static unsigned s_mouse_moves;
 static int s_fb_w, s_fb_h;            /* the frame buffer (the game's 640x480 screen, at the render scale) */
 static int s_pic_x, s_pic_y, s_pic_w, s_pic_h; /* where the picture goes in the window (headless: the -res size) */
@@ -180,6 +183,7 @@ static HCURSOR pointer_now(void) {
     return c ? c : LoadCursor(NULL, IDC_ARROW);
 }
 
+int pc_key_echo(int vk);    /* pad.c: a key that only repeats a button of a handheld */
 static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     switch (m) {
     case WM_CLOSE:
@@ -204,9 +208,15 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         }
         return 0;
     }
-    case WM_MOUSEWHEEL:
-        s_mouse_wheel += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA;
+    case WM_MOUSEWHEEL: {   /* smooth wheels send parts of a notch */
+        int d = GET_WHEEL_DELTA_WPARAM(wp);
+        if ((d > 0) != (s_wheel_rest > 0)) s_wheel_rest = 0;
+        s_wheel_rest += d;
+        s_mouse_wheel += s_wheel_rest / WHEEL_DELTA;
+        s_wheel_total += s_wheel_rest / WHEEL_DELTA;
+        s_wheel_rest %= WHEEL_DELTA;
         return 0;
+    }
     case WM_SETCURSOR:
         if (LOWORD(lp) == HTCLIENT) {
             SetCursor(pointer_now());
@@ -214,6 +224,7 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         }
         break;
     case WM_CHAR:
+        if (wp > 0 && wp <= ' ' && pc_key_echo((int)wp)) return 0;   /* Enter, Esc, Tab, Space: the codes are the keys' own */
         if (wp > 0 && wp < 128 && s_text_head - s_text_tail < sizeof s_text) {
             s_text[s_text_head % sizeof s_text] = (unsigned char)wp;
             s_text_head++;
@@ -222,7 +233,7 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     case WM_SETFOCUS: s_focus = 1; return 0;
     case WM_KILLFOCUS: s_focus = 0; return 0;
     case WM_SYSKEYDOWN:
-        if (wp == VK_RETURN && (lp & (1 << 29))) { set_fullscreen(!s_fullscreen); return 0; }
+        if (wp == VK_RETURN && (lp & (1 << 29)) && !pc_key_echo(VK_RETURN)) { set_fullscreen(!s_fullscreen); return 0; }
         break;
     case WM_KEYDOWN:
         if (wp == VK_F11) { set_fullscreen(!s_fullscreen); return 0; }
@@ -697,6 +708,7 @@ int gfx_init(int headless) {
     gfx_settings_load();
     coop_settings_load();
     s_applied = g_gfx;
+    if (headless && g_host.nogl) { host_log("gfx: off (-nogl)\n"); return 0; }
     memset(&wc, 0, sizeof wc);
     wc.style = CS_OWNDC;
     wc.lpfnWndProc = wndproc;
@@ -719,6 +731,7 @@ int gfx_init(int headless) {
     pfd.iPixelType = PFD_TYPE_RGBA;
     pfd.cColorBits = 32;
     SetPixelFormat(s_dc, ChoosePixelFormat(s_dc, &pfd), &pfd);
+    low_report("before OpenGL");
     tmp = wglCreateContext(s_dc);
     wglMakeCurrent(s_dc, tmp);
     cc = (CreateCtxARB)wglGetProcAddress("wglCreateContextAttribsARB");
@@ -730,6 +743,7 @@ int gfx_init(int headless) {
     }
     wglMakeCurrent(s_dc, ctx);
     wglDeleteContext(tmp);
+    low_report("after OpenGL");
 #define GL_LOAD(type, name) p_##name = (type)wglGetProcAddress(#name); if (!p_##name) { host_log("gfx: missing %s\n", #name); return 0; }
     GL_FUNCS(GL_LOAD)
     host_log("gfx: OpenGL %s on %s\n", (const char*)glGetString(GL_VERSION), (const char*)glGetString(GL_RENDERER));
@@ -737,7 +751,7 @@ int gfx_init(int headless) {
         typedef UINT(WINAPI * TimeBeginPeriod_t)(UINT);
         HMODULE wm = LoadLibraryA("winmm.dll");
         TimeBeginPeriod_t tbp = wm ? (TimeBeginPeriod_t)GetProcAddress(wm, "timeBeginPeriod") : NULL;
-        if (tbp && !headless) tbp(1);
+        if (tbp && (!headless || pc_tryout())) tbp(1);
     }
     s_si = (SwapIntervalEXT)wglGetProcAddress("wglSwapIntervalEXT");
     if (s_si) s_si(!headless && g_gfx.vsync);   /* the game paces its own frames (MBEndFrame); VSync only stops tearing */
@@ -1135,10 +1149,33 @@ static void sharp_upload(TexEntry* e, SharpJob* j) {
 }
 
 static TexEntry* s_last_tex;   /* what get_texture gave last */
+/* ---- the pictures of the special items (itemicon.c) ---- */
+#include "items_pc.h"
+static GLuint s_icon_tex[ICON_MAX], s_icon_fbo, s_icon_color, s_icon_depth;
+static int s_icon_w[ICON_MAX], s_icon_h[ICON_MAX];
+void gfx_icon_picture_size(int which, int w, int h, const unsigned char* rgba) {
+    if (!s_ok || which < 0 || which >= ICON_MAX) return;
+    glActiveTexture(GL_TEXTURE0);
+    if (!s_icon_tex[which]) glGenTextures(1, &s_icon_tex[which]);
+    s_icon_w[which] = w;
+    s_icon_h[which] = h;
+    glBindTexture(GL_TEXTURE_2D, s_icon_tex[which]);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+}
+
+void gfx_icon_picture(int which, const unsigned char* rgba) { gfx_icon_picture_size(which, ICON_SIZE, ICON_SIZE, rgba); }
+
 static GLuint get_texture(const GfxTex* t) {
     TexEntry* e = NULL;
     int i, free_i = -1, which = prompt_of(t->data), whose = which < 0 ? 0 : t->prompt_player;
     unsigned sample;
+    if (t->prompt_player >= ICON_BASE && t->prompt_player < ICON_BASE + ICON_MAX) return s_icon_tex[t->prompt_player - ICON_BASE] ? s_icon_tex[t->prompt_player - ICON_BASE] : s_white;
     if (!t->data || t->w <= 0 || t->h <= 0 || t->w > 1024 || t->h > 1024) return s_white;
     sample = tex_hash(t, 0);
     for (i = 0; i < s_ntex; i++) {
@@ -1506,6 +1543,19 @@ static HudRec* s_hud;
 static int s_hud_n, s_hud_cap;
 static GfxVtx* s_hud_v;
 static size_t s_hud_nv, s_hud_vcap;
+/* our own pictures: the game leaves out half a texel of its texture at each side, which must not cut ours */
+static const GfxVtx* whole_picture(const GfxVtx* v, int n, const GfxTex* t, int c) {
+    static GfxVtx out[6];
+    int i;
+    if (n != 6 || c > 1 || t->w < 2 || t->h < 2) return v;
+    for (i = 0; i < 6; i++) {
+        out[i] = v[i];
+        out[i].tc[c][0] = (v[i].tc[c][0] - 0.5f) * t->w / (t->w - 1) + 0.5f;
+        out[i].tc[c][1] = (v[i].tc[c][1] - 0.5f) * t->h / (t->h - 1) + 0.5f;
+    }
+    return out;
+}
+
 static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS]);
 
 static int behind_cut(const GfxVtx* v, const GfxState* st) {
@@ -1759,6 +1809,7 @@ static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, co
     glActiveTexture(GL_TEXTURE0);
     hud = s_sub_on ? 0 : is_fill(v, n, st, used) | (is_hud(v, n, st) ? 2 : 0);
     letters = page && page->ink && page->sharp == 1 && prim == GFX_TRIS && st->mvp_proj[15] != 0 && st->order[0][0] < 2;
+    if (tex[0].prompt_player >= ICON_BASE && tex[0].prompt_player < ICON_BASE + ICON_MAX && prim == GFX_TRIS) v = whole_picture(v, n, &tex[0], st->order[0][0]);
     if (letters) v = letter_room(v, n, page, st->order[0][0]);
     /* a glow drawn behind the letters afterwards (hero stats) must reach under their soft edge: that edge leaves no depth */
     letters = letters && st->z_on && st->z_upd;
@@ -1968,26 +2019,210 @@ static int shot_wanted(int frame) {
     return 0;
 }
 
-/* ShowFPS: frames per second in the window title, once a second */
-static void show_fps(void) {
-    static double t0;
-    static int n, shown;
-    double t = host_seconds();
-    char title[96];
-    n++;
-    if (!g_gfx.show_fps) {
-        if (shown) { SetWindowTextA(s_wnd, "Gauntlet Dark Legacy"); shown = 0; }
-        return;
+/* ---- ShowFPS: the pictures really shown per second, small in the picture's upper right corner (upper left while the chat
+ * window stands there). Drawn last over the finished picture, so it is as sharp at every render scale and no menu, movie or
+ * loading picture covers it. ---- */
+#define FPS_W 16   /* a sign's cell */
+#define FPS_H 24
+/* how far each of a cell's points is from the sign's edge (made from Inter Bold): 0 three points outside, F three inside */
+static const char* const FPS_SIGNS[13] = {   /* 0-9, F, P, S */
+    /* 0 */
+    "0000122222210000001234555543210001346777776643101356899AA99865312568ABBAABBA8642468ACA9889ACA864"
+    "579BA876678AB97568AC97533579CA8669BB86412468BB8679BA86311368AB9779CA85300358AC9779CA85300358AC97"
+    "79CA85300358AC9779CA85300358AC9779BA86311368BB9768BB96422469BB8658AC9754457ACA85579BB976679BB974"
+    "468ABA9889BBA86324689BBBBBB986421346789999876431013456777765421000123444444320000000112222100000",
+    /* 1 */
+    "00000012222210000000023444444200000124577777531000134679999863100135689BCCB8631002478AB99BB86310"
+    "02479A979BB86310024798769BB86310024786569BB86310024654469BB86310013432469BB86310001111469BB86310"
+    "000001469BB86310000001469BB86310000001469BB86310000001469BB86310000001469BB86310000001469BB86310"
+    "000001469BB86310000001469BB863100000014699986310000001366666530000000023444432000000000111111000",
+    /* 2 */
+    "000012222221000000123455554321000235677777664310135789AAA99865313579ABBAABBA8642468AB98888ACA863"
+    "579CA865578AB97458AA9743357AC97457777641257AC97445555432468AB96422222223579BA8530000023579BA8642"
+    "000024579AA9753100024579AA9753100024679BA9753200124679BA9753211124679BA9754444434689BB9766666665"
+    "579BDB999999998557ABBBBBBBBBBA855799999999999985466666666666666534444444444444431111111111111111",
+    /* 3 */
+    "0000122222210000001234555543210002346777777643101357899AA99875313579ABBAABBA8753468AB98888ACA864"
+    "579BA865568AB97458888743357AC97456666543357AC97433333555678BA8640111468889A987530001469ABB876542"
+    "000146999AA9876412224677779AB975444444444579CA86677776322469BB86689996444579BB8658ACA876678ACA86"
+    "479ABA9889ACB9753579ABBBBBBA97532457889999887542023456777765432000123444444321000000112222110000",
+    /* 4 */
+    "000000012222221000000024444444310000013577777641000002479999964100002468ACCB964100013579BBCB9641"
+    "0002468BA9AB9641001468AB97AB9641013579B977AB964102468AA867AB96411358AB9757AB96413579BA8557AB9641"
+    "468AA86457AB9642579B975457AB964479BA877777AB977779CB999999BCA99779BBBBBBBBCDBBA77888888888AB9887"
+    "5666666668AB96663333333358AB96431111111358999641000000025666664100000001344444200000000011111100",
+    /* 5 */
+    "0122222222222210134444444444444225777777777777532579999999999853358ACBBBBBBBA853358AB98888888853"
+    "358AA86666666653368BA85444433331368BA75666654310469BA77899886531469B98ABBBBA8642479ABA9889ACA864"
+    "47888866678AB975355566433579CA85344444212469BA85577776411469BA85589997533579CA85579CA866678AB974"
+    "468ABA9889ABA8633578ABBBBBB986421356889999876431013456777765421000123444444320000000112222100000",
+    /* 6 */
+    "0000112222210000000234455544310000245677777653200246789AAA98754214679BBBBBBA97533579BB9889ABA864"
+    "468AB976668ABA75579BA8544468888658AB97566666666568BB86788988753368BA879ABBBA975369BA899889ABA874"
+    "69BBA976678ACA8569BCA7543569BB8668BB97421368AB9668AB97421368AB9657AC97543469BB86469BB976668ACA75"
+    "3579BA9889ABA86424689ABBBBBA87530246789999886531012456677765431000023344444321000000012222110000",
+    /* 7 */
+    "122222222222222134444444444444434777777777777775579999999999997557ABBBBBBBBCCA7557888888888ACA75"
+    "46666666668AB97423333333579BA8530111111468AB97420000003579BA8531000001468AB97420000003579BA85310"
+    "00002468AB97420000003579CA8531000002468AB97420000003579CA8531000002468AB97420000013579CA85310000"
+    "02468AB96420000013579BA8531000001468999642000000146666653100000002444443200000000011111100000000",
+    /* 8 */
+    "0000122222210000001234555543210002356777777653201357899AA99875313579ABAAAABA9753468AB987789BA864"
+    "479CA865568AC97457ACA753357ACA75479BA753357AB974468AA876678BA86435789A9889AA8753245679BAAB976542"
+    "35789A9999A98753579BA977779AA97568AB97544579BA8669BB86422468BB9669BB96433469BB9668AC9865568ACA86"
+    "579BB988889BB9754679ABAAABBA97642457899999987542023566777765432000123444444321000000112222110000",
+    /* 9 */
+    "000012222221000000134455554321000235677777654310245789AAA98864313579ABAAABB98642479BB98889ABA853"
+    "58AC9865578AB97468BB86433579CA7569BA85312469BA8669BA86312479BB8668BB9754468ACB9657ACA8767899BB96"
+    "468ACA999A98AB9635789ABAA878BB86445678887668BA86566666665479BA8568999754468AB974579BA876689BA863"
+    "468ACA999ABA97523578ABBBBBA975311356899999875320013456777665320000123444443210000000112222100000",
+    /* F */
+    "0122222222222221244444444444444335777777777777743589999999999975358ACBBBBBBBBA75358AC98888888875"
+    "358AB96666666664358AB96433333332358AB96411111110358AB96444444431358AB96666666652358AC99999999853"
+    "358ADCBBBBBBA853358AC99999999853358AB96666666652358AB96444444431358AB96411111110358AB96410000000"
+    "358AB96410000000358AB964100000003589996410000000356666641000000023444442000000000111111000000000",
+    /* P */
+    "122222222211000034444444444321005777777777665320589999999998764258ACBBBBBBBA976358ACA88889ABB975"
+    "58AC9766678ACA8658AC97434579BB9658AC97421368BB9758AC97421368BB9758AC97444579BB9658AC9766678ACA86"
+    "58ACA99999ACA97458ACCBBBBBBA975358ACA9999988754258AC97666665432058AC97444443210058AC974211110000"
+    "58AC97420000000058AB9742000000005899974200000000566666420000000034444431000000001111110000000000",
+    /* S */
+    "0000122222210000001234555544320002356777777654202457899AAA9876423579ABBBABBA9864469BBA98889BB975"
+    "57ACA8666679BA8658AC97433468998658AC97543356666557ACA97765544443468ACBA98876543135789ABBBA988653"
+    "23567899ABCB986433345667889BBA86555554455679BB96788885323458AC9769AA86444468AB9768AB98766789BB86"
+    "579BBA9889ABB9754679ABBBBBBA98642467899999987642023566777766542100123444444331000000112222210000",
+};
+static const char* FPS_VS =
+    "#version 330 core\n"
+    "uniform vec4 uAt;\n"     /* lower left corner and size, in clip space */
+    "uniform vec4 uSign;\n"   /* which one; 1: the dark edge around it */
+    "out vec2 vUv;\n"
+    "void main() {\n"
+    "  vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1);\n"
+    "  vUv = vec2((uSign.x + q.x) / 13.0, 1.0 - q.y);\n"
+    "  gl_Position = vec4(uAt.xy + q * uAt.zw, 0.0, 1.0);\n"
+    "}\n";
+static const char* FPS_FS =
+    "#version 330 core\n"
+    "in vec2 vUv;\n"
+    "out vec4 oCol;\n"
+    "uniform sampler2D uPic;\n"
+    "uniform vec4 uSign;\n"
+    "void main() {\n"
+    "  float d = texture(uPic, vUv).r, aa = clamp(fwidth(d), 0.02, 0.4) * 0.7;\n"
+    "  if (uSign.y > 0.5) oCol = vec4(0.0, 0.0, 0.0, 0.75 * smoothstep(0.05, 0.5, d));\n"
+    "  else oCol = vec4(1.0, 0.95, 0.8, 0.9 * smoothstep(0.5 - aa, 0.5 + aa, d));\n"
+    "}\n";
+static GLuint s_fps_prog, s_fps_tex;
+static GLint u_fps_at, u_fps_sign;
+
+static int make_fps(void) {
+    static unsigned char px[FPS_H][13 * FPS_W][4];
+    GLint ok = 0;
+    int s, i, k;
+    s_fps_prog = glCreateProgram();
+    glAttachShader(s_fps_prog, compile(GL_VERTEX_SHADER, FPS_VS));
+    glAttachShader(s_fps_prog, compile(GL_FRAGMENT_SHADER, FPS_FS));
+    glLinkProgram(s_fps_prog);
+    glGetProgramiv(s_fps_prog, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        host_log("gfx: the shader for the frame rate did not link\n");
+        return 0;
     }
-    if (t - t0 < 1.0) return;
-    snprintf(title, sizeof title, "Gauntlet Dark Legacy - %.1f fps", n / (t - t0));
-    SetWindowTextA(s_wnd, title);
-    shown = 1;
-    t0 = t;
-    n = 0;
+    u_fps_at = glGetUniformLocation(s_fps_prog, "uAt");   /* uPic stays 0: the first texture unit */
+    u_fps_sign = glGetUniformLocation(s_fps_prog, "uSign");
+    for (s = 0; s < 13; s++)
+        for (i = 0; i < FPS_W * FPS_H; i++) {
+            int c = FPS_SIGNS[s][i], v = (c <= '9' ? c - '0' : c - 'A' + 10) * 17;
+            for (k = 0; k < 4; k++) px[i / FPS_W][s * FPS_W + i % FPS_W][k] = (unsigned char)v;
+        }
+    glGenTextures(1, &s_fps_tex);
+    glBindTexture(GL_TEXTURE_2D, s_fps_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 13 * FPS_W, FPS_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    return 1;
+}
+
+/* the frames shown per second, twice a second anew; -1: not known yet */
+static int fps_count(void) {
+    static double t0, last;
+    static int n, fps = -1;
+    double t = host_seconds();
+    if (!g_gfx.show_fps || last == 0 || t - last > 1.0) {   /* just switched on, or a long load: that is no frame rate */
+        t0 = t;
+        n = 0;
+        if (!g_gfx.show_fps) fps = -1;
+    } else if (n++, t - t0 >= 0.5) {
+        fps = (int)(n / (t - t0) + 0.5);
+        if (fps > 9999) fps = 9999;
+        t0 = t;
+        n = 0;
+    }
+    last = g_gfx.show_fps ? t : 0;
+    return fps;
+}
+
+/* into the picture at ox, oy (from the bottom), w x h pixels of the target */
+static void draw_fps(GLuint target, int ox, int oy, int w, int h) {
+    static int made;
+    int fps = fps_count(), sign[8], n = 0, digits, i, pass;
+    float high = h / 45.0f, wide, x, y, total;
+    char num[8];
+    if (fps < 0 || pc_tryout()) return;
+    if (!made) made = make_fps() ? 1 : -1;
+    if (made < 0) return;
+    if (high < 14) high = 14;   /* readable in a small window too */
+    wide = high * FPS_W / FPS_H;
+    snprintf(num, sizeof num, "%d", fps);
+    for (digits = 0; num[digits]; digits++) sign[n++] = num[digits] - '0';
+    for (i = 10; i < 13; i++) sign[n++] = i;
+    total = wide * (digits + 0.25f + 3 * 0.7f);
+    x = chat_right_corner(w > 0 ? total / w : 0, high * 1.5f / h) ? high * 0.4f : w - high * 0.4f - total;
+    y = h - high * 1.4f;
+    glBindFramebuffer(GL_FRAMEBUFFER, target);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendEquation(GL_FUNC_ADD);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glViewport(ox, oy, w, h);
+    glUseProgram(s_fps_prog);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, s_fps_tex);
+    for (pass = 0; pass < 2; pass++) {   /* the dark edges first, so none lies over the sign beside it */
+        float at = x;
+        for (i = 0; i < n; i++) {
+            float k = i < digits ? 1 : 0.7f;   /* the letters smaller, on the same line: a sign stands 3 of 24 above its cell's bottom */
+            if (i == digits) at += wide * 0.25f;
+            glUniform4f(u_fps_at, at * 2 / w - 1, (y + high * (1 - k) * 3 / FPS_H) * 2 / h - 1, wide * k * 2 / w, high * k * 2 / h);
+            glUniform4f(u_fps_sign, (float)sign[i], pass ? 0.0f : 1.0f, 0, 0);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            at += wide * k;
+        }
+    }
+    glDisable(GL_BLEND);
+    glUseProgram(s_prog);
+    s_last_valid = 0;
 }
 
 /* the frame buffer to the screen: MSAA resolve, scaling and colour (post_pass), the shot, the swap */
+/* the hero on the bind screen (heroview.c) */
+int g_view_w = 1280, g_view_h = 960;
+static GLuint s_view_fbo[2], s_view_color[2], s_view_depth;   /* 0: drawn into, 1: upside down for that, the finished picture */
+/* the launcher's small window shows only that: into the frame buffer that is read for it. 0: there is no picture yet */
+static int tryout_view(GLuint out) {
+    if (!s_icon_tex[ICON_HERO]) return 0;
+    glDisable(GL_SCISSOR_TEST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, s_view_fbo[1]);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, out);
+    glBlitFramebuffer(0, 0, g_view_w, g_view_h, 0, TRY_H, TRY_W, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glEnable(GL_SCISSOR_TEST);
+    return 1;
+}
 static void show_frame(int frame, const char* suffix) {
     GLuint out = s_headless ? s_out_fbo : 0;
     int ox = s_headless ? 0 : s_pic_x, oy = s_headless ? 0 : s_win_h - s_pic_y - s_pic_h;
@@ -2005,6 +2240,7 @@ static void show_frame(int frame, const char* suffix) {
         glClear(GL_COLOR_BUFFER_BIT);
     }
     post_pass(out, ox, oy, s_pic_w, s_pic_h);
+    draw_fps(out, ox, oy, s_pic_w, s_pic_h);
     if (frame >= 0 && g_host.shots[0] && shot_wanted(frame)) {
         char path[MAX_PATH], *p;
         GetModuleFileNameA(NULL, path, sizeof path);
@@ -2013,11 +2249,20 @@ static void show_frame(int frame, const char* suffix) {
         write_bmp(path, out, ox, oy, s_pic_w, s_pic_h);
         host_log("frame %d%s: picture saved (%d draws, %d vertices)\n", frame, suffix, s_draws, s_verts);
     }
+    if (pc_tryout() && s_pic_w == TRY_W && s_pic_h == TRY_H) {
+        static unsigned px[TRY_W * TRY_H];
+        if (tryout_view(out)) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, out);
+            glReadBuffer(GL_COLOR_ATTACHMENT0);
+            glPixelStorei(GL_PACK_ALIGNMENT, 4);
+            glReadPixels(0, 0, TRY_W, TRY_H, GL_BGRA, GL_UNSIGNED_BYTE, px);
+            tryout_picture(px);
+        }
+    }
     s_draws = s_verts = 0;
     if (!s_headless) {
         int x, y, w, h, fw, fh;
         SwapBuffers(s_dc);
-        show_fps();
         /* the window changed size: a frame buffer to match */
         pic_rect(&x, &y, &w, &h);
         fb_size(w, h, &fw, &fh);
@@ -2063,7 +2308,8 @@ float gfx_panel_scale(void) { return sub_scale(); }
 
 static void sub_rect(int right, float at, float width, float open, float r[4]) {
     float k = sub_scale(), one = s_fb_w / s_wide_k / 4 * k, cx;
-    float w = one * width, h = w * 0.75f, bottom = (480 - SUB_BOTTOM) * k * s_fb_h / 480.0f, m = s_fb_h / 120.0f;
+    float w = one * width, h = w * 0.75f, bottom = (480 - SUB_BOTTOM + pc_items_lift()) * k * s_fb_h / 480.0f, m = s_fb_h / 120.0f;
+    if (bottom + h > s_fb_h - m) bottom = s_fb_h - m - h > 0 ? s_fb_h - m - h : 0;
     cx = m + at * one + w / 2;
     if (right) cx = s_fb_w - cx;
     w *= open;
@@ -2090,6 +2336,100 @@ int gfx_subview_begin(int right, float at, float width, float open, float lines)
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   /* the frame's own clear depth is still set */
     s_last_valid = 0;
     return 1;
+}
+
+/* a picture of its own for one item, drawn as in a window of Party Cameras (itemicon.c) */
+int gfx_icon_begin(int white) {
+    if (!s_ok || s_recording) return 0;
+    gx_pc_end_frame();
+    if (!s_icon_fbo) {
+        glGenFramebuffers(1, &s_icon_fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, s_icon_fbo);
+        color_texture(&s_icon_color, ICON_PX, ICON_PX);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, s_icon_color, 0);
+        glGenRenderbuffers(1, &s_icon_depth);
+        glBindRenderbuffer(GL_RENDERBUFFER, s_icon_depth);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, ICON_PX, ICON_PX);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, s_icon_depth);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, s_icon_fbo);
+    s_sub[0] = s_sub[1] = 0;
+    s_sub[2] = s_sub[3] = ICON_PX;
+    s_sub_lines = 480;
+    s_sub_on = 1;
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    glClearColor(white, white, white, 1);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_SCISSOR_TEST);
+    s_last_valid = 0;
+    return 1;
+}
+void gfx_icon_end(unsigned char* rgba) {
+    gx_pc_end_frame();
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, ICON_PX, ICON_PX, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glBindFramebuffer(GL_FRAMEBUFFER, s_draw_fbo);
+    s_sub_on = 0;
+    s_last_valid = 0;
+}
+
+/* the hero on the bind screen: the same, and it stays on the graphics card */
+int gfx_view_begin(int back) {
+    int i;
+    if (!s_ok || s_recording || back < 0 || back >= ICON_MAX || !s_icon_tex[back]) return 0;
+    gx_pc_end_frame();
+    glActiveTexture(GL_TEXTURE0);
+    if (!s_view_fbo[0]) {
+        glGenFramebuffers(2, s_view_fbo);
+        glGenRenderbuffers(1, &s_view_depth);
+        glBindRenderbuffer(GL_RENDERBUFFER, s_view_depth);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, g_view_w, g_view_h);
+        for (i = 0; i < 2; i++) {
+            glBindFramebuffer(GL_FRAMEBUFFER, s_view_fbo[i]);
+            color_texture(&s_view_color[i], g_view_w, g_view_h);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, s_view_color[i], 0);
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER, s_view_fbo[0]);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, s_view_depth);
+    }
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    glBindFramebuffer(GL_FRAMEBUFFER, s_view_fbo[1]);   /* the room goes in through the second one */
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, s_icon_tex[back], 0);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, s_view_fbo[1]);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s_view_fbo[0]);
+    glBlitFramebuffer(0, 0, s_icon_w[back], s_icon_h[back], 0, g_view_h, g_view_w, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_FRAMEBUFFER, s_view_fbo[1]);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, s_view_color[1], 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, s_view_fbo[0]);
+    glClear(GL_DEPTH_BUFFER_BIT);   /* the frame's own clear depth is still set */
+    s_sub[0] = s_sub[1] = 0;
+    s_sub[2] = g_view_w;
+    s_sub[3] = g_view_h;
+    s_sub_lines = 480;
+    s_sub_on = 1;
+    glEnable(GL_SCISSOR_TEST);
+    s_last_valid = 0;
+    return 1;
+}
+void gfx_view_end(int which) {
+    gx_pc_end_frame();
+    glDisable(GL_SCISSOR_TEST);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, s_view_fbo[0]);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s_view_fbo[1]);
+    glBlitFramebuffer(0, 0, g_view_w, g_view_h, 0, g_view_h, g_view_w, 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    s_icon_tex[which] = s_view_color[1];
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, s_view_color[1]);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glBindFramebuffer(GL_FRAMEBUFFER, s_draw_fbo);
+    glEnable(GL_SCISSOR_TEST);
+    s_sub_on = 0;
+    s_last_valid = 0;
 }
 
 /* closes the window with a frame in the hero's color, dark on the outside */
@@ -2155,7 +2495,7 @@ void gfx_frame_wait(void) {
     static double next, last;
     int fps = gfx_game_fps();
     double now = host_seconds(), interval = fps > 0 ? 1.0 / fps : 0.0;
-    if (s_headless) {
+    if (s_headless && !pc_tryout()) {   /* (the launcher's small window runs in real time, also where the graphics are too slow for its rate) */
         s_frame_dt = fps > 0 ? interval : 1.0 / 240;
         if (!g_host.pace) return;
     }
@@ -2167,7 +2507,7 @@ void gfx_frame_wait(void) {
         }
         next += interval;
     }
-    if (!s_headless) {
+    if (!s_headless || pc_tryout()) {
         double dt = last > 0 ? now - last : interval;
         /* a paced frame that ran on time counts exactly one interval (no jitter in the game's clock) */
         if (interval > 0 && dt > interval * 0.9 && dt < interval * 1.1) dt = interval;
@@ -2282,6 +2622,7 @@ void gfx_settings_apply(void) {
     host_log("gfx settings applied\n");
 }
 
+int gfx_wheel_total(void) { return s_wheel_total; }
 void gfx_mouse(GfxMouse* m) {
     m->x = s_mouse_x;
     m->y = s_mouse_y;

@@ -20,7 +20,11 @@
 /* code/mb/vsprintf.c; unprototyped on purpose, not via code/mb/vsprintf.h: the
  * original sets no float-argument flag at these calls (the variadic prototype
  * adds two crclr). */
+#ifdef PC_PTR8 /* Apple's ARM processors get a variadic function's arguments elsewhere */
+int sprintf(char* out, const char* format, ...);
+#else
 int sprintf();
+#endif
 
 const SysServiceCardStrings gSysCardStrings = {
     "Card is corrupted, format it?",

@@ -8,7 +8,7 @@
 REGLIST gFileCacheRegistry;
 u8 gFileCacheEnabled;
 
-REGNODE *regAdd(REGLIST *list, char *name, s32 value, void (*callback)(void *)) {
+REGNODE *regAdd(REGLIST *list, char *name, sptr value, void (*callback)(void *)) {
     REGNODE *node;
 
     node = NULL;
@@ -29,7 +29,7 @@ u8 regAllocNode(REGNODE **node, char *name) {
     if (*node != NULL) {
         regFreeNode(node);
     }
-    *node = OSAllocFromHeap(__OSCurrHeap, 0x18);
+    *node = OSAllocFromHeap(__OSCurrHeap, sizeof(REGNODE));
     if (*node == NULL) {
         return 0;
     }
@@ -52,7 +52,7 @@ static inline REGNODE *FindNamedEntry(REGLIST *list, char *name) {
     }
     return NULL;
 }
-s32 regFind(REGLIST *list, char *name) {
+sptr regFind(REGLIST *list, char *name) {
     REGNODE *entry;
 
     entry = FindNamedEntry(list, name);

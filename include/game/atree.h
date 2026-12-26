@@ -27,7 +27,7 @@ typedef struct anode {
     /* 0x10 */ f32 initpos[3];
     /* 0x1C */ void* data;         /* PDB: union data                        */
     /* 0x20 */ s32 type;
-    /* 0x24 */ s32 offset;
+    /* 0x24 */ sptr offset;        /* an address: what data was made from     */
 } anode;                           /* size 0x28 */
 
 /* -- animinfo (0x38): atree playback state.  Embedded at atree+0x04, so an

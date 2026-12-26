@@ -37,7 +37,7 @@ void ZeroAnimData(animdata* data)
 
 /* InitAnimData @0x8000F678 -- set seq, no keys (pidx -1, nidx 0, keycount -1),
  * the PYR and position channels to zero and the scale channels to unitvector. */
-void InitAnimData(animdata* data, u32 animseq)
+void InitAnimData(animdata* data, uptr animseq)
 {
     f32 zero;
 

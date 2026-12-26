@@ -416,6 +416,9 @@ void enemy_death_fx(Enemy* enemy);                     /* garm2 death-direction 
 
 /* Xbox ENEMY.OBJ data names; .sbss, used only in this file. */
 static s32 death_touch;
+#ifdef PLATFORM_PC
+static s32 pc_death_judged = 1; /* the last frame ended a 30 Hz step, so a new count of touches starts */
+#endif
 static s32 num_etypes;
 static f32 faceang;      /* current retreat/turn base angle */
 
@@ -426,7 +429,7 @@ static f32 faceang;      /* current retreat/turn base angle */
 Enemy enemies[ENEMY_SLOTS];            /* 0x80251C18 */
 s32 enedirdest[256];          /* 0x80251818 */
 s32 enedir[256];              /* 0x80251418 */
-u32 enemy_anim[45];          /* 0x80251364 per-type atreelist (anim.ps2) */
+uptr enemy_anim[45];          /* 0x80251364 per-type atreelist (anim.ps2) */
 s32 enemy_model[45];          /* 0x802512B0 per-type model slot (AllocModel; <0 not loaded) */
 s32 enemy_loaded[45];          /* 0x802511FC per-type model variant (LoadEnemy; AllocEnemy stores it negated until FinishEnemyLoad) */
 s32 enemy_genfx[45];          /* 0x80251148 generate_enemy starts StartGenFX if set; no writer found */
@@ -4542,6 +4545,9 @@ void do_enemies(void)
         }
     }
 
+#ifdef PLATFORM_PC
+    if (pc_death_judged)
+#endif
     death_touch = 0;
     {
         f32 rate = level_data->ene_speed * (f32)VB_SMOOTH(vb_elapsed);
@@ -4787,7 +4793,13 @@ void do_enemies(void)
         }
     }
 
+#ifdef PLATFORM_PC
+    /* Death hits every 3 ticks: judged on every frame, faster frame rates cut his sound to a stutter */
+    pc_death_judged = pc_steps30;
+    if (pc_steps30 && death_touch == 0) {
+#else
     if (death_touch == 0) {
+#endif
         kill_death_sound();
     }
     if ((AuxLevels & 0x10) != 0 &&
@@ -5569,7 +5581,11 @@ void kill_enemy(s32 num)
             item->objgrp.worldmat[3][0] = e->objgrp.worldmat[3][0];
             item->objgrp.worldmat[3][1] = e->objgrp.worldmat[3][1];
             item->objgrp.worldmat[3][2] = e->objgrp.worldmat[3][2];
+#ifdef PLATFORM_PC
+            pc_place_dropped(item);
+#else
             PlaceItem(item);
+#endif
         }
     }
     if (e->type == 27) {

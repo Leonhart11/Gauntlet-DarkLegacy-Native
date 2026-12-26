@@ -367,7 +367,11 @@ f32 PointLineDist2D(f32 *pt, f32 *lA, f32 *dA, f32 *col);
 /* Not via code/mb/ml_fmath.h: this code was compiled against an f32 return
  * (no frsp after the call; the f64 prototype changes the code); ml_fmath.c
  * defines it returning f64. */
+#ifdef _WIN64      /* what it really returns; in 32-bit code both come back in the same register */
+f64 SlowNormalVector(f32 *);
+#else
 f32 SlowNormalVector(f32 *);
+#endif
 f32 LineLineDist3D2D(f32 *l1A, f32 *l1B, f32 *col, f32 *l2A, f32 *l2B, s32 onplane) {
     f32 l1d[4];
     f32 l2d[4];

@@ -100,8 +100,8 @@ static s32 shopitem_ypos[MAX_PLAYERS][0x40];
 static s32 skipitem_flag[MAX_PLAYERS][0x40];
 static s32 highlight_timer[MAX_PLAYERS][0x40];
 static void *shop_item_blits[MAX_PLAYERS][0x40];
-static s32 shop_misc_blits[MAX_PLAYERS][6];
-static s32 shop_bg[MAX_PLAYERS][5];
+static sptr shop_misc_blits[MAX_PLAYERS][6];
+static sptr shop_bg[MAX_PLAYERS][5];
 
 
 /* The first part name doubles as the .rodata base the functions index. */
@@ -729,14 +729,14 @@ s32 shop_show_lv(Player *pp, s32 arg)
     } else {
         exps = (PlayerSaveAttributes *)1;
     }
-    if ((s32)exps != 0 && shop_sub > t1 && shop_sub < t1 + 60) {
+    if ((sptr)exps != 0 && shop_sub > t1 && shop_sub < t1 + 60) {
         DrawGlowText(kScale, lx, 188, "Max");
         DrawGlowText(kScale, lx, 204, "Health");
     } else {
         DrawTextScaled(lx, 188, 6, 0xFFFFFF, kScale, "Max");
         DrawTextScaled(lx, 204, 6, 0xFFFFFF, kScale, "Health");
     }
-    if ((s32)exps != 0 && shop_sub > t1) {
+    if ((sptr)exps != 0 && shop_sub > t1) {
         sprintf(tbuf, "%d", (s32)player_max_health(pp));
         DrawGlowText(kScale, rx, 196, tbuf);
         pp->shop_sub |= 0x10000;
@@ -748,7 +748,7 @@ s32 shop_show_lv(Player *pp, s32 arg)
         sprintf(tbuf, "%d", health);
         DrawTextScaled(rx, 196, 6, 0xFFFFFF, kScale, tbuf);
     }
-    if ((s32)exps != 0) {
+    if ((sptr)exps != 0) {
         t1 += 60;
     }
     if (arg == 0) {
@@ -793,7 +793,7 @@ s32 show_gold(s32 player) {
     s32 cury;
     s32 target;
     f32 f;
-    u32 blit;
+    uptr blit;
     s32 step;
     s32 res;
 
@@ -807,7 +807,7 @@ s32 show_gold(s32 player) {
             break;
         }
     }
-    blit = (u32)shop_misc_blits[player][0];
+    blit = (uptr)shop_misc_blits[player][0];
     if (blit == 0) {
         return 1;
     }
@@ -861,7 +861,7 @@ s32 show_piles(s32 player) {
     s32 hide;
     s32 max;
     s32 lx;
-    s32 obj;
+    sptr obj;
     s32 cury;
 
     step = vb_elapsed;
@@ -1097,15 +1097,15 @@ void shop_setup(void)
     {
       s32 pclr = players[i].class_id;
       sprintf(buf, "S1_PLYR%d", PLAYER_PIC(i));
-      shop_bg[i][0] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
+      shop_bg[i][0] = (sptr)MBOX_NewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
       sprintf(buf, "S2_PLYR%d", PLAYER_PIC(i));
-      shop_bg[i][1] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
+      shop_bg[i][1] = (sptr)MBOX_NewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
       sprintf(buf, "S1_BORDER");
-      shop_bg[i][2] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
+      shop_bg[i][2] = (sptr)MBOX_NewBlitSized(buf, shop_lx[i], 0, 0x80, -1);
       sprintf(buf, "S2_BORDER");
-      shop_bg[i][3] = (s32)MBOX_NewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
+      shop_bg[i][3] = (sptr)MBOX_NewBlitSized(buf, shop_lx[i], 0x100, 0x80, -1);
       sprintf(buf, "SHOP_TOP_%s", pcol[BASE_COLOR(pclr)]);
-      shop_bg[i][4] = (s32)MBOX_NewBlit(buf, shop_lx[i] + 0x20, 0);
+      shop_bg[i][4] = (sptr)MBOX_NewBlit(buf, shop_lx[i] + 0x20, 0);
 #ifdef PLATFORM_PC
       ((MBBlit *)shop_bg[i][4])->recolor = pclr;
 #endif
@@ -1148,7 +1148,7 @@ void shop_setup(void)
         ShopItem *item;
         for (k = 0, part = shop_misctab; k < 6; k++, part++)
         {
-          shop_misc_blits[i][k] = (s32)MBOX_NewBlitSized(part->blit, shop_lx[i], part->yoff, -1, -1);
+          shop_misc_blits[i][k] = (sptr)MBOX_NewBlitSized(part->blit, shop_lx[i], part->yoff, -1, -1);
           MBBlitSetPos((MBBlit *)shop_misc_blits[i][k], part->xoff + shop_lx[i], part->yoff, part->zoff + 0xFA00);
           MBBlitSetHide((MBBlit *)shop_misc_blits[i][k], 1);
         }
@@ -1727,8 +1727,8 @@ s32 do_shopping(s32 player) {
 
 
 
-static inline void SetTextAlpha(s32 text, u32 alpha) {
-    if ((u32)text != 0) {
+static inline void SetTextAlpha(sptr text, u32 alpha) {
+    if ((uptr)text != 0) {
         MBFontMsgSetAlpha((MBTextMsg *)text, alpha);
     }
 }
@@ -1737,7 +1737,7 @@ static inline void draw_item_price(s32 selected, s32 x, s32 y, s32 color, char *
     if (selected) {
         DrawGlowText(0.5f, x, y, str);
     } else {
-        SetTextAlpha((s32)DrawTextScaled(x, y, 6, color, 0.5f, str), alpha);
+        SetTextAlpha((sptr)DrawTextScaled(x, y, 6, color, 0.5f, str), alpha);
     }
 }
 
@@ -1791,7 +1791,7 @@ s32 write_shop_menu(s32 player, s32 speed) {
 
     for (i = 0; i < ITEMTAB_NUM; i++) {
         s32 target = shopitem_ypos[player][i];
-        s32 obj = (s32)shop_item_blits[player][i];
+        sptr obj = (sptr)shop_item_blits[player][i];
         ShopItem *sp = &shop_itemtab[i];
         s32 color;
         s32 glow;
@@ -1971,7 +1971,7 @@ void calc_shop_ypos(s32 player) {
 
 
 typedef struct WAD {
-    s32 base;
+    sptr base;
     u32 TOCentries;
     void *TOC;
 } WAD;

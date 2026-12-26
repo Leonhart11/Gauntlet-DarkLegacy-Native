@@ -38,8 +38,10 @@ void net_wave_finished(int world, int level);          /* tower.c */
 /* what somebody finds or does while they play together is every hero's in the match; what came before is not */
 enum { NET_GAIN_CRYSTAL, NET_GAIN_GARG, NET_GAIN_RUNE, NET_GAIN_SHARD, NET_GAIN_LEGEND, NET_GAIN_WAVE };
 int net_gain(int kind, int index);                     /* tower.c: 1 when everybody got it; 0: go on as usual */
+int net_level_won(void);                               /* online: the others completed the level this PC's heroes fell in */
 int net_was_called_away(void);                         /* gamemain.c: this level was left to follow the host, not finished */
 
+int net_item_bar(int num);                             /* player.c: what another PC's hero has in the item bar (pc_item_bar), 0 closed */
 void net_draw_away(void);                              /* gamemain.c: the panels of the players whose hero is not here (yet) */
 void net_draw_select(const int* xpos);                 /* select.c: the other PCs' players on the hero screen */
 

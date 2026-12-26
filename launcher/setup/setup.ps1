@@ -40,8 +40,8 @@ $Pins = @{
                 Sha = 'df901e84a896ff1ee720ad03377e0c8d8c2244fda79808aeeaff6316df1cb75c'; Dir = 'python'; What = 'Python (about 11 MB)' }
     llvm   = @{ Url = 'https://github.com/mstorsjo/llvm-mingw/releases/download/20260616/llvm-mingw-20260616-ucrt-x86_64.zip'
                 Sha = 'b9b68a4d276e16fa25802aaba458e4638f64b3884c290aaccdc2d87083b6ca35'; Dir = 'llvm-mingw'; What = 'the compiler (about 180 MB)' }
-    sdl2   = @{ Url = 'https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x86.zip'
-                Sha = 'd72b0728a315ab25ad43123b89baa2ab6fd7c335a43f737213685d29fd2aa4fe'; Dir = 'sdl2'; What = 'SDL2 for controllers (about 0.5 MB)' }
+    sdl2   = @{ Url = 'https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x64.zip'
+                Sha = '6cf9706eefd0a4a06dc764007934d428afaf029fabdd408a9e646048c91e18fb'; Dir = 'sdl2'; What = 'SDL2 for controllers (about 0.6 MB)' }
 }
 # Gauntlet Dark Legacy, USA Revision 1 (GUNE5D): the source matches this exact program.
 $GameId = 'GUNE5D'
@@ -167,7 +167,7 @@ Set-Content -LiteralPath "$work\disc.txt" -Value $Disc
 
 # ---------------------------------------------------------------- tools
 if ($Toolchain) { $llvm = (Resolve-Path -LiteralPath $Toolchain).Path } else { $llvm = Get-Pinned 'llvm' 31 }
-if (-not (Test-Path -LiteralPath "$llvm\bin\i686-w64-mingw32-clang.exe")) { Fail "The compiler is incomplete: $llvm\bin\i686-w64-mingw32-clang.exe is missing." }
+if (-not (Test-Path -LiteralPath "$llvm\bin\x86_64-w64-mingw32-clang.exe")) { Fail "The compiler is incomplete: $llvm\bin\x86_64-w64-mingw32-clang.exe is missing." }
 if ($Sdl2) { $sdlDll = (Resolve-Path -LiteralPath $Sdl2).Path } else { $sdlDll = "$(Get-Pinned 'sdl2' 38)\SDL2.dll" }
 
 # ---------------------------------------------------------------- compile
@@ -222,6 +222,8 @@ try { Copy-Item -LiteralPath $built -Destination "$exe.new" -Force; Move-Item -L
 catch { Remove-Item -LiteralPath "$exe.new" -ErrorAction SilentlyContinue; Fail 'Could not replace GauntletDL.exe. Close the game and run the setup again.' }
 Copy-Item -LiteralPath $sdlDll -Destination "$Data\SDL2.dll" -Force
 if (Test-Path -LiteralPath "$src\build\pc\prompts.png") { Copy-Item -LiteralPath "$src\build\pc\prompts.png" -Destination "$Data\prompts.png" -Force }
+# the game's save folder, empty, so old saves can be put there before the first start. One that is there stays as it is.
+if (-not (Test-Path -LiteralPath "$Data\save\heroes")) { New-Item -ItemType Directory -Force -Path "$Data\save\heroes" | Out-Null }
 Copy-Item -LiteralPath "$src\port\version.txt" -Destination "$Data\version.txt" -Force      # the launcher compares it with its own
 Set-Content -LiteralPath "$Data\.made-by-setup" -Value "setup $(Get-Date -Format s)"
 Pct 100 'The game is ready to play'

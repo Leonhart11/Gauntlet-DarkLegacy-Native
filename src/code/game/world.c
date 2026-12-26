@@ -323,16 +323,16 @@ void InitWorlds(void) {
     s32 zero;
 
     zero = 0;
-    WorldRoot = (void*)zero;
-    ColWorldRoot = (void*)zero;
-    WorldHeader = (void*)zero;
-    ColWorldHeader = (void*)zero;
+    WorldRoot = (void*)(sptr)zero;
+    ColWorldRoot = (void*)(sptr)zero;
+    WorldHeader = (void*)(sptr)zero;
+    ColWorldHeader = (void*)(sptr)zero;
     WorldInfo.model = -1;
     ColWorldInfo.model = -1;
     WorldInfo.inited = zero;
     ColWorldInfo.inited = zero;
-    WorldMBFlags = (s32*)zero;
-    WorldInitPos = (float*)zero;
+    WorldMBFlags = (s32*)(sptr)zero;
+    WorldInitPos = (float*)(sptr)zero;
 }
 
 /* ResetWorlds: create the two scene-root nodes under `parent` (default
@@ -360,7 +360,7 @@ static inline void WorldSaveInitState(void) {
     wobjsp = &WorldInfo.wobjs;
     for (i = 0; i < WorldInfo.nwobjs; i++) {
         WorldMBFlags[i] =
-            (s32)(*wobjsp)[i].parent;
+            (s32)(sptr)(*wobjsp)[i].parent;
         ((f32 (*)[3])WorldInitPos)[i][0] = (*wobjsp)[i].pos[0];
         ((f32 (*)[3])WorldInitPos)[i][1] = (*wobjsp)[i].pos[1];
         ((f32 (*)[3])WorldInitPos)[i][2] = (*wobjsp)[i].pos[2];
@@ -411,7 +411,11 @@ void WorldRestoreInitState(void) {
         s32 i;
         for (i = 0; i < WorldInfo.nwobjs; i++) {
             (*wobjsp)[i].flags &= 0xC31FFFFF;
+#ifdef PC_PTR8
+            (*wobjsp)[i].parent = (worldobj*)(uptr)(u32)WorldMBFlags[i];
+#else
             (*wobjsp)[i].parent = ((worldobj**)WorldMBFlags)[i];
+#endif
             (*wobjsp)[i].pos[0] =
                 WorldInitPos[i * 3];
             (*wobjsp)[i].pos[1] =
@@ -716,6 +720,10 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
     winfo->iteminfo = (struct iteminfo*)(base + blob[0x13]);
     winfo->iteminst = (struct iteminst*)(base + blob[0x15]);
     winfo->locators = (struct locator*)(base + blob[0x17]);
+#ifdef PC_PTR8
+    winfo->wobjs = pc_native_get(winfo->wobjs, blob[0], sizeof(worldobj), 0x3C, "24 p1 12 p1 16");
+    winfo->iteminfo = pc_native_get(winfo->iteminfo, blob[0x12], sizeof(iteminfo), 0x50, "4 a 72 p1");
+#endif
 
     if (WorldInfo.inited == 0) {
         /* world objects */
@@ -729,8 +737,10 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
             wobj->flags = sSwapU32(wobj->flags);
             wobj->rad = sSwapF32(wobj->rad);
             wobj->ctriidx = sSwapU32(wobj->ctriidx);
+#ifndef PC_PTR8
             *(u32 *)&wobj->parent = sSwapU32(*(u32 *)&wobj->parent);
             *(u32 *)&wobj->nodeptr = sSwapU32(*(u32 *)&wobj->nodeptr);
+#endif
             for (k = 0; k < 3; k++) {
                 wobj->pos[k] = sSwapF32(wobj->pos[k]);
             }
@@ -793,7 +803,9 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
                 info->info.mbflags = sSwapU32(info->info.mbflags);
                 info->info.properties = sSwapU32(info->info.properties);
                 info->info.subtype = sSwapU32(info->info.subtype);
+#ifndef PC_PTR8
                 *(u32 *)&info->info.atreeheader = sSwapU32(*(u32 *)&info->info.atreeheader);
+#endif
                 for (k = 0; k < 3; k++) {
                     info->info.coloffset[k] = sSwapF32(info->info.coloffset[k]);
                 }
@@ -929,6 +941,9 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
             winfo->animheader = (struct animheader *)SetupAnimHeader((int *)(base + blob[0x19]), 0);
         }
         winfo->worldanims = (struct worldanim*)(base + blob[0x1B]);
+#ifdef PC_PTR8
+        winfo->worldanims = pc_native_get(winfo->worldanims, blob[0x1A], sizeof(struct worldanim), 0x10, "12 p1");
+#endif
         if (WorldInfo.inited == 0) {
             for (i = 0; i < blob[0x1A]; i++) {
                 struct worldanim *wa = &winfo->worldanims[i];
@@ -938,11 +953,13 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
                 wa->flags = sSwapU16(wa->flags);
                 wa->state = sSwapU16(wa->state);
                 wa->frame = sSwapF32(wa->frame);
+#ifndef PC_PTR8
                 *(u32 *)&wa->seqinfo = sSwapU32(*(u32 *)&wa->seqinfo);
+#endif
             }
         }
         winfo->nworldanims = blob[0x1A];
-        winfo->animdata = AllocMem(blob[0x1A] * 0xA0);
+        winfo->animdata = AllocMem(blob[0x1A] * sizeof(struct animdata));
         if (WorldInfo.inited == 0) {
             for (i = 0; i < blob[0x1A]; i++) {
                 struct animdata *ad = &winfo->animdata[i];
@@ -951,7 +968,9 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
                 ad->nidx = sSwapU16(ad->nidx);
                 ad->used = sSwapU32(ad->used);
                 ad->keycount = sSwapU32(ad->keycount);
+#ifndef PC_PTR8
                 *(u32 *)&ad->seq = sSwapU32(*(u32 *)&ad->seq);
+#endif
                 for (k = 0; k < 3; k++) {
                     ad->ppyr[k] = sSwapF32(ad->ppyr[k]);
                     ad->npyr[k] = sSwapF32(ad->npyr[k]);
@@ -968,10 +987,10 @@ worldobj* InitWorldInfo(WORLDINFO* winfo, void* whdr) {
         for (i = 0; i < winfo->nworldanims; i++) {
             if (!(winfo->worldanims[i].flags & 0x8000)) {
                 winfo->worldanims[i].seqinfo =
-                    base + (s32)winfo->worldanims[i].seqinfo;
+                    base + (sptr)winfo->worldanims[i].seqinfo;
                 winfo->worldanims[i].flags |= 0x8000;
             }
-            InitAnimData(&winfo->animdata[i], (u32)winfo->worldanims[i].seqinfo);
+            InitAnimData(&winfo->animdata[i], (uptr)winfo->worldanims[i].seqinfo);
             winfo->worldanims[i].state = 0x101;
             winfo->wobjs[winfo->worldanims[i].wobjidx].flags |=
                 0x2000000;
@@ -1141,7 +1160,7 @@ void* CreateWorldNode(worldobj* wobj, worldobj* parent) {
     }
     tmp = wobj->parent;
     wobj->parent = parent;
-    MBTreeSetFlags(node, (u32)tmp, 0);
+    MBTreeSetFlags(node, (u32)(uptr)tmp, 0);
     if (parent != 0) {
         if (parent->flags & 0x02000000) {
             wobj->flags |= 0x02000000;

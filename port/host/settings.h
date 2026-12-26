@@ -14,7 +14,7 @@
  *   VSync          0 off, 1 on
  *   Brightness, Contrast, Saturation  percent (100 = original)
  *   Gamma          percent (100 = original; 120 = brighter mid-tones)
- *   ShowFPS        1: frames per second in the window title
+ *   ShowFPS        1: frames per second in the picture's upper right corner
  *   FrameRate      30 (the original), 60, 90, 120, 144, 165, 240, ... or 0 unlimited; above 30 the game keeps its
  *                  30 Hz timing and the screen shows blended in-between pictures
  *   Cursor         the gauntlet pointer's finish: 0 steel, 1 gilded, 2 blackened, 3 painted
@@ -43,17 +43,19 @@ void gfx_settings_apply(void);  /* gfx_gl.c: puts changed settings into effect (
 /* ---- game.ini beside the program, also written by the launcher: the game's own options ----
  *   [Audio]  MusicVolume, SfxVolume 0-255 (128; how loud: ax_pc_set_volume), Stereo 0 or 1 (1)
  *   [Game]   Difficulty 0 easy, 1 medium, 2 hard (1); Compass 0 hidden, 1 shown (0)
- *   [Game]   Camera 0 original, 1 tight (0): how closely the camera follows above 30 fps (newcam.c)
- *   [Chat]   Show 0 or 1 (1): the online chat; Left, Top, Width, Height: its window in play, on the 512x384 2D screen (Left: from
+ *   [Chat]   Left, Top, Width, Height: the online chat's window in play, on the 512x384 2D screen (Left: from
  *            the picture's left edge). The game writes them when the window is moved
- *   [Player1]-[Player8]  Rumble, AutoAim, AutoAttack 0 or 1 (1)
+ *   [Player1]-[Player8]  Rumble, AutoAim, AutoAttack 0 or 1 (1);
+ *            ItemsKeyboard, ItemsController: how special items are picked with that device, 0 as on the GameCube, 1 a bar, 2 a grid
+ *            (1) (itembar.c); ItemSlot1-ItemSlot12: the item kept in that box of the bar and grid, 0 any (0), else its number in
+ *            itemicon.c's list
  * Only keys that were changed are written. Multiplayer Mode is in coop.ini, Cursor in graphics.ini. */
-typedef struct GamePlayerSettings { int rumble, auto_aim, auto_attack; } GamePlayerSettings;
+typedef struct GamePlayerSettings { int rumble, auto_aim, auto_attack, items_kb, items_pad, slot[12]; } GamePlayerSettings;
 typedef struct GameSettings {
     int music, sfx, stereo, difficulty, compass;
-    int chat, chat_x, chat_y, chat_w, chat_h;
+    int controls_seen;        /* the first-time controls page was shown (bindview.c) */
+    int chat_x, chat_y, chat_w, chat_h;
     GamePlayerSettings player[8];
-    int camera;
 } GameSettings;
 extern GameSettings g_game;
 void game_settings_load(void);                 /* once; the first call reads the file */

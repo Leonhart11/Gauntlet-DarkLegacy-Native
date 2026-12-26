@@ -18,7 +18,7 @@ extern f32 invdelta[256];
 s32 GetAnimAngXYZVal(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type, s32 count,
                      s32 numframes);
 void ZeroAnimData(animdata* data);
-void InitAnimData(animdata* data, u32 animseq);
+void InitAnimData(animdata* data, uptr animseq);
 s32 CalcAnimData(f32 frame, animdata* data, f32* tdata, u32* anim, s32 type, s32 count,
                  s32 numframes);
 void InterpXYZ(f32 frac, f32* xyz0, f32* xyz1, f32* res);

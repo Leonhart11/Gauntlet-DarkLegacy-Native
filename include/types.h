@@ -18,6 +18,18 @@ typedef unsigned long u32;
 #endif
 typedef unsigned long long u64;
 
+/* an address kept as a number: 32 bits, except in the PC build whose pointers take 8 bytes (build_pc.py --pointers 8).
+ * A cast from or to a pointer uses these, never s32/u32. */
+#if defined(PLATFORM_PC) && defined(PC_PTR8)
+#include <stdint.h>
+typedef intptr_t sptr;
+typedef uintptr_t uptr;
+#include "pc_native.h" /* copies of the disc's records that hold pointers */
+#else
+typedef s32 sptr;
+typedef u32 uptr;
+#endif
+
 typedef volatile u8 vu8;
 typedef volatile u16 vu16;
 typedef volatile u32 vu32;
@@ -53,6 +65,7 @@ typedef unsigned long size_t;
 #define NUM_COLORS 8
 extern const u8 pc_base_color[NUM_COLORS];
 #define BASE_COLOR(c) (pc_base_color[(c) & 7])
+int pc_color_step(int color, int by);   /* the next (1) or previous (-1) color to choose from (player.c) */
 #define PLAYER_PIC(i) (((i) & 3) + 1)   /* the disc has backgrounds for players 1 to 4 */
 #else
 #define MAX_PLAYERS 4
@@ -99,14 +112,21 @@ extern const u8 pc_base_color[NUM_COLORS];
  * CodeWarrior lays them out in a fixed order; on the PC, sections named
  * .bss$<group><nn> are sorted by name, which keeps them in order with no gaps
  * when sizes are multiples of 4. nn: two digits, from 01. */
-#ifdef PLATFORM_PC
+#if defined(PC_PTR8) && defined(__APPLE__) /* the same; a Mac's sections have two names (port/build_unix.py macho_order) */
+#define GC_ORDERED_BSS(group, nn) __attribute__((section("__DATA,.bss$" #group #nn), used))
+#define GC_ORDERED_DATA(group, nn) __attribute__((section("__DATA,.data$" #group #nn), used))
+#elif defined(PC_PTR8) /* the natural alignment (port/ptr32.py same_order sets it), as the members of the views have */
+#define GC_ORDERED_BSS(group, nn) __attribute__((section(".bss$" #group #nn), used))
+#define GC_ORDERED_DATA(group, nn) __attribute__((section(".data$" #group #nn), used))
+#elif defined(PLATFORM_PC)
 #define GC_ORDERED_BSS(group, nn) __attribute__((section(".bss$" #group #nn), aligned(4), used))
 #define GC_ORDERED_DATA(group, nn) __attribute__((section(".data$" #group #nn), aligned(4), used))
+#endif
+#ifdef PLATFORM_PC
 /* true when b sits off bytes after a; through volatile so the compiler cannot
  * fold it (it assumes separate objects never line up) */
 #define GC_AT_OFFSET(a, off, b) \
-    ((unsigned long)*(volatile unsigned long *)&(unsigned long){ (unsigned long)(a) } + (off) == \
-     *(volatile unsigned long *)&(unsigned long){ (unsigned long)(b) })
+    (*(volatile uptr *)&(uptr){ (uptr)(a) } + (off) == *(volatile uptr *)&(uptr){ (uptr)(b) })
 #else
 #define GC_ORDERED_BSS(group, nn)
 #define GC_ORDERED_DATA(group, nn)

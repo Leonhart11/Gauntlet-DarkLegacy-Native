@@ -14,6 +14,7 @@
 #include "code/game/atree.h"
 #include "code/game/items.h"
 #include "code/game/tower.h"
+#include "code/game/bosscam.h"
 #include "code/game/options.h"
 #include "game/gamemode.h"
 #include "code/mb/mb_camera.h"
@@ -272,7 +273,7 @@ static s32 can_be_revived(s32 num) {
     return g_coop.revive && s_p[num].down && s_p[num].wave == game_wave && players[num].state == ST_FALLEN;
 }
 
-int coop_fallen_text(int num, const char** line) {
+int coop_fallen_text(int num, const char* P32* line) {
     if (!can_be_revived(num) || !has_teammate(num)) {
         return 0;
     }
@@ -282,18 +283,8 @@ int coop_fallen_text(int num, const char** line) {
 
 /* text by a place in the world, kept on the screen; font 7 is the names' (capitals only), 1 the small one */
 static void put_text(f32* pos, s32 dy, s32 font, f32 scale, char* text) {
-    f32 screen[4];
-    f32 at[4];
-    s32 y;
-    f32 low;
-    at[0] = pos[0];
-    at[1] = pos[1];
-    at[2] = pos[2];
-    at[3] = 1.0f;
-    MBWorldToScreen(screen, at);
-    low = 290.0f - (gfx_panel_scale() > 1.0f ? 64.0f * (gfx_panel_scale() - 1.0f) : 0.0f);   /* above the status panels, which UI Scale makes taller */
-    y = screen[1] < 24.0f ? 24 : screen[1] > low ? (s32)low : (s32)screen[1];
-    pc_draw_label(screen[0] < -4000.0f ? -4000 : screen[0] > 4000.0f ? 4000 : (s32)screen[0], y + dy, font, 0xFFFFFF, scale, text, 1);
+    f32 low = 290.0f - (gfx_panel_scale() > 1.0f ? 64.0f * (gfx_panel_scale() - 1.0f) : 0.0f);   /* above the status panels, which UI Scale makes taller */
+    pc_draw_world_label(NULL, NULL, pos, dy, low, font, scale, text, 1);
 }
 
 static void hero_name(const Player* p, char* out) {
@@ -336,6 +327,9 @@ static void revive_frame(s32 num) {
         setup_player_display(num);
         StartGemFX(p->pos, 1);
         host_log("coop: player %d revived, health %d\n", num + 1, (int)p->health);
+        return;
+    }
+    if (pc_cutscene()) {
         return;
     }
     hero_name(p, text);

@@ -27,6 +27,7 @@ void gfx_circle(Image *c, float cx, float cy, float r, Color col);
 void gfx_line(Image *c, float x0, float y0, float x1, float y1, float thick, Color col);
 /* image into rect (sx,sy,sw,sh of the source; sw == 0 means all), opacity 0..1 */
 void gfx_image(Image *c, const Image *im, float x, float y, float w, float h, float opacity);
+void gfx_picture(Image *c, const Image *im, float x, float y, float w, float h);   /* the same for a picture without see-through parts, about ten times as fast */
 void gfx_image_cover(Image *c, const Image *im, float x, float y, float w, float h, float opacity);
 /* rotated image, centred at cx,cy, size w x h, angle in degrees */
 void gfx_image_rot(Image *c, const Image *im, float cx, float cy, float w, float h, float deg, float opacity);

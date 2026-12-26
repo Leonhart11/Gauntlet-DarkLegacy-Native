@@ -1,0 +1,80 @@
+# Builds the Mac version on GitHub's Macs and tries it there, Apple Silicon and Intel, with made-up files only.
+# Started by hand (Actions, Mac version, Run workflow) or by a push to a branch called mac-test. It publishes nothing: the
+# package and the pictures are at the end of the run's page, under Artifacts.
+name: Mac version
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac-test]
+permissions:
+  contents: read
+env:
+  RECOMP_LOBBY: http://127.0.0.1:9
+  SDL_AUDIODRIVER: dummy
+  SDL_DMG: https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg
+
+jobs:
+  linux:        # what the same runs give on Linux: check.py has them equal with Windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld llvm libgl-dev libsdl2-dev
+      - run: python3 port/tools/check.py --linux-only --keep
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux-logs, path: build/check/runs }
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-files, path: build/check/files }
+
+  test:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, arch: arm64 }
+          - { os: macos-15-intel, arch: x86_64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux-logs, path: linux-runs }
+      - run: curl -fsSL --retry 3 -o SDL2.dmg "$SDL_DMG"
+      - run: python3 port/tools/package_mac.py --sdl-dmg SDL2.dmg --headers sdl-headers
+      - run: python3 port/tools/check.py --mac ${{ matrix.arch }} --sdl sdl-headers --reference linux-runs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "logs-${{ matrix.arch }}", path: build/check/runs }
+
+  package:
+    needs: linux
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL --retry 3 -o SDL2.dmg "$SDL_DMG"
+      - run: python3 port/tools/package_mac.py --sdl-dmg SDL2.dmg --out dist
+      - run: shasum -a 256 dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-package, path: dist/*.zip, compression-level: 0 }
+
+  app:          # the very package, on both kinds of Mac
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-package, path: package }
+      - uses: actions/download-artifact@v4
+        with: { name: linux-files, path: build/check/files }
+      - run: python3 port/tools/check_mac_app.py package/*.zip --out app-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "app-test-${{ matrix.os }}", path: app-test }

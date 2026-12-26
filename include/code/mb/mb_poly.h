@@ -56,9 +56,16 @@ typedef struct PolyContext {
     u32 flags;                 /* +0x60 */
     u8  _64[0x04];
     s16 texBase;               /* +0x68 mbnode.zmod */
+#ifdef PC_PTR8
+    u8  _6A[0x06];
+    PolyHeader* header;        /* mbnode.data */
+    void* _links[3];           /* mbnode.parent, child, next */
+    PolyInstance* node;        /* mbnode.polys */
+#else
     u8  _6A[0x02];
     PolyInstance* node;        /* +0x6C mbnode.index */
     PolyHeader* header;        /* +0x70 mbnode.data */
+#endif
 } PolyContext;
 
 typedef union PolyContextSlot {

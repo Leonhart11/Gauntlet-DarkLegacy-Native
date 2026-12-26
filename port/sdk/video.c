@@ -6,6 +6,7 @@
 #include <dolphin/demo.h>
 #include "../host/host.h"
 #include "../host/gfx.h"
+#include "../host/tryout.h"
 
 void gx_pc_end_frame(void);
 void gx_pc_clear_color(u8 out[4], u32* z);
@@ -23,9 +24,9 @@ void DEMOSwapBuffers(void) {
     gx_pc_end_frame();
     gx_pc_clear_color(clear, &z);
     gfx_present(clear, z, host_frame_number() + 1);
-    if (g_host.headless && g_host.pace) { /* keep to the game's own frame time */
+    if (g_host.headless && g_host.pace && (!pc_tryout() || pc_tryout_loading())) { /* keep to the game's own frame time (the try-out: gfx_frame_wait) */
         static double last;
-        double wait = (gfx_game_fps() == 30 ? 0.034 : gfx_game_fps() > 0 ? 1.0 / gfx_game_fps() : 0.0) - (host_seconds() - last);
+        double wait = (pc_tryout_loading() ? 0.016 : gfx_game_fps() == 30 ? 0.034 : gfx_game_fps() > 0 ? 1.0 / gfx_game_fps() : 0.0) - (host_seconds() - last);
         if (wait > 0) Sleep((DWORD)(wait * 1000));
         last = host_seconds();
     }

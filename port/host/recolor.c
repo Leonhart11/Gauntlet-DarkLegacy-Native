@@ -12,6 +12,7 @@
 #include "code/mb/mb_model.h"
 #include "game/pbwindow.h"
 #include "code/mb/pb_model.h"
+#include "lowmem.h"
 #include "recolor.h"
 
 typedef struct Recipe {
@@ -139,7 +140,7 @@ int recolor_bind(int texidx, int colour, int stage) {
             for (i = 1; i < COPIES; i++)
                 if (s_copy[i].used < c->used) c = &s_copy[i];
         }
-        free(c->data);
+        low_free(c->data);
         c->from = t->data;
         c->colour = colour;
         c->w = t->width;
@@ -147,7 +148,7 @@ int recolor_bind(int texidx, int colour, int stage) {
         c->format = t->format;
         c->size = palette_bytes + c->w * c->h * bits / 8;
         c->check = c->size < CHECK ? c->size : CHECK;
-        c->data = (unsigned char*)malloc(c->size + c->check);
+        c->data = (unsigned char*)low_alloc(c->size + c->check);   /* the texture objects point at it */
         if (c->data == NULL) return 0;
         memcpy(c->data, t->data, c->size);
         memcpy(c->data + c->size, t->data, c->check);

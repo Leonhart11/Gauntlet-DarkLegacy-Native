@@ -48,6 +48,10 @@ extern f32 pc_mouse_world_yaw[MAX_PLAYERS];
 #include "code/game/gamedefs.h"
 #include "code/game/controls.h"
 #include "code/game/player.h"
+
+#ifndef offsetof
+#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
+#endif
 #include "code/game/critter.h"
 #include "game/mbobject.h"
 #include "code/game/enemy.h"
@@ -434,7 +438,7 @@ static inline s32 PlayerMotion_SfxIndex(Player* p) {
     s32 sfx;
 
     if (other != NULL) {
-        sfx = *(s16*)(((u8 *)PlayerData[other->index]) + 0x20);
+        sfx = *(s16*)(((u8 *)PlayerData[other->index]) + offsetof(plyr_data, combohit));
     } else {
         sfx = -1;
     }
@@ -746,7 +750,7 @@ void PlayerMotion(Player* pp) {
     anim = pp->action;
     /* pp + 0x14 is pp->mat (Xbox OBJGRP); spelled as a field here or in the
      * three CreateYPRMatrix/MulVecMat4 calls below, registers change. */
-    motion = (OBJGRP *)((u8*)pp + 0x14);
+    motion = (OBJGRP *)((u8*)pp + offsetof(Player, mat));
     if (CheckMat4(pp->mat) == 0) {
         FatalErrorC("Bad Player Matrix", 0x800000);
         get_player_pos(index, 0);
@@ -1064,7 +1068,7 @@ void PlayerMotion(Player* pp) {
         if ((floorResult >= 1) ||
             (floorResult >= 0 && (pp->floor_wobj == NULL ||
              (((worldobj *)pp->floor_wobj)->flags & 0x1000) == 0)) ||
-            (floorResult == -2 && ((u32)pp->floor_wobj == 0 ||
+            (floorResult == -2 && ((uptr)pp->floor_wobj == 0 ||
              (pp->damagetype & 0x8000) != 0))) {
             f32 rise = pp->floor_base - motion->worldmat[3][1];
             if ((f64)rise < (-16.0) * SPF) {
@@ -1427,7 +1431,7 @@ void PlayerMotion(Player* pp) {
                     }
                 } else if (tgtitem != NULL) {
                     pp->coll_flags |= 0x20;
-                    if ((f64)*(f32*)(*(u8**)tgtitem + 0x10) <= 3.5 &&
+                    if ((f64)*(f32*)(*(u8**)tgtitem + offsetof(iteminfo, info.height)) <= 3.5 &&
                         (f64)attdist < 2.0 + prad) {
                         pp->coll_flags |= 2;
                     }
@@ -2228,7 +2232,7 @@ void PlayerMotion(Player* pp) {
 
             pp->move_yaw = faceang;
             pp->angles[1] = faceang;
-            CreateYPRMatrix((f32*)((u8*)pp + 0x14),
+            CreateYPRMatrix((f32*)((u8*)pp + offsetof(Player, mat)),
                             pp->angles);
             pp->hud_flags |= 1;
         } else if ((pp->hud_flags & 0x20) != 0) {
@@ -2287,8 +2291,8 @@ void PlayerMotion(Player* pp) {
                         s32 object = MBOX_FindObject_Sub(
                             "POJOBODY1_HE#1", powerup_model,
                             powerup_model, 1);
-                        s32* found;
-                        if ((found = (s32 *)AtreeFindMbidxNode(pp->special_anim.root,
+                        sptr* found;
+                        if ((found = (sptr *)AtreeFindMbidxNode(pp->special_anim.root,
                                                         object)) != NULL) {
                             SfxSetParent(effect, (void*)*found);
                         }
@@ -2321,13 +2325,13 @@ void PlayerMotion(Player* pp) {
                                      PlayerData[pp->index]->fam_proj_offset[1];
                     localVector[2] = pp->node->scale[2] *
                                      PlayerData[pp->index]->fam_proj_offset[2];
-                    MulVecMat4(localVector, hit, (f32*)((u8*)pp + 0x14));
+                    MulVecMat4(localVector, hit, (f32*)((u8*)pp + offsetof(Player, mat)));
                     localVector[0] = attdir[0];
                     localVector[1] = attdir[1];
                     localVector[2] = attdir[2];
 
                     if (BossType >= 0) {
-                        adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
+                        adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (uptr)tgtitem);
                         projectileHeight = 0.0f;
                         missileVelocity[0] = localVector[0] * adjusted;
                         missileVelocity[1] = localVector[1] * adjusted;
@@ -2336,7 +2340,7 @@ void PlayerMotion(Player* pp) {
                                       0.02f, projectileHeight,
                                       projectileHeight);
                     } else {
-                        adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (u32)tgtitem);
+                        adjusted = GetAttackDir(pp, facedir, localVector, attdist, 0.03f, pp->atts_damagetype, enemyidx, (uptr)tgtitem);
                         projectileHeight = 10.0f;
                         missileVelocity[0] = localVector[0] * adjusted;
                         missileVelocity[1] = localVector[1] * adjusted;
@@ -2512,7 +2516,7 @@ void PlayerMotion(Player* pp) {
                 }
 
                 {
-                    f32 adjusted = GetAttackDir(pp, facedir, attdir, attdist, missileDamage, missileFlags, enemyidx, (u32)tgtitem);
+                    f32 adjusted = GetAttackDir(pp, facedir, attdir, attdist, missileDamage, missileFlags, enemyidx, (uptr)tgtitem);
                     PlayerStartMissile(pp, attdir, missileFlags,
                                        missileMode, adjusted, missileScale);
                 }
@@ -2642,7 +2646,7 @@ void PlayerMotion(Player* pp) {
                 }
 #endif
                 pp->angles[1] = newYaw;
-                CreateYPRMatrix((f32*)((u8*)pp + 0x14), pp->angles);
+                CreateYPRMatrix((f32*)((u8*)pp + offsetof(Player, mat)), pp->angles);
 
                 {
                     UpdatePlayerShadow(pp, motion->worldmat);
@@ -2850,36 +2854,36 @@ player_motion_grab_done:
 
                 switch (pp->action) {
                 case 60:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 18);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboA360));
                     break;
                 case 35:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 12);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboAclose));
                     break;
                 case 37:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 16);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboAstep));
                     break;
                 case 99:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 20);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboAthrow));
                     break;
                 case 84:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 14);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboAlow));
                     break;
                 case 86:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 22);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboB));
                     break;
                 case 87:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 24);
-                    sfx2 = *(s16*)(((u8 *)PlayerData[index]) + 26);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboC1));
+                    sfx2 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, turboC2));
                     break;
                 case 88:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 28);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, combo1));
                     comboMode = 1;
                     break;
                 case 90:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 30);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, combo2));
                     break;
                 case 123:
-                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + 34);
+                    sfx1 = *(s16*)(((u8 *)PlayerData[index]) + offsetof(plyr_data, victory));
                     break;
                 }
 
@@ -2930,7 +2934,7 @@ static inline f32 fabs_inline(f32 x) {
     return x;
 }
 
-f32 GetAttackDir(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, u32 target) {
+f32 GetAttackDir(Player *pp, f32 *targetDir, f32 *dir, f32 unused, f32 scale, u32 flags, s32 item, uptr target) {
     f32 dot;
     f32 len;
     f32 y;
@@ -3374,7 +3378,7 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
         attdir[0] = item->objgrp.coll_pos[0] - ppos[0];
         attdir[1] = item->objgrp.coll_pos[1] - ppos[1];
         attdir[2] = item->objgrp.coll_pos[2] - ppos[2];
-        dist = NormalVector2D(attdir) - *(f32 *)(*(u8 **)item + 0xC);
+        dist = NormalVector2D(attdir) - *(f32 *)(*(u8 **)item + offsetof(iteminfo, info.radius));
         if (attdir[0] * facedir[0] + attdir[1] * facedir[1] + attdir[2] * facedir[2] < 0.707f) {
             dist = maxdist;
         } else {
@@ -3390,7 +3394,7 @@ f32 PlayerGetTarget(Player *pp, f32 *ppos, f32 *facedir, f32 *attdir, int *enemy
         dist = closest_enemy(maxdp, maxdist, ppos, facedir, attdir, &eidx, (s32)pp->stat_armor);
         p = (u8 *)CritterGetTarget(ppos, facedir, maxdp, maxdist, tdir, &tdist);
         if (p != NULL && tdist < dist) {
-            if ((u32)((Critter *)p)->hdr == 0) {
+            if ((uptr)((Critter *)p)->hdr == 0) {
                 FatalErrorC("Ack!", 0x800000);
             }
             dist = tdist;
@@ -3525,7 +3529,7 @@ s32 DoTransporter(Player *pp, f32 *ppos, f32 *dpos, f32 prad) {
     target = (u8 *)player_collis_trans(pp);
     if (target != NULL) {
         if (pp->trans_away <= 0) {
-            TransporterVec3_Copy(&npos, (TransporterVec3 *)(target + 0x34));
+            TransporterVec3_Copy(&npos, (TransporterVec3 *)(target + offsetof(Item, objgrp.worldmat[3])));
             TransporterVec3_Copy((TransporterVec3 *)pp->transport_pos, &npos);
             if (PointVisible(-prad, (f32 *)&npos) != 0) {
                 if (TransporterFindFloor(&npos, prad) != NULL) {
@@ -3602,7 +3606,7 @@ s32 PlayerCollideItems(Player *pp, f32 *ppos, f32 *npos, f32 *colp, s32 any, Ite
         skip = 0;
         switch (p->info->type) {
         case 1:
-            if ((u32)p->data.powerup.container != 0) {
+            if ((uptr)p->data.powerup.container != 0) {
                 skip = 1;
             }
             break;
@@ -3760,8 +3764,8 @@ s32 PlayerCollideEnemies(Player *pp, f32 *ppos, f32 *npos, f32 *colp, f32 prad, 
                 delta[2] = ((Enemy *)e)->objgrp.coll_pos[2] - npos[2];
                 delta[1] = ((Enemy *)e)->objgrp.coll_pos[1] - npos[1];
                 if (delta[0] * delta[0] + delta[2] * delta[2] < rad * rad &&
-                    fabsf_inline(delta[1]) < *(f32 *)(e + 0x23C) /* Enemy.hht; ((Enemy *)e)->hht reorders the loads and adds 4 bytes */ &&
-                    LineCylinderCollide((f32 *)(e + 0x54), rad, hheight, ppos, npos, tcol, 1) != 0) {
+                    fabsf_inline(delta[1]) < *(f32 *)(e + offsetof(Enemy, hht)) /* Enemy.hht; ((Enemy *)e)->hht reorders the loads and adds 4 bytes */ &&
+                    LineCylinderCollide((f32 *)(e + offsetof(Enemy, objgrp.coll_pos)), rad, hheight, ppos, npos, tcol, 1) != 0) {
                     diff1[0] = tcol[0] - npos[0];
                     diff1[2] = tcol[2] - npos[2];
                     d = fqdist(diff1[0], diff1[2]);
@@ -3777,7 +3781,7 @@ s32 PlayerCollideEnemies(Player *pp, f32 *ppos, f32 *npos, f32 *colp, f32 prad, 
             }
         }
     }
-    if (best >= 0 && FastWallCollide(ppos, (f32 *)((u8 *)enemies + best * sizeof(Enemy) + 0x54), NULL, 0) != 0) {
+    if (best >= 0 && FastWallCollide(ppos, (f32 *)((u8 *)enemies + best * sizeof(Enemy) + offsetof(Enemy, objgrp.coll_pos)), NULL, 0) != 0) {
         best = -1;
     }
     CritterCollideStart(npos, prad, NULL);

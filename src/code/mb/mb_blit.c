@@ -57,11 +57,12 @@ extern s32 game_mode;
 extern "C" void gx_pc_prompt_player(int player);   /* port/sdk/gx.c */
 /* eight players' panels and columns take more pictures */
 #define MAX_BLITS 0x400
+#define PC_ITEM_PICTURES 100   /* ICON_BASE of port/host/items_pc.h */
 extern "C" int pc_blit_letter;
 int pc_blit_letter;   /* DrawBlit draws a letter (mb_font.c) */
 extern "C" f32 pc_letter_box[4];
 f32 pc_letter_box[4]; /* its exact x, y, width and height where the width is set: a small letter needs more than whole steps */
-#define MAX_TEMP_BLITS 0x80
+#define MAX_TEMP_BLITS 0x240   /* the item boxes of eight heroes (port/host/itembar.c): five pictures each */
 #else
 #define MAX_BLITS 0x180
 #define MAX_TEMP_BLITS 0x20
@@ -772,6 +773,12 @@ s32 MBDrawBlits(mbnode *node) {
                 DrawBlitFlatQuad(&TempQuadList[i]);
             }
         }
+        for (i = 0; i < NumTempBlits; i++) {   /* so are the item boxes: their words are on them */
+            if (TempBlitList[i].prompt_player >= PC_ITEM_PICTURES) {
+                DrawBlit(&TempBlitList[i]);
+            }
+        }
+        gx_pc_prompt_player(0);
     }
 #endif
     if (node == MBBlitLastNode) {
@@ -787,6 +794,11 @@ s32 MBDrawBlits(mbnode *node) {
     }
     if (node == MBBlitLastNode) {
         for (i = 0; i < NumTempBlits; i++) {
+#ifdef PLATFORM_PC
+            if (TempBlitList[i].prompt_player >= PC_ITEM_PICTURES) {
+                continue;
+            }
+#endif
             DrawBlit(&TempBlitList[i]);
         }
         DidTempBlits = 1;
@@ -939,7 +951,11 @@ void DrawBlit(MBBlit* blit) {
     /* Reads window->model_p->info[modelIndex].unready; that typed form
      * changes DrawBlit's code (with or without these two locals). */
     modelTable = (u8*)pbg_p->model_p;
+#ifdef PC_PTR8
+    if (pbg_p->model_p->info[modelIndex].unready != 0) {
+#else
     if (*(s32*)((modelRecord = modelTable + modelIndex * 16) + 16) != 0) {
+#endif
         return;
     }
 

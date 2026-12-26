@@ -21,6 +21,9 @@ typedef struct PbTextureObject {
     s8 paletteRegion;
     u8 _pad2E[2];
 } PbTextureObject;
+#ifdef PC_PTR8
+const size_t pc_texture_object_size = sizeof(PbTextureObject);   /* for mb_model.c */
+#endif
 
 /* View of PBGLOBAL_MODEL (code/mb/pb_model.h) in 16-byte steps from its base:
  * entry [i] is the word before info[i] (count, or info[i - 1].unready), then
@@ -134,7 +137,7 @@ void sSetTexture(s32 TexIndex, s32 Stage) {
     if (idx != -1) {
         owner = *(MODELHEADER **)&tbl->info[e->model].header;
         obj = (u8 *)owner->texinfo;
-        obj += idx * 0x30;
+        obj += idx * (s32)sizeof(PbTextureObject);
         pbLoadTex(TexIndex);
         /* The map id is cut to a byte (clrlwi), as a u8 parameter would; a (u8) cast
          * computes it before the first argument instead of after. */
@@ -250,7 +253,11 @@ void pbSetupTextures(s32 id) {
     u8 unused[16];
 
     lookup = texfmt; /* [10 + type]: GX format, [15 + type]: palette bytes before the pixels, [20 + subtype]: format of unpaletted types */
+    #ifdef PC_PTR8
+    desc = pbg->model_p->info[id].header;
+#else
     desc = ((TEXDESCENT *)pbg->model_p)[id].header;
+#endif
     texObjs = desc->texinfo;
     for (i = 0; (u32)i < desc->romtex_cnt; i++) {
         obj = &texObjs[i];
@@ -402,7 +409,7 @@ void pbSetupTexture(s32 model) {
     s8 id;
     MODELHEADER *obj;
     MBRomTexture *e;
-    s32 add;
+    sptr add;
     u32 i;
 
     slot = &pbg->model_p->info[model];
@@ -410,7 +417,7 @@ void pbSetupTexture(s32 model) {
     if (slot->unready > 7) {
         return;
     }
-    add = (s32)obj->tex_start;
+    add = (sptr)obj->tex_start;
     id = model;
     for (i = 0; i < obj->romtex_cnt; i++) {
         off = i * sizeof(MBRomTexture);
@@ -421,7 +428,7 @@ void pbSetupTexture(s32 model) {
             e->flags |= 0x100;
             e->data = 0;
         } else {
-            e->data = (void *)(add + (s32)e->data);
+            e->data = (void *)(add + (sptr)e->data);
         }
     }
     pbSetupTextures(model);

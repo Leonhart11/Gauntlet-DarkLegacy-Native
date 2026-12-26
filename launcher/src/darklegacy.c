@@ -28,7 +28,7 @@ static void files_dir(const char *install, char *out, int cap) { snprintf(out, c
 
 int gdl_find_install(const char *folder) {
     char p[PATHMAX + 96];
-    snprintf(p, sizeof p, "%s/GauntletDL.exe", folder);
+    snprintf(p, sizeof p, "%s/" GAME_EXE, folder);
     if (!plat_exists(p)) return 0;
     snprintf(p, sizeof p, "%s/game/files/check.txt", folder);
     if (!plat_exists(p)) return 0;
@@ -253,4 +253,84 @@ const Image *gdl_hero_picture(const char *install, int cls, int color) {
         model_free(&m);
     }
     return p->w ? p : NULL;
+}
+
+/* ---- the music (music.c plays it) ----
+ * WDATA\<realm>.WAD, little-endian: u32 offset of the directory, u32 entries; an entry is a tag (letters reversed), offset,
+ * size field, count. LEVL (0x10C each): title 0x14, sound entry (s16) 0x5A, music level (float) 0x94. AUDS (0x3C each): stream
+ * name 0x18, areas (s16) 0x28, files per area (s16[8]) 0x2C. The files, as BGPlayStream (src/code/game/sounds.c) names them:
+ * name, then a letter when the level has several areas, then _1, _2... when an area has several files.
+ * STREAMS\*.ads, big-endian: "dhSS", size, 0x20, rate, channels, 0x20, -1, -1, "dbSS", bytes; a DSP-ADPCM header (0x60) per
+ * channel with its 16 coefficients at 0x1C; then blocks of 0x20 bytes, the channels in turn. */
+#define STREAMS "game/files/Gauntlet/STREAMS"
+static int le16(const unsigned char *p) { return (short)(p[0] | p[1] << 8); }
+static unsigned le32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
+static unsigned be32(const unsigned char *p) { return (unsigned)be16(p) << 16 | be16(p + 2); }
+static int same_name(const char *a, const char *b) { for (; *a && (*a | 32) == (*b | 32); a++) b++; return !*a && !*b; }
+static const unsigned char *wad_find(const unsigned char *d, int n, const char *tag, int each, int *count) {
+    unsigned dir = le32(d), k = le32(d + 4); *count = 0;
+    if (dir > (unsigned)n || k > (n - dir) / 16) return NULL;
+    for (unsigned i = 0; i < k; i++) { const unsigned char *e = d + dir + i * 16; unsigned at = le32(e + 4), c = le32(e + 12);
+        if (e[3] == tag[0] && e[2] == tag[1] && e[1] == tag[2] && e[0] == tag[3] && at <= (unsigned)n && c <= (n - at) / each) { *count = (int)c; return d + at; } }
+    return NULL;
+}
+int gdl_songs(const char *install, Song *out, int max) {
+    /* the realms, called as in the game's hints (the tower and the secret levels have no name there); the levels' names are in the files */
+    static const char *const realm[][2] = { { "TOWER", "Sumner's Tower" }, { "CASTLE", "Castle Realm" }, { "MOUNT", "Mountain Realm" }, { "DESERT", "Desert Realm" },
+        { "FOREST", "Forest Realm" }, { "TEMPLE", "Desecrated Temple" }, { "HELL", "Underworld" }, { "TOWN", "Forsaken Province" }, { "BATTLE", "Battlefield Realm" },
+        { "ICE", "Ice Realm" }, { "DREAM", "Dream Realm" }, { "SKY", "Sky Realm" }, { "SECRET", "Secret Level" } };
+    char p[PATHMAX + 96]; PlatFile *f; int n = 0; snprintf(p, sizeof p, "%s/" STREAMS, install);
+    int nf = plat_list(p, &f);
+    for (int r = 0; nf && r < (int)(sizeof realm / sizeof realm[0]); r++) {
+        int len, nl = 0, na = 0; snprintf(p, sizeof p, "%s/game/files/Gauntlet/WDATA/%s.WAD", install, realm[r][0]);
+        unsigned char *d = plat_read_file(p, 1 << 20, &len);
+        const unsigned char *lv = d && len > 8 ? wad_find(d, len, "LEVL", 0x10C, &nl) : NULL, *au = lv ? wad_find(d, len, "AUDS", 0x3C, &na) : NULL;
+        for (int i = 0; au && i < nl && n < max; i++) {
+            const unsigned char *l = lv + i * 0x10C, *a; int ai = le16(l + 0x5A); if (ai < 0 || ai >= na) continue;
+            a = au + ai * 0x3C; Song s; memset(&s, 0, sizeof s);
+            snprintf(s.title, sizeof s.title, "%.16s", (const char *)l + 0x14); snprintf(s.place, sizeof s.place, "%s", realm[r][1]);
+            if (!strcmp(s.title, "Cemetary")) strcpy(s.title, "Cemetery");
+            if (!strcmp(s.title, "Cloud9")) strcpy(s.title, "Cloud 9");
+            union { unsigned u; float f; } v = { le32(l + 0x94) }; s.gain = v.f > .1f && v.f < 10 ? sqrtf(v.f) : 1;   /* twice the level is 3 dB in the game (SetChannelVolume) */
+            int areas = le16(a + 0x28); if (areas > 8) areas = 8;
+            for (int k = 0; k < areas; k++) { int files = le16(a + 0x2C + k * 2);
+                for (int q = 0; q < files && q < SONG_PARTS && s.parts < SONG_PARTS; q++) {
+                    char nm[48], ar[2] = { areas > 1 ? (char)('a' + k) : 0, 0 }, no[16] = ""; if (files > 1) snprintf(no, sizeof no, "_%d", q + 1);
+                    snprintf(nm, sizeof nm, "%.16s%s%s.ads", (const char *)a + 0x18, ar, no);
+                    for (int m = 0; m < nf; m++) if (!f[m].dir && same_name(f[m].name, nm)) { snprintf(s.part[s.parts++], sizeof s.part[0], "%.60s", f[m].name); break; } } }
+            for (int k = 0; k < n && s.parts; k++) if (!strcmp(out[k].part[0], s.part[0])) s.parts = 0;   /* two levels with the same music */
+            if (s.parts) out[n++] = s;
+        }
+        free(d);
+    }
+    free(f); return n;
+}
+static int ads_head(const unsigned char *h, int *rate, int *ch, unsigned *bytes) {
+    *rate = (int)be32(h + 12); *ch = (int)be32(h + 16); *bytes = be32(h + 36);
+    return !memcmp(h, "dhSS", 4) && !memcmp(h + 32, "dbSS", 4) && be32(h + 8) == 0x20 && be32(h + 20) == 0x20 && (*ch == 1 || *ch == 2) && *rate >= 4000 && *rate <= 96000;
+}
+float gdl_song_seconds(const char *install, const Song *s) {
+    float t = 0;
+    for (int i = 0; i < s->parts; i++) { char p[PATHMAX + 96]; unsigned char h[40]; int rate, ch; unsigned n; snprintf(p, sizeof p, "%s/" STREAMS "/%s", install, s->part[i]);
+        FILE *f = fopen(p, "rb"); if (!f) continue;
+        if (fread(h, 1, 40, f) == 40 && ads_head(h, &rate, &ch, &n)) t += n / ch / 8 * 14 / (float)rate;
+        fclose(f); }
+    return t;
+}
+int gdl_song_load(const char *install, const Song *s, int part, Pcm *out) {
+    char p[PATHMAX + 96]; int n, rate, ch; unsigned bytes; snprintf(p, sizeof p, "%s/" STREAMS "/%s", install, s->part[part]);
+    unsigned char *d = plat_read_file(p, 32 << 20, &n); if (!d) return 0;
+    if (n < 40 + 0x60 * 2 || !ads_head(d, &rate, &ch, &bytes)) { free(d); return 0; }
+    const unsigned char *b = d + 40 + 0x60 * ch; unsigned have = (unsigned)(n - (b - d)); if (bytes > have) bytes = have;
+    int blocks = (int)(bytes / 32 / ch), frames = blocks * 56; short *o = frames ? malloc((size_t)frames * ch * 2) : NULL;
+    for (int c = 0; o && c < ch; c++) {
+        const unsigned char *h = d + 40 + 0x60 * c; int co[16], y1 = 0, y2 = 0; short *w = o + c; for (int i = 0; i < 16; i++) co[i] = (short)be16(h + 0x1C + i * 2);
+        for (int k = 0; k < blocks; k++) for (int q = 0; q < 4; q++) {                              /* 8 bytes: a header, 14 samples */
+            const unsigned char *x = b + ((size_t)k * ch + c) * 32 + q * 8; int sh = x[0] & 15, c1 = co[(x[0] >> 4 & 7) * 2], c2 = co[(x[0] >> 4 & 7) * 2 + 1];
+            for (int i = 0; i < 14; i++, w += ch) { int v = i & 1 ? x[1 + i / 2] & 15 : x[1 + i / 2] >> 4; if (v > 7) v -= 16;
+                long long y = (((long long)v * (1 << sh) * 2048) + 1024 + (long long)c1 * y1 + (long long)c2 * y2) >> 11;
+                y2 = y1; y1 = y > 32767 ? 32767 : y < -32768 ? -32768 : (int)y; *w = (short)y1; } }
+    }
+    free(d); if (!o) return 0;
+    *out = (Pcm){ rate, ch, frames, o }; return 1;
 }

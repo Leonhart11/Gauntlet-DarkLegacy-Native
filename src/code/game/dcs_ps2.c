@@ -102,6 +102,13 @@ static inline s32 audIOP(s32 dcsCommand)
     return rv;
 }
 
+#ifdef PC_PTR8 /* the words of a request are 32 bits: dcs.c takes the address from here */
+const void* pc_dcs_address;
+#define DCS_ADDRESS(p) (pc_dcs_address = (p), 0)
+#else
+#define DCS_ADDRESS(p) ((s32)(p))
+#endif
+
 /* Appends one word to the command queue. Its parameter takes the stack
  * slot in aud_mput. Descriptive name: the Xbox PDB has no such function
  * (inlined source only). */
@@ -143,7 +150,7 @@ void set_stream_playing(s32 yes)
 s32 aud_stream_put_buffer(u8* buf, s32 size)
 {
     wipe_tx_buf();
-    rpc_tx_arg_buf[0] = (s32)buf;
+    rpc_tx_arg_buf[0] = DCS_ADDRESS(buf);
     rpc_tx_arg_buf[1] = size;
     if (disable_iop != 0) {
         return size;
@@ -224,7 +231,7 @@ s32 aud_stream_set_file(char* filename, s32 offset, s32 length)
         rv = -1;
     } else if (sBankLock == 0) {
         strncpy(rpc_string, filename, sizeof(rpc_string) - 1);
-        rpc_tx_arg_buf[0] = (s32)rpc_string;
+        rpc_tx_arg_buf[0] = DCS_ADDRESS(rpc_string);
         rpc_tx_arg_buf[1] = strlen(rpc_string) + 1;
         rpc_tx_arg_buf[2] = offset;
         rpc_tx_arg_buf[3] = length;
@@ -305,7 +312,7 @@ s32 aud_load_bank(char* filename, s32 offset, s32 length, DcsResp* dcsresp, s32 
     }
     wipe_tx_buf();
     strncpy(rpc_string, filename, sizeof(rpc_string) - 1);
-    rpc_tx_arg_buf[0] = (s32)rpc_string;
+    rpc_tx_arg_buf[0] = DCS_ADDRESS(rpc_string);
     rpc_tx_arg_buf[1] = strlen(rpc_string) + 1;
     rpc_tx_arg_buf[2] = offset;
     rpc_tx_arg_buf[3] = length;

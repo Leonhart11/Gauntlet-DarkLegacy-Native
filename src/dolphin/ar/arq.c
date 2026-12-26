@@ -104,7 +104,7 @@ void ARQInit(void)
 }
 
 void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority,
-                    u32 source, u32 dest, u32 length, ARQCallback callback)
+                    uptr source, uptr dest, u32 length, ARQCallback callback)
 {
     int level;
 

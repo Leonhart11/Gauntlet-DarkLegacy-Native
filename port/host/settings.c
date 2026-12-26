@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "coop.h"
 #include "net_game.h"
+#include "tryout.h"
 
 GfxSettings g_gfx;
 
@@ -71,6 +72,7 @@ void gfx_settings_load(void) {
     }
     if (g_host.text_original) g_gfx.sharp_text = 0;
     gfx_settings_clamp(&g_gfx);
+    if (pc_tryout()) g_gfx.frame_rate = tryout_fps(g_gfx.frame_rate);
     host_log("gfx settings: mode %d monitor %d window %dx%d scale mode %d filter %d render %d%% msaa %d tex %d aniso %d "
              "sharp text %d vsync %d bright %d contrast %d sat %d gamma %d fps %d wide %d rate %d ui %d%%\n",
              g_gfx.display_mode, g_gfx.monitor, g_gfx.win_w, g_gfx.win_h, g_gfx.scale_mode, g_gfx.upscale_filter,
@@ -184,16 +186,21 @@ void coop_settings_save(void) {
 }
 
 /* ---- game.ini (settings.h) ---- */
-#define P1 {1, 1, 1}
-GameSettings g_game = {128, 128, 1, 1, 0, 1, 8, 186, 210, 104, {P1, P1, P1, P1, P1, P1, P1, P1}};
+#define P1 {1, 1, 1, 1, 1}
+GameSettings g_game = {128, 128, 1, 1, 0, 0, 8, 186, 210, 104, {P1, P1, P1, P1, P1, P1, P1, P1}};
 #undef P1
 #define PKEYS(n) {"Player" #n, "Rumble", &g_game.player[n - 1].rumble, 1}, \
-    {"Player" #n, "AutoAim", &g_game.player[n - 1].auto_aim, 1}, {"Player" #n, "AutoAttack", &g_game.player[n - 1].auto_attack, 1}
+    {"Player" #n, "AutoAim", &g_game.player[n - 1].auto_aim, 1}, {"Player" #n, "AutoAttack", &g_game.player[n - 1].auto_attack, 1}, \
+    {"Player" #n, "ItemsKeyboard", &g_game.player[n - 1].items_kb, 2}, \
+    {"Player" #n, "ItemsController", &g_game.player[n - 1].items_pad, 2}, \
+    PSLOT(n, 1), PSLOT(n, 2), PSLOT(n, 3), PSLOT(n, 4), PSLOT(n, 5), PSLOT(n, 6), \
+    PSLOT(n, 7), PSLOT(n, 8), PSLOT(n, 9), PSLOT(n, 10), PSLOT(n, 11), PSLOT(n, 12)
+#define PSLOT(n, s) {"Player" #n, "ItemSlot" #s, &g_game.player[n - 1].slot[s - 1], 38}
 static const struct { const char *sect, *key; int* v; int hi; } s_game_keys[] = {
     {"Audio", "MusicVolume", &g_game.music, 255}, {"Audio", "SfxVolume", &g_game.sfx, 255}, {"Audio", "Stereo", &g_game.stereo, 1},
     {"Game", "Difficulty", &g_game.difficulty, 2}, {"Game", "Compass", &g_game.compass, 1},
-    {"Game", "Camera", &g_game.camera, 1},
-    {"Chat", "Show", &g_game.chat, 1}, {"Chat", "Left", &g_game.chat_x, 4000}, {"Chat", "Top", &g_game.chat_y, 384},
+    {"Game", "ControlsSeen", &g_game.controls_seen, 1},
+    {"Chat", "Left", &g_game.chat_x, 4000}, {"Chat", "Top", &g_game.chat_y, 384},
     {"Chat", "Width", &g_game.chat_w, 4000}, {"Chat", "Height", &g_game.chat_h, 384},
     PKEYS(1), PKEYS(2), PKEYS(3), PKEYS(4), PKEYS(5), PKEYS(6), PKEYS(7), PKEYS(8),
 };
@@ -213,14 +220,15 @@ void game_settings_load(void) {
     game_path(path, sizeof path);
     for (i = 0; i < NGAME; i++) {
         v = (int)GetPrivateProfileIntA(s_game_keys[i].sect, s_game_keys[i].key, -1, path);
+        if (v < 0 && strncmp(s_game_keys[i].key, "Items", 5) == 0) v = (int)GetPrivateProfileIntA(s_game_keys[i].sect, "Items", -1, path);   /* was one for both */
         if (v >= 0 && v <= s_game_keys[i].hi) {
             *s_game_keys[i].v = v;
             s_game_known[i] = 1;
         }
         s_game_saved[i] = *s_game_keys[i].v;
     }
-    host_log("game options: music %d sfx %d stereo %d difficulty %d compass %d camera %d, player 1 rumble %d aim %d attack %d\n",
-             g_game.music, g_game.sfx, g_game.stereo, g_game.difficulty, g_game.compass, g_game.camera, g_game.player[0].rumble,
+    host_log("game options: music %d sfx %d stereo %d difficulty %d compass %d, player 1 rumble %d aim %d attack %d\n",
+             g_game.music, g_game.sfx, g_game.stereo, g_game.difficulty, g_game.compass, g_game.player[0].rumble,
              g_game.player[0].auto_aim, g_game.player[0].auto_attack);
 }
 

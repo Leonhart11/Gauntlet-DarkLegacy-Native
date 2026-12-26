@@ -137,7 +137,7 @@ typedef struct CameraStateHead {
 #ifdef PLATFORM_PC
 u8 gCameraStateBlock[sizeof(CameraStateView)] __attribute__((aligned(16)));
 #define gCameraState (*(CameraStateHead *)gCameraStateBlock)
-typedef char camera_block_layout_check[(sizeof(Camera) * 6 == 0x948 && sizeof(CameraStateView) == 0xD58) ? 1 : -1];
+typedef char camera_block_layout_check[(sizeof(Camera) * 6 == offsetof(CameraStateView, targets) - 0xC8 && offsetof(CameraStateView, cameras) == 0xC8) ? 1 : -1];
 #else
 CameraStateHead gCameraState;
 #endif
@@ -673,7 +673,7 @@ void change_camera_mode(s32 num)
 /* Used before its definition with the .bss block at the end of the file
  * (P9: the definition stays there). */
 #ifdef PLATFORM_PC
-#define CAMERA_TARGETS ((CameraTarget *)(gCameraStateBlock + 0xA10))
+#define CAMERA_TARGETS ((CameraTarget *)(gCameraStateBlock + offsetof(CameraStateView, targets)))
 #else
 extern CameraTarget target[15];
 #define CAMERA_TARGETS target
@@ -769,10 +769,10 @@ void move_camera(s32 num) {
     f32 normalizeGameMode[3];
     u8 runModePad[0x1C];
 
-    if (cam->camobj != 0 && (u32)cam->camobj->node == 0) {
+    if (cam->camobj != 0 && (uptr)cam->camobj->node == 0) {
         cam->camobj = 0;
     }
-    if (cam->attnobj != 0 && (u32)cam->attnobj->node == 0) {
+    if (cam->attnobj != 0 && (uptr)cam->attnobj->node == 0) {
         cam->attnobj = 0;
     }
 
@@ -980,7 +980,7 @@ void move_camera(s32 num) {
             }
             playerObject = NextPlayer(0);
             cam->camobj = (struct OBJGRP *)playerObject;
-            if (cam->camobj != 0 && (u32)cam->camobj->node != 0) {
+            if (cam->camobj != 0 && (uptr)cam->camobj->node != 0) {
                 cam->wpos[0] = cam->camobj->attn_pos[0];
                 cam->wpos[1] = cam->camobj->attn_pos[1];
                 cam->wpos[2] = cam->camobj->attn_pos[2];
@@ -1647,7 +1647,7 @@ void FirstPersonCamera(s32 num) {
 
     reset = (cam->camobj == NULL) ? -1 : 0;
     cam->camobj = (struct OBJGRP *)NextPlayer(0);
-    if (cam->camobj != NULL && (u32)cam->camobj->node != 0) {
+    if (cam->camobj != NULL && (uptr)cam->camobj->node != 0) {
         if (reset != 0) {
             cam->trans_mode = 0;
         }
@@ -2245,7 +2245,7 @@ void init_game_cam(s32 skip_initview)
     Player *p2;
     s32 tries;
     f32 radius;
-    s32 playerIndex;
+    sptr playerIndex;
     f64 root;
     camera_data *cd = level_data->camera;
     s32 *playerNumber;
@@ -2531,7 +2531,7 @@ level_player_found:
     zeroValue = 0.0f;
     do {
         Camera *cam;
-        playerIndex = (s32) state + tries;
+        playerIndex = (sptr) state + tries;
         cam = (Camera *) (playerIndex += 0xC8);
         ProcCamera(cameraIndex, 0);
         cam->limit_pos[0] = cam->mat[3][0];
@@ -3873,7 +3873,7 @@ s32 MoveCam_event(s32 num) {
 
 void write_stage_info(s32 timer);
 typedef struct CameraBlob {
-    u8 data[0x18C];
+    u8 data[sizeof(Camera)];
 } CameraBlob;
 static inline f32 Length(f32 x, f32 y, f32 z) {
     f32 r = sqrtf(x * x + y * y + z * z);
@@ -5428,7 +5428,7 @@ void InitCamera(s32 lock)
             s = sin(ang);
             c = cos(ang);
             /* start_wpos[0] and start_attn[0]: through the CameraStateView field the code changes */
-            CAM0(wpos[0]) = s * *(f32*)(cs + ((u32)&layout->start_wpos[0]));
+            CAM0(wpos[0]) = s * *(f32*)(cs + ((uptr)&layout->start_wpos[0]));
             CAM0(wpos[1]) = ((CameraStateView*)cs)->start_wpos[1];
             CAM0(wpos[2]) = c * ((CameraStateView*)cs)->start_wpos[2];
             CAM0(attn[0]) = s * *(f32*)(cs + offsetof(CameraStateView, start_attn[0]));
@@ -5738,7 +5738,7 @@ void InitCamera(s32 lock)
 
     yaw_dest = yaw_off[yaw_mode];
     for (i = 0; i < 6; i++) {
-        u8* row = cs + i * 396;
+        u8* row = cs + i * (s32)sizeof(Camera);
         ((CameraStateView*)row)->cameras[0].mat[3][0] = ((CameraStateView*)row)->cameras[0].wpos[0];
         ((CameraStateView*)row)->cameras[0].mat[3][1] = ((CameraStateView*)row)->cameras[0].wpos[1];
         ((CameraStateView*)row)->cameras[0].mat[3][2] = ((CameraStateView*)row)->cameras[0].wpos[2];
@@ -5748,7 +5748,7 @@ void InitCamera(s32 lock)
         for (i = 0; i < 3; i++) {
             row4 = cs + i * 4;
             /* yaw_hist[i]; through the field the code changes */
-            *(f32*)(row4 + ((u32)&layout->yaw_hist[0])) = z0;
+            *(f32*)(row4 + ((uptr)&layout->yaw_hist[0])) = z0;
         }
     }
     {

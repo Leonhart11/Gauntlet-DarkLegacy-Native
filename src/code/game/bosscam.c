@@ -57,6 +57,9 @@ s32 BORDER_HT = 48;
 /* .sbss 0x803443A8..0x803443D8, allocated in reverse order of definition */
 f32 *BossCam;
 bosscam_data *BossCamData;
+#ifndef offsetof
+#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
+#endif
 s32 pvd_mask;
 s32 pvd_minplane;
 worldobj *trig_cam_wobj;
@@ -149,7 +152,7 @@ s32 TriggerCamUpdate(void) {
     f32* y;
     f32* z;
     s32 i;
-    s32 h;
+    sptr h;
     f32 fx;
     f32 fy;
     f32 fz;
@@ -172,10 +175,10 @@ s32 TriggerCamUpdate(void) {
     Cam[0].mat[3][0] = fx;
     Cam[0].mat[3][1] = fy;
     Cam[0].mat[3][2] = fz;
-    h = (s32)MBNewTempBlit(TextureWhite, 0, 0, 0x200, BORDER_HT);
+    h = (sptr)MBNewTempBlit(TextureWhite, 0, 0, 0x200, BORDER_HT);
     MBBlitSetColor((MBBlit *)h, 0);
     MBBlitSetZ((MBBlit *)h, 0.5f);
-    h = (s32)MBNewTempBlit(TextureWhite, 0, 0x130, 0x200, 0x50);
+    h = (sptr)MBNewTempBlit(TextureWhite, 0, 0x130, 0x200, 0x50);
     MBBlitSetColor((MBBlit *)h, 0);
     MBBlitSetZ((MBBlit *)h, 0.5f);
     if (StopTime != 0) {
@@ -210,6 +213,13 @@ s32 TriggerCamUpdate(void) {
     }
     return trig_cam_active;
 }
+
+#ifdef PLATFORM_PC
+s32 pc_cutscene(void) {
+    s32 SumnerActive(void);
+    return game_mode == MG_PLAY && ((trig_cam_active != 0 && trig_cam_wait <= 0) || (CurWorld == 13 && SumnerActive() != 0));
+}
+#endif
 
 void TriggerCameraEnd(void) {
     trig_cam_wait = 0;
@@ -301,16 +311,20 @@ void CamLimitPlayerDpos(u8 *cam, u8 *pp, f32 *dpos, s32 slideok) {
         NewCamLimitPlayerDpos((struct newcam *)cam, (struct NcPlayer *)pp, dpos, slideok);
         return;
     }
+#ifdef PC_PTR8
+    if (((struct newcam *)cam)->dist > ccam->value) {
+#else
     if (*(f32 *)&ccam->camobj > ccam->value) {
+#endif
         slideok = 0;
     }
     dist0 = 1.5 * ((Player *)pp)->col_height;
-    dist0 = PointInView((f32 *)(pp + 0x54), dist0, (f32 *)cam);
+    dist0 = PointInView((f32 *)(pp + offsetof(Player, col_pos)), dist0, (f32 *)cam);
 
     npos[0] = ((Player *)pp)->col_pos[0] + dpos[0];
-    npos[1] = *(f32 *)(pp + 0x54 + 4) + dpos[1];
-    npos[2] = *(f32 *)(pp + 0x54 + 8) + dpos[2];
-    radius1 = 1.5 * *(f32 *)(pp + 0x854);
+    npos[1] = *(f32 *)(pp + offsetof(Player, col_pos) + 4) + dpos[1];
+    npos[2] = *(f32 *)(pp + offsetof(Player, col_pos) + 8) + dpos[2];
+    radius1 = 1.5 * *(f32 *)(pp + offsetof(Player, col_height));
     dist = PointInView(npos, radius1, (f32 *)cam);
     if (!(dist < 0.0)) return;
     if (!(dist < dist0)) return;
@@ -323,7 +337,7 @@ void CamLimitPlayerDpos(u8 *cam, u8 *pp, f32 *dpos, s32 slideok) {
         dpos[2] = 0.0f;
     } else {
         if (flags == 0) return;
-        MulBodyVecMat4((f32 *)(pp + 0x54), viewpt, (f32 *)cam);
+        MulBodyVecMat4((f32 *)(pp + offsetof(Player, col_pos)), viewpt, (f32 *)cam);
         py = &piv_xpt[1];
         pz = &piv_xpt[2];
         dx = piv_xpt[0] - (v0 = viewpt[0]);
@@ -344,9 +358,9 @@ void CamLimitPlayerDpos(u8 *cam, u8 *pp, f32 *dpos, s32 slideok) {
         *py = v1 + dy;
         *pz = v2 + dz;
         MulVecMat4(piv_xpt, npos, (f32 *)cam);
-        dpos[0] = npos[0] - *(f32 *)(pp + 0x54);
-        dpos[1] = npos[1] - *(f32 *)(pp + 0x54 + 4);
-        dpos[2] = npos[2] - *(f32 *)(pp + 0x54 + 8);
+        dpos[0] = npos[0] - *(f32 *)(pp + offsetof(Player, col_pos));
+        dpos[1] = npos[1] - *(f32 *)(pp + offsetof(Player, col_pos) + 4);
+        dpos[2] = npos[2] - *(f32 *)(pp + offsetof(Player, col_pos) + 8);
     }
 }
 
@@ -987,7 +1001,7 @@ static inline void scaleVec(f32* v, f64 s) {
     v[2] *= s;
 }
 void GetBossAvgPos(f32* avgpos, f32* minp, f32* maxp, s32 mode, f32 n) {
-    f32* target = (f32*)((u8 *)BossCritInst + 0x4C);
+    f32* target = (f32*)((u8 *)BossCritInst + offsetof(Critter, attn_pos));
     f32 min[3];
     f32 max[3];
     s32 i;
@@ -1092,28 +1106,28 @@ f32 GetActualAvgVec(f32 *out, f32 *pos, s32 flag)
       {
         continue;
       }
-      d[0] = pos[0] - (*((f32 *) ((u8 *)BossCritInst + 0x4C)));
-      d[1] = pos[1] - (*((f32 *) ((u8 *)BossCritInst + 0x50)));
-      d[2] = pos[2] - (*((f32 *) ((u8 *)BossCritInst + 0x54)));
+      d[0] = pos[0] - (*((f32 *) ((u8 *)BossCritInst + offsetof(Critter, attn_pos))));
+      d[1] = pos[1] - (*((f32 *) ((u8 *)BossCritInst + offsetof(Critter, attn_pos) + 4)));
+      d[2] = pos[2] - (*((f32 *) ((u8 *)BossCritInst + offsetof(Critter, attn_pos) + 8)));
     }
     else
     {
       pl = (u8 *)&players[i];
-      if ((*((s32 *) (pl + 0xE8))) != 1)
+      if ((*((s32 *) (pl + offsetof(Player, state)))) != 1)
       {
         continue;
       }
-      if ((*((s16 *) (pl + 0x964))) & 0x20)
+      if ((*((s16 *) (pl + offsetof(Player, hud_flags)))) & 0x20)
       {
-        d[0] = pos[0] - (*((f32 *) (pl + 0xDC)));
-        d[1] = pos[1] - (*((f32 *) (pl + 0xE0)));
-        d[2] = pos[2] - (*((f32 *) (pl + 0xE4)));
+        d[0] = pos[0] - (*((f32 *) (pl + offsetof(Player, saved_pos))));
+        d[1] = pos[1] - (*((f32 *) (pl + offsetof(Player, saved_pos) + 4)));
+        d[2] = pos[2] - (*((f32 *) (pl + offsetof(Player, saved_pos) + 8)));
       }
       else
       {
-        d[0] = pos[0] - (*((f32 *) (pl + 0x44)));
-        d[1] = pos[1] - (*((f32 *) (pl + 0x48)));
-        d[2] = pos[2] - (*((f32 *) (pl + 0x4C)));
+        d[0] = pos[0] - (*((f32 *) (pl + offsetof(Player, pos))));
+        d[1] = pos[1] - (*((f32 *) (pl + offsetof(Player, pos) + 4)));
+        d[2] = pos[2] - (*((f32 *) (pl + offsetof(Player, pos) + 8)));
       }
     }
     dist = NormalVector2D(d);

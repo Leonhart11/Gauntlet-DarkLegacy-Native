@@ -21,6 +21,11 @@ typedef struct MBTextMsg {
     s16 font;     /* 0x24 */
     s16 seq;      /* 0x26: alternate texture index; -1 uses the font */
     u32 color;    /* 0x28 */
+#ifdef PLATFORM_PC
+    s32 exact;    /* 1: the text stands at fx, fy, between whole steps of the 512x384 screen too, not at x, y */
+    f32 fx, fy;
+    struct PCLabel *label;   /* it follows a place in the world (btext.c) */
+#endif
 } MBTextMsg;
 
 /* GC letter record: 36-byte stride in MBNewFont / MBRenderText's local. */
@@ -108,6 +113,9 @@ s32 MBNewFont(MBFontDef* font_info, s32 space, s32 font_max, s32 blit_max);
 void MBFontUpdateWindow(f32 scalex, f32 scaley);
 void MBInitFonts(void);
 void MBHideMarkedMessages(void);
+#ifdef PLATFORM_PC
+void pc_text_labels(void (*place)(MBTextMsg* msg));   /* calls it for every text that follows a place */
+#endif
 void MBResetFonts(void);
 void MBLockFonts(s32 level);
 void MBResetUnlockedFonts(s32 level);

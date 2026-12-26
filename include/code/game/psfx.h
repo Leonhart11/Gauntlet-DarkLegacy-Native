@@ -25,7 +25,7 @@ typedef struct plyr_sfx {
     /* 0x00 */ s32 flags;
     /* 0x04 */ s32 nextfxidx;      /* next row in the chain, -1 = none */
     /* 0x08 */ s32 sfxidx;         /* PlayerSfxInit: texture or custom effect of fxdesc */
-    /* 0x0C */ s32 sndidx;         /* PlayerSfxInit: sound, or node, of snddesc */
+    /* 0x0C */ sptr sndidx;         /* PlayerSfxInit: sound, or node, of snddesc */
     /* 0x10 */ char fxdesc[16];
     /* 0x20 */ char snddesc[16];
     /* 0x30 */ s16 zmod;

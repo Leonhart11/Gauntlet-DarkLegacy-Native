@@ -37,7 +37,11 @@ typedef struct _GXColorS10
 
 typedef struct _GXTexObj
 {
+#ifdef PC_PTR8 /* port/sdk/gx.c keeps two pointers in it */
+    u64 dummy[5];
+#else
     u32 dummy[8];
+#endif
 } GXTexObj;
 
 typedef struct _GXLightObj
@@ -52,7 +56,11 @@ typedef struct _GXTexRegion
 
 typedef struct _GXTlutObj
 {
+#ifdef PC_PTR8
+    u64 dummy[2];
+#else
     u32 dummy[3];
+#endif
 } GXTlutObj;
 
 typedef struct _GXTlutRegion

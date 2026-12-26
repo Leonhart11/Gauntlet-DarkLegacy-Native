@@ -28,7 +28,8 @@ Share the release zip, never the GauntletDL-Native folder: the game built there 
 
 
 PLAYING
-These are the default controls. Change them in the game (Options, Controls) or on the launcher's Controls page.
+These are the default controls. Change them in the game (Options, Controls, Bind Controls) or on the launcher's Controls page;
+both have a small window to try your buttons in.
 Audio, graphics, co-op rules and game options are in the game's Options menu and in the launcher too. What you change in
 the launcher applies the next time the game starts.
 
@@ -41,25 +42,31 @@ the launcher applies the next time the game starts.
   Charge             Q, mouse forward button             LT
   Strafe             Shift                               RT
   Team combo         C                                   RB or Back
-  Items              R use, F close, 1 and 2 choose      D-pad
+  Items              R use, F close, 1 and 2 or the      D-pad
+                     mouse wheel choose
   Pause / join       Enter or Esc                        Start
   Aim mode           T (at the pointer, or where you move)
   Online chat        Tab (Enter sends, Esc closes)
   Fullscreen         F11 or Alt+Enter
 
-The mouse works in the menus too. The pointer is a gauntlet in your hero's color; choose its finish in Game Options.
+The mouse works in the menus too. The pointer is a gauntlet in your hero's color; choose its finish in Controls.
 
 Co-op: up to 8 players. Press Start on a free controller or keyboard to join, also in the middle of a level.
+Special items: Controls > Special Items sets how you pick them, one choice for keyboard and mouse and one for controllers, for each
+player. Bar turns a row of twelve slots above your panel. Grid shows the same slots: the D-pad opens it, A uses, B closes. Both
+hide after a few seconds. Original is as on the GameCube. On the same page, Bar Slots or Grid Slots sets which item goes in which
+slot, and keeps slots for items you do not have yet.
 Exits: when a hero waits at a level's exit, the others see a prompt and can press Close Items (F, or D-pad down) to teleport
 beside it. You still step onto the exit yourself. It is off in boss fights and bonus levels.
-Hero colors: on the hero pick screen, up and down change the color. There are eight, with any number of players.
+Hero colors: on the hero pick screen, up and down change the color. There are eight, with any number of players,
+each original color followed by its new one: yellow, white, blue, purple, red, orange, green, teal.
 Volume: 100% on the Music and Sfx bars is as loud as 50% was in 1.0.0-beta1. If the game is too quiet after an update, turn
 them up.
-Online: up to 8 players. 1.0.0-beta4 can also play with beta3, but not with beta1 or beta2. Best is the same version for
-everybody: some fixes only work when the host has them.
+Online: up to 8 players. 1.0.0-beta5 can also play with beta3 and beta4, but not with beta1 or beta2. Best is the same
+version for everybody: some fixes only work when the host has them.
 A level starts once everyone has loaded it. The game waits up to a minute for a slow PC, which then comes in later.
 Online chat: while it is open, drag it to another place with the left mouse button or pull its lower right corner to
-resize it. The game remembers both. Game Options turns the chat off.
+resize it. The game remembers both.
 Matches run directly between the players' PCs, so players in a match can see each other's internet address.
 The match list also counts how many joins connect and how many get no answer. It keeps only those two numbers per day and
 game version, nothing about players or matches.
@@ -67,6 +74,13 @@ game version, nothing about players or matches.
 
 SAVES AND SETTINGS
 They are in the GauntletDL-Native folder (save\ and the .ini files). Running the setup again keeps them.
+"Back up all" on the launcher's Save files page copies your heroes and settings to save\backups in that same folder. Before you
+delete the folder, copy save\ and the .ini files somewhere else; copy them into the new GauntletDL-Native folder to get them back.
+To delete a hero, choose Load where heroes are picked and press X (the button shown beside "Delete") on their name. The game asks
+first. A deleted hero goes to a folder of its own in save\backups; the launcher's Save files page can bring it back.
+The launcher plays the game's music from your own game files, one random song after another, and is quiet while the game
+runs. The player is at the bottom left; "Play music" on the Launcher page turns it off for good.
+
 The launcher looks for a new version on GitHub when it starts (you can turn that off on its Launcher page). Press the
 "Get ..." button at the bottom left to install it: the launcher replaces its own files, restarts and builds the new game.
 Your saves, settings and the files from your disc are kept, and you don't need the disc image again.

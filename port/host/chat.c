@@ -119,7 +119,7 @@ void chat_add(int slot, const char* name, const char* text, int own) {
 /* ---- where it may be ---- */
 static int clamp(int v, int lo, int hi) { return v > hi ? hi : v < lo ? lo : v; }
 static int in_room(void) { return host_frame_number() - s_room_frame <= 1; }
-static int in_play(void) { return net_on() && g_game.chat && game_mode == MG_PLAY && optmenu_active == 0 && view_mode == 0; }
+static int in_play(void) { return net_on() && game_mode == MG_PLAY && optmenu_active == 0 && view_mode == 0; }
 
 int chat_typing(void) { return s_open && host_frame_number() - s_tick_frame <= 2; }
 int chat_takes_keys(void) { return (s_open || s_hold) && host_frame_number() - s_tick_frame <= 2; }
@@ -139,6 +139,14 @@ static void place(int* x, int* y, int* w, int* h) {
     *h = clamp(g_game.chat_h, MIN_H, BOTTOM - TOP);
     *x = l + clamp(g_game.chat_x, 4, wide - 4 - *w);
     *y = clamp(g_game.chat_y, TOP, BOTTOM - *h);
+}
+
+/* also while its lines have faded, so that the frame rate doesn't change sides with every message */
+int chat_right_corner(float w, float h) {
+    int x, y, cw, ch, half = 256 - left_edge();
+    if (!in_play()) return 0;
+    place(&x, &y, &cw, &ch);
+    return x + cw > 256 + half - 2 * half * w && y < 384 * h;
 }
 
 /* ---- writing ---- */
@@ -391,7 +399,6 @@ static void pass_time(void) {
 
 void chat_room(int x, int y, int w, int h) {
     int in = 0;
-    if (!g_game.chat) return;
     s_room_frame = host_frame_number();
     s_room[0] = x;
     s_room[1] = y;

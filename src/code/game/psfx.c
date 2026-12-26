@@ -30,6 +30,10 @@
 #include "code/game/items.h"
 #include "game/libc.h"
 
+#ifndef offsetof
+#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
+#endif
+
 static const char psfx_str_psys[] = "Unable to generate psys";
 static const char psfx_str_toolarge[] = "pdata file %s: file on disk go too large for buffer";
 static const char psfx_str_nofile[] = "No player data file: %s";
@@ -144,9 +148,9 @@ void PlayerDoWeapTrail(Player *pp) {
             }
 
             node = pp->weaphold_node;
-            slot = (mbnode **)((u8 *)pp + chosenIndex * 4);
+            slot = (mbnode **)((u8 *)pp + chosenIndex * sizeof(mbnode *));
             object = (((mbnode *)node)->index & 0xFFFF) | (pp->geo_handle << 16);
-            if (*(slot += 0x202) != NULL) {
+            if (*(slot += offsetof(Player, weap_trail_node) / sizeof(mbnode *)) != NULL) {
                 MBRemoveNode(*slot, 1);
             }
             *slot = MBNewObject(object, wmat, 0, 0x800);
@@ -522,8 +526,13 @@ s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
     entry = &PlayerData[index]->sfx[fxidx];
     flags = entry->flags;
     if (flags & 0x400) {
+#ifdef PC_PTR8
+        MBTreeSetFlags(((Player *)pp)->node, 1, 0);
+        MBTreeSetFlags(((Player *)pp)->node->child, 2, 2);
+#else
         MBTreeSetFlags((void *)pp[0x74 / 4], 1, 0);
         MBTreeSetFlags(*(void **)(pp[0x74 / 4] + 0x78), 2, 2);
+#endif
     }
     if (flags & 0x100) {
         s32 vol = entry->maxlen;
@@ -534,7 +543,7 @@ s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
         PsfxDoParticle((Player *)pp, entry, pfxidx);
     } else if (!(flags & 0x200)) {
         if (attatch == 0) {
-            MulVecMat3(entry->offset, toffset, (f32 *)((u8 *)pp + 0x14));
+            MulVecMat3(entry->offset, toffset, (f32 *)((u8 *)pp + offsetof(Player, mat)));
         } else {
             toffset[0] = entry->offset[0];
             toffset[1] = entry->offset[1];
@@ -557,7 +566,7 @@ s32 DoPlyrSfx(s32 *pp, s32 fxidx, f32 *fxpos, s32 attatch, s32 pfxidx) {
         result = DoPlyrSfxSub((Player *)pp, entry, tpos, attatch, flags, pfxidx);
     }
     if (entry->sndidx >= 0 && !(flags & 0x0F000000)) {
-        AudioPlaySound(entry->sndidx, 0xE0, (f32 *)((u8 *)pp + 0x44), 1);
+        AudioPlaySound(entry->sndidx, 0xE0, (f32 *)((u8 *)pp + offsetof(Player, pos)), 1);
     }
     if (flags & 2) {
         ShakeCamera(0, 0, 0x5A, 0x64, 0.1f);
@@ -605,7 +614,7 @@ s32 DoPlyrSfxSub(Player *pp, plyr_sfx* sfx, f32* tpos, s32 attatch, u32 fxflags,
             return handle;
         }
         if (fxflags & 0x80) {
-            SfxSetMat(handle, (u8 *)pp + 0x14, pp->node->mat[3]);
+            SfxSetMat(handle, (u8 *)pp + offsetof(Player, mat), pp->node->mat[3]);
         } else if (fxflags & 0x40) {
             if ((fxflags & 0x2000) && partner_parent != NULL) {
                 pp = (Player *)partner_parent;
@@ -613,7 +622,7 @@ s32 DoPlyrSfxSub(Player *pp, plyr_sfx* sfx, f32* tpos, s32 attatch, u32 fxflags,
             if (attatch != 0) {
                 MulVecMat4(tpos, tpos, pp->mat);
             }
-            SfxSetMat(handle, (u8 *)pp + 0x14, tpos);
+            SfxSetMat(handle, (u8 *)pp + offsetof(Player, mat), tpos);
         } else if (attatch != 0) {
             void* v;
             if ((fxflags & 0x2000) && partner_parent != NULL) {
@@ -635,7 +644,7 @@ s32 DoPlyrSfxSub(Player *pp, plyr_sfx* sfx, f32* tpos, s32 attatch, u32 fxflags,
         if (fxflags & 0x20000) {
             SfxSetStreak(handle, WeaponStreakTex, streak_color[pp->class_id], 0x40, 2.0f, 1.0f);
         }
-        if (*(u32*)Effects[handle].atree.root != 0) {
+        if (*(uptr*)Effects[handle].atree.root != 0) {
             MBTreeSetAmbientAdd(*(void**)Effects[handle].atree.root, 0x1FF, 1);
         }
         if (sfx->color != 0xFFFFFFFF) {
@@ -658,7 +667,7 @@ void PsfxDoParticle(Player *pp, plyr_sfx *sfx, s32 pfxidx) {
     s32 flags = sfx->flags;
     s32 type;
     s32 sfxidx = sfx->sfxidx;
-    s32 sndidx = sfx->sndidx;
+    sptr sndidx = sfx->sndidx;
     f32 time = sfx->maxlen;
     f32 scale = sfx->scale;
     void *model;
@@ -733,7 +742,7 @@ void PlayerSfxInitData(Player *pp, plyr_sfx *sfx, s32 num, void *atreelist) {
 }
 
 void PlayerSfxInit(Player *pp, plyr_sfx *sfx, void *list) {
-    s32 *node;
+    sptr *node;
     s32 id;
     s32 t;
 
@@ -757,7 +766,7 @@ void PlayerSfxInit(Player *pp, plyr_sfx *sfx, void *list) {
             if (sfx->snddesc[0] != 0) {
                 sprintf(tbuf, "%s%s", pp->prefix, sfx->snddesc);
                 id = MBOX_FindObject_Sub(tbuf, pp->geo_handle, pp->geo_handle, 1);
-                node = (s32 *)AtreeFindMbidxNode(pp->atree.root, id);
+                node = (sptr *)AtreeFindMbidxNode(pp->atree.root, id);
                 if (node != NULL) {
                     sfx->sndidx = *node;
                 } else {
@@ -901,9 +910,25 @@ void LoadPlyrData(s32 index, s32 alttype, s32 doresolve) {
         if (plyr_data_mem[alttype] != NULL) {
             memcpy(plyr_data_copy[index], plyr_data_mem[alttype], plyr_data_size[alttype]);
             ok = MBSetupWad(&wad, plyr_data_copy[index]);
+#ifdef PC_PTR8
+            {
+                /* new copies every time: the file has just been put there again */
+                plyr_data *data = MBGetFromWad(&wad, TAG("PDAT"), &numplyr);
+                plyr_sfx *rows = MBGetFromWad(&wad, TAG("SFXX"), &numplyrsfx);
+
+                PlayerData[index] = pc_native_array(data, numplyr, sizeof(plyr_data), 0x180, "4 p2 372");
+                rows = pc_native_array(rows, numplyrsfx, sizeof(plyr_sfx), 0x50, "12 p1 64");
+                for (i = 0; i < numplyrsfx; i++) {
+                    rows[i].sndidx = (s32)rows[i].sndidx;
+                }
+                PlayerData[index]->sfx = rows;
+                PlayerData[index]->damage = MBGetFromWad(&wad, TAG("DAMG"), &numplyrdamage);
+            }
+#else
             PlayerData[index] = MBGetFromWad(&wad, TAG("PDAT"), &numplyr);
             PlayerData[index]->sfx = MBGetFromWad(&wad, TAG("SFXX"), &numplyrsfx);
             PlayerData[index]->damage = MBGetFromWad(&wad, TAG("DAMG"), &numplyrdamage);
+#endif
             PlayerData[index]->initflag = 0;
             plyr_data_type[index] = alttype;
             if (ok) {

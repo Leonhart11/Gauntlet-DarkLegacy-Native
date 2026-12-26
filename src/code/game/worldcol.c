@@ -87,7 +87,7 @@ BOOL CameraCollide(void* startp, void* endp) {
 }
 
 struct worldobj* WeaponWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) {
-    u32 res;
+    uptr res;
     CheckFlags = 7;
     ColMinNormY = -2.0f;
     ColMaxNormY = 2.0f;
@@ -157,7 +157,7 @@ s32 SlideAlongWall(f32 *ppos, f32 *dpos, f32 *colp, f32 *wallnorm, f32 rad) {
 }
 
 struct worldobj* EnemyWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) {
-    u32 res;
+    uptr res;
     CheckFlags = 7;
     ColMinNormY = -0.866f;
     ColMaxNormY = 0.866f;
@@ -177,7 +177,7 @@ struct worldobj* EnemyWallCollide(f32 rad, f32* startp, f32* endp, f32* collp) {
 }
 
 struct worldobj* PlayerWallCollide(f32* startp, f32* endp, f32* collp, f32 rad) {
-    u32 res;
+    uptr res;
     CheckFlags = 7;
     ColMinNormY = -0.866f;
     ColMaxNormY = 0.866f;
@@ -198,7 +198,7 @@ struct worldobj* PlayerWallCollide(f32* startp, f32* endp, f32* collp, f32 rad) 
 
 static inline void* WallProbe(f32* a, f32* b, f32* out, s32 flags, s32 mode, f32 r) {
     WorldCollisionResult* base = WCHAN;
-    u32 res;
+    uptr res;
     CheckFlags = flags;
     if (out != NULL) {
         CheckFlags |= 2;
@@ -302,10 +302,10 @@ static inline void subVec(f32* dst, f32* a, f32* b) {
  * (then the dynamic objects), recording the closest hit in col_obj/col_dist.
  * On a hit with `col` given: CheckFlags 4 writes the hit basis and 2 the
  * hit point into it, then wobj and sqdist. Returns the hit object (0 for none). */
-#define colDirV (((WorldCollisionResult*)(s32)wb)->dirV)
-#define colEndV (((WorldCollisionResult*)(s32)wb)->endV)
-#define colStartV (((WorldCollisionResult*)(s32)wb)->startV)
-u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
+#define colDirV (((WorldCollisionResult*)(sptr)wb)->dirV)
+#define colEndV (((WorldCollisionResult*)(sptr)wb)->endV)
+#define colStartV (((WorldCollisionResult*)(sptr)wb)->startV)
+uptr WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
                  s32 mask, s32 nocol) {
     u8 _padTop[16];
     u8* wb = col_pos;
@@ -331,7 +331,7 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
 
     copyVec(colStartV, from);
     copyVec(colEndV, to);
-    wcEnd = (WorldCollisionResult*)((s32)wb);
+    wcEnd = (WorldCollisionResult*)((sptr)wb);
     subVec(colDirV, to, from);
     ColVecLen = NormalVector(colDirV);
 
@@ -411,8 +411,8 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
     CheckNum = (char)WorldInfo.checknum;
     col_obj = 0;
     col_dist = 1e21f;
-    ((WorldCollisionResult*)(s32)wb)->objAlt = 0;
-    ((WorldCollisionResult*)(s32)wb)->bestAlt = 1e21f;
+    ((WorldCollisionResult*)(sptr)wb)->objAlt = 0;
+    ((WorldCollisionResult*)(sptr)wb)->bestAlt = 1e21f;
 
     if (i == 0) {
         x = (s32)(WorldInfo.invgridsize * (startx - originX));
@@ -493,20 +493,20 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
         if ((CheckFlags & 2) != 0) {
             oflags = col_obj->flags;
             if ((oflags & 0x1000000) != 0) {
-                MulVec4Mat4(((WorldCollisionResult*)(s32)wb)->hitPt, col + 12, tmat);
+                MulVec4Mat4(((WorldCollisionResult*)(sptr)wb)->hitPt, col + 12, tmat);
             } else if ((oflags & 0x1000) != 0) {
                 if ((oflags & 1) == 0) {
-                    MulVec4Mat4(((WorldCollisionResult*)(s32)wb)->hitPt, col + 12,
+                    MulVec4Mat4(((WorldCollisionResult*)(sptr)wb)->hitPt, col + 12,
                                 col_obj->nodeptr->mat[0]);
                 } else {
-                    col[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0] + col_obj->nodeptr->mat[3][0];
-                    col[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1] + col_obj->nodeptr->mat[3][1];
-                    col[14] = ((WorldCollisionResult*)(s32)wb)->hitPt[2] + col_obj->nodeptr->mat[3][2];
+                    col[12] = ((WorldCollisionResult*)(sptr)wb)->hitPt[0] + col_obj->nodeptr->mat[3][0];
+                    col[13] = ((WorldCollisionResult*)(sptr)wb)->hitPt[1] + col_obj->nodeptr->mat[3][1];
+                    col[14] = ((WorldCollisionResult*)(sptr)wb)->hitPt[2] + col_obj->nodeptr->mat[3][2];
                     col[15] = 1.0f;
                 }
             } else {
-                col[12] = ((WorldCollisionResult*)(s32)wb)->hitPt[0];
-                col[13] = ((WorldCollisionResult*)(s32)wb)->hitPt[1];
+                col[12] = ((WorldCollisionResult*)(sptr)wb)->hitPt[0];
+                col[13] = ((WorldCollisionResult*)(sptr)wb)->hitPt[1];
                 col[14] = wcEnd->hitPt[2];
                 col[15] = 1.0f;
             }
@@ -514,7 +514,7 @@ u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col,
         ((worldcol*)col)->wobj = (struct worldobj*)col_obj;
         ((worldcol*)col)->sqdist = col_dist;
     }
-    return (u32)col_obj;
+    return (uptr)col_obj;
 }
 
 #undef colDirV
@@ -905,7 +905,14 @@ f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt) {
  * defining them before it changes main.dol. */
 #ifdef PLATFORM_PC
 u8 gWorldColBlock[sizeof(WorldCollisionResult)] __attribute__((aligned(16)));
+#ifdef PC_PTR8
+typedef char worldcol_block_layout_check[(offsetof(WorldCollisionResult, camcol) == 0x010 && offsetof(WorldCollisionResult, hit) == 0x060 &&
+    offsetof(WorldCollisionResult, floor) == 0x0B0 && offsetof(WorldCollisionResult, mtxAlt) == 0x100 &&
+    offsetof(WorldCollisionResult, hitAlt) == 0x100 + offsetof(worldcol, mat[3]) &&
+    offsetof(WorldCollisionResult, objAlt) == 0x100 + offsetof(worldcol, wobj)) ? 1 : -1];
+#else
 typedef char worldcol_block_layout_check[(sizeof(worldcol) == 0x48 && sizeof(WorldCollisionResult) == 0x15C) ? 1 : -1];
+#endif
 #else
 u8 water_col[0x78];
 worldcol floor_col;

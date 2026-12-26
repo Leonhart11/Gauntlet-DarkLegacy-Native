@@ -8,6 +8,24 @@
 #include <dolphin/dvd.h>
 #include "../host/host.h"
 
+/* The host file of an open DVDFileInfo stands in startAddr, a u32 the PC version doesn't otherwise need. The 64-bit
+ * build keeps its number there: a FILE can be inside the C library, which nothing keeps below 4 GB. */
+#ifdef _WIN64
+static FILE* s_open[256];
+static u32 file_keep(FILE* f) {
+    u32 i;
+    for (i = 0; i < 256; i++)
+        if (InterlockedCompareExchangePointer((PVOID volatile*)&s_open[i], f, NULL) == NULL) return i + 1;
+    return 0;
+}
+#define FILE_OF(info) ((info)->startAddr ? s_open[(info)->startAddr - 1] : NULL)
+#define FILE_FORGET(info) (s_open[(info)->startAddr - 1] = NULL)
+#else
+#define file_keep(f) ((u32)(f))
+#define FILE_OF(info) ((FILE*)(info)->startAddr)
+#define FILE_FORGET(info) ((void)0)
+#endif
+
 static void host_path(const char* name, char* out, int n) {
     char* p;
     while (*name == '/') name++;
@@ -37,18 +55,26 @@ BOOL DVDOpen(char* fileName, DVDFileInfo* fileInfo) {
     }
     fseek(f, 0, SEEK_END);
     fileInfo->length = (u32)ftell(f);
-    fileInfo->startAddr = (u32)f;   /* the host file, in a field the PC version doesn't otherwise need */
+    fileInfo->startAddr = file_keep(f);
+    if (!fileInfo->startAddr) {
+        host_log("DVDOpen: too many open files (%s)\n", fileName);
+        fclose(f);
+        return FALSE;
+    }
     return TRUE;
 }
 
 BOOL DVDClose(DVDFileInfo* fileInfo) {
-    if (fileInfo->startAddr) fclose((FILE*)fileInfo->startAddr);
+    if (fileInfo->startAddr) {
+        fclose(FILE_OF(fileInfo));
+        FILE_FORGET(fileInfo);
+    }
     fileInfo->startAddr = 0;
     return TRUE;
 }
 
 s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 prio) {
-    FILE* f = (FILE*)fileInfo->startAddr;
+    FILE* f = FILE_OF(fileInfo);
     size_t got;
     if (!f) return -1;
     fseek(f, offset, SEEK_SET);

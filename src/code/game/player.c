@@ -89,12 +89,22 @@
 #include "../../../port/host/net_game.h"
 #include "../../../port/host/cols.h"
 #include "../../../port/host/recolor.h"
-static void pc_autosave_fallen(s32 pidx);
+#include "../../../port/host/items_pc.h"
 
 /* Players 5 to 8 bring four more colours: teal, Tyrian purple, orange-red and white. The disc has no art for them, so
    each borrows the files, names and voices of one of the four old colours and its pictures are recoloured as they
    load (port/host/recolor.c). */
 const u8 pc_base_color[NUM_COLORS] = { 0, 1, 2, 3, 3 /* teal: green */, 1 /* purple: blue */, 2 /* orange-red: red */, 0 /* white: yellow */ };
+
+/* The order the colors are chosen in: the disc's own order, each followed by the new color made from it. Only the order:
+   the color numbers are in the hero files and the online messages and stay as they are. */
+static const u8 pc_color_order[NUM_COLORS] = { 0, 7 /* white */, 1, 5 /* purple */, 2, 6 /* orange-red */, 3, 4 /* teal */ };
+
+int pc_color_step(int color, int by) {
+    int i;
+    for (i = 0; i < NUM_COLORS - 1 && pc_color_order[i] != color; i++) {}
+    return pc_color_order[(i + by + NUM_COLORS) % NUM_COLORS];
+}
 #endif
 
 #ifndef offsetof
@@ -737,15 +747,15 @@ static inline void Vec3f_Sub(Vec3f *out, Vec3f *a, Vec3f *b) {
 
 
 /* The node is read by offset: with ((Player *)obj)->node->mat[3][i] PlayerSetGrabbed grows by one instruction (0xE4 -> 0xE8 bytes). */
-static inline void attachToParentAt(u8 *obj, s32 parent, f32 *pos) {
+static inline void attachToParentAt(u8 *obj, sptr parent, f32 *pos) {
     ((Player *)obj)->saved_pos[0] = ((Player *)obj)->pos[0];
     ((Player *)obj)->saved_pos[1] = ((Player *)obj)->pos[1];
     ((Player *)obj)->saved_pos[2] = ((Player *)obj)->pos[2];
     MBNodeSetParent((void *)((Player *)obj)->node, (void *)parent);
-    CopyMat4(unitmat, *(void **)(obj + 0x74));
-    *(f32 *)(*(u8 **)(obj + 0x74) + 0x30) = pos[0];
-    *(f32 *)(*(u8 **)(obj + 0x74) + 0x34) = pos[1];
-    *(f32 *)(*(u8 **)(obj + 0x74) + 0x38) = pos[2];
+    CopyMat4(unitmat, *(void **)(obj + offsetof(Player, node)));
+    *(f32 *)(*(u8 **)(obj + offsetof(Player, node)) + 0x30) = pos[0];
+    *(f32 *)(*(u8 **)(obj + offsetof(Player, node)) + 0x34) = pos[1];
+    *(f32 *)(*(u8 **)(obj + offsetof(Player, node)) + 0x38) = pos[2];
     GetObjWorldMat((OBJGRP*)((Player *)obj)->mat, ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
     ((Player *)obj)->hud_flags |= 0x20;
 }
@@ -757,8 +767,8 @@ void PlayerSetGrabbed(Player *pp, void *node, f32 *offset) {
     if (offset == NULL) {
         offset = zerovector;
     }
-    Vec3f_Sub((Vec3f *)toffset, (Vec3f *)offset, (Vec3f *)(obj + 0x838));
-    attachToParentAt(obj, (s32)node, toffset);
+    Vec3f_Sub((Vec3f *)toffset, (Vec3f *)offset, (Vec3f *)(obj + offsetof(Player, anchor_pos)));
+    attachToParentAt(obj, (sptr)node, toffset);
     ((Player *)obj)->damagetype |= 0x4000;
 }
 
@@ -889,6 +899,14 @@ void show_crystals(Player *pp) {
         return;
     }
 
+#ifdef PLATFORM_PC
+    if (pc_cutscene()) {   /* found right before it: the count shows afterwards, for the time it has left */
+        if (skip_wave != 0 || quit_level != 0) {
+            pp->got_timer = 0.0f;   /* the level ends with it */
+        }
+        return;
+    }
+#endif
     if ((f64)pp->got_timer > 0.0) {
         i = pp->index;
         pp->got_timer = pp->got_timer - SPF;
@@ -948,6 +966,11 @@ void ShowRuneStones(void) {
 
     if (RuneDispTimer > 0 && optmenu_active == 0) {
         t = RuneDispTimer - vb_elapsed;
+#ifdef PLATFORM_PC
+        if (pc_cutscene()) {
+            t = RuneDispTimer;   /* the panels are not seen now */
+        }
+#endif
         RuneDispTimer = t;
         if (t < 0) {
             RuneDispTimer = 0;
@@ -960,7 +983,12 @@ void ShowRuneStones(void) {
                 if (s == 1 || s == 2 || s == 4 || s == 5) {
                     for (j = 0; j < 8; j++) {
                         if (bkg_key[i][j] != NULL) {
+#ifdef PLATFORM_PC
+                            /* the bosses are bits 1 to 8; the original tests 0 to 7 and never shows the eighth key */
+                            s32 on = BitIsClear(p->save.stuff[p->character].shards, j + 1);
+#else
                             s32 on = BitIsClear(p->save.stuff[p->character].shards, j);
+#endif
                             MBBlitSetHide(bkg_key[i][j], on);
                         }
                     }
@@ -1015,6 +1043,9 @@ static void pc_panel_place(MBBlit *blit, s32 left, s32 x, s32 y, s32 size, s32 c
 static void pc_panel_line(s32 num, s32 y, s32 tex, char *text) {
     s32 x = box_lx[num] + 6;
     f32 scale = 1.2f, wide;
+    if (pc_cutscene()) {
+        return;
+    }
     if (!pc_cols_compact()) {
         if (tex != -1) {
             MBNewTempBlit(tex, x, y - 4, 0xE, 0xE)->prompt_player = num + 1;
@@ -1043,6 +1074,9 @@ void pc_late_panel(int num, int y, int icon, u32 color, const char *text) {
     s32 left = icon != -1 ? size + 1 : 0;
     f32 scale = 1.2f, wide = FontStringWidth((char *)text, 1, scale);
     PC_COLS(compact ? PC_COLS_COMPACT : PC_COLS_PANEL);
+    if (pc_cutscene()) {
+        return;
+    }
     if (wide > room - left) {
         scale *= (room - left) / wide;
     }
@@ -1582,7 +1616,7 @@ s32 get_display_mode(s32 player) {
         if (game_mode == 0x4012) {
             return 5;
         }
-        if ((u32)p->node != 0) {
+        if ((uptr)p->node != 0) {
             return 1;
         }
         return 1;
@@ -1647,7 +1681,7 @@ static void SetPlayerLevel(Player* pp, f32 lv) {
 static inline s32 levelDeltaExpPercent(u8 *p) {
     s32 time;
     if (((Player *)p)->level <= 60) {
-        time = (*(s32 *)(p + 0x3324) - 1) * 60 + 1000;
+        time = (*(s32 *)(p + offsetof(Player, level)) - 1) * 60 + 1000;
     } else {
         time = 4600;
     }
@@ -1685,14 +1719,14 @@ s32 AddExp(s32 player, s32 xp, s32 close) {
             ((Player *)p)->power_target += 0.025 * (f32)value;
         }
         if (((Player *)p)->power_target > 100.0) {
-            *(f32 *)(p + 0x828) = 100.0f;
+            *(f32 *)(p + offsetof(Player, power_target)) = 100.0f;
         }
     }
     if (result != 0) {
         if (value < 0) {
             AudioGainedLevel(player, -1);
         } else if (value > 0) {
-            NewHelp(0x22, player, p + 0x54);
+            NewHelp(0x22, player, p + offsetof(Player, col_pos));
             SfxSetParent(StartLevelUpFX(0, ((Player *)p)->class_id), (void *)((Player *)p)->node);
             ((Player *)p)->health += 100.0;
         }
@@ -1719,7 +1753,7 @@ static inline s32 LevelToExpCopy(s32 level) {
  * power_target by offset. Each of the three as a field changes the code; all
  * three make AddExp 2 and ModifyExp 3 instructions longer. */
 static inline s32 getLevel(u8 *p) {
-    s32 level = *(s32 *)(p + 0x3324);
+    s32 level = *(s32 *)(p + offsetof(Player, level));
     return level;
 }
 
@@ -1729,22 +1763,22 @@ s32 ModifyExp(u8 *pp, s32 xp) {
     s32 level;
 
     ((Player *)pp)->exp += xp;
-    if (*(s32 *)(pp + 0x1EC0) < 0) {
-        *(s32 *)(pp + 0x1EC0) = 0;
+    if (*(s32 *)(pp + offsetof(Player, exp)) < 0) {
+        *(s32 *)(pp + offsetof(Player, exp)) = 0;
     }
     if (xp > 0) {
-        for (next = LevelToExpCopy(getLevel(pp) + 1); *(s32 *)(pp + 0x1EC0) >= next && ((Player *)pp)->level < 99; next = LevelToExpCopy(getLevel(pp) + 1)) {
+        for (next = LevelToExpCopy(getLevel(pp) + 1); *(s32 *)(pp + offsetof(Player, exp)) >= next && ((Player *)pp)->level < 99; next = LevelToExpCopy(getLevel(pp) + 1)) {
             result = 1;
-            *(s32 *)(pp + 0x3324) += 1;
+            *(s32 *)(pp + offsetof(Player, level)) += 1;
             PlayerUpdateAtts((void *)pp, ((Player *)pp)->character, 0);
         }
     } else if (xp < 0) {
         while ((level = ((Player *)pp)->level) > 1) {
-            if (*(s32 *)(pp + 0x1EC0) >= LevelToExpCopy(level)) {
+            if (*(s32 *)(pp + offsetof(Player, exp)) >= LevelToExpCopy(level)) {
                 break;
             }
             result = -1;
-            *(s32 *)(pp + 0x3324) -= 1;
+            *(s32 *)(pp + offsetof(Player, level)) -= 1;
             PlayerUpdateAtts((void *)pp, ((Player *)pp)->character, 0);
         }
     }
@@ -1794,8 +1828,8 @@ static inline void leadByVelocity(MagicVec3 *dst, MagicVec3 *vel) {
     dst->z = 2.0 * vel->z + dst->z;
 }
 
-static inline s32 effectNode(s32 idx) {
-    return (s32)Effects[idx].node;
+static inline sptr effectNode(s32 idx) {
+    return (sptr)Effects[idx].node;
 }
 
 
@@ -1893,7 +1927,9 @@ static inline s32 advance_ok(s32 me) {
  * MBWorldToScreen writes a vec4, and it is declared before name: screen[3],
  * or name declared first, fails the build. */
 static inline void WriteName(Player* p) {
+#ifndef PLATFORM_PC
     f32 screen[4];
+#endif
     char name[8];
     s32 j;
 
@@ -1904,10 +1940,10 @@ static inline void WriteName(Player* p) {
         }
     }
     name[6] = 0;
-    MBWorldToScreen(screen, p->col_pos);
 #ifdef PLATFORM_PC
-    pc_draw_label((s32)screen[0], (s32)screen[1], 7, 0xFFFFFF, 0.5f, name, 0);
+    pc_draw_world_label((OBJGRP*)p->mat, p->anchor_pos, NULL, 0, 0.0f, 7, 0.5f, name, 0);
 #else
+    MBWorldToScreen(screen, p->col_pos);
     DrawTextScaled(-(s32)screen[0], (s32)screen[1], 7,
                       0xFFFFFF, 0.5f, name);
 #endif
@@ -1974,9 +2010,9 @@ static inline BOOL PlayerSelectingCopy(s32 idx) {
 static inline void UpdatePlayerWorldMatCopy(Player *pp, s32 offsets) {
     u8 *obj = (u8 *)pp;
     if (!(((Player *)obj)->hud_flags & 0x20)) {
-        UpdateObjWorldMat((OBJGRP*)(obj + 0x14));
+        UpdateObjWorldMat((OBJGRP*)(obj + offsetof(Player, mat)));
         if (offsets != 0) {
-            UpdateObjOffsets((OBJGRP*)(obj + 0x14), ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
+            UpdateObjOffsets((OBJGRP*)(obj + offsetof(Player, mat)), ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
         }
     }
 }
@@ -2243,9 +2279,6 @@ s32 do_players(void) {
             case 0xB:
                 if (game_mode == MG_PLAY && r->motion_state == 1) {
                     if (PlayerControl[i].edges & 0x8000000) {
-#ifdef PLATFORM_PC
-                        pc_autosave_fallen(i);
-#endif
                         inactivate_player(i);
                     }
                     if (PlayerControl[i].edges & 0x2000000) {
@@ -3033,7 +3066,7 @@ s32 player_can_be_damaged(Player *pp) {
     s32 curAction;
 
     curAction = pp->action;
-    if (((curAction >= 0x58) && (curAction <= 0x5A)) || (pp->attack_type >= 0xB) || (pp->hud_flags & 0x10) || ((u32) (u32)pp->grab_partner != 0U)) {
+    if (((curAction >= 0x58) && (curAction <= 0x5A)) || (pp->attack_type >= 0xB) || (pp->hud_flags & 0x10) || ((uptr) (uptr)pp->grab_partner != 0U)) {
         return 0;
     }
     return 1;
@@ -3086,7 +3119,7 @@ void abort_player(s32 num) {
             if (seethru_atree[num].root != NULL) {
                 AtreeDelete(&seethru_atree[num]);
             }
-            MBTreeSetFlags((void *)((s32 *)seethru_frame)[num], 1, 0);
+            MBTreeSetFlags((void *)((sptr *)seethru_frame)[num], 1, 0);
             if (seethru_chest[num] != NULL && seethru_chest[num]->objgrp.node != NULL) {
                 MBNodeSetParent(seethru_chest[num]->objgrp.node, (mbnode *)seethru_parent[num]);
                 MBTreeSetAlpha(seethru_chest[num]->objgrp.node, 0, 1);
@@ -3179,7 +3212,7 @@ static inline void player_dies(s32 i) {
                                     (p->keys == 1) ? "KEY" : "KEYRING",
                                     m);
             if (chest != NULL) {
-                chest[0x38] = p->keys;
+                chest[offsetof(Item, data.powerup.value) / 4] = p->keys;
             }
         }
     }
@@ -3294,7 +3327,7 @@ void inactivate_player(s32 num) {
         if (seethru_atree[num].root != NULL) {
             AtreeDelete(&seethru_atree[num]);
         }
-        MBTreeSetFlags((void *)((s32 *)seethru_frame)[num], 1, 0);
+        MBTreeSetFlags((void *)((sptr *)seethru_frame)[num], 1, 0);
         if (seethru_chest[num] != NULL && seethru_chest[num]->objgrp.node != NULL) {
             MBNodeSetParent(seethru_chest[num]->objgrp.node, (mbnode *)seethru_parent[num]);
             MBTreeSetAlpha(seethru_chest[num]->objgrp.node, 0, 1);
@@ -3348,13 +3381,13 @@ void GetPlayerPos(s32 idx, f32 *pos) {
 /* Xbox PLAYER.OBJ clearDebugNode (0x40, no GC symbol; PDB `void (struct player *pp)`). */
 static inline void clearDebugNode(Player *pp) {
     if (pp->hand_node != NULL) {
-        MBPsysSetDebugNode((u32)pp->hand_node, 1);
+        MBPsysSetDebugNode((uptr)pp->hand_node, 1);
     }
     if (pp->lhand != NULL) {
-        MBPsysSetDebugNode((u32)pp->lhand, 1);
+        MBPsysSetDebugNode((uptr)pp->lhand, 1);
     }
     if (pp->weapon_node != NULL) {
-        MBPsysSetDebugNode((u32)pp->weapon_node, 1);
+        MBPsysSetDebugNode((uptr)pp->weapon_node, 1);
     }
 }
 
@@ -3628,7 +3661,7 @@ s32 activate_player(s32 ii) {
 /* load_player_geo's reset of the live gameplay fields (inline; its only caller). */
 static inline void ResetPlayerState(s32 i, Player* p) {
     s32 j;
-    s32 zero;
+    sptr zero;
     struct {
         f32 pad[1];
         f32 matrix[16];
@@ -3788,11 +3821,10 @@ void load_player_geo(s32 num) {
 
 
 #ifdef PLATFORM_PC
-static const PlayerSave *pc_save_from;   /* autosave in a level: this is written, not the hero as they stand (pc_autosave_kept) */
 /* autosave: each hero has a save file: the one it was loaded from or last saved to, or for a new hero the
    first free one (never another hero's); -1: none yet */
 static s32 pc_hero_file[MAX_PLAYERS] = {-1, -1, -1, -1, -1, -1, -1, -1};
-s32 pc_autosaving; /* message.c: no "Accessing Memory Card" scroll for an autosave (errors still ask) */
+s32 pc_autosaving; /* message.c: no notice during an autosave (errors still ask) */
 void host_log(const char* fmt, ...);
 s32 pc_dir_count(void);
 SavedFileInfo *pc_dir_entry(s32 i);
@@ -3852,19 +3884,6 @@ s32 PlayerWriteSaveFile(s32 pidx, s32 file) {
     p->sel_file_cursor = file;
 #ifdef PLATFORM_PC
     t0 = host_seconds();
-    if (pc_save_from != NULL) {
-        static PlayerSave kept;
-        kept = *pc_save_from;
-        kept.saved = 0;
-        ret = saveSave(p->sel_card_chan, p->sel_card_slot, file, (SaveFileBlock *)&kept, 0x1434);
-        if (ret != 0) {
-            pc_hero_file[pidx] = file;
-            pc_pad_hero_binds_save(pidx, file);
-        }
-        host_log("save: %.8s as the level began to file %d: %s, %.1f ms\n", kept.name, (int)file, ret ? "ok" : "failed",
-                 (host_seconds() - t0) * 1000.0);
-        return ret;
-    }
 #endif
     player_store_in_save(p);
     do {
@@ -3919,15 +3938,30 @@ static void pc_autosave_told(s32 ok) {
     }
 }
 
-/* autosave: called as each stage (the tower or a level) starts, right after PlayerSaveState stored the hero, and by the
-   functions below; writes the hero's own file at once, with no prompts (gamemain.c) */
+/* A level saves nothing until it is completed. From its start until then no autosave writes (pc_level_open); when everybody fell
+   or the level was given up, the heroes are again what they were before it, also without what an online match found in it. */
+static s32 pc_fallen_kept[MAX_PLAYERS];         /* fell in a level the others completed: p->save has what they earned there */
+static s32 pc_level_open;                       /* in a level, a secret one, or between a temple and the Skorne fight that belongs to it */
+static s32 pc_level_failed;                     /* the last level was not completed; until the next one or the tower begins */
+static PlayerSave pc_level_from[MAX_PLAYERS];   /* the heroes as the level began */
+void net_level_began(void);                     /* net_game.c */
+void net_level_failed(void);
+s32 pc_in_level(void) { return pc_level_open; }
+s32 pc_level_was_failed(void) { return pc_level_failed; }
+static s32 pc_boss_second(void)   /* the Skorne fight: whoever falls in it goes back to before the temple, as in the original */
+    { return (CurWorld == 5 || CurWorld == 6) && CurLevel == 1; }
+
+/* a hero comes into a level that is already played (latejoin.c) */
+void pc_level_enter(s32 pidx) { pc_level_from[pidx] = players[pidx].save_backup; }
+
+/* autosave: called as the tower starts, right after PlayerSaveState stored the hero, and by the functions below; writes the hero's own file at once, with no prompts (gamemain.c) */
 static void pc_autosave_now(s32 pidx) {
     Player *p = &players[pidx];
     s32 f = pc_hero_file[pidx], i, k, n;
-    if (p->state == 0 || p->save.name[0] == 0 || DemoMode != 0 || net_remote(pidx) || vmu_exists() < 1) {
+    if (p->state == 0 || p->save.name[0] == 0 || DemoMode != 0 || pc_level_open || net_remote(pidx) || vmu_exists() < 1) {
         return;
     }
-    if (pc_save_from == NULL && (p->state == 8 || p->state == 0xB || p->health <= 0.0f)) {
+    if (((p->state == 8 || p->state == 0xB) && !pc_fallen_kept[pidx]) || p->health <= 0.0f) {
         return;   /* fallen: what they keep is only known in the tower, and a class saved without health begins again at level 1 */
     }
     if (get_vmu_directory(p->sel_card_chan, p->sel_card_slot) < 0) {   /* the list of files is only read when the load or save menu opens */
@@ -3971,24 +4005,10 @@ void pc_autosave(s32 pidx) {
     pc_autosaving = 0;
 }
 
-/* in a level: the hero as Quit Level would leave them, which is how the level began and what counts for good since (online: what
-   the match found). The level's gold and experience come with its end */
-void pc_autosave_kept(s32 pidx) {
-    const PlayerSave *b = &players[pidx].save_backup;
-    if ((CurWorld == 5 || CurWorld == 6) && CurLevel == 1) {
-        return;   /* a boss's second half: the copy is from before the first, and the file is newer */
-    }
-    if (b->name[0] == 0 || b->last_alttype < 0 || b->last_alttype >= 16 || b->atts[b->last_alttype].health <= 0.0f) {
-        return;
-    }
-    pc_save_from = b;
-    pc_autosave(pidx);
-    pc_save_from = NULL;
-}
-
-/* saves as soon as something changes that a hero keeps: in the tower anything (a gate opened, another class, a new hero), in a
-   level what counts for good. Every frame of the game (gamemain.c) */
+/* saves as soon as something changes in the tower that a hero keeps (a gate opened, another class, a new hero). Every frame of
+   the game (gamemain.c) */
 static u32 pc_watch_sum[MAX_PLAYERS];
+static u32 pc_watch_all[MAX_PLAYERS];   /* with gold, keys and potions, as last saved */
 static u8 pc_watch_known[MAX_PLAYERS];
 static double pc_watch_at[MAX_PLAYERS];
 static u32 pc_watch_add(u32 sum, const void *data, s32 size) {
@@ -3998,18 +4018,15 @@ static u32 pc_watch_add(u32 sum, const void *data, s32 size) {
     }
     return sum;
 }
-static u32 pc_watch_hero(const Player *p) {
+static u32 pc_watch_hero(const Player *p, s32 all) {   /* all: also what only counts once the tower is left, or a potion thrown in it would save each time */
     const PlayerCharSave *c = &p->save.stuff[p->character];
     s32 now[8];
     u32 sum = 2166136261u;
-    if (CurWorld != 13) {
-        return pc_watch_add(sum, &p->save_backup, sizeof(PlayerSave));
-    }
     now[0] = p->character;   /* the hero as they stand, without health and running powerups */
     now[1] = p->class_id;
-    now[2] = p->gold;
-    now[3] = p->keys;
-    now[4] = p->numpotions;
+    now[2] = all ? p->gold : 0;
+    now[3] = all ? p->keys : 0;
+    now[4] = all ? p->numpotions : 0;
     now[5] = p->exp;
     now[6] = p->shards | c->shards;
     now[7] = p->runes | c->runes;
@@ -4023,17 +4040,39 @@ static u32 pc_watch_hero(const Player *p) {
 }
 static s32 pc_watch_here(s32 pidx) {
     const Player *p = &players[pidx];
-    return (p->state == 1 || p->state == 4 || (CurWorld != 13 && (p->state == 5 || p->state == 8 || p->state == 0xB))) && !net_remote(pidx) &&
+    return (p->state == 1 || p->state == 4 || p->state == 5) && !net_remote(pidx) &&
            p->save.name[0] != 0 && !(p->character == 2 && p->hidden_code == player_sumner_desc);
 }
-/* a level or the tower has just begun, and saved everybody (gamemain.c) */
-void pc_autosave_stage(void) {
-    s32 i;
+/* a level or the tower has just begun (gamemain.c; again: back from a secret level). The tower saves everybody, but not after a
+   level that was not completed: their files are as they were, only a new hero has none yet */
+void pc_autosave_stage(s32 again) {
+    s32 i, was_failed = pc_level_failed;
+    pc_level_open = CurWorld != 13;
+    pc_level_failed = 0;
+    memset(pc_fallen_kept, 0, sizeof(pc_fallen_kept));
+    if (CurWorld != 13) {
+        if (pc_save_note == 1) {
+            pc_save_note = 0;   /* nothing is saved here */
+        }
+        if (!again && CurWorld != 12 && !pc_boss_second()) {
+            for (i = 0; i < MAX_PLAYERS; i++) {
+                pc_level_from[i] = players[i].save_backup;
+            }
+            net_level_began();
+        }
+        return;
+    }
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        if (!was_failed || pc_hero_file[i] < 0) {
+            pc_autosave(i);
+        }
+    }
     for (i = 0; i < MAX_PLAYERS; i++) {
         pc_watch_at[i] = 0.0;
         pc_watch_known[i] = pc_watch_here(i);
         if (pc_watch_known[i]) {
-            pc_watch_sum[i] = pc_watch_hero(&players[i]);
+            pc_watch_sum[i] = pc_watch_hero(&players[i], 0);
+            pc_watch_all[i] = pc_watch_hero(&players[i], 1);
         }
     }
 }
@@ -4041,17 +4080,19 @@ void pc_autosave_watch(void) {
     double host_seconds(void);
     double now = host_seconds();
     s32 i;
-    if (game_mode != MG_PLAY || DemoMode != 0 || start_of_stage != 0 || end_of_stage != 0 || optmenu_active != 0) {
+    if (game_mode != MG_PLAY || CurWorld != 13 || DemoMode != 0 || start_of_stage != 0 || end_of_stage != 0 || optmenu_active != 0) {
         return;
     }
     for (i = 0; i < MAX_PLAYERS; i++) {
         u32 sum;
         if (!pc_watch_here(i)) {
-            pc_watch_known[i] = 0;
-            pc_watch_at[i] = 0.0;
+            if (players[i].state == 0 || players[i].state == 2 || players[i].state == 3) {   /* gone or picking a hero; else back in a moment */
+                pc_watch_known[i] = 0;
+                pc_watch_at[i] = 0.0;
+            }
             continue;
         }
-        sum = pc_watch_hero(&players[i]);
+        sum = pc_watch_hero(&players[i], 0);
         if (!pc_watch_known[i] || sum != pc_watch_sum[i]) {
             pc_watch_at[i] = now + 1.0;   /* once it stays as it is */
         }
@@ -4059,11 +4100,17 @@ void pc_autosave_watch(void) {
         pc_watch_sum[i] = sum;
         if (pc_watch_at[i] != 0.0 && now >= pc_watch_at[i]) {
             pc_watch_at[i] = 0.0;
-            if (CurWorld == 13) {
-                pc_autosave(i);
-            } else {
-                pc_autosave_kept(i);
-            }
+            pc_autosave(i);
+            pc_watch_all[i] = pc_watch_hero(&players[i], 1);
+        }
+    }
+}
+/* the tower is left: what changed in its last second */
+void pc_autosave_tower_left(void) {
+    s32 i;
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        if (pc_watch_here(i) && pc_watch_known[i] && (pc_watch_at[i] != 0.0 || pc_watch_hero(&players[i], 1) != pc_watch_all[i])) {
+            pc_autosave(i);
         }
     }
 }
@@ -4079,29 +4126,97 @@ void pc_autosave_all(void) {
     }
 }
 
-/* a fallen player leaves the game: the hero is saved as the tower would have brought them back */
-static void pc_autosave_fallen(s32 pidx) {
+/* a hero who fell in a level the others completed keeps the gold, the experience and the finds of it (Quit Level and everybody
+   falling: nothing). Health, items, keys and potions are the ones they came with, as the original gives back in the tower */
+static void pc_fallen_keep(s32 pidx) {
     Player *p = &players[pidx];
-    if (net_remote(pidx) || (p->character == 2 && p->hidden_code == player_sumner_desc)) {
+    s32 c = p->character;
+    PlayerCharSave *now = &p->save.stuff[c];
+    const PlayerCharSave *was = &p->save_backup.stuff[c];
+    if (p->state != 0xB || net_remote(pidx) || (c == 2 && p->hidden_code == player_sumner_desc)) {
         return;
     }
-    PlayerRestoreState(pidx);
-    p->state = 1;
+    now->gold = p->gold;
+    now->shards |= p->shards;
+    now->runes |= p->runes;
+    now->potions = was->potions;
+    now->keys = was->keys;
+    now->npowerups = was->npowerups;
+    memcpy(now->powerups, was->powerups, sizeof(now->powerups));
+    memcpy(now->powerup_states, was->powerup_states, sizeof(now->powerup_states));
+    p->save.atts[c].exp = p->exp;
+    p->save.atts[c].health = p->save_backup.atts[c].health;
+    p->save.last_alttype = c;
+    p->save.last_color = p->class_id;
+    player_get_from_save(p, -1);
+    pc_fallen_kept[pidx] = 1;
     pc_autosave(pidx);
+    p->health = 0.0f;   /* still fallen, until the tower or the next level */
+    host_log("autosave: fallen player %d keeps the level: gold %d exp %d\n", (int)pidx, (int)p->gold, (int)p->exp);
+}
+/* the tower: 1 if they are back with what they earned, 0: as the original, with what they had before the level */
+s32 pc_fallen_back(s32 pidx) {
+    if (!pc_fallen_kept[pidx]) {
+        return 0;
+    }
+    player_get_from_save(&players[pidx], -1);
+    return 1;
 }
 
-/* a level is over (before its results, movie and shop). Whoever fell or gave it up is saved in the tower, with what the game
-   leaves them */
+/* a level is completed (before its results, movie and shop) */
 void pc_autosave_level(void) {
+    s32 i;
+    pc_level_open = 0;
     pc_autosave_all();
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        pc_fallen_keep(i);
+    }
+}
+
+/* everybody fell, or the level was given up: nothing of it is kept. The game itself goes back to save_backup in the tower; that has
+   what an online match found, for whoever falls in a level the others complete */
+void pc_level_given_up(void) {
+    s32 i;
+    pc_level_open = 0;
+    pc_level_failed = 1;
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        Player *p = &players[i];
+        const PlayerCharSave *was = &pc_level_from[i].stuff[p->character];
+        PlayerCharSave *b = &p->save_backup.stuff[p->character];
+        if (p->state == 0 || net_remote(i) || (p->character == 2 && p->hidden_code == player_sumner_desc)) {
+            continue;
+        }
+        memcpy(b->crystals, was->crystals, sizeof(b->crystals));
+        memcpy(b->garg_items, was->garg_items, sizeof(b->garg_items));
+        b->shards = was->shards;
+        b->runes = was->runes;
+        b->legend_items = was->legend_items;
+        memcpy(p->save_backup.waves[p->character], pc_level_from[i].waves[p->character], sizeof(p->save_backup.waves[0]));
+        p->save = p->save_backup;
+        p->shards = b->shards;
+        p->runes = b->runes;
+        if (p->state != 0xB) {
+            PlayerRestoreState(i);   /* still standing: called away by an online host */
+        }
+    }
+    net_level_failed();
+    host_log("autosave: the level was not completed, nothing of it is kept\n");
 }
 
 /* gamemain.c, every frame of the game: the note, from the first moment there is a picture to show it on */
 void pc_autosave_draw(void) {
     double host_seconds(void);
     float gfx_panel_scale(void);
-    double now = host_seconds();
+    static double before;
+    double now = host_seconds(), gone = now - before;
     s32 y = 290 - (s32)(64.0f * (gfx_panel_scale() > 1.0f ? gfx_panel_scale() - 1.0f : 0.0f));   /* over the status panels, which UI Scale makes taller */
+    before = now;
+    if (pc_cutscene()) {   /* it waits, and keeps the time it has left */
+        if (pc_save_note_until != 0.0) {
+            pc_save_note_until += gone;
+        }
+        return;
+    }
     if (pc_save_note == 0 || !(game_mode == MG_PLAY || game_mode == MG_OVER || (game_mode == MG_SHOP && shop_did_setup))) {
         return;
     }
@@ -4127,7 +4242,7 @@ void PlayersRestoreHealth(void) {
             p->state = 1;
         }
         type = p->character;
-        if (type == 2 && (u32)p->hidden_code == (*(u32 *)&player_sumner_desc)) {
+        if (type == 2 && (uptr)p->hidden_code == (*(uptr *)&player_sumner_desc)) {
             p->health = player_max_healthCopy(p);
         } else {
             p->health = p->save.atts[type].health;
@@ -4394,6 +4509,9 @@ void set_player_default_atts(s32 *pp) {
     for (i = 0; i < 16; i++) {
         LoadPlyrData(p0, i, 0);
         e = (f32 *)((u8 *)pp + i * 0x18);
+#ifdef PC_PTR8
+        e = (f32 *)((u8 *)e + (offsetof(Player, save.atts) - 0xa98));
+#endif
         e[0xa98 / 4] = zero;
         e[0xa9c / 4] = zero;
         e[0xaa0 / 4] = zero;
@@ -4405,11 +4523,11 @@ void set_player_default_atts(s32 *pp) {
 /* Xbox PLAYER.OBJ SetDebugNode (0x36, no GC symbol; PDB `void (struct player *pp)`). */
 static inline void SetDebugNode(Player *pp) {
     if (pp->hand_node != 0) {
-        MBPsysSetDebugNode((u32)pp->hand_node, 0);
+        MBPsysSetDebugNode((uptr)pp->hand_node, 0);
     } else if (pp->lhand != 0) {
-        MBPsysSetDebugNode((u32)pp->lhand, 0);
+        MBPsysSetDebugNode((uptr)pp->lhand, 0);
     } else if (pp->weapon_node != 0) {
-        MBPsysSetDebugNode((u32)pp->weapon_node, 0);
+        MBPsysSetDebugNode((uptr)pp->weapon_node, 0);
     }
 }
 
@@ -4417,8 +4535,7 @@ void load_player(s32 num, Player *pp)
 {
   s32 color;
   char *s;
-  s32 *p;
-  s32 idx;
+  sptr *p;  s32 idx;
   s32 b;
   char colordesc[0x10];
   Player *player;
@@ -4433,7 +4550,7 @@ void load_player(s32 num, Player *pp)
   }
   if (pp->hidden_code != NULL)
   {
-    pp->geo_handle = load_player_model(num, (s32 *)pp, num, (s32)pp->hidden_code);
+    pp->geo_handle = load_player_model(num, (s32 *)pp, num, (sptr)pp->hidden_code);
   }
   else
     if ((((pp->character != PlayerModelData[num].cur_class) || (pp->class_id != PlayerModelData[num].cur_pad)) || (PlayerModelData[num].cur_override != 0)) || ((pp->level / 10) != PlayerModelData[num].cur_tier))
@@ -4483,7 +4600,7 @@ void load_player(s32 num, Player *pp)
   player->dmgdbgnode = 0;
   sprintf(tbuf, "%s%s", player->prefix, player_rhand[b]);
   idx = MBOX_FindObject_Sub(tbuf, pp->geo_handle, player->geo_handle, 1);
-  p = (s32 *)AtreeFindMbidxNode(player->atree.root, idx);
+  p = (sptr *)AtreeFindMbidxNode(player->atree.root, idx);
   if (p != 0)
   {
     player->hand_node = (void *)*p;
@@ -4493,7 +4610,7 @@ void load_player(s32 num, Player *pp)
     pp->hand_node = NULL;
   }
   sprintf(tbuf, "%s%s", pp->prefix, player_lhand[b]);
-  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, player->geo_handle, pp->geo_handle, 1));
+  p = (sptr *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, player->geo_handle, pp->geo_handle, 1));
   if (p != 0)
   {
     pp->lhand = (void *)*p;
@@ -4504,7 +4621,7 @@ void load_player(s32 num, Player *pp)
   }
   sprintf(tbuf, "%sCFGLOW", pp->prefix);
   idx = MBOX_FindObject_Sub(tbuf, pp->geo_handle, player->geo_handle, -1);
-  p = (idx < 0) ? (0) : ((s32 *)AtreeFindMbidxNode(player->atree.root, idx));
+  p = (idx < 0) ? (0) : ((sptr *)AtreeFindMbidxNode(player->atree.root, idx));
   if (p)
   {
     player->glow = *p;
@@ -4515,7 +4632,7 @@ void load_player(s32 num, Player *pp)
     pp->glow = 0;
   }
   sprintf(tbuf, "%sHEAD", pp->prefix);
-  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, player->geo_handle, player->geo_handle, 1));
+  p = (sptr *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, player->geo_handle, player->geo_handle, 1));
   if (p != 0)
   {
     player->weapon_node = (void *)*p;
@@ -4525,7 +4642,7 @@ void load_player(s32 num, Player *pp)
     pp->weapon_node = NULL;
   }
   sprintf(tbuf, "%sDUMMY", player->prefix);
-  p = (s32 *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, pp->geo_handle, pp->geo_handle, 1));
+  p = (sptr *)AtreeFindMbidxNode(pp->atree.root, MBOX_FindObject_Sub(tbuf, pp->geo_handle, pp->geo_handle, 1));
   if (p != 0)
   {
     player->grab_node = (void *)*p;
@@ -4798,7 +4915,7 @@ static inline void initSlotTexMods(PlayerModelSlot *e) {
 static inline s32 playerClassId(s32 i) {
     return players[i].class_id;
 }
-s32 load_player_model(s32 num, s32 *pp, s32 color, s32 hidden) {
+s32 load_player_model(s32 num, s32 *pp, s32 color, sptr hidden) {
     s32 model;
     s32 type;
     s32 idx;
@@ -4838,7 +4955,7 @@ static inline void loadAnimFile(char *buf, s32 n, char **res, s32 *anim, s32 h) 
     }
     *anim = SetupAtreeList((atreelist *)*res, h, *anim);
 }
-s32 load_player_model_sub(s32 num, Player *pp, s32 color, u32 hidden, PlayerModelSlot *pinfo) {
+s32 load_player_model_sub(s32 num, Player *pp, s32 color, uptr hidden, PlayerModelSlot *pinfo) {
     s32 h;
     s32 d;
     s32 basetype;
@@ -4877,6 +4994,101 @@ s32 load_player_model_sub(s32 num, Player *pp, s32 color, u32 hidden, PlayerMode
     loadAnimFile(tbuf, pinfo->model_buf_max, &pinfo->model_buf, &pinfo->anim_remap, h);
     return h;
 }
+
+#ifdef PLATFORM_PC
+#include "../../../port/host/heroview.h"
+/* how tall the hero of pc_hero_copy is, 0: not known */
+f32 pc_hero_height(s32 num) {
+    return PlayerData[num] != NULL ? PlayerData[num]->height : 0.0f;
+}
+/* port/host/heroview.c: the hero's armor (stat_armor, 0 to 5); before a level it is reckoned from the level and the class (PlayerUpdateAtts) */
+f32 pc_hero_armor(s32 num) {
+    Player *pp = &players[num];
+    plyr_data *d = PlayerData[num];
+    f32 v;
+    if (pp->stat_armor > 0.0f || d == NULL) {
+        return pp->stat_armor;
+    }
+    v = d->armor_min + (f32)((pp->level > 0 ? pp->level - 1 : 0) * 5);
+    return statFromRange((StatRange *)&armor_range, v < d->armor_max ? v : d->armor_max);
+}
+/* port/host/heroview.c: the node of the hero's model with this name, without the hero's own part of it ("L_WRIST"); NULL: it has none */
+struct mbnode *pc_hero_node(int num, struct atree *tree, const char *part) {
+    PlayerModelSlot *slot = &PlayerModelData[num];
+    s32 geo = (s32)slot->arena, i;
+    sptr *found;
+    char name[0x40];
+    snprintf(name, 0x40, "%s_%s", player_desc_uc[slot->cur_class], slot->cur_override != 0 ? (char *)slot->cur_override : player_color_uc[slot->cur_pad]);
+    for (i = 0; name[i] != 0; i++) {
+        name[i] = (char)toupper(name[i]);
+    }
+    snprintf(name + (i < 8 ? i : 8), 0x20, "%s", part);   /* as Player.prefix, 8 letters */
+    i = MBOX_FindObject_Sub(name, geo, geo, -1);
+    found = i < 0 ? NULL : (sptr *)AtreeFindMbidxNode(tree->root, i);
+    return found != NULL ? (struct mbnode *)*found : NULL;
+}
+/* port/host/heroview.c: this hero once more, by itself and not in the level: the hero that plays there, or, before one was picked (on
+ * the title), the first one. Its model is the one in the player's slot, so a game that begins afterwards finds it loaded or loads its
+ * own over it. The node everything hangs from, NULL when the model is not there; parts: the weapon in the hand and the
+ * turbo's glow (hidden), NULL when the hero has none */
+struct mbnode *pc_hero_copy(int num, struct atree *tree, HeroParts *parts) {
+    Player *pp = &players[num];
+    PlayerModelSlot *slot = &PlayerModelData[num];
+    struct mbnode *top;
+    sptr *hand;
+    char color[0x10], name[0x20];
+    s32 hero, geo, i, tier;
+    parts->weapon = parts->glow = parts->hand = NULL;
+    if (slot->arena == NULL || (pp->node == NULL && game_mode != MA_TITLESCREEN)) {
+        return NULL;
+    }
+    if (slot->cur_class < 0) {
+        load_player_model(num, (s32 *)pp, -1, 0);
+    }
+    hero = slot->cur_class;
+    if (pp->node == NULL) {
+        LoadPlyrData(num, hero, 0);   /* nothing when it is there already */
+    }
+    geo = (s32)slot->arena;
+    snprintf(color, sizeof color, "%s", slot->cur_override != 0 ? (char *)slot->cur_override : player_color_uc[slot->cur_pad]);
+    for (i = 0; color[i] != 0; i++) {
+        color[i] = (char)toupper(color[i]);
+    }
+    snprintf(tbuf, 0x40, "%s_%s", player_desc_uc[hero], color);
+    snprintf(name, 9, "%s", tbuf);   /* as Player.prefix */
+    memset(tree, 0, sizeof *tree);
+    tree->root = AtreeListInit((u8 *)slot->model_buf, player_desc_uc[hero % 8], tree, tbuf, 0x800);
+    if (tree->root == NULL || tree->root->node == NULL) {
+        return NULL;
+    }
+    top = MBNewNode(NULL, unitmat, 1);
+    MBNodeSetParent(tree->root->node, top);
+    snprintf(tbuf, 0x40, "%sCFGLOW", name);
+    i = MBOX_FindObject_Sub(tbuf, geo, geo, -1);
+    hand = i < 0 ? NULL : (sptr *)AtreeFindMbidxNode(tree->root, i);
+    if (hand != NULL) {
+        MBTreeSetFlags((void *)*hand, 0x800812, 0);   /* not lit */
+        parts->glow = (struct mbnode *)*hand;
+    }
+    parts->hand = pc_hero_node(num, tree, player_lhand[hero]);
+    snprintf(tbuf, 0x40, "%s%s", name, player_rhand[hero]);
+    i = MBOX_FindObject_Sub(tbuf, geo, geo, -1);
+    hand = i < 0 ? NULL : (sptr *)AtreeFindMbidxNode(tree->root, i);
+    if (hand != NULL) {
+        tier = slot->cur_tier >= 5 ? 2 : slot->cur_tier >= 1 ? 1 : 0;
+        if (player_multiple_models[hero] != 0 || hero >= 8 || slot->cur_override != 0) {
+            snprintf(tbuf, 0x40, "WEAP_HOLD");
+        } else {
+            snprintf(tbuf, 0x40, "WEAP_%s_HD%d", player_color_uc[slot->cur_pad], (int)tier + 1);
+        }
+        i = MBOX_FindObject_Sub(tbuf, geo, geo, -1);
+        if (i >= 0) {
+            parts->weapon = MBNewObject(i, 0, (void *)*hand, 0x810);
+        }
+    }
+    return top;
+}
+#endif
 
 void DoPlayerTexMods(s32 i) {
     if (PlayerModelData[i].cur_class >= 0) {
@@ -5797,6 +6009,9 @@ void AppendItemToLevel(const char *desc, s32 props, f32 px, f32 py, f32 pz) {
 
 typedef struct {
     s32 type;
+#ifdef PC_PTR8
+    s32 pad;        /* as in iteminfo */
+#endif
     s32 arg;
     s16 list[34];
     char *name;
@@ -5862,7 +6077,7 @@ void do_see_thru(u8 *pp) {
             if (seethru_chest[player] != ent) {
                 SeeThruDetachItemCopy(player);
                 MBTreeSetAlpha(ent->objgrp.node, 0xC0, 1);
-                seethru_parent[player] = (s32)ent->objgrp.node->parent;
+                seethru_parent[player] = (sptr)ent->objgrp.node->parent;
                 MBNodeSetParent((mbnode *)seethru_node[player], (mbnode *)seethru_parent[player]);
                 CopyMat3(ent->objgrp.node->mat[0], seethru_node[player]->mat[0]);
                 seethru_node[player]->mat[3][0] = ent->objgrp.node->mat[3][0];
@@ -5926,14 +6141,14 @@ s32 ClosestChest(u8 *pp) {
     f32 v[3];
     f32 pos[3];
 
-    StartItemGrid((f32 *)(pp + 0x44), min_dist);
+    StartItemGrid((f32 *)(pp + offsetof(Player, pos)), min_dist);
     while ((i = NextGridItem()) >= 0) {
         p = &Items[i];
         s = &p->info->type;
         if (p->active != -1 && *s == 2 && p->minoff == 0 && p->action == 0) {
-            t = (s32 *)((u8 *)WorldInfo.iteminfo + p->data.container.index * 0x50);
+            t = (s32 *)((u8 *)WorldInfo.iteminfo + p->data.container.index * sizeof(iteminfo));
             if (*t == -1 || *t == 4 || *t == 1) {
-                Vec3Sub(v, p->objgrp.worldmat[3], (f32 *)(pp + 0x44));
+                Vec3Sub(v, p->objgrp.worldmat[3], (f32 *)(pp + offsetof(Player, pos)));
                 d = Vec3Len(v);
                 if (d < min_dist) {
                     min_dist = d;
@@ -6139,6 +6354,12 @@ void do_got_it(void) {
     s32 t;
 #ifdef PLATFORM_PC
     PC_COLS(PC_COLS_PANEL);
+    if (pc_cutscene()) {   /* behind the cut's bar, as the panels are: they go on afterwards */
+        if (skip_wave != 0 || quit_level != 0) {
+            init_got_it();
+        }
+        return;
+    }
 #endif
 
     for (i = 0; i < GOT_ITS; i++) {
@@ -6354,9 +6575,9 @@ void init_got_it(void) {
 void UpdatePlayerWorldMat(Player *pp, s32 offsets) {
     u8 *obj = (u8 *)pp;
     if (!(((Player *)obj)->hud_flags & 0x20)) {
-        UpdateObjWorldMat((OBJGRP*)(obj + 0x14));
+        UpdateObjWorldMat((OBJGRP*)(obj + offsetof(Player, mat)));
         if (offsets != 0) {
-            UpdateObjOffsets((OBJGRP*)(obj + 0x14), ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
+            UpdateObjOffsets((OBJGRP*)(obj + offsetof(Player, mat)), ((Player *)obj)->anchor_fwd, ((Player *)obj)->anchor_pos);
         }
     }
 }
@@ -6387,8 +6608,95 @@ static inline void mini_inventory_set_selection_info(s32 player, s32 n) {
 }
 
 #ifdef PLATFORM_PC
-int pc_items_open(int num) { return mini_inv[num].state != 0; }
+/* a hero of another PC (net_game.c): their item bar is shown as it stands there. One byte: 0 closed, else the name's line
+   in mini_inv_items + 1, and 0x80 while the item is in use */
+int pc_item_bar(int num) {
+    const MiniInvState *sel = &mini_inv[num];
+    s32 j;
+    if (sel->state != 1 || sel->selection < 0 || sel->label_string == NULL) {
+        return 0;
+    }
+    for (j = 0; j < mini_inv_item_count; j++) {
+        if (mini_inv_items[j].name == sel->label_string) {
+            return (j + 1) | (players[num].powerup_state[sel->selection] == 2 ? 0x80 : 0);
+        }
+    }
+    return 0;
+}
+/* the item's name above the hero's panel, never into the next one */
+static void pc_item_label(s32 num, s32 y, s32 glow) {
+    char *name = mini_inv[num].label_string;
+    s32 compact = pc_cols_compact();
+    s32 x = compact ? box_lx[num] + 6 : mini_inv[num].center_x[0] + 0xC;
+    f32 room = compact ? PC_PANEL_W - 10.0f : 100.0f;
+    f32 scale = 0.45f, wide = FontStringWidth(name, 6, 0.45f);
+    PC_COLS(compact ? PC_COLS_COMPACT : pc_cols_now());
+    if (wide > room) {
+        scale *= room / wide;
+    }
+    if (glow) {
+        DrawGlowText(scale, x, y, name);
+    } else {
+        DrawTextScaled(x, y, 6, 0xFFFFFF, scale, name);
+    }
+}
+/* itembar.c: the item chosen in the PC's own bar or grid; the other PCs show its name while it is `on` (pc_item_bar) */
+void pc_item_shown(int num, int slot, int on) {
+    MiniInvState *sel = &mini_inv[num];
+    if (slot >= 0 && sel->selection != slot) {
+        sel->selection = slot;
+    }
+    sel->state = on && slot >= 0;
+    if (sel->state) {
+        mini_inventory_set_selection_info(num, mini_inv_item_count);
+    }
+}
+static void pc_item_bar_remote(s32 num) {
+    MiniInvState *sel = &mini_inv[num];
+    s32 bar = net_item_bar(num);
+    s32 j = (bar & 0x7F) - 1;
+    if (j < 0 || j >= mini_inv_item_count) {
+        sel->state = 0;
+        return;
+    }
+    sel->state = 1;
+    sel->label_string = mini_inv_items[j].name;
+    pc_item_label(num, sel->center_y[0] - 0x19, bar & 0x80);
+}
+int pc_items_grid_open(int num);   /* port/host/itembar.c */
+int pc_items_open(int num) { return pc_items_style(num) != 0 ? pc_items_grid_open(num) : mini_inv[num].state != 0; }
 const char *pc_items_label(int num) { return mini_inv[num].label_string != NULL ? mini_inv[num].label_string : "-"; }
+#endif
+
+#ifdef PLATFORM_PC
+int pc_pad_wheel_port(void);      /* port/sdk/pad.c */
+int controls_pad_hero(int pad);   /* controls.c */
+/* the mouse wheel, on Previous or Next Item, with the bar closed or still rising: it opens the bar at the item chosen last,
+   and moves on from there at once. Keys and controllers need Open or Use Item first, as in the original */
+static void pc_item_wheel(s32 plyr) {
+    Player *pp = &players[plyr];
+    MiniInvState *sel = &mini_inv[plyr];
+    s32 r = sel->selection, port = pc_pad_wheel_port();
+    u32 turn = PlayerControl[plyr].edges & 0x30000000;
+    if (turn == 0 || (sel->state != 0 && sel->state != 2) || port < 0 || controls_pad_hero(port) != plyr) {
+        return;
+    }
+    if (sel->state == 2 || r < 0 || 0.0 == pp->powerup[r].timeleft) {
+        r = turn & 0x10000000 ? mini_inventory_find_previous_selectable_item(plyr) : mini_inventory_find_next_selectable_item(plyr);
+    }
+    if (r < 0) {   /* nothing carried */
+        return;
+    }
+    if (sel->state == 0) {
+        AudioCursorV();
+        sel->state = 2;
+        sel->transition_counter = 0;
+    } else {
+        AudioCursorH();
+    }
+    sel->selection = r;
+    mini_inventory_set_selection_info(plyr, mini_inv_item_count);
+}
 #endif
 
 void mini_inventory_update(s32 plyr) {
@@ -6400,6 +6708,17 @@ void mini_inventory_update(s32 plyr) {
     if (game_mode != 0x4010 || paused != 0) {
         return;
     }
+#ifdef PLATFORM_PC
+    if (net_remote(plyr)) {
+        pc_item_bar_remote(plyr);
+        return;
+    }
+    pc_items_frame(plyr, pc_items_style(plyr));   /* the PC's own bar and grid (itembar.c) */
+    if (pc_items_style(plyr) != 0) {
+        return;
+    }
+    pc_item_wheel(plyr);
+#endif
     sel = &mini_inv[plyr];
     changed = 0;
     if (sel->state == 1) {
@@ -6495,10 +6814,11 @@ void mini_inventory_draw_label(s32 plyr) {
         s32 x = mini_inv[plyr].center_x[0] + 0xC;
         s32 y = mini_inv[plyr].center_y[0] - 0x19;
         y += 0x80 - e->transition_counter;
-        switch (players[plyr].powerup_state[e->selection]) {
 #ifdef PLATFORM_PC
-        case 0:   /* from the hero's save file, not used yet: had no name in the item bar until the next item was found */
+        pc_item_label(plyr, y, players[plyr].powerup_state[e->selection] == 2);
+        return;
 #endif
+        switch (players[plyr].powerup_state[e->selection]) {
         case 1:
         case 3:
             DrawTextScaled(x, y, 6, 0xFFFFFF, 0.45f, mini_inv[plyr].label_string);

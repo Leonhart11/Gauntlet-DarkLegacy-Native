@@ -205,7 +205,11 @@ extern f32   NormalVector2D(f32 *vector);
 /* ml_fmath.c defines it returning f64; CritterCalcTarget was compiled against
  * an f32 return (declaring f64 adds an frsp there).  ml_fmath.o itself
  * compiles the same with an f32 return. */
+#ifdef _WIN64      /* what it really returns; in 32-bit code both come back in the same register */
+extern f64   SlowNormalVector(f32 *vector);
+#else
 extern f32   SlowNormalVector(f32 *vector);
+#endif
 extern f32   fqdist(f32 x, f32 z);
 extern void  CopyMat3(const f32 *src, f32 *dst);
 extern void  CopyMat4(const f32 *src, f32 *dst);
@@ -245,7 +249,7 @@ extern MLFILE *StartFileRead(char *wad, char *name, int mode, int size,
  *   PTRN 0x50 CritterPattern        TYPE 0x140 CritterPackedType */
 typedef struct CritterFileHeader {
     s32 initialized;
-    s32 wad[3];
+    sptr wad[3];
     s32 ncrittypes;
     CritterPackedType *crittypes;
     s32 ncritdesc;
@@ -294,8 +298,13 @@ extern void  PitchVec3(f32 *source, f32 *out, f32 angle);
 extern f32   Random(f32 range);
 /* ml_mem.c defines it returning u8; CritterInitHeader was compiled against an
  * int return and truncates later (declaring u8 fails the build). */
+#ifdef PC_PTR8
+extern u8    MBSetupWad(void *wad, char *base);
+extern void *MBGetFromWad(void *wad, u32 key, s32 *sizeOut);
+#else
 extern s32   MBSetupWad(s32 *wad, s32 base);
 extern s32   MBGetFromWad(s32 *wad, s32 key, s32 *sizeOut);
+#endif
 struct mbnode;
 /* code/mb/ml_fmath.c; see the note at AllocFile. */
 extern f32   unitmat[12];
@@ -447,7 +456,7 @@ void CritterAllocType(void *header, void *crittype, s32 load);
 void CritterLoadFinish(CritterPackedType *);
 void CritterInitAllMoves(void);
 void CritterInitMoves(CritterPackedType *);
-void CritterInitSfx(CritterFileHeader *, int, int);
+void CritterInitSfx(CritterFileHeader *, int, sptr);
 void CritterInitHeader(void *header, void *mem);
 
 /* code/mb/ml_fmath.c; see the note at AllocFile. */
@@ -947,7 +956,7 @@ void CritterInit(void)
 void CritterInitHeader(void *header, void *mem)
 {
     CritterFileHeader *hdrp;
-    s32 *wad;
+    sptr *wad;
     s32 swapped;
     s32 i;
     CritterAddAnim *anim;
@@ -960,7 +969,7 @@ void CritterInitHeader(void *header, void *mem)
     swapped = 0;
     if (hdrp->initialized == 0) {
         wad = hdrp->wad;
-        swapped = MBSetupWad(wad, (s32)mem);
+        swapped = MBSetupWad(wad, (sptr)mem);
         hdrp->sfx = (CritterSfxRecord *)MBGetFromWad(wad,
                                          CRITTER_SFX_TAG("SFXX"),
                                          &hdrp->nsfx);
@@ -985,6 +994,11 @@ void CritterInitHeader(void *header, void *mem)
         hdrp->addanim = (struct CritterAddAnim *)MBGetFromWad(wad,
                                               CritterWadTag("ADDA"),
                                               &hdrp->naddanim);
+#ifdef PC_PTR8
+        hdrp->critdesc = pc_native_get(hdrp->critdesc, hdrp->ncritdesc, sizeof(CritterDescriptor), 0x30, "40 p1 4");
+        hdrp->crittypes = pc_native_get(hdrp->crittypes, hdrp->ncrittypes, sizeof(CritterPackedType), 0x140, "288 p7 4");
+        hdrp->addanim = pc_native_get(hdrp->addanim, hdrp->naddanim, sizeof(CritterAddAnim), 0x30, "4 p2 36");
+#endif
         if (hdrp->crittypes == NULL) {
             /* lint-allow-next-line FM007: FatalErrorC status code, passed to the API verbatim */
             FatalErrorC("Critter Header has no types", 0x800000);
@@ -1111,7 +1125,9 @@ void CritterInitHeader(void *header, void *mem)
             desc->etype = CritterSwap16(desc->etype);
             desc->loaded = CritterSwap16(desc->loaded);
             desc->didcount = CritterSwap16(desc->didcount);
+#ifndef PC_PTR8
             *(u32 *)&desc->atreelist = CritterSwap32(*(u32 *)&desc->atreelist);
+#endif
         }
 
         for (i = 0; i < hdrp->ncrittypes; i++) {
@@ -1156,12 +1172,14 @@ void CritterInitHeader(void *header, void *mem)
             type->base_exp = CritterSwapF(type->base_exp);
             type->activedist = CritterSwapF(type->activedist);
             type->tgtdamage = CritterSwapF(type->tgtdamage);
+#ifndef PC_PTR8
             *(u32 *)&type->desc = CritterSwap32(*(u32 *)&type->desc);
             *(u32 *)&type->moves = CritterSwap32(*(u32 *)&type->moves);
             *(u32 *)&type->patterns = CritterSwap32(*(u32 *)&type->patterns);
             *(u32 *)&type->colnodes = CritterSwap32(*(u32 *)&type->colnodes);
             *(u32 *)&type->header = CritterSwap32(*(u32 *)&type->header);
             *(u32 *)&type->atreehdr = CritterSwap32(*(u32 *)&type->atreehdr);
+#endif
             type->vis.min = CritterSwapF(type->vis.min);
             type->vis.max = CritterSwapF(type->vis.max);
             type->vis.ang = CritterSwapF(type->vis.ang);
@@ -1186,8 +1204,10 @@ void CritterInitHeader(void *header, void *mem)
             CritterAddAnim *anim = &hdrp->addanim[i];
             anim->addtoidx = CritterSwap16(anim->addtoidx);
             anim->flags = CritterSwap16(anim->flags);
+#ifndef PC_PTR8
             *(u32 *)&anim->atreehdr = CritterSwap32(*(u32 *)&anim->atreehdr);
             *(u32 *)&anim->next = CritterSwap32(*(u32 *)&anim->next);
+#endif
             for (j = 0; j < 3; j++) {
                 anim->offset[j] =
                     CritterSwapF(anim->offset[j]);
@@ -1222,7 +1242,7 @@ void CritterInitHeader(void *header, void *mem)
 }
 
 
-void CritterInitSfx(CritterFileHeader *header, int fxidx, int list) {
+void CritterInitSfx(CritterFileHeader *header, int fxidx, sptr list) {
     char tbuf[0x20];
     CritterSfxRecord *e;
     int t;
@@ -1254,7 +1274,7 @@ void CritterInitSfx(CritterFileHeader *header, int fxidx, int list) {
                 e->sndidx = -1;
             }
         }
-        CritterInitSfx(header, e->nextfxidx, (int)list);
+        CritterInitSfx(header, e->nextfxidx, list);
     }
 }
 
@@ -1294,13 +1314,13 @@ static inline void CritterInitMove(CritterPackedType *def, CritterFileHeader *li
         {
             s32 idx = n->damageidx;
             CritterDamageDef *a;
-            s32 k = (s32)def->desc->atreelist;
+            sptr k = (sptr)def->desc->atreelist;
             if (idx >= 0) {
                 a = &list->damage[idx];
-                CritterInitSfx(list, a->fxidx, (int)k);
-                CritterInitSfx(list, a->loopfxidx, (int)k);
-                CritterInitSfx(list, a->endfxidx, (int)k);
-                CritterInitSfx(list, a->hitfxidx, (int)k);
+                CritterInitSfx(list, a->fxidx, k);
+                CritterInitSfx(list, a->loopfxidx, k);
+                CritterInitSfx(list, a->endfxidx, k);
+                CritterInitSfx(list, a->hitfxidx, k);
                 if (a->type == 6) {
                     SafeRockHide = 1;
                 }
@@ -1309,20 +1329,20 @@ static inline void CritterInitMove(CritterPackedType *def, CritterFileHeader *li
         {
             s32 idx = n->damageidx2;
             CritterDamageDef *a;
-            s32 k = (s32)def->desc->atreelist;
+            sptr k = (sptr)def->desc->atreelist;
             if (idx >= 0) {
                 a = &list->damage[idx];
-                CritterInitSfx(list, a->fxidx, (int)k);
-                CritterInitSfx(list, a->loopfxidx, (int)k);
-                CritterInitSfx(list, a->endfxidx, (int)k);
-                CritterInitSfx(list, a->hitfxidx, (int)k);
+                CritterInitSfx(list, a->fxidx, k);
+                CritterInitSfx(list, a->loopfxidx, k);
+                CritterInitSfx(list, a->endfxidx, k);
+                CritterInitSfx(list, a->hitfxidx, k);
                 if (a->type == 6) {
                     SafeRockHide = 1;
                 }
             }
         }
-        CritterInitSfx(list, n->movefx, (int)def->desc->atreelist);
-        CritterInitSfx(list, n->movefx2, (int)def->desc->atreelist);
+        CritterInitSfx(list, n->movefx, (sptr)def->desc->atreelist);
+        CritterInitSfx(list, n->movefx2, (sptr)def->desc->atreelist);
     }
 }
 
@@ -1359,8 +1379,8 @@ void CritterInitMoves(CritterPackedType *crittype) {
         CritterColDescriptor *p = &colnodes[i];
         p->nodeidx = CritterGetNodeIdxCopy(crittype->atreehdr, p->node);
     }
-    CritterInitSfx(list, crittype->hit1fxidx, (int)crittype->desc->atreelist);
-    CritterInitSfx(list, crittype->hit2fxidx, (int)crittype->desc->atreelist);
+    CritterInitSfx(list, crittype->hit1fxidx, (sptr)crittype->desc->atreelist);
+    CritterInitSfx(list, crittype->hit2fxidx, (sptr)crittype->desc->atreelist);
     crittype->moves = moves;
     crittype->colnodes = colnodes;
     crittype->patterns = &list->patterns[crittype->patternidx];
@@ -1434,7 +1454,7 @@ void CritterAllocType(void *header, void *crittype, s32 load)
             desc->model = LoadModel(tdesc, &desc->atreelist, 0, -1);
             desc->loaded = 2;
             if (desc->atreelist != NULL) {
-                InitTexMods((atreelist *)(s32)desc->atreelist, desc->model);
+                InitTexMods((atreelist *)(sptr)desc->atreelist, desc->model);
                 desc->loaded = 3;
             }
         } else {
@@ -1470,7 +1490,7 @@ void CritterLoadAllTypes(s32 load) {
         CritterFileHeader *p = (CritterFileHeader *)((u8 *)&CritterHeader[h]);
         if (p->initialized != 0) {
             for (j = 0; j < p->ncrittypes; j++) {
-                CritterAllocType(p, (u8 *)p->crittypes + j * 0x140, load);
+                CritterAllocType(p, (u8 *)p->crittypes + j * sizeof(CritterPackedType), load);
             }
         }
     }
@@ -1571,8 +1591,8 @@ s32 CritterLoadDone(s32 blocksize)
             if (*done != FINFO_IN_USE) {
                 *done = FINFO_FREE;
                 desc->loaded = 3;
-                SetupAtreeList((atreelist *)(s32)desc->atreelist, desc->model, -1);
-                InitTexMods((atreelist *)(s32)desc->atreelist, desc->model);
+                SetupAtreeList((atreelist *)(sptr)desc->atreelist, desc->model, -1);
+                InitTexMods((atreelist *)(sptr)desc->atreelist, desc->model);
                 result = 1;
             }
         } else {
@@ -1675,7 +1695,7 @@ void CritterInitColnodes(Critter *critter) {
     s32 n;
     CritterDamageDef *a;
     CritterFileHeader *list;
-    s32 k;
+    sptr k;
     s32 idx;
     f32 zero;
 
@@ -1713,13 +1733,13 @@ void CritterInitColnodes(Critter *critter) {
             e->maxdamage = e->colnode->maxdamage * critter->health;
             idx = e->colnode->destroyidx;
             list = critter->hdr->header;
-            k = (s32)critter->hdr->desc->atreelist;
+            k = (sptr)critter->hdr->desc->atreelist;
             if (idx >= 0) {
                 a = &list->damage[idx];
-                CritterInitSfx(list, a->fxidx, (int)k);
-                CritterInitSfx(list, a->loopfxidx, (int)k);
-                CritterInitSfx(list, a->endfxidx, (int)k);
-                CritterInitSfx(list, a->hitfxidx, (int)k);
+                CritterInitSfx(list, a->fxidx, k);
+                CritterInitSfx(list, a->loopfxidx, k);
+                CritterInitSfx(list, a->endfxidx, k);
+                CritterInitSfx(list, a->hitfxidx, k);
                 if (a->type == 6) {
                     SafeRockHide = 1;
                 }
@@ -1924,7 +1944,7 @@ void CritterInitInst(Critter *critter, struct CritterHeader *crittype)
         memset(critter->patterntime, 0, ((CritterPackedType *)h)->npatterns * 4);
     }
     if ((s16)((CritterPackedType *)h)->ncolnodes > 0) {
-        memset(critter->colnodes, 0, ((CritterPackedType *)h)->ncolnodes * 92);
+        memset(critter->colnodes, 0, ((CritterPackedType *)h)->ncolnodes * sizeof(CritterHitNode));
     }
 }
 
@@ -2012,7 +2032,7 @@ void CritterInitGeo(Critter *critter, f32 (*initmat)[4], s32 subtype) {
         mbflags |= 0x800;
     }
     critter->atree.root = (anode *)AtreeInit(def->atreehdr, &critter->atree, 0, mbflags);
-    critter->root = (struct mbnode *)((s32)critter->atree.root->node);
+    critter->root = (struct mbnode *)((sptr)critter->atree.root->node);
     MBNodeSetParent(critter->atree.root->node, critter->mbnode);
     if (def->flags & 1) {
         id = critter->hdr->desc->model;
@@ -2047,7 +2067,7 @@ void CritterInitGeo(Critter *critter, f32 (*initmat)[4], s32 subtype) {
         critter->worldpos[1] += def->y_offset;
     }
     CopyMat4(critter->mtx[0], (void *)critter->mbnode);
-    UnparentMatrix((f32 *)critter->mbnode, (mbnode *)((s32)critter->mbnode->parent));
+    UnparentMatrix((f32 *)critter->mbnode, (mbnode *)((sptr)critter->mbnode->parent));
     CopyMat3(critter->mtx[0], critter->initmat[0]);
     critter->initpos[0] = critter->worldpos[0];
     critter->initpos[1] = critter->worldpos[1];
@@ -2059,7 +2079,7 @@ void CritterInitGeo(Critter *critter, f32 (*initmat)[4], s32 subtype) {
     critter->attn_pos[0] = critter->worldpos[0];
     critter->attn_pos[1] = critter->worldpos[1] + def->y_attn;
     critter->attn_pos[2] = critter->worldpos[2];
-    critter->movenode = (struct mbnode *)((s32)critter->root);
+    critter->movenode = (struct mbnode *)((sptr)critter->root);
     GetWorldMat(critter->movenode, critter->worldMoveMatrix, 0);
     if (critter->hdr->movecenter[1] < 999.0f) {
         critter->movecenter[0] = critter->hdr->movecenter[0];
@@ -2695,6 +2715,45 @@ s32 CritterDoDamageFX(Critter *critter, s32 dmgidx, s32 parent, f32 *loc)
     return result;
 }
 
+#ifdef PLATFORM_PC
+static CritterSfxRecord *pc_find_sfx(Critter *critter, const char *name)
+{
+    CritterFileHeader *header = critter->hdr->header;
+    s32 i;
+
+    for (i = 0; i < header->nsfx; i++) {
+        if (strncmp(header->sfx[i].fxdesc, name, sizeof header->sfx[i].fxdesc) == 0) {
+            return &header->sfx[i];
+        }
+    }
+    return NULL;
+}
+
+/* lava.c: the critter's own effect of this name, -1 none, and its sound */
+s32 pc_critter_effect(Critter *critter, const char *name, s32 *sound)
+{
+    CritterSfxRecord *sfx = pc_find_sfx(critter, name);
+
+    if (sfx != NULL && sound != NULL) {
+        *sound = sfx->sndidx;
+    }
+    return sfx != NULL ? sfx->sfxidx : -1;
+}
+
+/* ... and the fire that this effect of the critter draws behind it, on a running effect */
+void pc_critter_trail(Critter *critter, const char *name, s32 effect)
+{
+    CritterSfxRecord *sfx = pc_find_sfx(critter, name);
+
+    if (sfx != NULL && sfx->nextfxidx >= 0) {
+        sfx = &critter->hdr->header->sfx[sfx->nextfxidx];
+        if ((sfx->flags & 0x0F000000) != 0 && (sfx->flags & 0x4000) != 0) {
+            CritterDoParticle(critter, sfx, effect);
+        }
+    }
+}
+#endif
+
 /* Xbox CriterSfxNumFrames (0x15 bytes): frame count of effect `fx`, -1 if
  * none.  Inlined into CritterDoDamage. */
 static inline s32 CriterSfxNumFrames(s32 sfxidx)
@@ -3004,7 +3063,7 @@ static inline s32 CritterGetDmoveCopy(Critter *critter) {
     s32 idx;
 
     if (a >= 0 && (b = critter->patidx) >= 0 && b < 8) {
-        idx = (*(s16 (**)[0x28])((u8 *)critter->hdr + 0x128))[a][b + 0x11];
+        idx = (*(s16 (**)[0x28])((u8 *)critter->hdr + offsetof(CritterPackedType, patterns)))[a][b + 0x11];
         if (idx >= 0) {
             return idx;
         }
@@ -6115,7 +6174,7 @@ s32 CritterDamagePlayer(s32 *pp, Critter *critter, CritterDamageDef *damage, s32
     Player *p;
 
     if (dohitfx != 0 && damage->hitfxidx >= 0) {
-        CritterDoSfx(critter, damage->hitfxidx, (f32 *)(pp + 0x11), 0, -1);
+        CritterDoSfx(critter, damage->hitfxidx, ((Player *)pp)->pos, 0, -1);
         flags |= 0x01000000;
     }
     if (critter->hdr->desc->etype != 4 && EnemyShrink < 1.0) {
@@ -6140,7 +6199,7 @@ static inline s32 CritterDamagePlayerCopy(s32 *pp, Critter *critter, CritterDama
     Player *p;
 
     if (dohitfx != 0 && damage->hitfxidx >= 0) {
-        CritterDoSfx(critter, damage->hitfxidx, (f32 *)(pp + 0x11), 0, -1);
+        CritterDoSfx(critter, damage->hitfxidx, ((Player *)pp)->pos, 0, -1);
         flags |= 0x01000000;
     }
     if (critter->hdr->desc->etype != 4 && EnemyShrink < 1.0) {

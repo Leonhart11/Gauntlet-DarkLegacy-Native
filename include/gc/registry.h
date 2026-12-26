@@ -12,12 +12,15 @@ typedef struct REGNODE {
     /* 0x04 */ struct REGNODE *next;
     /* 0x08 */ void (*callback)(void *);
     /* 0x0C */ char *name;
-    /* 0x10 */ s32 value;
+    /* 0x10 */ sptr value;
     /* 0x14 */ u16 refCount;
 } REGNODE;
 
 typedef struct REGLIST {
     /* 0x00 */ s32 unk00;
+#ifdef PC_PTR8
+    s32 pad; /* link, head and tail are a GLIST (gutil.h) */
+#endif
     /* 0x04 */ s32 link;
     /* 0x08 */ REGNODE *head;
     /* 0x0C */ REGNODE *tail;
@@ -26,9 +29,9 @@ typedef struct REGLIST {
 extern REGLIST gFileCacheRegistry;
 extern u8 gFileCacheEnabled;
 
-REGNODE *regAdd(REGLIST *list, char *name, s32 value, void (*callback)(void *));
+REGNODE *regAdd(REGLIST *list, char *name, sptr value, void (*callback)(void *));
 u8 regAllocNode(REGNODE **node, char *name);
-s32 regFind(REGLIST *list, char *name);
+sptr regFind(REGLIST *list, char *name);
 void regFreeNode(REGNODE **node);
 
 #ifdef __cplusplus

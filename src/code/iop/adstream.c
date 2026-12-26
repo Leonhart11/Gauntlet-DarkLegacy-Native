@@ -113,7 +113,7 @@ s32 adsMoveCookedToSpu(ADSTREAM *ads) {
             if (i == ads->hd.channels - 1) {
                 gAdsArqCallback = adsArqDone;
             }
-            ARQPostRequest(&gAdsArqRequest[i], 0, 0, 1, (u32)src, dst, len, gAdsArqCallback);
+            ARQPostRequest(&gAdsArqRequest[i], 0, 0, 1, (uptr)src, dst, len, gAdsArqCallback);
             src += halfVoiceLoop;
             dst += sizeVoiceLoop;
         }
@@ -299,7 +299,7 @@ s32 adsMoveFileToRaw(ADSTREAM *ads) {
 /* 0x800D69B8 */
 s32 adsFeed(ADSTREAM *ads) {
     s32 ret;
-    u32 prev;
+    uptr prev;
     s32 pos;
     s32 *buf;
 
@@ -308,7 +308,7 @@ s32 adsFeed(ADSTREAM *ads) {
     if (ads->file != NULL) {
         adsMoveFileToRaw(ads);
     }
-    prev = (u32)ads->loopMarker;
+    prev = (uptr)ads->loopMarker;
     adsMoveRawToCooked(ads);
     pos = ads->fileRemaining;
     if (pos <= 0 && ads->ringRead <= 0) {

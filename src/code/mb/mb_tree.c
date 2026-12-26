@@ -45,12 +45,12 @@ s32 MBNumNodes;
 
 /* .bss: UV scale/add slots (selected by a node's tex_shift_idx) and the
  * per-texture scroll table (filled by code/game/auxanim.c, read by pb_objregs.cpp) */
-MBUVScaleAdd MB_tex_shift_node[64];
+MBUVScaleAdd MB_tex_shift_node[MB_UV_SLOTS];
 MBTexScroll MB_tex_shift_tex[64];
 
 const char sTooManyUVScaleAddStr[] = "Too many UV Scale Add nodes active\n";
 #ifdef PLATFORM_PC
-#define MB_NODE_LIMIT 0x7000 /* room for Veteran Mode's enemies */
+#define MB_NODE_LIMIT 0xF000 /* room for Veteran Mode's enemies and everybody's effects */
 #else
 #define MB_NODE_LIMIT 0x3000
 #endif
@@ -150,7 +150,7 @@ void MBTreeSetUVScaleAdd(f32 uscale, f32 uadd, f32 vscale, f32 vadd,
     if (node->flags & 0x10000000)
         entries[node->tex_shift_idx].uScale = 1e37f;
 
-    entry = &entries[63];
+    entry = &entries[MB_UV_SLOTS - 1];
     while (entry-- != entries) {
         if (entry->uScale > 1e36) {
             entry->uScale = uscale;
@@ -406,10 +406,17 @@ static inline mbnode* MBTreeCreateInitializedNode(s32 type)
 }
 
 /* 0x800BA820 */
+#ifdef PLATFORM_PC
+int pc_tree_generation;   /* goes up when all nodes, trees or particles are thrown away at once (heroview.c keeps some of its own) */
+#endif
 void MBTreeInit(void)
 {
     mbnode* node;
     s32 i;
+
+#ifdef PLATFORM_PC
+    pc_tree_generation++;
+#endif
 
     MBNumNodes = 0;
     MBNodeHead = 0;
@@ -442,7 +449,7 @@ void MBTreeInit(void)
     MBTreeMoveAfter(MBBlitLastNode, MBFontNode);
     MBTreeMoveAfter(MBLastObjParentNode, MBBlitLastNode);
 
-    for (i = 0; i < 64; i++)
+    for (i = 0; i < MB_UV_SLOTS; i++)
         MB_tex_shift_node[i].uScale = 1e37f;
 
     reset_timer_funcFYB(3);
@@ -701,7 +708,7 @@ void MBRemoveNodeChild(mbnode* child)
         node = MBEmptyNodes; \
         MBEmptyNodes = node->next; \
     } else { \
-        node = AllocMem(0x80); \
+        node = AllocMem(sizeof(mbnode)); \
         node->id = MBNumNodes; \
         MBNumNodes++; \
         if (MBNumNodes >= MB_NODE_LIMIT) \

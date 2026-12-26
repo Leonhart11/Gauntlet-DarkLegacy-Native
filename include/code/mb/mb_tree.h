@@ -32,7 +32,12 @@ extern mbnode* MBFontNode;
 extern mbnode* parent_of_remove_node;
 extern mbnode* MBNodeHead;
 extern s32 MBNumNodes;
-extern MBUVScaleAdd MB_tex_shift_node[64];
+#ifdef PLATFORM_PC
+#define MB_UV_SLOTS 256 /* all that tex_shift_idx (u8) can name */
+#else
+#define MB_UV_SLOTS 64
+#endif
+extern MBUVScaleAdd MB_tex_shift_node[MB_UV_SLOTS];
 extern MBTexScroll MB_tex_shift_tex[64];
 extern const char sTooManyUVScaleAddStr[];
 extern const char sTooManyNodesStr[];

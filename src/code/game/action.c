@@ -499,7 +499,11 @@ void DoPlayerAction(Player* pp)
     int frame;
     s32 atkD;
     /* &pp->atree.animinfo; written with the field, the registers change */
+    #ifdef PC_PTR8
+    animinfo* atree = &pp->atree.animinfo;
+#else
     animinfo* atree = (animinfo*)((u8*)pp + 0x80);
+#endif
     char** action_names = PActionDesc;
     s32 daction;
     s32 seq;

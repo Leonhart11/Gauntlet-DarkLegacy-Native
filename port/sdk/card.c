@@ -12,6 +12,7 @@
 #include "types.h"
 #include <dolphin/card.h>
 #include <dolphin/dvd.h>
+#include "../host/tryout.h"
 #include "../host/host.h"
 
 #define CARD_FILES 127
@@ -68,6 +69,7 @@ static int flush_file(int fileNo) {
     FILE* f;
     PcCardFile* c = &s_files[fileNo];
     int ok;
+    if (pc_tryout()) return CARD_RESULT_READY;   /* nothing is kept */
     slot_path(path, sizeof path, fileNo);
     if (!c->used) {
         DeleteFileA(path);
@@ -517,6 +519,7 @@ static int store_write(const char* name, const void* buf, int size) {
     char path[MAX_PATH], tmp[MAX_PATH + 8];
     FILE* f;
     int ok;
+    if (pc_tryout()) return 1;   /* nothing is kept */
     if (!pc_hero_store_exists() && !pc_hero_store_make()) {
         host_log("CARD: can't make the heroes folder\n");
         return 0;
@@ -577,6 +580,62 @@ int pc_hero_binds_write(int num, const void* buf, int size) {
 /* the game options, saved with each hero as the card file did */
 int pc_opts_read(void* buf, int size) { return store_read("options.gdlopts", buf, size); }
 int pc_opts_write(const void* buf, int size) { return store_write("options.gdlopts", buf, size); }
+
+/* a hero deleted in the game: both files are moved to a folder of their own in save\backups, "<date> <time> deleted", which the
+   launcher's Save files page lists and can bring back. Returns 1 when the hero is gone from save\heroes */
+int pc_hero_remove(int num) {
+    static const char* const ext[2] = {"gdlhero", "gdlbinds"};
+    char dir[MAX_PATH], to[MAX_PATH + 32], from[MAX_PATH], name[32];
+    size_t len;
+    time_t t = time(NULL);
+    struct tm* now = localtime(&t);
+    int i, k = 1;
+    if (pc_tryout() || !pc_hero_exists(num)) return 1;
+    save_dir(dir, sizeof dir);
+    strncat(dir, "\\backups", sizeof dir - strlen(dir) - 1);
+    CreateDirectoryA(dir, NULL);
+    len = strlen(dir);
+    len += strftime(dir + len, sizeof dir - len, "\\%Y-%m-%d %H.%M.%S deleted", now);
+    while (GetFileAttributesA(dir) != INVALID_FILE_ATTRIBUTES && ++k < 100) snprintf(dir + len, sizeof dir - len, " (%d)", k);
+    if (!CreateDirectoryA(dir, NULL)) {
+        host_log("CARD: can't make %s, hero file %d stays\n", dir, num);
+        return 0;
+    }
+    for (i = 0; i < 2; i++) {
+        snprintf(name, sizeof name, "hero_%04d.%s", num, ext[i]);
+        store_path(from, sizeof from, name);
+        snprintf(to, sizeof to, "%s\\%s", dir, name);
+        if (!MoveFileExA(from, to, MOVEFILE_WRITE_THROUGH) && i == 0) {
+            host_log("CARD: can't move %s\n", from);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* the number of the hero file written last, -1: there is none */
+int pc_hero_newest(void) {
+    char pat[MAX_PATH];
+    WIN32_FIND_DATAA fd;
+    HANDLE h;
+    int num, best = -1;
+    FILETIME last = {0, 0};
+    char tail[16];
+    heroes_dir(pat, sizeof pat);
+    strncat(pat, "\\hero_*.gdlhero", sizeof pat - strlen(pat) - 1);
+    h = FindFirstFileA(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE) return -1;
+    do {
+        if (sscanf(fd.cFileName, "hero_%d%15s", &num, tail) == 2 && num >= 0 && !strcmp(tail, ".gdlhero") &&
+            (best < 0 || fd.ftLastWriteTime.dwHighDateTime > last.dwHighDateTime ||
+             (fd.ftLastWriteTime.dwHighDateTime == last.dwHighDateTime && fd.ftLastWriteTime.dwLowDateTime > last.dwLowDateTime))) {
+            best = num;
+            last = fd.ftLastWriteTime;
+        }
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    return best;
+}
 
 /* the numbers of the hero files there (up to max kept in nums); returns how many there are */
 int pc_hero_scan(int* nums, int max) {

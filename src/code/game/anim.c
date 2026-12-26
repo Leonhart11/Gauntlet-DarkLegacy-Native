@@ -13,6 +13,10 @@
 #include "code/game/atree.h"
 #include "game/libc.h"
 
+#ifndef offsetof
+#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
+#endif
+
 f32 AnimTimeScale; /* Xbox ANIM.OBJ */
 s32 InitAnim(f32 transtime, animinfo* info, s32 seq, s32 transframe, s32 active);
 s32 CalcAnimInfo(animinfo* info);
@@ -65,6 +69,21 @@ static inline u32 swapw(u32 w)
     return out;
 }
 
+#ifdef PC_PTR8
+int* SetupAnimHeader(int* addr, int* newheader)
+{
+    uptr* p = pc_native_find(addr);
+    int i;
+
+    if (p == NULL) {
+        p = pc_native_array(addr, 1, 7 * sizeof(uptr), 0x1C, "p7");
+        for (i = 0; i < 5; i++) {
+            p[i] += (uptr)addr;
+        }
+    }
+    return (int*)p;
+}
+#else
 int* SetupAnimHeader(int* addr, int* newheader)
 {
     int* p = (int*)(int)addr;
@@ -87,6 +106,7 @@ int* SetupAnimHeader(int* addr, int* newheader)
     newheader[6] = p[6];
     return newheader;
 }
+#endif
 
 s32 AnimDone(animinfo* info)
 {
@@ -278,7 +298,7 @@ s32 CalcAnimInfo(animinfo* info)
     if (info->active == 0) {
         return 0;
     }
-    nf = *(s16*)((u8*)info->seqheader + info->animseq * 0x30 + 0x20); /* seqheader[animseq].numframes gives add + lha 32 instead of addi + lhax */
+    nf = *(s16*)((u8*)info->seqheader + info->animseq * sizeof(struct atreeseq) + 0x20); /* seqheader[animseq].numframes gives add + lha 32 instead of addi + lhax */
     if (nf == 0) {
         info->active = 0;
         info->stage |= 0xFF;
@@ -345,7 +365,7 @@ s32 AnimateTreeFrameInterp(f32 frac, animinfo* info, s32 seq, s32 frame0, s32 fr
         info->animseq = seq;
     }
     info->numframes =
-        *(s16*)((u8*)info->seqheader + info->animseq * 0x30 + 0x20); /* seqheader[animseq].numframes gives add + lha 32 instead of addi + lhax */
+        *(s16*)((u8*)info->seqheader + info->animseq * sizeof(struct atreeseq) + 0x20); /* seqheader[animseq].numframes gives add + lha 32 instead of addi + lhax */
     info->transfrac = 0.0f;
     if (frame1 > frame0) {
         info->frame = frac * (f32)(frame1 - frame0) + (f32)frame0;
@@ -386,11 +406,11 @@ u32 DoAnimation(int* animdata, animinfo* info, f32* mat, s32* scale,
     u32 count;
     s32 tdata[12];
 
-    if (*(u32*)animdata == 0) {
+    if (*(uptr*)animdata == 0) {
         return 0;
     }
-    key = (animseqinfo*)(*animdata + info->animseq * sizeof(animseqinfo));
-    data = (void*)(((s32*)info->animheader)[3] + swapw(key->animidx));
+    key = (animseqinfo*)(*(sptr*)animdata + info->animseq * sizeof(animseqinfo));
+    data = (void*)(((sptr*)info->animheader)[3] + swapw(key->animidx));
     type = swaph(key->type);
     count = swaph(key->size);
     if (info->setpanim != 0) {
@@ -435,15 +455,15 @@ u32 DoAnimation(int* animdata, animinfo* info, f32* mat, s32* scale,
             }
         }
         if (!info->transfrac) {
-            *(f32*)&animdata[0xC] = *(f32*)&tdata[0];
-            *(f32*)&animdata[0xD] = *(f32*)&tdata[1];
-            *(f32*)&animdata[0xE] = *(f32*)&tdata[2];
-            *(f32*)&animdata[0x18] = *(f32*)&tdata[4];
-            *(f32*)&animdata[0x19] = *(f32*)&tdata[5];
-            *(f32*)&animdata[0x1A] = *(f32*)&tdata[6];
-            *(f32*)&animdata[0x24] = *(f32*)&tdata[8];
-            *(f32*)&animdata[0x25] = *(f32*)&tdata[9];
-            *(f32*)&animdata[0x26] = *(f32*)&tdata[10];
+            ((struct animdata*)animdata)->xpyr[0] = *(f32*)&tdata[0];
+            ((struct animdata*)animdata)->xpyr[1] = *(f32*)&tdata[1];
+            ((struct animdata*)animdata)->xpyr[2] = *(f32*)&tdata[2];
+            ((struct animdata*)animdata)->xpos[0] = *(f32*)&tdata[4];
+            ((struct animdata*)animdata)->xpos[1] = *(f32*)&tdata[5];
+            ((struct animdata*)animdata)->xpos[2] = *(f32*)&tdata[6];
+            ((struct animdata*)animdata)->xscale[0] = *(f32*)&tdata[8];
+            ((struct animdata*)animdata)->xscale[1] = *(f32*)&tdata[9];
+            ((struct animdata*)animdata)->xscale[2] = *(f32*)&tdata[10];
         }
     }
     return type;
@@ -457,11 +477,11 @@ s32 CalcAnimation(u8* data, u8* tdata, u32* anim,
 {
     s32 res;
     u8* poseLocal = tdata;
-    u8* pyrMtx = data + 48;
+    u8* pyrMtx = data + offsetof(animdata, xpyr);
     f32* pyr = (f32*)(tdata + 16);
-    u8* xyzMtx = data + 96;
+    u8* xyzMtx = data + offsetof(animdata, xpos);
     f32* xyz = (f32*)(tdata + 32);
-    u8* xyzMtx2 = data + 144;
+    u8* xyzMtx2 = data + offsetof(animdata, xscale);
     f32 transfrac;
 
     transfrac = info->transfrac;

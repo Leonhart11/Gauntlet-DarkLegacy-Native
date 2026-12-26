@@ -27,6 +27,7 @@ typedef int(__cdecl* SDL_DeviceInstance_t)(int);
 typedef void*(__cdecl* SDL_GCJoystick_t)(SDL_GC*);
 typedef int(__cdecl* SDL_JoyInstance_t)(void*);
 typedef const char*(__cdecl* SDL_GCName_t)(SDL_GC*);
+typedef unsigned short(__cdecl* SDL_GCVendor_t)(SDL_GC*);
 typedef int(__cdecl* SDL_GCRumble_t)(SDL_GC*, unsigned short, unsigned short, unsigned);
 
 static struct {
@@ -44,6 +45,7 @@ static struct {
     SDL_JoyInstance_t joy_instance;
     SDL_GCName_t name;
     SDL_GCRumble_t rumble;
+    SDL_GCVendor_t vendor;
 } sdl;
 
 static struct {
@@ -64,6 +66,29 @@ static DWORD s_xinput_retry[NSLOT];   /* an empty XInput slot is slow to ask: as
 static int s_backend;             /* 0 none, 1 SDL2, 2 XInput */
 
 #define LOAD(field, type, name) (sdl.field = (type)GetProcAddress(m, name))
+
+/* Steam's own controller is hidden by SDL unless Steam started the game. On a Steam Deck started from its desktop SDL reads the
+ * built-in controls directly; where that gives nothing, Steam's is better than none. */
+typedef void(__cdecl* SDL_QuitSubSystem_t)(unsigned);
+static SDL_Init_t s_sdl_init;
+static SDL_SetHint_t s_sdl_hint;
+static SDL_QuitSubSystem_t s_sdl_quit;
+static void steam_pad(int found) {
+    static const char* const name = "SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD";
+    static DWORD since;
+    static int done;
+    const char* deck = getenv("SteamDeck");
+    if (found) done = 1;
+    if (done || !deck || deck[0] != '1' || !s_sdl_quit) return;
+    if (!since) since = GetTickCount() ? GetTickCount() : 1;
+    if ((int)(GetTickCount() - since) < 1500) return;
+    done = 1;
+    if (getenv(name)) return;
+    host_log("controllers: none found, asking for Steam's\n");
+    s_sdl_quit(0x2200 /* the controllers and joysticks */);
+    s_sdl_hint(name, "1");
+    s_sdl_init(0x2000);
+}
 
 static int sdl_load(void) {
     HMODULE m = LoadLibraryA("SDL2.dll");
@@ -91,6 +116,7 @@ static int sdl_load(void) {
     LOAD(type, SDL_GCType_t, "SDL_GameControllerGetType");  /* SDL 2.0.12 and later */
     LOAD(name, SDL_GCName_t, "SDL_GameControllerName");
     LOAD(rumble, SDL_GCRumble_t, "SDL_GameControllerRumble");
+    LOAD(vendor, SDL_GCVendor_t, "SDL_GameControllerGetVendor");   /* SDL 2.0.6 */
     /* buttons by position (bottom = A), Nintendo pads too; the prompts show their own labels */
     hint("SDL_GAMECONTROLLER_USE_BUTTON_LABELS", "0");
     hint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
@@ -100,6 +126,9 @@ static int sdl_load(void) {
         host_log("controllers: SDL2 did not start, using XInput\n");
         return 0;
     }
+    s_sdl_init = init;
+    s_sdl_hint = hint;
+    s_sdl_quit = (SDL_QuitSubSystem_t)GetProcAddress(m, "SDL_QuitSubSystem");
     if (gc_events) gc_events(0);   /* SDL_IGNORE: the state is read directly, nothing queues up */
     if (joy_events) joy_events(0);
     return 1;
@@ -142,6 +171,8 @@ void gamepad_update(void) {
             s_slot[k].gc = NULL;
         }
     }
+    for (k = 0; k < NSLOT && !s_slot[k].gc; k++) {}
+    steam_pad(k < NSLOT);
     n = sdl.num();
     for (i = 0; i < n; i++) {
         int id, used = 0;
@@ -155,9 +186,27 @@ void gamepad_update(void) {
         s_slot[k].gc = sdl.open(i);
         if (s_slot[k].gc) {
             s_slot[k].instance = sdl.joy_instance(sdl.joystick(s_slot[k].gc));
-            host_log("controllers: slot %d is %s\n", k + 1, sdl.name ? sdl.name(s_slot[k].gc) : "a controller");
+            host_log("controllers: slot %d is %s (vendor %04x)\n", k + 1, sdl.name ? sdl.name(s_slot[k].gc) : "a controller", sdl.vendor ? sdl.vendor(s_slot[k].gc) : 0);
         }
     }
+}
+
+/* A handheld's own controls: on a Steam Deck they come through Steam as a controller of Valve's (28DE), and Steam lists them
+ * first. A controller connected to it can look the same, so the one found first stays it for as long as it is there. */
+int gamepad_builtin(void) {
+    static int slot;
+    int k, first = 0;
+    if (s_backend != 1) return 0;
+    if (slot && s_slot[slot - 1].gc) return slot;
+    slot = 0;
+    for (k = 0; k < NSLOT && !slot; k++) {
+        if (!s_slot[k].gc) continue;
+        if (!first) first = k + 1;
+        if (sdl.vendor && sdl.vendor(s_slot[k].gc) == 0x28DE) slot = k + 1;
+    }
+    if (!slot) slot = first;
+    if (slot) host_log("controllers: slot %d is the handheld's own\n", slot);
+    return slot;
 }
 
 /* The GameCube pad has one motor, on or off; the game also keeps a strength per vibe (0.2-1.0, the PS2/Xbox

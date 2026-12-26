@@ -151,7 +151,7 @@ int messagebox_state;
 static s32 panel_fx[MAX_PLAYERS];
 static s32 panel_fx_timer[MAX_PLAYERS];
 static SaverWeapon ssave_weap[4];
-static u32 saver_levels[4];
+static u32 saver_levels[MAX_PLAYERS];
 static void *shard_blits[MAX_PLAYERS][9];
 static void *quest_blits[MAX_PLAYERS][12];
 static void *panel_blits[MAX_PLAYERS][4];
@@ -636,7 +636,7 @@ static void animate_panel_piece(PanelPiece *piece, void *blit, s32 xp, s32 fx, f
     s32 y;
     s32 idx;
 
-    if ((unsigned)blit != 0) {
+    if ((uptr)blit != 0) {
         switch (fx) {
         case 0:
             sq = vec * vec;

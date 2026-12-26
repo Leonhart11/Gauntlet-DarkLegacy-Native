@@ -1166,6 +1166,7 @@ void pc_prefs_frame(void);
 #include "code/mb/mb_window.h"
 #include <math.h>
 int pc_pad_mouse_aim(int chan);
+void pc_items_input(int num);   /* port/host/itembar.c */
 void pc_screen_virtual(f32* w, f32* h);
 void host_log(const char* fmt, ...);
 int pc_menulog(void);
@@ -1407,6 +1408,7 @@ void PlayerControls(void) {
                 }
 #ifdef PLATFORM_PC
                 pc_mouse_aim(n, idx, e);
+                pc_items_input(n);
 #endif
             } else {
                 e = &PlayerControl[n];

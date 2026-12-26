@@ -8,6 +8,18 @@
 #include <math.h>
 #include <ctype.h>
 #include <stdio.h>
+/* P32: a pointer that takes 4 bytes where it is stored, also in the 64-bit build (port/ptr32.py puts it on the game's
+   pointers; port/ writes it by hand where it shares something with the game). Nothing in the 32-bit build, and in the one with
+   8-byte pointers (PC_PTR8). */
+#if defined(_WIN64) && !defined(PC_PTR8)
+#undef __ptr32          /* mingw makes it empty */
+#define P32 __ptr32
+#ifdef __cplusplus
+template <class T> static inline T* PcWide(T* __ptr32 p) { return p; }
+#endif
+#else
+#define P32
+#endif
 
 /* the game brings its own rand/srand (pb_utils.c) and sprintf/vsprintf (vsprintf.c); keep them apart from the C library's */
 #define rand gdl_rand

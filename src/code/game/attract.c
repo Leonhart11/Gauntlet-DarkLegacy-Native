@@ -408,6 +408,7 @@ void do_titlescreen(void) {
 #ifdef PLATFORM_PC
     if (ret < 0 && optmenu_active == 0 && titlemenu_startgame == 0) {
         const PcMouse* pc_m = pc_mouse();
+        pc_mouse_clickable();
         if (pc_m->lclick && pc_m->inside && pc_pad_claim_keyboard() >= 0) {
             /* "Press Enter": a left click goes on too. It joins the keyboard-and-mouse player as Start does: the
                menu closes at once for a player who has not joined */

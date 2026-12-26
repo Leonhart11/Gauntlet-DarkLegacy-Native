@@ -41,13 +41,17 @@ f64 __sin(f64 angle);
 f64 __cos(f64 angle);
 
 /* .bss */
-static MBObjEntry psys_objects[256];
-static MBObjEntry dist_objects[256];
 #ifdef PLATFORM_PC
-#define SORT_OBJECTS 4096 /* room for Veteran Mode's enemies */
+#define PSYS_OBJECTS 4096
+#define DIST_OBJECTS 4096
+#define SORT_OBJECTS 16384 /* room for Veteran Mode's enemies and everybody's effects */
 #else
+#define PSYS_OBJECTS 256
+#define DIST_OBJECTS 256
 #define SORT_OBJECTS 1024
 #endif
+static MBObjEntry psys_objects[PSYS_OBJECTS];
+static MBObjEntry dist_objects[DIST_OBJECTS];
 static MBObjEntry sort_objects[SORT_OBJECTS];
 
 /* .sdata (Xbox MB_OBJECTS.OBJ data: ALPHADISTMAX, ALPHADIST2MAX) */
@@ -154,7 +158,11 @@ void MBSetObject(mbnode* node, s32 mbidx) {
 /* Returns 0 = cull, 1 = draw immediately, 2 = goes to a queue. */
 int MBDrawObjectTest(mbnode* node, void* mat, int alphasort) {
     int cull;
+#ifdef PLATFORM_PC
+    cull = !pc_near_view((f32*)mat, node->data.romobj->BndRad);
+#else
     cull = !MBWorldSphereVisible((f32*)((u8*)mat + 48), node->data.romobj->BndRad);
+#endif
     if (pb_window_debug->enable != 0 && pb_window_debug->no_view_cull != 0) {
         cull = 0;
     }
@@ -378,7 +386,7 @@ static void DrawSortObjectsSub(int start, MBObjEntry* list, int count) {
 
 int AddPsysObject(void* mat, mbnode* node) {
     MBObjEntry* e;
-    if (psys_object_count >= 0xFF) {
+    if (psys_object_count >= PSYS_OBJECTS - 1) {
         Errorf("TOO MANY PSYS OBJECTS: %d", psys_object_count);
         return 0;
     }
@@ -392,7 +400,7 @@ int AddPsysObject(void* mat, mbnode* node) {
 
 int AddDistObject(void* mat, mbnode* node, f32 distsq) {
     MBObjEntry* e;
-    if (dist_object_count >= 0xFF) {
+    if (dist_object_count >= DIST_OBJECTS - 1) {
         Errorf("TOO MANY ALPHA DIST OBJECTS: %d", dist_object_count);
         return 0;
     }

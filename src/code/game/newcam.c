@@ -87,6 +87,32 @@ typedef NcVec3 Vec3;
 
 /* View of Player (code/game/player.h, 0x335C): the fields the camera reads.
  * 0x14..0x74 of Player is an OBJGRP (worldmat, attn_pos, coll_pos). */
+#ifdef PC_PTR8 /* Player's own places */
+#include <stddef.h>
+typedef struct NcPlayer {
+    u8  _000[offsetof(Player, pos)];
+    f32 pos[3];
+    u8  _050[offsetof(Player, col_pos) - offsetof(Player, pos) - 12];
+    f32 campos[3];
+    u8  _060[offsetof(Player, effectpos) - offsetof(Player, col_pos) - 12];
+    Vec3 clip_pos;
+    u8  _070[offsetof(Player, saved_pos) - offsetof(Player, effectpos) - 12];
+    f32 altpos[3];
+    s32 state;
+    u8  _0EC[offsetof(Player, col_radius) - offsetof(Player, state) - 4];
+    f32 collision_radius;
+    f32 collision_height;
+    u8  _858[offsetof(Player, floor_base) - offsetof(Player, col_height) - 4];
+    f32 floor_y;
+    u8  _8B8[offsetof(Player, floor_cur) - offsetof(Player, floor_base) - 4];
+    f32 camera_floor_y;
+    u8  _8D0[offsetof(Player, hud_flags) - offsetof(Player, floor_cur) - 4];
+    s16 ncflags;
+    u8  _966[sizeof(Player) - offsetof(Player, hud_flags) - 2];
+} __attribute__((aligned(8))) NcPlayer;
+typedef char nc_player_check[offsetof(NcPlayer, state) == offsetof(Player, state) && offsetof(NcPlayer, collision_height) == offsetof(Player, col_height) &&
+                             offsetof(NcPlayer, ncflags) == offsetof(Player, hud_flags) && sizeof(NcPlayer) == sizeof(Player) ? 1 : -1];
+#else
 typedef struct NcPlayer {
     u8  _000[0x044];
     f32 pos[3];        /* 0x044 world position (OBJGRP worldmat[3]) */
@@ -108,6 +134,7 @@ typedef struct NcPlayer {
     s16 ncflags;       /* 0x964 Player hud_flags; 0x20 (attached) excludes the player from CalcDist/CamGetPlayerAvgPos and selects altpos in GetPlayerAvgPos */
     u8  _966[0x335C - 0x966];
 } NcPlayer;            /* 0x335C */
+#endif
 
 /* .bss (Xbox NEWCAM.OBJ statics) */
 static struct newcam  DebugCamera;
@@ -344,7 +371,7 @@ static inline s32 LimitDist(struct newcam *cam, f32 accl) {
 }
 
 #ifdef PLATFORM_PC
-/* ---- the original's camera at every frame rate (game.ini Camera=0; 1, "Tight", counts frames as before) ----
+/* ---- the original's camera at every frame rate ----
  * The GameCube's camera stands at the average of its last nine frames' targets, a quarter of a second at 30 fps but far
  * less with shorter frames. Here the targets are kept with their times, and the camera averages the same length of time.
  * The game's own ring of nine stays filled in, one entry per GameCube frame: whoever writes to it (the start of a level,
@@ -360,7 +387,7 @@ static s32 pc_trail_on;            /* set around StdCamUpdate's own update: the 
 static f32 pc_zoom_done;           /* StdCamStartUpdate's frames so far, with the fraction */
 
 static s32 pc_cam_original(void) {
-    return g_game.camera == 0 && gfx_game_fps() != 30;
+    return gfx_game_fps() != 30;
 }
 
 static TrailPoint *pc_trail_point(s32 back) {   /* 0: the newest */

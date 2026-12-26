@@ -11,7 +11,9 @@
 #define ZFREE(strm, addr) (*((strm)->zfree))((strm)->opaque, (voidpf) (addr))
 
 #define zmemcpy memcpy
+#ifndef PLATFORM_PC   /* there it comes from string.h, with a size_t that differs in the 64-bit build */
 void* memcpy(void* dst, const void* src, u32 n);
+#endif
 
 typedef uLong (*check_func)(uLong check, const Bytef* buf, uInt len);
 

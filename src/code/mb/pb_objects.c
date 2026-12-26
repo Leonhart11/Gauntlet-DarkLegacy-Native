@@ -10,6 +10,9 @@
 #include "code/mb/pb_texture.h"
 #include "code/mb/pb_objregs.h"
 #include "game/pbwindow.h"
+#ifdef PLATFORM_PC
+#include "pc_seams.h"
+#endif
 
 /* struct mbnode (game/mbnode.h), field for field, with data typed as the
  * ROMOBJECT an OBJECT_NODE points at */
@@ -121,6 +124,9 @@ s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
     if (zatr_flags & 0x8000) {
         zatr_flags |= 0x20000;
     }
+#ifdef PLATFORM_PC
+    pc_seams_draw((struct mbnode *)node);   /* its edges meet the neighbour's */
+#endif
     if ((int)pb_do_poslights != 0) {
         pbSetupPosLights(0, (s32)node, (f32 (*)[4])mtx, data->BndRad);
     }
@@ -140,6 +146,9 @@ s32 pbDrawObject(f32 *mtx, PBObject *node, u32 *buffer) {
             sub++;
         } while (--so_cnt);
     }
+#ifdef PLATFORM_PC
+    pc_seams_draw(NULL);
+#endif
     return 0;
 }
 

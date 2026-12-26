@@ -77,7 +77,7 @@ typedef struct DiagState {
     /* 0x110 */ s32 menuSub[24];        /* per-list sequence cursor (whichseq) */
     /* 0x170 */ f32 rot[3];
     /* 0x17C */ f32 pos[3];
-    /* 0x188 */ s32 blits[8];
+    /* 0x188 */ sptr blits[8];
     /* 0x1A8 */ s32 blitFlags[8];       /* sDiagBlitFlags */
     /* 0x1C8 */ atree anim;
     /* 0x210 */ s32 frames[0x100];
@@ -85,6 +85,21 @@ typedef struct DiagState {
     u8 unk61C[4];
 } DiagState;
 
+
+/* TextureMenu's own indexes into the two, from &view_levels[i] and bg_colors */
+#ifdef PC_PTR8
+#define DIAG_LIST_FILE AtreeListList[whichatreelist]
+#define DIAG_BLIT(p) (view_mipblits[(p) - view_levels])
+#define DIAG_BLIT_FLAGS(p) (sDiagBlitFlags[(p) - view_levels])
+#define DIAG_TILE_POS ((s32)(offsetof(DiagData, tilePos) / 2))
+#define DIAG_TILE_SIZE ((s32)(offsetof(DiagData, tileSize) / 2))
+#else
+#define DIAG_LIST_FILE list
+#define DIAG_BLIT(p) ((p)[98])
+#define DIAG_BLIT_FLAGS(p) ((p)[106])
+#define DIAG_TILE_POS 108
+#define DIAG_TILE_SIZE 164
+#endif
 
 /* ---- functions ---- */
 /* C library call game/libc.h lacks */
@@ -141,7 +156,7 @@ GC_ORDERED_BSS(gdlviewb, 06) static s32 gDiagMenuList[24];
 GC_ORDERED_BSS(gdlviewb, 07) static s32 whichseq[24];
 GC_ORDERED_BSS(gdlviewb, 08) static f32 objpyr[3];
 GC_ORDERED_BSS(gdlviewb, 09) static f32 objpos[3];
-GC_ORDERED_BSS(gdlviewb, 10) static s32 view_mipblits[8];
+GC_ORDERED_BSS(gdlviewb, 10) static sptr view_mipblits[8];
 GC_ORDERED_BSS(gdlviewb, 11) static s32 sDiagBlitFlags[8];
 GC_ORDERED_BSS(gdlviewb, 12) static atree sDiagAnim;
 GC_ORDERED_BSS(gdlviewb, 13) static s32 anim_frame[0x100];
@@ -177,8 +192,8 @@ static s32 mbmodels;
 static s32 whichmodel;
 static s32 sDiagTreeListCount;
 static mbnode* objnode;
-static u32 view_bgblit;
-static u32 view_blit;
+static uptr view_bgblit;
+static uptr view_blit;
 static s32 gDiag_D08;
 static s32 gDiag_D0C;
 static s32 tex_poly_mode;
@@ -634,7 +649,7 @@ void DispAudioMenu(void)
 }
 
 
-#define DBG_SEQ() ((atreeheader *)((u8 *)list + list->atreeinfo[work->menuList[whichatreelist]].offset))
+#define DBG_SEQ() ATREE_TREE(list, work->menuList[whichatreelist])
 
 static inline void DbgClearFrames(void)
 {
@@ -715,7 +730,7 @@ s32 AnimMenu(void)
   if (view_bgblit == 0)
   {
     s32 tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    view_bgblit = (u32)MBNewBlit(MBBlitFirstNode, tex, 0, 0, 0x200, 0x180);
+    view_bgblit = (uptr)MBNewBlit(MBBlitFirstNode, tex, 0, 0, 0x200, 0x180);
     MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
   }
   if (view_bgblit != 0)
@@ -726,13 +741,13 @@ s32 AnimMenu(void)
   prev = whichatreelist;
   sel = MenuModD(0, 0, prev, 1, 0, sDiagTreeListCount);
   whichatreelist = sel;
-  list = AtreeListList[sel];
+  list = ATREE_LIST(AtreeListList[sel]);
   if ((sel != prev) && (list != ((void *) 0)))
   {
     animseqidx = work->menuSub[sel];
     if ((AtreeListModel[sel] >= 0) && (list->natrees != 0))
     {
-      InitTexMods(list, AtreeListModel[whichatreelist]);
+      InitTexMods(DIAG_LIST_FILE, AtreeListModel[whichatreelist]);
     }
     atree_frame = -1.0f;
     printf("ATREE %s\n", &list->atreeinfo[work->menuList[whichatreelist]]);
@@ -781,7 +796,7 @@ s32 AnimMenu(void)
     }
     if (changed)
     {
-      seq = (atreeheader *) (((u8 *) list) + list->atreeinfo[work->menuList[whichatreelist]].offset);
+      seq = ATREE_TREE(list, work->menuList[whichatreelist]);
       if (animseqidx >= seq->numseqs)
       {
         animseqidx = 0;
@@ -850,7 +865,7 @@ s32 AnimMenu(void)
     MBTreeSetAmbientAdd((mbnode *)work->anim.root->node, 255.0 * ambient_add, 1);
     if (list != ((void *) 0))
     {
-      DoTexMods(list);
+      DoTexMods(DIAG_LIST_FILE);
     }
   }
   work->frames[animseqidx] = atree_frame;
@@ -964,7 +979,7 @@ void DispAnimMenu2(atreeheader *header) {
 
     y = 3;
     count = header->numseqs;
-    off = (i = GetListStart(count, &end)) * 48;
+    off = (i = GetListStart(count, &end)) * (s32)sizeof(struct atreeseq);
     colorBase = 0x01000000;
     for (; i < end;) {
         if (i == animseqidx) {
@@ -974,7 +989,7 @@ void DispAnimMenu2(atreeheader *header) {
         }
         y++;
         i++;
-        off += 48;
+        off += sizeof(struct atreeseq);
     }
 }
 
@@ -1046,7 +1061,7 @@ s32 TextureMenu(void)
   u8 _spare2[8];
   register s16 tw;
   register s16 th;
-  register u32 blit;
+  register uptr blit;
   register u32 *cp;
   gd = (f32 *) gdi;
   pbg_p = pbg;
@@ -1055,7 +1070,7 @@ s32 TextureMenu(void)
   if (view_bgblit == 0)
   {
     tex = MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-    view_bgblit = (u32)MBNewBlit(MBBlitFirstNode, tex, 0, 0, 512, 384);
+    view_bgblit = (uptr)MBNewBlit(MBBlitFirstNode, tex, 0, 0, 512, 384);
     MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
   }
   if (view_bgblit != 0)
@@ -1068,18 +1083,18 @@ s32 TextureMenu(void)
   }
   if (tex_poly_mode >= 2)
   {
-    if (b[98] == 0)
+    if (DIAG_BLIT(b) == 0)
     {
       MBSetTexMipK(0);
       for (i = 0; i < 6; i++)
       {
         u32 *bp;
-        tw = ((s16 *)gd)[2 * i + 164];
-        th = ((s16 *)gd)[2 * i + 165];
-        blit = (u32)MBNewBlit(MBBlitLastNode, 0, ((s16 *)gd)[8 * i + 108], ((s16 *)gd)[8 * i + 109], tw, th);
+        tw = ((s16 *)gd)[2 * i + DIAG_TILE_SIZE];
+        th = ((s16 *)gd)[2 * i + DIAG_TILE_SIZE + 1];
+        blit = (uptr)MBNewBlit(MBBlitLastNode, 0, ((s16 *)gd)[8 * i + DIAG_TILE_POS], ((s16 *)gd)[8 * i + DIAG_TILE_POS + 1], tw, th);
         bp = &b[i];
-        bp[98] = blit;
-        MBBlitSetFlags((MBBlit *)bp[98], -1, 0x01000200);
+        DIAG_BLIT(bp) = blit;
+        MBBlitSetFlags((MBBlit *)DIAG_BLIT(bp), -1, 0x01000200);
       }
 
     }
@@ -1093,24 +1108,24 @@ s32 TextureMenu(void)
   {
     if (view_blit == 0)
     {
-      view_blit = (u32)MBNewBlit(MBBlitLastNode, 0, 256, 64, -2, -2);
+      view_blit = (uptr)MBNewBlit(MBBlitLastNode, 0, 256, 64, -2, -2);
       MBBlitSetFlags((MBBlit *)view_blit, -1, 0x01000000);
       bgcolor = 0;
     }
-    if (b[98] != 0)
+    if (DIAG_BLIT(b) != 0)
     {
       for (i = 0; i < 6; i++)
       {
         bp = &b[i];
-        MBRemoveBlit((MBBlit *)bp[98]);
+        MBRemoveBlit((MBBlit *)DIAG_BLIT(bp));
       }
 
-      b[98] = 0;
+      DIAG_BLIT(b) = 0;
     }
   }
   old = ((DiagBgColor *)gd)[bgcolor].g;
   /* r through integer address arithmetic: ((DiagBgColor *)gd)[bgcolor].r changes the code */
-  MBSetBGColor(*(s32 *)((u32)gd + bgcolor * 12), old, ((DiagBgColor *)gd)[bgcolor].b);
+  MBSetBGColor(*(s32 *)((uptr)gd + bgcolor * 12), old, ((DiagBgColor *)gd)[bgcolor].b);
   old2 = mbmodels;
   v = MenuModD(0, 0, whichmodel, 1, 0, old2);
   whichmodel = v;
@@ -1135,7 +1150,7 @@ s32 TextureMenu(void)
       {
         bp = &b[i];
         cp = &b[whichmodel];
-        MBBlitSetTex((MBBlit *)bp[98], ((u16) cp[28]) | (whichmodel << 16), 0);
+        MBBlitSetTex((MBBlit *)DIAG_BLIT(bp), ((u16) cp[28]) | (whichmodel << 16), 0);
       }
 
     }
@@ -1243,8 +1258,8 @@ s32 TextureMenu(void)
     MBTreeInit();
     view_blit = 0;
     view_bgblit = 0;
-    b[106] = 0;
-    b[98] = 0;
+    DIAG_BLIT_FLAGS(b) = 0;
+    DIAG_BLIT(b) = 0;
     last_seealpha = 0;
     return 1;
   }
@@ -1335,7 +1350,7 @@ s32 ObjectMenu(void) {
         bgcolor = 1;
         gDiag_D0C = 0;
         tex = (char *)MBOX_FindTexture_Err("AAAWHITE", 0, 1);
-        view_bgblit = (u32)MBNewBlit(MBBlitFirstNode, (s32)tex, 0, 0, 0x200, 0x180);
+        view_bgblit = (uptr)MBNewBlit(MBBlitFirstNode, (s32)tex, 0, 0, 0x200, 0x180);
         MBBlitSetZ((MBBlit *)view_bgblit, -1.0f);
     }
     MBSetBGColor(bg_colors[bgcolor].r, bg_colors[bgcolor].g,

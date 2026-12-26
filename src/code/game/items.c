@@ -86,7 +86,7 @@ static f32 PlayerInitStartYaw[14];
 f32 RockFlyCenter[3]; /* safe rocks fly away from this point; nothing writes it */
 atree seethru_atree[MAX_PLAYERS];
 struct mbnode* seethru_node[MAX_PLAYERS];
-s32 seethru_parent[MAX_PLAYERS];
+sptr seethru_parent[MAX_PLAYERS];
 Item* seethru_chest[MAX_PLAYERS];
 s32 seethru_contents[MAX_PLAYERS];
 void* seethru_frame[MAX_PLAYERS];
@@ -1159,6 +1159,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 #define DATA_U16(off) (*(u16*)&item->data.raw[(off)])
 #define DATA_S32(off) (*(s32*)&item->data.raw[(off)])
 #define DATA_U32(off) (*(u32*)&item->data.raw[(off)])
+#define DATA_PTR(off) (*(sptr*)&item->data.raw[(off)])
 #define DATA_F32(off) (*(f32*)&item->data.raw[(off)])
 #define DATA_S8(off)  (*(s8*)&item->data.raw[(off)])
 #define DATA_U8(off)  (*(u8*)&item->data.raw[(off)])
@@ -1251,13 +1252,13 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     case 2:
         DATA_S16(0) = (s16)PARAM_S32(0, -1);
         DATA_S16(2) = 0;
-        DATA_S32(8) = 0;
-        DATA_S32(12) = 0;
+        DATA_PTR(offsetof(itemdata, container.attatch)) = 0;
+        DATA_PTR(offsetof(itemdata, container.contents)) = 0;
         {
             f32 z = mat[10];
             DATA_F32(4) = atan2(mat[8], z);
         }
-        DATA_S16(16) = PARAM_S16(4, 0);
+        DATA_S16(offsetof(itemdata, container.value)) = PARAM_S16(4, 0);
         break;
 
     case 5:
@@ -1292,7 +1293,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
                     Errorf("Item has wobjidx > max: %d",
                                 WorldInfo.nwobjs, wobj_index);
                 } else {
-                    u8* w = (u8*)WorldInfo.wobjs + wobj_index * 0x3C;
+                    u8* w = (u8*)WorldInfo.wobjs + wobj_index * sizeof(worldobj);
                     wobj = w;
                     if (((worldobj*)w)->nodeptr == NULL) {
                         Errorf("ITEM TARGET WOBJ %s: OBJECT NOT FOUND", wobj);
@@ -1300,7 +1301,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
                     }
                 }
             }
-            DATA_S32(0) = (s32)wobj;
+            DATA_PTR(offsetof(itemdata, trigger.target)) = (sptr)wobj;
             if (wobj != NULL) {
                 if (((worldobj*)wobj)->flags & 0x800) {
                     /* wobj is a worldobj, but the typed `->flags |=` form adds an addi for the
@@ -1316,24 +1317,24 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
                 *(u32*)(wobj + 0x10) |= 0x100000;
             }
             trigger_flags |= *(s16*)&inst->params[2] & ~0xFF;
-            DATA_S16(4) = (s16)trigger_flags;
+            DATA_S16(offsetof(itemdata, trigger.flags)) = (s16)trigger_flags;
             if (inst->params[4] == 0xFF) {
-                DATA_F32(12) = 0.01f;
+                DATA_F32(offsetof(itemdata, trigger.rad)) = 0.01f;
             } else {
-                DATA_F32(12) = (f32)(0.5 * (f64)inst->params[4]);
+                DATA_F32(offsetof(itemdata, trigger.rad)) = (f32)(0.5 * (f64)inst->params[4]);
             }
-            DATA_U8(6) = inst->params[6];
-            DATA_U8(7) = inst->params[7];
+            DATA_U8(offsetof(itemdata, trigger.id)) = inst->params[6];
+            DATA_U8(offsetof(itemdata, trigger.nextid)) = inst->params[7];
         } else {
-            DATA_S32(0) = 0;
-            DATA_U16(4) = 0;
-            DATA_F32(12) = 0.0f;
-            DATA_U8(6) = 0;
-            DATA_U8(7) = 0;
+            DATA_PTR(offsetof(itemdata, trigger.target)) = 0;
+            DATA_U16(offsetof(itemdata, trigger.flags)) = 0;
+            DATA_F32(offsetof(itemdata, trigger.rad)) = 0.0f;
+            DATA_U8(offsetof(itemdata, trigger.id)) = 0;
+            DATA_U8(offsetof(itemdata, trigger.nextid)) = 0;
         }
-        DATA_S32(8) = 0;
-        DATA_S16(16) = 0;
-        DATA_S16(18) = -1;
+        DATA_PTR(offsetof(itemdata, trigger.next)) = 0;
+        DATA_S16(offsetof(itemdata, trigger.idletime)) = 0;
+        DATA_S16(offsetof(itemdata, trigger.camid)) = -1;
 
         if (wobj != NULL && CurWorld == 13) {
             s32 player;
@@ -1341,7 +1342,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             u32 player_flags = 0;
             s32 activate = 0;
 
-            switch (DATA_U8(6)) {
+            switch (DATA_U8(offsetof(itemdata, trigger.id))) {
             case 104:
             case 199:
                 for (player = 0; player < MAX_PLAYERS; player++) {
@@ -1367,7 +1368,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
             }
 
             if (activate != 0) {
-                s16* anim = (s16 *)FindWobjWanim((s32)wobj);
+                s16* anim = (s16 *)FindWobjWanim((sptr)wobj);
                 wobj[0x17] = '/';
                 wobj[0x16] = '/';
                 ((worldobj*)wobj)->flags |= 0xA00000;
@@ -1381,17 +1382,17 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 
     case 12:
         if (inst != NULL && *(s32*)&inst->params[0] >= 0) {
-            DATA_S32(0) =
-                (s32)((u8*)WorldInfo.wobjs +
-                      *(s32*)&inst->params[0] * 0x3C);
-            DATA_F32(4) = *(f32*)&inst->params[4];
+            DATA_PTR(offsetof(itemdata, rot.target)) =
+                (sptr)((u8*)WorldInfo.wobjs +
+                      *(s32*)&inst->params[0] * (s32)sizeof(worldobj));
+            DATA_F32(offsetof(itemdata, rot.speed)) = *(f32*)&inst->params[4];
         } else {
-            DATA_S32(0) = 0;
-            DATA_F32(4) = 0.0f;
+            DATA_PTR(offsetof(itemdata, rot.target)) = 0;
+            DATA_F32(offsetof(itemdata, rot.speed)) = 0.0f;
         }
-        DATA_F32(8) =
+        DATA_F32(offsetof(itemdata, rot.delta)) =
             inst != NULL ? *(f32*)&inst->params[8] : 0.0;
-        DATA_F32(12) = 0.0f;
+        DATA_F32(offsetof(itemdata, rot.curang)) = 0.0f;
         if (item->info->info.subtype != 2) {
             attach_geometry = 0;
         }
@@ -1514,14 +1515,14 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
     case 11:
         DATA_S32(0) = PARAM_S32(0, 0);
         DATA_S32(4) = PARAM_S32(4, 0);
-        DATA_S32(8) = 0;
+        DATA_PTR(offsetof(itemdata, trans.dest)) = 0;
         break;
 
     case 13:
         DATA_F32(0) =
             inst != NULL ? *(f32*)&inst->params[0] : 0.0f;
-        DATA_S16(12) = (s16)PARAM_S32(4, 0);
-        if (inst != NULL && DATA_S16(12) == 0) {
+        DATA_S16(offsetof(itemdata, sound.musicarea)) = (s16)PARAM_S32(4, 0);
+        if (inst != NULL && DATA_S16(offsetof(itemdata, sound.musicarea)) == 0) {
             for (i = 0; i < strlen(inst->desc); i++) {
                 inst->desc[i] = (char)toupper(inst->desc[i]);
             }
@@ -1531,11 +1532,11 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         } else {
             DATA_S32(4) = -1;
         }
-        DATA_S16(14) = 0;
-        DATA_S16(16) = PARAM_S16(8, 0);
-        DATA_S16(18) = PARAM_S16(10, 0);
+        DATA_S16(offsetof(itemdata, sound.active)) = 0;
+        DATA_S16(offsetof(itemdata, sound.fade)) = PARAM_S16(8, 0);
+        DATA_S16(offsetof(itemdata, sound.flags)) = PARAM_S16(10, 0);
         strncpy(item->info->info.desc, inst->desc, 16);
-        DATA_S32(8) = (s32)FindWorldAnimNode(&mat[12], 10.0f);
+        DATA_PTR(offsetof(itemdata, sound.parent)) = (sptr)FindWorldAnimNode(&mat[12], 10.0f);
         attach_geometry = 0;
         item->active |= 0x40;
         break;
@@ -1571,8 +1572,8 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
         DATA_S32(0) = (s32)item->info->info.properties;
         DATA_S32(4) = item->info->info.value;
         DATA_F32(8) = (f32)item->info->info.activeon;
-        DATA_S32(12) = 0;
-        DATA_S16(16) = 0;
+        DATA_PTR(offsetof(itemdata, powerup.container)) = 0;
+        DATA_S16(offsetof(itemdata, powerup.nograb)) = 0;
         {
         s32 st = item->info->info.subtype;
         subtype = st;
@@ -1649,14 +1650,14 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
                                                item_model, -1)) >= 0) {
                 void* node = AtreeFindMbidxNode(item->atree.root, mbidx);
                 if (node != NULL) {
-                    DATA_S32(8) = *(s32*)node;
+                    DATA_PTR(offsetof(itemdata, container.attatch)) = *(sptr*)node;
                     MBTreeSetFlags(*(void**)node, 1, 0);
                 }
             }
         }
         break;
     case 8:
-        *((u8*)item + 0x83) |= 4;
+        *((u8*)item + offsetof(Item, atree.animinfo.flags)) |= 4;
         break;
     case 1:
         switch (subtype) {
@@ -1674,6 +1675,7 @@ void (SetItem)(Item* item, iteminst* inst, iteminfo* info, f32* mat)
 #undef DATA_S16
 #undef DATA_U16
 #undef DATA_S32
+#undef DATA_PTR
 #undef DATA_U32
 #undef DATA_F32
 #undef DATA_S8
@@ -1836,6 +1838,25 @@ void (PlaceItem)(Item *item) {
         }
     }
 }
+
+#ifdef PLATFORM_PC
+/* what somebody let fall: PlaceItem looks 10 down for a floor and leaves the item in the air without one, so that
+   the loot of a high flying enemy hung in the sky (always for a gargoyle, online for whoever came to the level later).
+   And loot its enemy carried off the lift it began on still hung on that lift, and went up with it */
+void pc_place_dropped(Item *item) {
+    f32* pos;
+    worldcol below;
+    if (item == NULL || item->objgrp.node == NULL) return;
+    if (item->objgrp.node->parent != ItemRootNode) MBNodeSetParent(item->objgrp.node, ItemRootNode);   /* PlaceItem ties it to what it lies on now */
+    pos = item->objgrp.worldmat[3];
+    FloorPos(pos, 0, pos[1], 1.0f);
+    if (floor_col.wobj == NULL && pos[1] > WldBtm) {
+        memset(&below, 0, sizeof below);
+        if (FloorCollide(pos, &below, 1, 0, 1.0f, 4.0f, WldBtm - pos[1]) != NULL) pos[1] = below.mat[3][1];
+    }
+    PlaceItem(item);
+}
+#endif
 
 static inline iteminst *GetItemInst(iteminst *ents, s32 i) {
     return &ents[i];
@@ -3943,7 +3964,7 @@ void ActivateSpecialTrigger(s32 id, s32 now) {
             if (act != NULL) {
                 act->triggerstate = 0x2F;
                 if (act->flags & 0x02000000) {
-                    sub = FindWobjWanim((s32)act);
+                    sub = FindWobjWanim((sptr)act);
                     act->ptriggerstate = 0x2F;
                     act->triggerstate = 0x2F;
                     act->flags |= 0x200000;
@@ -4796,9 +4817,13 @@ process_item:
 #endif
         PlayerGiveGold(pp->index, amount);
         {
+#ifdef PC_PTR8
+            pp->save.stats[pp->character].gold_found += amount;
+#else
             s32* row = (s32*)pp;
             row += pp->character * 7;
             row[777] += amount;
+#endif
         }
         AudioPickupGold(pp->index, item->data.powerup.value);
 #ifdef PLATFORM_PC
@@ -5645,16 +5670,16 @@ void DoEnemyPickupItems(void) {
 /* PS2/Xbox items.c statics ReplaceItemAtreeHeader(item, header) and
  * ReplaceItemAtree(item, list, desc) (Xbox PDB signatures; the PS2
  * DamageItem calls both). */
-static inline void ReplaceItemAtreeHeader(Item *item, s32 header) {
+static inline void ReplaceItemAtreeHeader(Item *item, sptr header) {
     if (item->atree.root != NULL) {
         AtreeDelete(&item->atree);
     }
-    item->atree.root = AtreeInit(header, &item->atree, 0, 0x800);
+    item->atree.root = AtreeInit((atreeheader *)header, &item->atree, 0, 0x800);
     MBNodeSetParent(item->atree.root->node, item->objgrp.node);
 }
 
 static inline void ReplaceItemAtree(Item *item, void *list, char *desc) {
-    s32 header = (s32)AtreeMatch(list, desc, 1);
+    sptr header = (sptr)AtreeMatch(list, desc, 1);
 
     ReplaceItemAtreeHeader(item, header);
 }
@@ -5900,7 +5925,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                 level = 3;
             }
             if (level != item->data.gen.strength) {
-                s32 anim;
+                sptr anim;
 
                 item->data.gen.strength = level;
                 if (level == 0) {
@@ -5921,7 +5946,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
                         sprintf(tname, "GEN_%s%d", EnemyTypePrefix(item->data.gen.etype), item->data.gen.strength);
                     }
                 }
-                anim = (s32)AtreeMatchAnyHeader(tname, 1);
+                anim = (sptr)AtreeMatchAnyHeader(tname, 1);
                 if (anim != 0) {
                     ReplaceItemAtreeHeader(item, anim);
                 } else {
@@ -6047,7 +6072,7 @@ f32 (DamageItem)(Item *item, f32 damage, u32 dmgtype, s32 player) {
 }
 
 
-static inline void RestoreObj(Item *o, s32 anim) {
+static inline void RestoreObj(Item *o, sptr anim) {
     ReplaceItemAtreeHeader(o, anim);
     o->action = 0;
     o->daction = 0;
@@ -6211,10 +6236,10 @@ void HealItem(Item *item, Player *pp, f32 frac) {
         if (m == 1) {
             if (cnt >= 50) {
                 if (item->active != 0) {
-                    s32 r;
+                    sptr r;
 
                     sprintf(tbuf, "%s_D", info->info.desc);
-                    r = (s32)AtreeMatchAnyHeader(tbuf, 0);
+                    r = (sptr)AtreeMatchAnyHeader(tbuf, 0);
                     if (r != 0) {
                         RestoreObj(item, r);
                     } else {
@@ -6342,7 +6367,7 @@ void HideExits(void) {
     s32 k;
     s32 hi;
     s32 doit;
-    s32 val;
+    sptr val;
     worldobj *res;
 
     for (i = 0; i < 14; i++) {
@@ -6419,7 +6444,7 @@ void HideExits(void) {
             }
         }
         if (doit) {
-            val = (s32)obj->objgrp.node->parent;
+            val = (sptr)obj->objgrp.node->parent;
             CopyMat4((f32 *)obj->objgrp.node, (f32 *)tmat);
 #ifdef PLATFORM_PC
             if (net_on() && pc_num_shut < 64) {   /* (also a guest's who is here before the host: net_game.c take_tower) */
@@ -6440,7 +6465,7 @@ void HideExits(void) {
                 MBRemoveNode(obj->objgrp.node, 0);
                 obj->objgrp.node = NULL;
             }
-            obj->objgrp.node = MBOX_NewObject("EXIT_OFF", tmat, val, 0);
+            obj->objgrp.node = MBOX_NewObject("EXIT_OFF", tmat, (void *)val, 0);
             obj->active = -0x8000;
             sprintf(tbuf, "L1NSNC%c%d_ACTIVE", hi + 0x40, lo + 1);
             if ((res = FindWorldObject(tbuf)) != NULL) {

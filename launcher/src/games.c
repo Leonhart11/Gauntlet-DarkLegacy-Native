@@ -10,7 +10,7 @@ Game g_games[] = {
       "built from the game's own source code and your own disc.",
       "1-8, co-op", "8 to choose from",
       HEX(0x7cc443, 255), HEX(0x4f8f26, 255), HEX(0x1f3414, 255), 1,
-      gdl_find_install, gdl_extract_art, "GauntletDL.exe" },
+      gdl_find_install, gdl_extract_art, GAME_EXE, gdl_songs, gdl_song_seconds, gdl_song_load },
     { "legends", "Legends", "Gauntlet", "Nintendo 64", "1999", "",
       "The game Dark Legacy grew from. Not supported yet: this slot is ready for when a native build exists.",
       "1-4, co-op", "",

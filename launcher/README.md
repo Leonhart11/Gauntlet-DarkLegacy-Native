@@ -13,13 +13,14 @@ Legends and Seven Sorrows have slots ready for when native builds exist. It is t
 - Pages: Play, Controls, Audio, Graphics, Coop Rules, Game Options, HD Extras (the game's own settings: game.ini, graphics.ini and
   coop.ini, formats in port/host/settings.h and coop.h), Set up, Save files, Log and Launcher. The sidebar is the selected game's: a planned game has only Play and Launcher. Controls writes `controls.ini` in the game folder
   (format in `CONTROLS.md`): which player uses the keyboard and which controller, and up to three keys or mouse
-  buttons per input (including the five attack actions) and two controller buttons.
+  buttons per input (including the five attack actions) and two controller buttons. Its "Bind Controls" screen has the
+  pictures and the game itself in a small window (`src/trywin.c`, and `plat_try_*` in each plat_ file).
 - Play starts `GauntletDL.exe` in the game folder, with `-log` while the Log page's switch is on.
 - Set up runs `setup\setup.ps1` beside the launcher (the game built on the player's PC from their own disc) and reads its
   progress lines: `[ 42%] text | time left`, problems as `error: text`. The page's one game
   folder is both where the setup builds and where Play looks for the game; choosing a folder that already holds a game uses it
-  at once. The launcher takes its art from the game again when the folder changes and when a build ends. The setup also puts `SDL2.dll` (SDL2 2.32.10 win32-x86, from
-  https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x86.zip) beside
+  at once. The launcher takes its art from the game again when the folder changes and when a build ends. The setup also puts `SDL2.dll` (SDL2 2.32.10 win32-x64, from
+  https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x64.zip) beside
   `GauntletDL.exe`: the game reads non-Xbox controllers through it.
 
 - HD Extras (`src/hdpack.c`): the HD interface art, a separate download that is never in the repository or a release. The page has
@@ -30,8 +31,17 @@ Legends and Seven Sorrows have slots ready for when native builds exist. It is t
   address, sizes and checksums at the top of `hdpack.c`.
 - Save files (`src/saves.c`): the heroes in the game's `save\heroes` folder (the format is at the top of `saves.c`), backups and
   restoring. A backup is a folder in `save\backups` named by its date, with plain copies of the heroes and their button mappings.
+  A hero deleted in the game (hero pick, Load, X) is moved to such a folder too, "... deleted", and can be restored from it.
+  "Back up all" also keeps the settings: controls, graphics, game, coop and online.ini, the original game's options and the launcher's own
+  settings without its folders (`launcher.ini` in the backup). An empty file there: there was none, so restoring removes the one there now.
+  Backups without settings, from before, restore only heroes. New settings files or launcher settings: add them to the lists in `saves.c`.
   A restore first copies what it replaces to a `... replaced` folder there, puts a hero whose number another hero has by now
   under a free number, and is refused while the game runs. Changes to the save format in the game need the same change here.
+- Music (`src/music.c`): a player at the bottom of the sidebar: song name, back, play/pause, next, mute, volume. A random song starts
+  when the launcher opens or a game is picked (off with "Play music" on the Launcher page); every song plays once before one
+  comes again. It fades out while the game runs and goes on afterwards. The songs are read from the player's own game files
+  (`gdl_songs` in `src/darklegacy.c`: a song is a level's music, named by the game's own level list) and never ship with the
+  launcher. Volume, mute and the switch are `[Music]` in gauntlet.ini.
 - Updates (`setup\update.ps1`): at its start and from the sidebar button the launcher asks GitHub for the project's releases
   (pre-releases count, unless this version is a finished one) and offers the highest version. The zip must match GitHub's
   SHA-256; then each top-level file and folder of the release is swapped by renaming, with the old ones in `update\old\`.
@@ -66,4 +76,5 @@ game folder, or beside a `GauntletDL-Native` folder, it finds the game by itself
 
 Add an entry to `g_games[]` in `src/games.c`: title, theme colours, and two hooks: `find_install` (does a folder hold
 the game?) and `extract_art` (write `bg.png`, `logo.png`, `tile.png`, `shot0..7.png` and `shots.ini`), and the exe's
-name. Set `playable` to 1.
+name. Set `playable` to 1. For music in the sidebar add three more: `songs` (list them), `song_seconds` (length) and `song_load`
+(one file as 16-bit samples); without them there is no player for that game.

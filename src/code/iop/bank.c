@@ -707,7 +707,7 @@ s32 readVags(FileBuf* file, BankHeader* vbk) {
         if (VagParseHeader(file, (VagHeader*)hd, slot) >= 0) {
             size = slot->length;
             if (BytesFree() >= (alloc = (size + 0x3F) & ~0x3F)) {
-                slot->memEE.address = (u32)AllocHiMem(alloc);
+                slot->memEE.address = (uptr)AllocHiMem(alloc);
                 slot->memEE.size = alloc;
                 slot->memEE.prev = &slot->memEE;
                 slot->memEE.next = &slot->memEE;
@@ -776,7 +776,7 @@ s32 readCalls(FileBuf* file, BankHeader* hdr) {
         nCall = hdr->count;
         switch (version) {
         case 0x100:
-            if ((u32)dst & 3) {
+            if ((uptr)dst & 3) {
                 src = (u32*)(dst + 1);
             } else {
                 src = (u32*)dst;
@@ -1060,7 +1060,7 @@ s32 sampleSpuToSpu(void* blkSPU, s32 addr) {
 /* 0x800D3674 */
 s32 sampleEEToSpu(MemListNode* blkEE, s32 data) {
     DcsLayout* p = (DcsLayout*)gBank;
-    u32* dst = (u32*)((u8*)blkEE + ((u8*)&p->samples[0].memSPU - (u8*)&p->samples[0].memEE));
+    uptr* dst = (uptr*)((u8*)blkEE + ((u8*)&p->samples[0].memSPU - (u8*)&p->samples[0].memEE));
     MemPoolLists* buf = &p->pool;
     if (data != 0) {
         pool_alloc_at(buf, (MemListNode*)dst, blkEE->size, data);
@@ -1100,7 +1100,7 @@ s32 sampleSpuToEE(DcsSample* blkSPU, s32 data) {
     if ((u32)BytesFree() < ((blkSPU->memSPU.size + 0x3F) & ~0x3F)) {
         return -2;
     }
-    node->address = (u32)AllocHiMem((blkSPU->memSPU.size + 0x3F) & ~0x3F);
+    node->address = (uptr)AllocHiMem((blkSPU->memSPU.size + 0x3F) & ~0x3F);
     node->size = (blkSPU->memSPU.size + 0x3F) & ~0x3F;
     node->prev = node;
     node->next = node;
@@ -1119,7 +1119,7 @@ void dcsAramReadTop(void* dst, u32 len) {
     dcsAramBusy = 1;
     src = 0x01000000 - len;
     DCFlushRange(dst, len);
-    ARQPostRequest(&dcsAramReq, 0, 1, 1, src, (u32)dst, len, dcsAramCallback);
+    ARQPostRequest(&dcsAramReq, 0, 1, 1, src, (uptr)dst, len, dcsAramCallback);
     while (dcsAramBusy != 0) {
     }
     DCInvalidateRange(dst, len);
@@ -1131,7 +1131,7 @@ void dcsAramWriteTop(void* src, u32 len) {
     dcsAramBusy = 1;
     dst = 0x01000000 - len;
     DCFlushRange(src, len);
-    ARQPostRequest(&dcsAramReq, 0, 0, 1, (u32)src, dst, len, dcsAramCallback);
+    ARQPostRequest(&dcsAramReq, 0, 0, 1, (uptr)src, dst, len, dcsAramCallback);
     while (dcsAramBusy != 0) {
     }
 }
@@ -1140,7 +1140,7 @@ void dcsAramWriteTop(void* src, u32 len) {
 void dcsAramWrite(void* src, u32 dst, u32 len) {
     dcsAramBusy = 1;
     DCFlushRange(src, len);
-    ARQPostRequest(&dcsAramReq, 0, 0, 1, (u32)src, dst, len, dcsAramCallback);
+    ARQPostRequest(&dcsAramReq, 0, 0, 1, (uptr)src, dst, len, dcsAramCallback);
     while (dcsAramBusy != 0) {
     }
 }
@@ -1149,7 +1149,7 @@ void dcsAramWrite(void* src, u32 dst, u32 len) {
 void dcsAramRead(u32 src, void* dst, u32 len) {
     dcsAramBusy = 1;
     DCFlushRange(dst, len);
-    ARQPostRequest(&dcsAramReq, 0, 1, 1, src, (u32)dst, len, dcsAramCallback);
+    ARQPostRequest(&dcsAramReq, 0, 1, 1, src, (uptr)dst, len, dcsAramCallback);
     while (dcsAramBusy != 0) {
     }
     DCInvalidateRange(dst, len);

@@ -211,6 +211,7 @@ int pc_heroes_set_copied(void);
 int pc_hero_exists(int num);
 int pc_hero_read(int num, void *buf, int size);
 int pc_hero_write(int num, const void *buf, int size);
+int pc_hero_remove(int num);
 int pc_hero_scan(int *nums, int max);
 int pc_opts_read(void *buf, int size);
 int pc_opts_write(const void *buf, int size);
@@ -230,8 +231,12 @@ static s32 pc_hero_ok(const PcHeroFile *h) {
 static SavedFileInfo *pc_dir;           /* entry n = hero file n; level -1 = free */
 static s32 pc_dir_cap, pc_dir_last = -1, pc_dir_ready;
 
+void *low_alloc(size_t size);   /* port/host/lowmem.c: the game reaches this list through a 4-byte pointer */
+void low_free(void *p);
+
 static void pc_dir_fit(s32 n) {
     s32 cap = pc_dir_cap ? pc_dir_cap : 64;
+    SavedFileInfo *more;
     s32 i;
     if (n <= pc_dir_cap) {
         return;
@@ -239,7 +244,12 @@ static void pc_dir_fit(s32 n) {
     while (cap < n) {
         cap *= 2;
     }
-    pc_dir = (SavedFileInfo *)realloc(pc_dir, cap * sizeof(SavedFileInfo));
+    more = (SavedFileInfo *)low_alloc(cap * sizeof(SavedFileInfo));
+    if (pc_dir_cap) {
+        memcpy(more, pc_dir, pc_dir_cap * sizeof(SavedFileInfo));
+        low_free(pc_dir);
+    }
+    pc_dir = more;
     for (i = pc_dir_cap; i < cap; i++) {
         memset(&pc_dir[i], 0, sizeof(SavedFileInfo));
         pc_dir[i].level = -1;
@@ -363,6 +373,45 @@ SavedFileInfo *pc_dir_entry(s32 i) {
         return &none;
     }
     return &pc_dir[i];
+}
+
+/* the class hero i was last played as, and that class's level; 0: the file can't be read as a hero */
+s32 pc_dir_about(s32 i, s32 *cls, s32 *level) {
+    const PlayerSave *hero = (const PlayerSave *)&pc_hero_buf.block;
+    if (!pc_hero_read(i, &pc_hero_buf, sizeof(pc_hero_buf)) || !pc_hero_ok(&pc_hero_buf) || hero->last_alttype < 0 ||
+        hero->last_alttype >= 16) {
+        return 0;
+    }
+    *cls = hero->last_alttype;
+    *level = ExpToLevel(hero->atts[hero->last_alttype].exp);
+    return 1;
+}
+
+/* the hero saved last, as pc_dir_about tells it, and its colour; 0: there is none. The list is left alone: this is for the
+   launcher's small window, which changes nothing */
+s32 pc_dir_newest(s32 *cls, s32 *level, s32 *color) {
+    int pc_hero_newest(void);
+    s32 i = pc_hero_newest();
+    if (i < 0 || !pc_dir_about(i, cls, level)) {
+        return 0;
+    }
+    *color = ((const PlayerSave *)&pc_hero_buf.block)->last_color;
+    return 1;
+}
+
+/* deletes hero i (select.c asks first); its number is free again. 0: the file could not be moved away, nothing changed */
+s32 pc_dir_delete(s32 i) {
+    pc_dir_load();
+    if (i < 0 || i >= pc_dir_cap || !pc_hero_remove(i)) {
+        return 0;
+    }
+    host_log("saves: hero file %d deleted (%.8s)\n", (int)i, pc_dir[i].name);
+    pc_dir[i].level = -1;
+    pc_dir_name_fix(&pc_dir[i]);
+    while (pc_dir_last >= 0 && pc_dir[pc_dir_last].level < 0) {
+        pc_dir_last--;
+    }
+    return 1;
 }
 
 void pc_prefs_apply(PREFS *p);
@@ -1121,7 +1170,21 @@ static inline u32 checksumForLoad(void *data, u32 size) {
     return sum;
 }
 
+#ifdef PLATFORM_PC
+/* PC: the "Memory Card" is the save folder. Nothing is shown while it works; what can really go wrong is told in these
+   words, whatever the card's own message would be. */
+static char sPcCantSave[] =
+    "The game can't use its save folder.\nThe disk may be full,\nor the folder may be write-protected.\n"
+    "If you decide to continue without saving,\nyour heroes will not be kept.\n";
+static const char sPcSaveDamaged[] =
+    "The game's save file is damaged\nand must be replaced.\nHeroes saved in their own files\nare not affected.";
+static const char sPcSaveStays[] = "The damaged save file can't be replaced.\nSaving is turned off.";
+#endif
+
 static inline u8 askRetryOnLoad(char *msg) {
+#ifdef PLATFORM_PC
+    msg = sPcCantSave;
+#endif
     switch (saveMenuPrompt(msg, sPromptOptsRetry, 2)) {
     case 0:
         return 1;
@@ -1150,12 +1213,26 @@ static inline s32 askThreeWayOnLoad(char *msg, char **opts) {
 static inline void drawCardMessageBothBuffers(char *msg) {
     s32 i;
 
+#ifdef PLATFORM_PC
+    return;   /* "Accessing Memory Card..." */
+#endif
     for (i = 0; i < 2; i++) {
         pageSaveCacheOut();
         EmergencyDialogBox(msg, 0, 0, 0);
         pageSaveCacheIn();
     }
 }
+
+/* behind the texts, off from sPromptOkYesNo */
+#ifdef PC_PTR8
+#define sPromptPool_optsA(msgs) sPromptPool.optsA
+#define sPromptPool_optsB(msgs) sPromptPool.optsB
+#define SAVE_GAME_NAME(msgs) sSaveGameName
+#else
+#define sPromptPool_optsA(msgs) ((char **)((msgs) + 0x758))
+#define sPromptPool_optsB(msgs) ((char **)((msgs) + 0x764))
+#define SAVE_GAME_NAME(msgs) ((msgs) + 0x770)
+#endif
 
 u8 loadGauntletSave(void) {
     char *msgs = sPromptOkYesNo;
@@ -1278,7 +1355,7 @@ retry:
         goto retry;
     }
     if (needFormat) {
-        switch (askThreeWayOnLoad(msg, (char **)(msgs + 0x758))) {
+        switch (askThreeWayOnLoad(msg, sPromptPool_optsA(msgs))) {
         case 0:
             drawCardMessageBothBuffers(msgs + 0x704);
             cardFormat(0);
@@ -1320,7 +1397,7 @@ retry:
         while (n != 0) {
             n--;
             CARDGetStatus(0, gCardDirBuf[n].fileNo, (CARDStat *)stat);
-            if (strcmp(stat, msgs + 0x770) == 0) {
+            if (strcmp(stat, SAVE_GAME_NAME(msgs)) == 0) {
                 found = 1;
                 fileNo = gCardDirBuf[n].fileNo;
                 break;
@@ -1328,6 +1405,10 @@ retry:
         }
         cardUnlock();
         if (cardWaitResult() != 0) {
+#ifdef PLATFORM_PC
+            saveMenuPrompt(sPcCantSave, sPromptOptsOk, 1);
+            return 0;
+#endif
             saveMenuPrompt(sCardError, sPromptOptsOk, 1);
             return 0;
         }
@@ -1344,15 +1425,19 @@ retry:
                 TEXGetPalette(&gBannerTexPal, sBannerTpl);
                 TEXGetPalette(&gIconTexPal, sIconTpl);
             }
-            src = (SaveRecord *)buildSaveImage(msgs + 0x770, gSaveImageSrc, gBannerTexPal, gIconTexPal, 2, 0, (char *)sSaveDataTitle);
+            src = (SaveRecord *)buildSaveImage(SAVE_GAME_NAME(msgs), gSaveImageSrc, gBannerTexPal, gIconTexPal, 2, 0, (char *)sSaveDataTitle);
             cardReadFile(0, fileNo, gSaveWriteBuf);
             result = cardWaitResult();
             *gSaveRecordPtr = *src;
             sum = gSaveRecordPtr->checksum;
             gSaveRecordPtr->checksum = 0;
             if (sum != checksumForLoad(gSaveRecordPtr, sizeof(SaveRecord)) || gSaveRecordPtr->okay != 0x4F4B4159) {
+#ifdef PLATFORM_PC
+                saveMenuPrompt(sPcSaveDamaged, sPromptOptsOk, 1);
+#else
                 saveMenuPrompt(sSaveCorrupt, sPromptOptsOk, 1);
-                switch (CARDDelete(0, msgs + 0x770)) {
+#endif
+                switch (CARDDelete(0, SAVE_GAME_NAME(msgs))) {
                 case 0:
                     goto retry;
                 case -128:
@@ -1365,7 +1450,11 @@ retry:
                 default:
                     goto retry;
                 }
+#ifdef PLATFORM_PC
+                saveMenuPrompt(sPcSaveStays, sPromptOptsOk, 1);
+#else
                 saveMenuPrompt(sDeleteError, sPromptOptsOk, 1);
+#endif
                 gCardState[0][0] = -1;
                 gCardPresent[0][0] = -1;
                 gCardSerialNo[0][0] = 0;
@@ -1404,7 +1493,13 @@ retry:
         needFiles = 1;
     }
     if (cardGetUsedPercent() < needBytes || cardGetFreeFiles() < needFiles) {
-        switch (askThreeWayOnLoad(msgs + 0x258, (char **)(msgs + 0x764))) {
+#ifdef PLATFORM_PC
+        if (!askRetryOnLoad(NULL)) {
+            return 0;
+        }
+        goto retry;
+#endif
+        switch (askThreeWayOnLoad(msgs + 0x258, sPromptPool_optsB(msgs))) {
         case 0:
             goto retry;
         case 1:
@@ -1415,17 +1510,26 @@ retry:
         }
     } else {
         if (!ok) {
+#ifndef PLATFORM_PC   /* PC: the file is made without a word */
             saveMenuPrompt(msgs + 0x540, sPromptOptsOk, 1);
+#endif
             gSaveRecordPtr->opts = GamePrefs;
             memcpy(gSaveRecordPtr->dir, gCardDirSlots, 0x80);
             memset(gSaveRecordPtr->files, 0, 0xA1A0);
             if ((s32)(u8)writeGauntletSave() == 1) {
+#ifndef PLATFORM_PC
                 saveMenuPrompt(msgs + 0x510, sPromptOptsOk, 1);
+#endif
                 ok = 1;
                 gCardState[0][0] = 3;
                 gCardPresent[0][0] = 1;
                 gCardSerialNo[0][0] = serial;
             } else {
+#ifdef PLATFORM_PC
+                if (gCardState[0][0] == -1) {
+                    return 0;   /* "Continue Without Saving" was the answer: don't ask again and again */
+                }
+#endif
                 saveMenuPrompt(msgs + 0x524, sPromptOptsOk, 1);
                 goto retry;
             }
@@ -1449,6 +1553,9 @@ static inline u32 checksumForWrite(void *data, u32 size) {
 }
 
 static inline u8 askRetryOnWrite(char *msg) {
+#ifdef PLATFORM_PC
+    msg = sPcCantSave;
+#endif
     switch (saveMenuPrompt(msg, sPromptOptsRetry, 2)) {
     case 0:
         return 1;
@@ -1484,11 +1591,13 @@ u8 writeGauntletSave(void) {
         TEXGetPalette(&gIconTexPal, MC_STR(0x2B8, sIconTpl));
     }
     while (1) {
+#ifndef PLATFORM_PC   /* PC: no "Do not touch the POWER Button" */
         for (i = 0; i < 2; i++) {
             pageSaveCacheOut();
             EmergencyDialogBox(msgs + 0x598, 0, 0, 0);
             pageSaveCacheIn();
         }
+#endif
         cardMount(0, gCardWorkArea, cardRemovedCallback);
         switch (cardWaitResult()) {
         case 0:
@@ -1503,16 +1612,18 @@ u8 writeGauntletSave(void) {
             }
             continue;
         }
-        dst = (SaveRecord *)buildSaveImage(msgs + 0x770, gSaveImageSrc, gBannerTexPal, gIconTexPal, 2, 0, MC_STR(0x2CC, sSaveDataTitle));
+        dst = (SaveRecord *)buildSaveImage(SAVE_GAME_NAME(msgs), gSaveImageSrc, gBannerTexPal, gIconTexPal, 2, 0, MC_STR(0x2CC, sSaveDataTitle));
         gSaveRecordPtr->okay = 0x4F4B4159;
         gSaveRecordPtr->checksum = 0;
         gSaveRecordPtr->checksum = checksumForWrite(gSaveRecordPtr, sizeof(SaveRecord));
         *dst = *gSaveRecordPtr;
+#ifndef PLATFORM_PC
         for (i = 0; i < 2; i++) {
             pageSaveCacheOut();
             EmergencyDialogBox(msgs + 0x6B0, 0, 0, 0);
             pageSaveCacheIn();
         }
+#endif
         cardWriteFile(0, &sSaveHdr, gSaveWriteBuf);
         if (cardWaitResult() != 0) {
             if (!askRetryOnWrite(msgs + 0x5EC)) {
@@ -1765,6 +1876,9 @@ s32 saveMenuPrompt(const char *msg, char **options, s32 count) {
     s32 timer;
     u8 paused;
 
+#ifdef PLATFORM_PC
+    host_log("message: %s\n", msg);
+#endif
     sel = 0;
     timer = 30;
     dcsAramWrite(GetHiMemCacheTop() - 0x310000, 0x9E0000, 0x310000);
@@ -1879,7 +1993,7 @@ char sSaveGameName[0x18] GC_ORDERED_DATA(gdlmc, 06) =
 void OSPanic(const char* file, int line, const char* msg, ...);
 __attribute__((constructor)) static void pc_check_memcard_block(void) {
     if (!GC_AT_OFFSET(sPromptOkYesNo, 0x14, sPromptContinueNoSave) || !GC_AT_OFFSET(sPromptOkYesNo, 0xE4, sPromptFormat) ||
-        !GC_AT_OFFSET(sPromptOkYesNo, 0x4C0, &sPromptPool) || !GC_AT_OFFSET(sPromptOkYesNo, 0x770, sSaveGameName))
+        !GC_AT_OFFSET(sPromptOkYesNo, 0x4C0, &sPromptPool) || !GC_AT_OFFSET(sPromptOkYesNo, 0x4C0 + sizeof(struct PromptPool), sSaveGameName))
         OSPanic("memcard.c", 0, "prompt block layout differs from the GameCube");
 }
 #endif

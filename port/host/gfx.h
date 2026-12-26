@@ -68,6 +68,7 @@ typedef struct GfxMouse {
     int wheel;       /* notches turned since the last call, + = away from the player */
 } GfxMouse;
 void gfx_mouse(GfxMouse* m);
+int gfx_wheel_total(void);     /* all notches turned so far, + = away from the player: for the bound actions (pc_wheel_notches) */
 int gfx_text_pop(void);        /* next typed character (WM_CHAR), 0 if none */
 void gfx_cursor_visible(int on);
 void gfx_cursor_shape(int shape);     /* 0 the gauntlet, 1 moving a window, 2 resizing it by its lower right corner */

@@ -13,11 +13,13 @@
 #include <shlobj.h>
 #include <commdlg.h>
 #include <winhttp.h>
+#include <mmsystem.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "app.h"
 #include "hdpack.h"
+#include "music.h"
 
 static HWND g_wnd; static Image g_cv; static float g_scale = 1; static int g_dirty = 1;
 
@@ -91,9 +93,45 @@ int plat_write_file(const char *p, const void *data, int n, long long time) {
     if (ok && MoveFileExW(t, w, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return 1;
     DeleteFileW(t); return 0;
 }
+/* ---- "Try the controls" (trywin.c). In a job, so the game ends with the launcher however that ends ---- */
+static HANDLE t_map, t_proc, t_job; static void *t_mem; static char t_name[64];
+void *plat_try_memory(int size) {
+    static int n; plat_try_end(); snprintf(t_name, sizeof t_name, "Local\\GauntletTryout-%lu-%d", GetCurrentProcessId(), ++n);
+    t_map = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, (DWORD)size, t_name); if (!t_map) return NULL;
+    if (!(t_mem = MapViewOfFile(t_map, FILE_MAP_ALL_ACCESS, 0, 0, (SIZE_T)size))) plat_try_end();
+    return t_mem;
+}
+int plat_try_run(const char *exe, const char *cwd, char *err, int cap) {
+    wchar_t cmd[PATHMAX + 200], wd[PATHMAX]; char c8[PATHMAX + 200]; STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi;
+    snprintf(c8, sizeof c8, "\"%s\" -tryout %s", exe, t_name); u8_to_w(c8, cmd, PATHMAX + 200); u8_to_w(cwd, wd, PATHMAX);
+    for (wchar_t *q = cmd; *q; q++) if (*q == L'/') *q = L'\\';
+    for (wchar_t *q = wd; *q; q++) if (*q == L'/') *q = L'\\';
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION li = { 0 }; li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    t_job = CreateJobObjectW(NULL, NULL); if (t_job) SetInformationJobObject(t_job, JobObjectExtendedLimitInformation, &li, sizeof li);
+    if (!CreateProcessW(NULL, cmd, NULL, NULL, FALSE, CREATE_SUSPENDED | CREATE_NO_WINDOW, NULL, wd, &si, &pi)) { snprintf(err, cap, "Couldn't start the game (error %lu).", GetLastError()); return 0; }
+    if (!t_job || !AssignProcessToJobObject(t_job, pi.hProcess)) { TerminateProcess(pi.hProcess, 1); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); snprintf(err, cap, "Couldn't start the game (error %lu).", GetLastError()); return 0; }
+    ResumeThread(pi.hThread); CloseHandle(pi.hThread); t_proc = pi.hProcess; return 1;
+}
+int plat_try_alive(int *code) {
+    DWORD c = 0; if (!t_proc) return 0; if (WaitForSingleObject(t_proc, 0) == WAIT_TIMEOUT) return 1;
+    GetExitCodeProcess(t_proc, &c); *code = (int)c; return 0;
+}
+void plat_try_end(void) {
+    if (t_proc) { TerminateProcess(t_proc, 0); WaitForSingleObject(t_proc, 3000); CloseHandle(t_proc); t_proc = NULL; }
+    if (t_job) { CloseHandle(t_job); t_job = NULL; }
+    if (t_mem) { UnmapViewOfFile(t_mem); t_mem = NULL; }
+    if (t_map) { CloseHandle(t_map); t_map = NULL; }
+}
+int plat_keys(unsigned char down[256]) {
+    memset(down, 0, 256); if (!g_wnd || GetForegroundWindow() != g_wnd) return 0;
+    for (int i = 1; i < 256; i++) down[i] = (GetAsyncKeyState(i) & 0x8000) != 0;
+    return 1;
+}
+int plat_handheld(void) { char v[8]; return GetEnvironmentVariableA("SteamDeck", v, sizeof v) > 0 && v[0] == '1'; }
+
 int plat_in_use(const char *p) {                             /* Windows lets nobody write to a program that is running */
     wchar_t w[PATHMAX]; u8_to_w(p, w, PATHMAX); HANDLE h = CreateFileW(w, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
-    if (h == INVALID_HANDLE_VALUE) return GetLastError() == ERROR_SHARING_VIOLATION;
+    if (h == INVALID_HANDLE_VALUE) return GetLastError() == ERROR_SHARING_VIOLATION && !t_proc;   /* (the bind screen's small window is no game to wait for) */
     CloseHandle(h); return 0;
 }
 void plat_local_time(long long time, int v[6]) {
@@ -132,6 +170,31 @@ int plat_http_get(const char *url, long long from, int *status, int (*sink)(cons
     }
     if (c) WinHttpCloseHandle(c); if (s) WinHttpCloseHandle(s);
     return ok;
+}
+
+/* ---- the music's sound output (waveOut: it follows the player's default device) ---- */
+#define A_BUFS 10
+#define A_MAX 960
+static HWAVEOUT a_out; static HANDLE a_ev; static WAVEHDR a_h[A_BUFS]; static short a_b[A_BUFS][A_MAX * 2]; static int a_i;
+int plat_audio_open(int rate) {
+    WAVEFORMATEX f = { WAVE_FORMAT_PCM, 2, (DWORD)rate, (DWORD)rate * 4, 4, 16, 0 };
+    if (!a_ev && !(a_ev = CreateEventW(NULL, FALSE, FALSE, NULL))) return 0;
+    if (waveOutOpen(&a_out, WAVE_MAPPER, &f, (DWORD_PTR)a_ev, 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) { a_out = NULL; return 0; }
+    a_i = 0; memset(a_h, 0, sizeof a_h);
+    for (int i = 0; i < A_BUFS; i++) { a_h[i].lpData = (LPSTR)a_b[i]; a_h[i].dwBufferLength = sizeof a_b[i]; waveOutPrepareHeader(a_out, &a_h[i], sizeof a_h[i]); a_h[i].dwFlags |= WHDR_DONE; }
+    return 1;
+}
+static int a_wait(int i) { for (int k = 0; !(*(volatile DWORD *)&a_h[i].dwFlags & WHDR_DONE); k++) { if (k == 20) return 0; WaitForSingleObject(a_ev, 50); } return 1; }   /* 0: the device stands still */
+int plat_audio_write(const short *pcm, int frames) {
+    WAVEHDR *h = &a_h[a_i]; if (frames > A_MAX || !a_wait(a_i)) return 0;
+    memcpy(h->lpData, pcm, (size_t)frames * 4); h->dwBufferLength = (DWORD)frames * 4; h->dwFlags &= ~WHDR_DONE;
+    if (waveOutWrite(a_out, h, sizeof *h) != MMSYSERR_NOERROR) { h->dwFlags |= WHDR_DONE; return 0; }
+    a_i = (a_i + 1) % A_BUFS; return 1;
+}
+void plat_audio_close(void) {
+    for (int i = 0; i < A_BUFS; i++) if (!a_wait(i)) break;                   /* what is still queued is heard */
+    waveOutReset(a_out); for (int i = 0; i < A_BUFS; i++) waveOutUnprepareHeader(a_out, &a_h[i], sizeof a_h[i]);
+    waveOutClose(a_out); a_out = NULL;
 }
 
 /* ---- captured child process (the setup) ----
@@ -207,6 +270,46 @@ unsigned plat_pad_buttons(void) {
 
 int plat_monitor_count(void) { int n = GetSystemMetrics(SM_CMONITORS); return n > 0 ? n : 1; }
 
+/* ---- the mouse pointer: Dark Legacy's own gauntlet, in the finish picked on the Controls page (no hero to take a colour from: Painted is red).
+ * The pictures are the game's prompts.png, cells of 128 x 128 from the 24th on: per finish 5 colours simplified for small sizes, then 5 in
+ * full detail; the fingertip is at 6,6 (port/host/prompts.c, keep the two alike). Without that file: the Windows arrow. ---- */
+#define PT_CELL 128
+static HCURSOR pt_cur; static Image pt_atlas; static char pt_from[PATHMAX];
+static HCURSOR pointer_make(const Image *im, int style, int px) {
+    int cell = 24 + style * 10 + (px > 80) * 5 + (style == 3) * 3, ax = cell % 8 * PT_CELL, ay = cell / 8 * PT_CELL;
+    BITMAPINFO bi = { { sizeof(BITMAPINFOHEADER), px, -px, 1, 32, BI_RGB } }; uint32_t *bits = NULL;
+    HBITMAP color = CreateDIBSection(NULL, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0); if (!color) return NULL;
+    float st = (float)PT_CELL / px;
+    for (int y = 0; y < px; y++) for (int x = 0; x < px; x++) {     /* the average of the cell's pixels under this one, by overlap and alpha */
+        float s[4] = { 0 }, x0 = x * st, x1 = x0 + st, y0 = y * st, y1 = y0 + st;
+        for (int sy = (int)y0; sy < PT_CELL && sy < y1; sy++) for (int sx = (int)x0; sx < PT_CELL && sx < x1; sx++) {
+            uint32_t p = im->px[(ay + sy) * im->w + ax + sx];
+            float w = ((x1 < sx + 1 ? x1 : sx + 1) - (x0 > sx ? x0 : sx)) * ((y1 < sy + 1 ? y1 : sy + 1) - (y0 > sy ? y0 : sy)) * (p >> 24);
+            s[0] += (p >> 16 & 255) * w; s[1] += (p >> 8 & 255) * w; s[2] += (p & 255) * w; s[3] += w; }
+        float a = s[3] > 0 ? s[3] : 1;
+        bits[y * px + x] = RGBA((int)(s[0] / a + .5f), (int)(s[1] / a + .5f), (int)(s[2] / a + .5f), (int)(s[3] / (st * st) + .5f)); }
+    HBITMAP mask = CreateBitmap(px, px, 1, 1, NULL); DWORD hot = 6 * px / PT_CELL;
+    ICONINFO ii = { FALSE, hot, hot, mask, color }; HCURSOR c = (HCURSOR)CreateIconIndirect(&ii);
+    DeleteObject(mask); DeleteObject(color); return c;
+}
+static int pointer_over(void) {                                      /* the mouse is over the page, not the title bar or another window */
+    POINT p; RECT r; if (!GetCursorPos(&p) || WindowFromPoint(p) != g_wnd) return 0;
+    GetClientRect(g_wnd, &r); ScreenToClient(g_wnd, &p); return PtInRect(&r, p) != 0;
+}
+static void pointer_update(void) {                                   /* after every drawn frame: another finish, window size or game folder? */
+    static int style = -1, size; const char *in = g_games[0].install; char f[PATHMAX + 32];
+    int fresh = strcmp(in, pt_from) != 0 || style < 0;
+    if (fresh) { snprintf(pt_from, sizeof pt_from, "%s", in); img_free(&pt_atlas); memset(&pt_atlas, 0, sizeof pt_atlas);
+        snprintf(f, sizeof f, "%s/prompts.png", in); if (*in && plat_exists(f)) pt_atlas = img_load(f);
+        if (pt_atlas.w && (pt_atlas.w != 8 * PT_CELL || pt_atlas.h < 8 * PT_CELL)) { img_free(&pt_atlas); memset(&pt_atlas, 0, sizeof pt_atlas); } }
+    snprintf(f, sizeof f, "%s/graphics.ini", in); int s = *in ? ini_geti(f, "Graphics", "Cursor", 0) : 0; if (s < 0 || s > 3) s = 0;
+    int px = g_cv.h * 60 / 1080; if (px < 32) px = 32; if (px > PT_CELL) px = PT_CELL;   /* the game's size in a picture this high */
+    if (!fresh && s == style && px == size) return;
+    style = s; size = px; HCURSOR old = pt_cur; pt_cur = pt_atlas.w ? pointer_make(&pt_atlas, s, px) : NULL;
+    if (g_wnd && (old || pt_cur) && pointer_over()) SetCursor(pt_cur ? pt_cur : LoadCursor(NULL, IDC_ARROW));
+    if (old) DestroyCursor(old);
+}
+
 static void to_logical(LPARAM lp, Event *e) {
     RECT r; GetClientRect(g_wnd, &r);
     float ox = (r.right - g_cv.w) / 2.f, oy = (r.bottom - g_cv.h) / 2.f;
@@ -218,7 +321,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     switch (m) {
     case WM_SIZE: resize(LOWORD(lp), HIWORD(lp)); InvalidateRect(w, NULL, FALSE); return 0;
     case WM_GETMINMAXINFO: { MINMAXINFO *mi = (MINMAXINFO *)lp; mi->ptMinTrackSize.x = 960; mi->ptMinTrackSize.y = 600; return 0; }
-    case WM_MOUSEMOVE: e.type = EV_MOVE; to_logical(lp, &e); ui_event(&e); g_dirty = 1; {
+    case WM_MOUSEMOVE: e.type = EV_MOVE; to_logical(lp, &e); ui_event(&e); if (!ui_quiet(&e)) g_dirty = 1; {
         TRACKMOUSEEVENT t = { sizeof t, TME_LEAVE, w, 0 }; TrackMouseEvent(&t); } return 0;
     case WM_MOUSELEAVE: e.type = EV_MOVE; e.x = e.y = -100; ui_event(&e); g_dirty = 1; return 0;
     case WM_LBUTTONDOWN: SetCapture(w); e.type = EV_DOWN; e.vk = GetSystemMetrics(SM_SWAPBUTTON) ? 2 : 1; to_logical(lp, &e); ui_event(&e); g_dirty = 1; return 0;
@@ -227,13 +330,14 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     case WM_MBUTTONDOWN: e.type = EV_KEY; e.vk = 4; ui_event(&e); g_dirty = 1; return 0;
     case WM_XBUTTONDOWN: e.type = EV_KEY; e.vk = GET_XBUTTON_WPARAM(wp) == XBUTTON1 ? 5 : 6; ui_event(&e); g_dirty = 1; return TRUE;
     case WM_LBUTTONUP: ReleaseCapture(); e.type = EV_UP; to_logical(lp, &e); ui_event(&e); g_dirty = 1; return 0;
-    case WM_MOUSEWHEEL: e.type = EV_WHEEL; e.wheel = GET_WHEEL_DELTA_WPARAM(wp) / 120.f; ui_event(&e); g_dirty = 1; return 0;
+    case WM_MOUSEWHEEL: e.type = EV_WHEEL; e.wheel = GET_WHEEL_DELTA_WPARAM(wp) / 120.f; ui_event(&e); if (!ui_quiet(&e)) g_dirty = 1; return 0;
     case WM_KEYDOWN: case WM_SYSKEYDOWN:
         if (m == WM_SYSKEYDOWN && wp == VK_F4) break;                  /* Alt+F4 still closes */
         e.type = EV_KEY; e.vk = (int)wp;
         e.key = wp == VK_UP ? K_UP : wp == VK_DOWN ? K_DOWN : wp == VK_LEFT ? K_LEFT : wp == VK_RIGHT ? K_RIGHT : wp == VK_RETURN ? K_ENTER : wp == VK_ESCAPE ? K_ESC : wp == VK_TAB ? K_TAB : 0;
-        ui_event(&e); g_dirty = 1; return 0;
+        ui_event(&e); if (!ui_quiet(&e)) g_dirty = 1; return 0;
     case WM_ERASEBKGND: return 1;
+    case WM_SETCURSOR: if (LOWORD(lp) == HTCLIENT && pt_cur) { SetCursor(pt_cur); return TRUE; } break;   /* else the arrow, and the window's edges */
     case WM_PAINT: {
         PAINTSTRUCT ps; HDC dc = BeginPaint(w, &ps);
         RECT r; GetClientRect(w, &r);
@@ -248,8 +352,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         EndPaint(w, &ps); return 0; }
     case WM_CLOSE:
         if (proc_running() && ui_busy() && MessageBoxW(w, L"The setup or an update is still running. Stop it and close the launcher?", L"Gauntlet Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
-        if (hd_downloading() && MessageBoxW(w, L"The HD art is still downloading. Stop it and close the launcher?", L"Gauntlet Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
-        hd_stop(); proc_kill(); DestroyWindow(w); return 0;
+        if (hd_downloading() && MessageBoxW(w, L"The HD art is still downloading. Close the launcher? The download can go on later.", L"Gauntlet Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
+        plat_try_end(); hd_stop(); proc_kill(); DestroyWindow(w); return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(w, m, wp, lp);
@@ -278,14 +382,22 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdline, int show) {
     /* dark title bar where supported (DWMWA_USE_IMMERSIVE_DARK_MODE = 20) */
     { HMODULE dwm = LoadLibraryW(L"dwmapi.dll"); if (dwm) { typedef HRESULT (WINAPI *F)(HWND, DWORD, LPCVOID, DWORD); F f = (F)GetProcAddress(dwm, "DwmSetWindowAttribute"); BOOL on = TRUE; if (f) f(g_wnd, 20, &on, sizeof on); } }
 
-    MSG msg; int animating = 1;
+    MSG msg; int animating = 1, fine = 0;
     for (;;) {
-        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) { if (msg.message == WM_QUIT) return 0; TranslateMessage(&msg); DispatchMessageW(&msg); }
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) { if (msg.message == WM_QUIT) { music_quit(); return 0; } TranslateMessage(&msg); DispatchMessageW(&msg); }
         if (ui_should_quit()) { DestroyWindow(g_wnd); continue; }
+        int part[4], live = animating && !g_dirty && g_cv.w ? ui_live(part) : -1;
+        if (live >= 0 && !fine) fine = timeBeginPeriod(1) == TIMERR_NOERROR;     /* the small window: each of its pictures as soon as it is there */
+        else if (fine && !animating) { timeEndPeriod(1); fine = 0; }
+        if (live > 0) { RECT c; GetClientRect(g_wnd, &c); int ox = (c.right - g_cv.w) / 2 + part[0], oy = (c.bottom - g_cv.h) / 2 + part[1];
+            RECT p = { ox, oy, ox + part[2], oy + part[3] }; InvalidateRect(g_wnd, &p, FALSE); UpdateWindow(g_wnd); }
+        if (live >= 0) { MsgWaitForMultipleObjects(0, NULL, FALSE, 1, QS_ALLINPUT); continue; }
         if (g_dirty || animating) {
             g_dirty = 0;
             animating = g_cv.w ? ui_frame(&g_cv, g_scale) : 0;
+            if (g_cv.w) pointer_update();
             InvalidateRect(g_wnd, NULL, FALSE); UpdateWindow(g_wnd);
+            if (animating && ui_live(NULL) >= 0) continue;
             if (animating) { MsgWaitForMultipleObjects(0, NULL, FALSE, 16, QS_ALLINPUT); continue; }
         }
         if (proc_running()) g_dirty = 1;

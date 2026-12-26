@@ -51,15 +51,15 @@ typedef struct AviStreamInfo {
 /* Argument block of the codec's SetFormatArgs/Decode virtuals (MoviePlayer +0x11C).  Two views of one record. */
 typedef struct VQSetFormatArgs {
     /* 0x00 */ s32 flags;
-    /* 0x04 */ s32 srcFormat;       /* BmpHeader* of the 'MVDV' stream */
+    /* 0x04 */ sptr srcFormat;       /* BmpHeader* of the 'MVDV' stream */
     /* 0x08 */ u8* srcData;
-    /* 0x0C */ s32 dstFormat;       /* BmpHeader* of the decoded frame */
+    /* 0x0C */ sptr dstFormat;       /* BmpHeader* of the decoded frame */
 } VQSetFormatArgs;
 
 /* Same layout as the Video for Windows ICDECOMPRESS {dwFlags, lpbiInput, lpInput, lpbiOutput, lpOutput}. */
 typedef struct VQDecodeArgs {
     /* 0x00 */ s32 flags;
-    /* 0x04 */ s32 srcFormat;       /* BmpHeader* of the 'MVDV' stream (sizeImage = this frame's size) */
+    /* 0x04 */ sptr srcFormat;       /* BmpHeader* of the 'MVDV' stream (sizeImage = this frame's size) */
     /* 0x08 */ u8* srcData;         /* compressed frame ('00dc' chunk payload) */
     /* 0x0C */ BmpHeader* dstFormat;
     /* 0x10 */ u8* dstData;         /* decoded frame buffer (the GX texture) */

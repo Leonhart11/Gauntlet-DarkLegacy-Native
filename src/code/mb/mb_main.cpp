@@ -116,9 +116,12 @@ f32 mbInvSqrtLookup(f64 x);
 
 #ifdef PLATFORM_PC
 extern "C" int gfx_paces_frames(void);
+extern "C" int pc_tryout_loading(void);
 extern "C" int gfx_game_fps(void);
 extern "C" void gfx_frame_wait(void);
 extern "C" void party_draw(void);
+extern "C" void item_icons_render(void);   /* port/host/itemicon.c */
+extern "C" void hero_view_render(void);    /* port/host/heroview.c */
 #endif
 /* Present the last frame, wait until 0x22 sSeconds ticks have passed since the
  * previous present, then set up and render the next frame (pbTreeTraverse). */
@@ -131,6 +134,8 @@ void MBEndFrame(void) {
 #ifdef PLATFORM_PC
     /* above 30 fps the PC's DEMOSwapBuffers shows blended pictures until the game's next frame is due */
     if (gfx_paces_frames()) {
+        pbPulseTime();
+    } else if (pc_tryout_loading()) {   /* DEMOSwapBuffers waits a little */
         pbPulseTime();
     } else if (gfx_game_fps() != 30) {   /* real 60 fps: the PC's own frame clock */
         gfx_frame_wait();
@@ -203,6 +208,8 @@ void MBEndFrame(void) {
     pbTreeTraverse();
 #ifdef PLATFORM_PC
     party_draw(); /* Party Cameras: the windows of heroes away from the main view */
+    item_icons_render();
+    hero_view_render(); /* the hero on the bind screen */
 #endif
     MBClearText();
     MBResetBlits();

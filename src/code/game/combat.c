@@ -808,9 +808,9 @@ s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 at
     if (pp->flags & 0x400) {
         MulVecMat3((f32 *)(data + 0x13B0), (f32 *)&pos0, pp->mat);
     } else if (offsetflag == 1) {
-        MulVecMat3((f32 *)(((u8 *)PlayerData[pp->index]) + 0x5C), (f32 *)&pos0, pp->mat);
+        MulVecMat3((f32 *)(((u8 *)PlayerData[pp->index]) + offsetof(plyr_data, weapon_offset)), (f32 *)&pos0, pp->mat);
     } else if (offsetflag == 2) {
-        MulVecMat3((f32 *)(((u8 *)PlayerData[pp->index]) + 0x158), (f32 *)&pos0, pp->mat);
+        MulVecMat3((f32 *)(((u8 *)PlayerData[pp->index]) + offsetof(plyr_data, turboa_offset)), (f32 *)&pos0, pp->mat);
     } else {
         pos0.x = 0.0f;
         pos0.y = 0.0f;
@@ -1023,7 +1023,7 @@ s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void
                 }
             }
         }
-        SfxSetStreak(h, x, color, alpha, 0.0f, *(f32 *)(((u8 *)PlayerData[idx - 1]) + 0x17C));
+        SfxSetStreak(h, x, color, alpha, 0.0f, *(f32 *)(((u8 *)PlayerData[idx - 1]) + offsetof(plyr_data, streakfwdmul)));
     }
     return h;
 }
@@ -1148,6 +1148,10 @@ void ResetPlayerMissiles(void) {
 #ifdef PLATFORM_PC
     memset(PlayerMissileTreeInfo, 0, sizeof(PlayerMissileTreeInfo));
 #else
+#ifdef PC_PTR8
+    memset(PlayerMissileTreeInfo, 0, sizeof(PlayerMissileTreeInfo));
+#else
     memset(PlayerMissileTreeInfo, 0, 0x20);
+#endif
 #endif
 }

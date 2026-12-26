@@ -580,6 +580,11 @@ void AudioUnloadPart(const char *pname) {
 
     if (NO_AUDIO == 0) {
         i = AudioFindPart(pname);
+#ifdef PLATFORM_PC
+        if (i < 0) { /* no such part: the original reads just before the table; the sound is off now anyway */
+            return;
+        }
+#endif
         p = &CurMode->parts[i];
         if (p->cur >= 0) {
             bidx = p->ids[p->cur];
@@ -857,6 +862,11 @@ s32 AudioLoadBankDesc(const char *pname, const char *bname, s32 play) {
         return 1;
     }
     i = AudioFindPart(pname);
+#ifdef PLATFORM_PC
+    if (i < 0) { /* no such part: the original reads just before the table; the sound is off now anyway */
+        return 1;
+    }
+#endif
     e = &CurMode->parts[i];
     j = AudioFindBank(e, bname);
     return AudioLoadBank(i, j, play, 0);
@@ -873,6 +883,11 @@ s32 AudioReplaceBank(char *pname, char *bname, s32 play) {
         return 1;
     }
     i = AudioFindPart(pname);
+#ifdef PLATFORM_PC
+    if (i < 0) { /* no such part: the original reads just before the table; the sound is off now anyway */
+        return 1;
+    }
+#endif
     entry = &CurMode->parts[i];
     for (j = 0; j < entry->count; j++) {
         item = &AudioData->entries[entry->ids[j]];
@@ -908,6 +923,15 @@ void LoadAudioData(void) {
     SndBank *b;
     SndSound *c;
 
+#ifdef PC_PTR8
+    {
+        u8 *file = AllocFile("audio", "audatps2.rom");
+        AudioData = pc_native_array(file, 1, sizeof(SndHeader), 0x18, "12 p3");
+        AudioData->modes = (SndMode *)(file + (uptr)AudioData->modes);
+        AudioData->entries = (SndBank *)(file + (uptr)AudioData->entries);
+        AudioData->sounds = (SndSound *)(file + (uptr)AudioData->sounds);
+    }
+#else
     AudioData = AllocFile("audio", "audatps2.rom");
 
     AudioData->numModes = swap32(AudioData->numModes);
@@ -920,6 +944,7 @@ void LoadAudioData(void) {
     AudioData->modes = (SndMode *)((u8 *)AudioData + (u32)AudioData->modes);
     AudioData->entries = (SndBank *)((u8 *)AudioData + (u32)AudioData->entries);
     AudioData->sounds = (SndSound *)((u8 *)AudioData + (u32)AudioData->sounds);
+#endif
 
     for (i = 0; i < AudioData->numModes; i++) {
         mode = &AudioData->modes[i];
@@ -1343,7 +1368,7 @@ u16 AudioTrack4(s32 track, s32 idx, s32 vol, f32 *pos, s32 pan, s32 pri) {
             tempTrackData[i].dcsresp.user = &tempTrackData[i].req;
             tempTrackData[i].req.idx = idx;
             tempTrackData[i].req.vol = vol;
-            tempTrackData[i].req.pos = (s32)pos;
+            tempTrackData[i].req.pos = (s32)(sptr)pos; /* nobody reads it */
             tempTrackData[i].req.pan = pan;
             tempTrackData[i].req.pri = pri;
             tempTrackData[i].req.tid = sAudioVoiceSeq;

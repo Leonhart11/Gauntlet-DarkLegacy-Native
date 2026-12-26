@@ -14,7 +14,7 @@ const CtlAction ctl_keys[] = {
     { "QuickAttack", "Attack / accept", "74,32,1" }, { "HeavyAttack", "Heavy attack", "73,2" }, { "Magic", "Magic", "76,4" },
     { "Turbo", "Turbo / block", "69,5" }, { "Charge", "Charge", "81,6" },
     { "Z", "Team combo", "67" }, { "R", "Strafe", "16" }, { "Start", "Pause menu", "13,27" },
-    { "DUp", "Item bar: open / use", "82" }, { "DDown", "Item bar: close", "70" }, { "DLeft", "Previous item", "49" }, { "DRight", "Next item", "50" },
+    { "DUp", "Item bar: open / use", "82" }, { "DDown", "Item bar: close", "70" }, { "DLeft", "Previous item", "49,256" }, { "DRight", "Next item", "50,257" },
     /* keyboard and mouse only: flips [Keyboard] CursorAim (1 cursor aim, 0 movement aim), which the game writes too */
     { "AimMode", "Switch aim mode", "84" },
     { "Chat", "Open / close the chat", "9" },   /* online only; Enter sends, Esc closes */
@@ -31,26 +31,22 @@ const CtlAction ctl_pad[] = {
 const int ctl_npad = sizeof ctl_pad / sizeof ctl_pad[0];
 
 /* XInput buttons by the names the file uses */
-static const struct { const char *name, *shown; unsigned bit; } xbtn[] = {
-    { "A", "A", 0x1000 }, { "B", "B", 0x2000 }, { "X", "X", 0x4000 }, { "Y", "Y", 0x8000 },
-    { "LB", "LB", 0x0100 }, { "RB", "RB", 0x0200 }, { "LT", "LT", PADB_LT }, { "RT", "RT", PADB_RT },
-    { "Back", "Back / View", 0x0020 }, { "Start", "Start / Menu", 0x0010 }, { "LS", "Left stick click", 0x0040 }, { "RS", "Right stick click", 0x0080 },
-    { "DUp", "D-pad up", 0x0001 }, { "DDown", "D-pad down", 0x0002 }, { "DLeft", "D-pad left", 0x0004 }, { "DRight", "D-pad right", 0x0008 },
+static const struct { const char *name; unsigned bit; } xbtn[] = {
+    { "A", 0x1000 }, { "B", 0x2000 }, { "X", 0x4000 }, { "Y", 0x8000 },
+    { "LB", 0x0100 }, { "RB", 0x0200 }, { "LT", PADB_LT }, { "RT", PADB_RT },
+    { "Back", 0x0020 }, { "Start", 0x0010 }, { "LS", 0x0040 }, { "RS", 0x0080 },
+    { "DUp", 0x0001 }, { "DDown", 0x0002 }, { "DLeft", 0x0004 }, { "DRight", 0x0008 },
 };
 const char *ctl_pad_name(unsigned bits) {   /* the first button held, as the file names it */
     for (int i = 0; i < (int)(sizeof xbtn / sizeof xbtn[0]); i++) if (bits & xbtn[i].bit) return xbtn[i].name;
     return NULL;
 }
-const char *ctl_pad_list(int i) { return i >= 0 && i < (int)(sizeof xbtn / sizeof xbtn[0]) ? xbtn[i].name : NULL; }
-const char *ctl_pad_shown(const char *name) {
-    for (int i = 0; i < (int)(sizeof xbtn / sizeof xbtn[0]); i++) if (!strcmp(xbtn[i].name, name)) return xbtn[i].shown;
-    return name;
-}
+unsigned ctl_pad_bit(const char *name) { for (int i = 0; i < (int)(sizeof xbtn / sizeof xbtn[0]); i++) if (!strcmp(xbtn[i].name, name)) return xbtn[i].bit; return 0; }
 
 /* a key's name, as a keyboard shows it */
 const char *ctl_key_name(int vk, char *out, int cap) {
     static const struct { int vk; const char *name; } k[] = {
-        { 1, "Left mouse" }, { 2, "Right mouse" }, { 4, "Middle mouse" }, { 5, "Mouse back" }, { 6, "Mouse forward" }, { 8, "Backspace" }, { 9, "Tab" }, { 13, "Enter" }, { 16, "Shift" }, { 17, "Ctrl" }, { 18, "Alt" }, { 19, "Pause" }, { 20, "Caps Lock" },
+        { 1, "Left mouse" }, { 2, "Right mouse" }, { 4, "Middle mouse" }, { 5, "Mouse back" }, { 6, "Mouse forward" }, { CTL_WHEEL_UP, "Scroll up" }, { CTL_WHEEL_DOWN, "Scroll down" }, { 8, "Backspace" }, { 9, "Tab" }, { 13, "Enter" }, { 16, "Shift" }, { 17, "Ctrl" }, { 18, "Alt" }, { 19, "Pause" }, { 20, "Caps Lock" },
         { 27, "Esc" }, { 32, "Space" }, { 33, "Page Up" }, { 34, "Page Down" }, { 35, "End" }, { 36, "Home" },
         { 37, "Left" }, { 38, "Up" }, { 39, "Right" }, { 40, "Down" }, { 45, "Insert" }, { 46, "Delete" },
         { 91, "Windows" }, { 93, "Menu" }, { 106, "Num *" }, { 107, "Num +" }, { 109, "Num -" }, { 110, "Num ." }, { 111, "Num /" },

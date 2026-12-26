@@ -484,7 +484,7 @@ reswitch:
             base = OCT;
             goto nosign;
         case 'p':
-            _ulong = (unsigned long)va_arg(ap, void *);
+            _ulong = (unsigned long)(uptr)va_arg(ap, void *);
             base = HEX;
             xdigs = "0123456789abcdef";
             flags |= HEXPREFIX;

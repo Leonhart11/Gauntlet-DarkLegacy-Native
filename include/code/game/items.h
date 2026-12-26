@@ -297,7 +297,7 @@ extern void* ItemRootNode;
 /* per-player see-thru state (player.c do_see_thru, abort_player) */
 extern struct atree seethru_atree[MAX_PLAYERS];
 extern struct mbnode* seethru_node[MAX_PLAYERS];
-extern s32 seethru_parent[MAX_PLAYERS];
+extern sptr seethru_parent[MAX_PLAYERS];
 extern Item* seethru_chest[MAX_PLAYERS];
 extern s32 seethru_contents[MAX_PLAYERS];
 extern void* seethru_frame[MAX_PLAYERS];
@@ -402,6 +402,9 @@ void print_item_info(f32 *pos);
 LOOKOUT* FindLookoutParam(s32 id);
 Item *AddItemSub(void *info, void *mat);
 void PlaceItem(Item *item);
+#ifdef PLATFORM_PC
+void pc_place_dropped(Item *item);
+#endif
 void SetSafeRock(Item *item);
 struct atreeheader *AtreeMatchAnyHeader(char *desc, s32 checkene);
 s32 ClosestStartPos(f32 *pos);

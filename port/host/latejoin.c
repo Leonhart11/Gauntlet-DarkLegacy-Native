@@ -45,11 +45,11 @@ u32 pc_late_color(int color);
 const char* pc_default_name(void);                          /* hiscore.c */
 void pc_hero_file_forget(s32 pidx);                         /* player.c */
 int pc_hero_file_of(int num);
-void pc_autosave(s32 pidx);
+void pc_level_enter(s32 pidx);   /* player.c */
 s32 PlayerLoadSaveFile(s32 pidx, s32 file);
 s32 pc_dir_count(void);                                     /* memcard.c */
 SavedFileInfo* pc_dir_entry(s32 i);
-extern s32 pc_autosaving;                                   /* no "Accessing Memory Card" scroll */
+extern s32 pc_autosaving;                                   /* message.c: no notice while it saves */
 
 enum { S_OFF, S_LIST, S_NAME, S_CLASS, S_READY };
 static struct {
@@ -158,7 +158,7 @@ static void enter(int num) {
     activate_player(num);
     p->exit_dest = game_wave;
     PlayerSaveState(num, 1);
-    pc_autosave(num);
+    pc_level_enter(num);
     setup_player_display(num);
     host_log("join: player %d %.6s (%d, color %d, level %d) comes into the level at %.1f %.1f %.1f\n", num + 1, (char*)p->save.name,
              (int)p->character, (int)p->class_id, (int)p->level, p->pos[0], p->pos[1], p->pos[2]);
@@ -226,7 +226,7 @@ static void input(int num) {
             s_j[num].cls = c;
             AudioCursorH();
         } else if (r & (P_UP | P_DOWN)) {
-            s_j[num].color = (s_j[num].color + ((r & P_UP) ? 1 : NUM_COLORS - 1)) % NUM_COLORS;
+            s_j[num].color = pc_color_step(s_j[num].color, (r & P_UP) ? 1 : -1);
             AudioCursorV();
         } else if (e & P_A) {
             AudioCursorSelect();
@@ -309,7 +309,7 @@ void pc_late_join_frame(void) {
                     s_j[i].file = file_step(-1, 1);
                 }
             }
-        } else if (optmenu_active == 0 && CurWorld != WORLD_SECRET) {
+        } else if (optmenu_active == 0 && CurWorld != WORLD_SECRET && !pc_cutscene()) {   /* the panel is not seen then */
             input(i);
         }
         if (s_j[i].step == S_READY && CurWorld != WORLD_SECRET && may_enter()) {

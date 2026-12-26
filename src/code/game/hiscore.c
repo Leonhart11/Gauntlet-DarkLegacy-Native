@@ -35,6 +35,8 @@ static s16 hs_name_cx[4] = { 64, 192, 320, 448 };
 
 #ifdef PLATFORM_PC
 #include "../../../port/host/cols.h"
+u32 host_seed(void); /* -seed N: the same name every time, other random numbers depend on the clock */
+#define RandInt(n) (host_seed() != 0 ? (s32) (host_seed() % (n)) : RandInt(n))
 #endif
 /* Drive one player's name entry: -1 = skipped (random name), 0 = in
  * progress, 1 = done. */

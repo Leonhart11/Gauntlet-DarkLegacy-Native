@@ -72,7 +72,11 @@ MoviePlayer* gMovieStreamState __attribute__((aligned(8)));
 extern "C" void pc_GXInitTexObjNativeEndian(GXTexObj* obj);   /* port/sdk/gx.c */
 #endif
 GXTexObj gMovieTexObj;
+#ifdef PC_PTR8
+DcsResp gMovieAudioCallback;
+#else
 char gMovieAudioCallback[0x18];
+#endif
 struct RingBuf;
 extern "C++" {
 void operator delete(void* p) throw();
@@ -158,7 +162,7 @@ static inline void ConvertRGB565Copy(u8* table, s32 count, VQDecoder* dec) {
     }
 }
 
-s32 VQDecodeDelta16(VQDecoder* dec, s32 unused1, u8* unused2, s32 mode, BmpHeader* fmt, u8* dst) {
+s32 VQDecodeDelta16(VQDecoder* dec, sptr unused1, u8* unused2, s32 mode, BmpHeader* fmt, u8* dst) {
     u8* mask;
     u8* table;
     u8* idx;
@@ -280,7 +284,7 @@ static inline void ConvertRGB565(u8* data, s32 count, VQDecoder* dec) {
     }
 }
 
-s32 VQDecodeFull16(VQDecoder* dec, s32 unused1, u8* unused2, s32 mode, BmpHeader* fmt, u8* dst) {
+s32 VQDecodeFull16(VQDecoder* dec, sptr unused1, u8* unused2, s32 mode, BmpHeader* fmt, u8* dst) {
     u8* table;
     u8* idx;
     s32 count;
@@ -396,7 +400,7 @@ static inline void ConvertEntry(VQDecoder* dec, u8* entry) {
     VQYCbCrToRGB(dec, entry + 9);
 }
 
-s32 VQDecodeDelta24(VQDecoder* dec, s32 unused1, u8* unused2, BmpHeader* fmt, u8* dst) {
+s32 VQDecodeDelta24(VQDecoder* dec, sptr unused1, u8* unused2, BmpHeader* fmt, u8* dst) {
     u8* row;
     s32 nbits;
     u8* mask;
@@ -471,7 +475,7 @@ s32 VQDecodeDelta24(VQDecoder* dec, s32 unused1, u8* unused2, BmpHeader* fmt, u8
 }
 
 
-s32 VQDecodeFull24(VQDecoder* dec, s32 unused1, u8* unused2, BmpHeader* fmt, u8* dst) {
+s32 VQDecodeFull24(VQDecoder* dec, sptr unused1, u8* unused2, BmpHeader* fmt, u8* dst) {
     u8* table;
     s32 stride;
     u8* idx;
@@ -536,7 +540,7 @@ s32 VQDecodeFull24(VQDecoder* dec, s32 unused1, u8* unused2, BmpHeader* fmt, u8*
     return 0;
 }
 
-s32 VQDecodeFrame(VQDecoder* dec, s32 flags, s32 srcFormat, u8* src, BmpHeader* fmt, u8* dst) {
+s32 VQDecodeFrame(VQDecoder* dec, s32 flags, sptr srcFormat, u8* src, BmpHeader* fmt, u8* dst) {
     u8 unpackScratch[8];
     s32 size;
     u8 compressed;
@@ -587,7 +591,7 @@ s32 VQDecodeFrame(VQDecoder* dec, s32 flags, s32 srcFormat, u8* src, BmpHeader* 
 /* DecodeAlt and SetFormatArgs take a second parameter they ignore: their
  * only callers (MoviePlayer::Update and ::Open) pass 0 in r5. */
 void VQCodec::DecodeAlt(VQDecodeArgs* args, s32 unused) {
-    s32 a = args->srcFormat;
+    sptr a = args->srcFormat;
     BmpHeader* b = args->dstFormat;
     u8* c = args->srcData;
     u8* d = args->dstData;
@@ -595,7 +599,7 @@ void VQCodec::DecodeAlt(VQDecodeArgs* args, s32 unused) {
 }
 
 void VQCodec::Decode(VQDecodeArgs* args) {
-    s32 a = args->srcFormat;
+    sptr a = args->srcFormat;
     BmpHeader* b = args->dstFormat;
     u8* c = args->srcData;
     u8* d = args->dstData;
@@ -604,8 +608,8 @@ void VQCodec::Decode(VQDecodeArgs* args) {
 
 
 void VQCodec::SetFormatArgs(VQSetFormatArgs *args, s32 unused) {
-    s32 b = args->dstFormat;
-    s32 a = args->srcFormat;
+    sptr b = args->dstFormat;
+    sptr a = args->srcFormat;
 
     SetFormat(a, (BmpHeader*)b);
 }
@@ -1217,7 +1221,7 @@ s32 MoviePlayer::Open(char* name) {
     MovieAudioState* lock;
 
     data = raw;
-    data += (0x20 - ((u32)data & 0x1F)) & 0x1F;
+    data += (0x20 - ((uptr)data & 0x1F)) & 0x1F;
     playTime = 0.0f;
     frameIndex = 0;
     if (fd != 0) {
@@ -1297,7 +1301,7 @@ s32 MoviePlayer::Open(char* name) {
     outFormat.masks[2] = 0x1F;
     outFormat.sizeImage = outFormat.width * outFormat.height * 2;
     outFormat.height = -outFormat.height;
-    decodeArgs.srcFormat = (s32)&fileFormat;
+    decodeArgs.srcFormat = (sptr)&fileFormat;
     decodeArgs.dstFormat = &outFormat;
     if (MovieValidateFrameFormat(&codec, &decodeArgs, 0) != 0) {
         return 0;
@@ -1346,7 +1350,7 @@ bool MoviePlayer::Update(void* buf, f32 dt) {
                 lock->pending -= aud_stream_put_buffer(lock->buffer, 0x6000);
                 lock->pending -= aud_stream_put_buffer(lock->buffer + 0x6000, 0x6000);
                 MovieServeAudio(lock);
-                aud_stream_play(volMusic, 0, 1, (DcsResp*)gMovieAudioCallback);
+                aud_stream_play(volMusic, 0, 1, (DcsResp*)&gMovieAudioCallback);
             }
         }
         firstUpdate = 0;

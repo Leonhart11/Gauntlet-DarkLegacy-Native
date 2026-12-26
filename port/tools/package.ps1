@@ -35,8 +35,8 @@ try {
     & "$Llvm\bin\x86_64-w64-mingw32-windres.exe" src\gauntlet.rc -O coff -o "$Out\gauntlet_res.o"
     if ($LASTEXITCODE -ne 0) { throw 'launcher resources failed' }
     & "$Llvm\bin\x86_64-w64-mingw32-clang.exe" -O2 -s -std=gnu11 -municode -mwindows -D_WIN32_WINNT=0x0A00 "-DLAUNCHER_VERSION=\`"$version\`"" `
-        -o "$stage\GauntletLauncher.exe" src\gfx.c src\ini.c src\games.c src\darklegacy.c src\controls.c src\hdpack.c src\saves.c src\ui.c src\plat_win32.c "$Out\gauntlet_res.o" `
-        -lshell32 -lcomdlg32 -lole32 -luuid -lgdi32 -luser32 -lwinhttp -static
+        -o "$stage\GauntletLauncher.exe" src\gfx.c src\ini.c src\games.c src\darklegacy.c src\controls.c src\trywin.c ..\port\host\padart.c src\hdpack.c src\saves.c src\music.c src\ui.c src\plat_win32.c "$Out\gauntlet_res.o" `
+        -lshell32 -lcomdlg32 -lole32 -luuid -lgdi32 -luser32 -lwinhttp -lwinmm -static
     if ($LASTEXITCODE -ne 0) { throw 'launcher build failed' }
 } finally { Pop-Location; Remove-Item -LiteralPath "$Out\gauntlet_res.o" -ErrorAction SilentlyContinue }
 Put "$repo\launcher\fonts" 'fonts' '*.ttf', '*-LICENSE.txt'
@@ -57,7 +57,7 @@ foreach ($f in $files) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
     Copy-Item -LiteralPath "$repo\$f" -Destination $to
 }
-$left = @($new | Where-Object { $_ -match '\.(c|cpp|h|inc)$' })
+$left = @($new | Where-Object { $_ -match '\.(c|cpp|h|inc|py)$' })
 if ($left) { throw "new source files git does not know yet (git add them first): $($left -join ', ')" }
 
 # nothing from the game, no settings, logs or saves, no program but the launcher, nothing naming this PC

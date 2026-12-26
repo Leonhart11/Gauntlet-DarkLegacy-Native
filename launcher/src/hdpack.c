@@ -7,7 +7,9 @@
  * Download: everything happens in "<folder>\.download" (the game skips names with a dot in front). The zip must match its
  * SHA-256 before it is opened, every file in it again after unpacking, and only then are the files renamed into place; a
  * rename that fails takes the others back. Names inside the zip only pick a line of the table below, they are never used
- * as paths. A player's changed file is kept beside the new one as "<name>.old". */
+ * as paths. A player's changed file is kept beside the new one as "<name>.old".
+ * What is there of the zip stays when the launcher closes or the connection breaks off, and the next download goes on
+ * from it; Cancel, a full drive and a wrong checksum take it away. */
 #include "app.h"
 #include "hdpack.h"
 #include "../third_party/stb_image.h"
@@ -153,26 +155,38 @@ static void check(int again) {
     default_dir(w.install, d, sizeof d);
     if (!found_any(&f) && strcmp(d, w.folder)) { scan(d, 3, NULL, &f, &w.cancel); if (found_any(&f)) r.where = HD_DEFAULT; }
     if (!found_any(&f)) { scan(w.install, 0, "ui_hd", &f, &w.cancel); if (found_any(&f)) r.where = HD_LOOSE; }
-    judge(&f, again, &r); w.info = r;
+    judge(&f, again, &r);
+    snprintf(d, sizeof d, "%s" SEP ".download" SEP "pack.zip", w.folder); FILE *z = fopen(d, "rb");
+    if (z) { if (!fseek(z, 0, SEEK_END)) r.part = ftell(z); fclose(z); }
+    w.info = r;
 }
 
 /* ---- download ---- */
-static struct { FILE *f; Sha sha; long long got; int status, wrote; } dl;
+static struct { FILE *f; Sha sha; long long got; int status, wrote, came, old, keep; } dl;  /* came: something arrived this time; old: a part from an earlier time is in it; keep: the zip stays for the next time */
+static atomic_int closing;                                                      /* cancelled because the launcher closes */
 static int dl_sink(const void *d, int n) {
     if (w.cancel) return 0;
     if (dl.status != 206 && dl.got && !dl.wrote) {                              /* the server starts over instead of going on */
         if (fseek(dl.f, 0, SEEK_SET)) return 0;
-        dl.got = 0; sha_init(&dl.sha); }
-    dl.wrote = 1;
+        dl.got = 0; dl.old = 0; sha_init(&dl.sha); }
+    dl.wrote = dl.came = 1;
     if (dl.got + n > ZIP_SIZE) { dl.got = ZIP_SIZE + 1; return 0; }              /* not the file we want: stop */
     if (fwrite(d, 1, n, dl.f) != (size_t)n) { dl.wrote = -1; return 0; }
     sha_add(&dl.sha, d, n); dl.got += n; w.done = dl.got; return 1;
 }
 static int fail(const char *text) { if (!w.note[0]) snprintf(w.note, sizeof w.note, "%s", text); w.bad = 1; return 0; }
 #define NOTHING " Nothing was installed."
+#define GOES_ON " Nothing was installed yet. The next download goes on from here."
 static int fetch(const char *zip) {
-    memset(&dl, 0, sizeof dl); dl.f = fopen(zip, "wb"); if (!dl.f) return fail("This folder can't be written to. Choose another one.");
-    sha_init(&dl.sha); w.done = 0; w.total = ZIP_SIZE;
+    static unsigned char b[1 << 16]; size_t n;
+    memset(&dl, 0, sizeof dl); sha_init(&dl.sha); w.done = 0; w.total = ZIP_SIZE;
+    if ((dl.f = fopen(zip, "r+b"))) {                                           /* the part that is there already counts for the checksum too */
+        while (!w.cancel && dl.got <= ZIP_SIZE && (n = fread(b, 1, sizeof b, dl.f)) > 0) { sha_add(&dl.sha, b, n); dl.got += (long long)n; }
+        if (w.cancel) { fclose(dl.f); dl.keep = closing; return 0; }
+        if (ferror(dl.f) || dl.got > ZIP_SIZE || fseek(dl.f, 0, SEEK_END)) { fclose(dl.f); dl.f = NULL; }
+        else { dl.old = dl.got > 0; w.done = dl.got; } }
+    if (!dl.f) { dl.got = 0; w.done = 0; sha_init(&dl.sha); dl.f = fopen(zip, "wb"); }
+    if (!dl.f) return fail("This folder can't be written to. Choose another one.");
     for (int tries = 0; dl.got < ZIP_SIZE && !w.cancel; ) {                      /* a connection that breaks off is taken up where it was */
         long long had = dl.got; dl.status = dl.wrote = 0;
         plat_http_get(HD_URL, dl.got, &dl.status, dl_sink);
@@ -183,17 +197,18 @@ static int fetch(const char *zip) {
         for (int i = 0; i < tries * 20 && !w.cancel; i++) plat_sleep(100);
     }
     int full = dl.wrote < 0; if (fclose(dl.f)) full = 1;
-    if (w.cancel) return 0;
+    if (w.cancel) { dl.keep = closing && !full; return 0; }
     char sha[65]; sha_hex(&dl.sha, sha);
     if (full) return fail("The download couldn't be saved: the drive may be full." NOTHING);
     if (dl.got < ZIP_SIZE) {
-        char t[300];
-        if (dl.status >= 400) snprintf(t, sizeof t, "The Internet Archive answered with error %d. It may be busy: try again later, or get the file from its web page." NOTHING, dl.status);
-        else snprintf(t, sizeof t, dl.got ? "The connection broke off and didn't come back. Try again later, or get the file from its web page." NOTHING
-                                          : "The Internet Archive can't be reached. It may be down, or this PC is offline. Try again later, or use its web page." NOTHING);
+        char t[300]; const char *so = dl.got ? GOES_ON : NOTHING; dl.keep = dl.got > 0;
+        if (dl.status >= 400) snprintf(t, sizeof t, "The Internet Archive answered with error %d. It may be busy: try again later, or get the file from its web page.%s", dl.status, so);
+        else snprintf(t, sizeof t, "%s%s", dl.came ? "The connection broke off and didn't come back. Try again later, or get the file from its web page."
+                                                   : "The Internet Archive can't be reached. It may be down, or this PC is offline. Try again later, or use its web page.", so);
         return fail(t); }
+    if ((dl.got > ZIP_SIZE || strcmp(sha, ZIP_SHA)) && dl.old) { remove(zip); return fetch(zip); }   /* the older part may be the bad one: once more, from the start */
     if (dl.got > ZIP_SIZE || strcmp(sha, ZIP_SHA)) return fail("The download isn't the expected file (its checksum is different)." NOTHING);
-    return 1;
+    dl.keep = 1; return 1;                                                      /* a good zip stays until it is installed */
 }
 static unsigned le(const unsigned char *p, int n) { unsigned v = 0; while (n--) v = v << 8 | p[n]; return v; }
 static void part_name(char *out, const char *tmp, int i) { snprintf(out, P2, "%s" SEP "%d.new", tmp, i); }
@@ -262,8 +277,8 @@ static int make_dirs(const char *dir, int *made) {
     if (!plat_mkdir(dir)) return 0;
     ++*made; return 1;
 }
-static void clean(const char *tmp) {
-    char p[P2]; snprintf(p, sizeof p, "%s" SEP "pack.zip", tmp); remove(p);
+static void clean(const char *tmp, int keep) {                                  /* keep: the zip stays, and with it the folder */
+    char p[P2]; snprintf(p, sizeof p, "%s" SEP "pack.zip", tmp); if (!keep) remove(p);
     for (int i = 0; i <= NITEMS; i++) { part_name(p, tmp, i); remove(p); }
     plat_rmdir(tmp);
 }
@@ -272,15 +287,16 @@ static void download(void) {
     long long need = ZIP_SIZE + (8 << 20); for (int i = 0; i < NITEMS; i++) need += items[i].size;
     snprintf(tmp, sizeof tmp, "%s" SEP ".download", w.folder); snprintf(zip, sizeof zip, "%s" SEP "pack.zip", tmp);
     w.phase = HD_DOWNLOADING;
-    ok = make_dirs(w.folder, &made); clean(tmp);
+    memset(&dl, 0, sizeof dl); ok = make_dirs(w.folder, &made); clean(tmp, 1);
     if (ok) ok = plat_mkdir(tmp);
     if (!ok) fail("This folder can't be made or written to. Is its drive there? Choose another one.");
-    else { long long room = plat_free_space(tmp);
+    else { long long room = plat_free_space(tmp); FILE *z = fopen(zip, "rb");
+        if (z) { if (!fseek(z, 0, SEEK_END) && ftell(z) <= ZIP_SIZE) need -= ftell(z); fclose(z); dl.keep = 1; }
         if (room >= 0 && room < need) { char t[120]; snprintf(t, sizeof t, "Not enough room on that drive: it needs %lld MB free." NOTHING, need / 1000000 + 1); ok = fail(t); } }
     if (ok) ok = fetch(zip);
     if (ok) { w.phase = HD_UNPACKING; ok = unpack(zip, tmp); }
     if (ok && !w.cancel) { w.phase = HD_VERIFYING; ok = put_in_place(tmp, &kept); }
-    clean(tmp);
+    clean(tmp, dl.keep && !ok);
     if (!ok) { char d[PATHMAX]; snprintf(d, sizeof d, "%s", w.folder);          /* the folders made for it go again */
         while (made-- > 0 && plat_rmdir(d)) { char *a = strrchr(d, '/'), *b = strrchr(d, '\\'); if (b > a) a = b; if (!a) break; *a = 0; } }
     if (ok && !w.bad) snprintf(w.note, sizeof w.note, kept ? "Installed. The files that were different (%d) are kept beside the new ones, with .old at the end of their names." : "Installed.", kept);
@@ -309,10 +325,10 @@ void hd_check(const char *folder, const char *install, int again) {
 int hd_download(const char *folder, const char *install) {
     if (w.started && w.download) return 0;
     if (w.started) { w.cancel = 1; while (w.running) plat_sleep(5); w.started = 0; }
-    next.on = 0; g_note[0] = 0; return start(1, 0, folder, install);
+    next.on = 0; g_note[0] = 0; closing = 0; return start(1, 0, folder, install);
 }
 void hd_cancel(void) { if (w.started && w.download && w.phase == HD_DOWNLOADING) { w.cancel = 1; w.phase = HD_STOPPING; plat_http_cancel(); } }
-void hd_stop(void) { next.on = 0; if (!w.started) return; w.cancel = 1; plat_http_cancel(); for (int i = 0; i < 400 && w.running; i++) { plat_sleep(20); if (w.phase == HD_CHECKING) w.cancel = 1; } }
+void hd_stop(void) { next.on = 0; if (!w.started) return; closing = 1; w.cancel = 1; plat_http_cancel(); for (int i = 0; i < 400 && w.running; i++) { plat_sleep(20); if (w.phase == HD_CHECKING) w.cancel = 1; } }
 void hd_poll(void) {
     if (!w.started || w.running) return;
     w.started = 0; w.phase = HD_IDLE;

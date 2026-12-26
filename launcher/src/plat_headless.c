@@ -1,6 +1,8 @@
+#define _GNU_SOURCE
 /* Gauntlet Launcher: Linux/headless test front end. Renders the pages to PNG files (no window).
  * usage: hl_test <root with fonts/> <data dir> <out dir> [game install folder] */
 #include "app.h"
+#include "trywin.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,6 +40,13 @@ int plat_write_file(const char *p, const void *data, int n, long long t) {
     struct timespec ts[2] = { { t, 0 }, { t, 0 } }; if (ok && t) utimensat(AT_FDCWD, tmp, ts, 0);
     return ok && rename(tmp, p) == 0;
 }
+#include <errno.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include "try_posix.h"
+static unsigned char t_keys[256]; static int t_focus;    /* what a test holds down */
+int plat_keys(unsigned char down[256]) { memcpy(down, t_keys, 256); return t_focus; }
+int plat_handheld(void) { return 0; }
 int plat_in_use(const char *p) { (void)p; return getenv("HL_RUNNING") != NULL; }
 void plat_local_time(long long t, int v[6]) {
     time_t s = t ? (time_t)t : time(NULL); struct tm *m = localtime(&s);
@@ -50,6 +59,9 @@ int plat_thread(void (*fn)(void)) { pthread_t t; if (pthread_create(&t, NULL, t_
 void plat_wake(void) {}
 int plat_http_get(const char *url, long long from, int *status, int (*sink)(const void *, int)) { (void)url; (void)from; (void)sink; *status = 0; return 0; }
 void plat_http_cancel(void) {}
+int plat_audio_open(int rate) { (void)rate; return 0; }
+int plat_audio_write(const short *pcm, int frames) { (void)pcm; (void)frames; return 0; }
+void plat_audio_close(void) {}
 #include <fcntl.h>
 #include <sys/wait.h>
 static FILE *p_f; static int p_code, p_alive; static char p_buf[65536]; static int p_len;
@@ -79,6 +91,11 @@ static long long fake_ms = 100000;
 long long plat_now_ms(void) { return fake_ms; }
 void plat_sleep(int ms) { usleep(ms * 1000); }
 
+static long long real_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000LL + t.tv_nsec / 1000000; }
+static void click(Image *cv, float scale, float x, float y) {
+    Event e = { EV_MOVE, x, y }; ui_event(&e); ui_frame(cv, scale); e.type = EV_DOWN; ui_event(&e); ui_frame(cv, scale); e.type = EV_UP; ui_event(&e); ui_frame(cv, scale);
+}
+
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: hl_test root data out [install]\n"); return 1; }
     if (argc > 4) { char cfg[1200]; snprintf(cfg, sizeof cfg, "%s/gauntlet.ini", argv[2]); mkdir(argv[2], 0755); ini_set(cfg, "darklegacy", "Install", argv[4]); }
@@ -92,23 +109,39 @@ int main(int argc, char **argv) {
         fake_ms += 7000; ui_frame(&cv, scale); fake_ms += 700; ui_frame(&cv, scale);
         char o[1200]; snprintf(o, sizeof o, "%s/%s.png", argv[3], names[p]); img_save_png(&cv, o);
     }
-    /* rebinding: click the first keyboard box, render while it waits, then press Q */
-    { ui_set_page(1); ui_frame(&cv, scale);
-      Event e = { EV_MOVE, 600, 262 }; ui_event(&e); ui_frame(&cv, scale);
-      e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale); ui_frame(&cv, scale);
-      char o[1200]; snprintf(o, sizeof o, "%s/controls_wait.png", argv[3]); img_save_png(&cv, o);
-      Event k = { EV_KEY }; k.vk = 'Q'; ui_event(&k); ui_frame(&cv, scale);
-      e.type = EV_MOVE; e.x += 114; ui_event(&e); e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale);
-      k.vk = 5; ui_event(&k); ui_frame(&cv, scale);                    /* a mouse side button */
-      snprintf(o, sizeof o, "%s/controls_after.png", argv[3]); img_save_png(&cv, o);
-      ui_event(&(Event){ EV_WHEEL, 600, 600, 0, -20 }); ui_frame(&cv, scale); ui_frame(&cv, scale);
-      snprintf(o, sizeof o, "%s/controls_bottom.png", argv[3]); img_save_png(&cv, o);
-      ui_event(&(Event){ EV_WHEEL, 600, 600, 0, 20 }); ui_frame(&cv, scale);
-      e.type = EV_MOVE; e.x = 606; e.y = 175; ui_event(&e); e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale); ui_frame(&cv, scale);   /* the Controller half */
-      snprintf(o, sizeof o, "%s/controls_pad.png", argv[3]); img_save_png(&cv, o);
-      e.type = EV_MOVE; e.x = 650; e.y = 262; ui_event(&e); ui_frame(&cv, scale);   /* its first box */
-      e.type = EV_DOWN; ui_event(&e); e.type = EV_UP; ui_event(&e); ui_frame(&cv, scale);
-      snprintf(o, sizeof o, "%s/controls_padwait.png", argv[3]); img_save_png(&cv, o); }
+    /* the bind screen: open it, set a key that another action has, the controllers' pages, the two layouts */
+    { char o[1200];
+#define SHOT(n) (snprintf(o, sizeof o, "%s/%s.png", argv[3], n), img_save_png(&cv, o))
+      ui_set_page(1); ui_frame(&cv, scale); click(&cv, scale, 1200, 370); click(&cv, scale, 600, 370); SHOT("controls_pad");
+      click(&cv, scale, 350, 298); ui_frame(&cv, scale); SHOT("bind_keys");
+      click(&cv, scale, 1280, 595); ui_frame(&cv, scale); SHOT("bind_wait");      /* Attack, the first box */
+      Event k = { EV_KEY }; k.vk = 'Q'; ui_event(&k); ui_frame(&cv, scale); SHOT("bind_swap");
+      static const char *const n[4] = { "bind_deck", "bind_xbox", "bind_ps", "bind_switch" };
+      for (int i = 0; i < 4; i++) { click(&cv, scale, 330 + i * 130, 170); ui_event(&(Event){ EV_MOVE, 500, 600 + i * 54 }); ui_frame(&cv, scale); ui_frame(&cv, scale); SHOT(n[i]); }
+      click(&cv, scale, 1330, 170); ui_frame(&cv, scale); SHOT("bind_thumbs"); click(&cv, scale, 1180, 170);
+      click(&cv, scale, 840, 600); t_focus = 1; ui_frame(&cv, scale); SHOT("bind_padwait"); ui_event(&(Event){ EV_KEY, 0, 0, K_ESC, 0, 27 });
+      if (getenv("HL_TRY")) {                                /* the game itself in the small window, with real time */
+          long long t0 = real_ms(), base = fake_ms; int last = -1, live = 0, part[4], new = 0, pages = 0, seen = 0; click(&cv, scale, 850, 170); click(&cv, scale, 1268, 335);
+          while (real_ms() - t0 < atoi(getenv("HL_TRY")) * 1000) {
+              int t = (int)(real_ms() - t0) / 1000; fake_ms = base + real_ms() - t0; clock_t c = clock(); Event m = { EV_MOVE, 1150 + t * 10, 330 }; ui_event(&m);
+              if (!ui_quiet(&m) || ui_live(part) < 0) { ui_frame(&cv, scale); pages++; } plat_sleep(1); if (try_shown() != seen) { seen = try_shown(); new++; }
+              if (try_state() == TRY_LIVE && !live) { live = t + 1; fprintf(stderr, "small window: live after %d s, a frame of the page %.1f ms\n", t, (clock() - c) * 1000. / CLOCKS_PER_SEC); }
+              if (t != last) { last = t; int n = live ? t - live + 1 : -1; memset(t_keys, 0, 256);   /* seconds since it can be played */
+                  if (n >= 0) fprintf(stderr, "small window: second %d, %s, %d new pictures, the whole page drawn %d times\n", n, try_held() ? "held" : "let go", new, pages);
+                  new = pages = 0;
+                  if (n == 1 || n == 6 || n == 8) t_keys['W'] = 1;
+                  if (n == 2 || n == 5) t_keys['J'] = 1;
+                  if (n == 3) { click(&cv, scale, 1280, 595); ui_event(&(Event){ EV_KEY, 0, 0, 0, 0, 'K' }); ui_frame(&cv, scale); SHOT("try_rebind"); click(&cv, scale, 1268, 335); }
+                  if (n == 4) t_keys['K'] = 1;
+                  if (n == 8) ui_event(&(Event){ EV_WHEEL, 1268, 335, 0, -1, 0 });
+                  if (n == 6) ui_event(&(Event){ EV_KEY, 0, 0, K_ESC, 0, 27 });                /* let go: the hero stands still */
+                  if (n == 7) click(&cv, scale, 1268, 335);
+                  if (n == 9) { click(&cv, scale, 420, 900); }
+                  if (n == 10) { SHOT("try_letgo"); click(&cv, scale, 1494, 543); fprintf(stderr, "small window: %s after Stop\n", try_state() == TRY_OFF ? "closed" : "STILL OPEN"); break; }
+                  if (n >= 0 && n < 9 && try_state() == TRY_LIVE) { snprintf(o, sizeof o, "%s/try_%02d.png", argv[3], n); img_save_png(&cv, o); } }
+              if (try_state() == TRY_FAILED) { fprintf(stderr, "small window: %s\n", try_error()); break; } }
+          SHOT("try_end"); ui_set_page(0); ui_frame(&cv, scale); fprintf(stderr, "small window: %s after leaving the page\n", try_state() == TRY_OFF ? "closed" : "STILL OPEN"); }
+    }
     /* the game's settings: drag the music bar, click a few rows; the ini files then hold the results */
     { static const struct { int page; float x0, y0, x1; const char *shot; } c[] = {
           { 2, 1200, 190, 1350, NULL }, { 2, 1200, 256, 900, "audio_drag" }, { 4, 1500, 322, 1500, NULL }, { 4, 1480, 652, 1480, "rules_after" },

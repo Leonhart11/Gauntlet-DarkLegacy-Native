@@ -58,7 +58,7 @@ s32 sumner_plyr_sidx = -1;
 s32 sumner_anim_idx;
 s32 sumner_wiz_anim;
 u8 *sumner_event_showitem;
-s32 sumner_event_shownode;
+sptr sumner_event_shownode;
 s32 sumner_event_timer;
 s32 sumner_event_flag;
 s32 sumner_delay;
@@ -66,12 +66,12 @@ s32 sumner_cam_active;
 s32 sumner_speech_frame;
 s32 sumner_speech_idx;
 f32 sumner_speech_time;
-u32 SumnerGhostNode;
+uptr SumnerGhostNode;
 s32 TowerNewPlayer;
 f32 CrystalActiveTime;
 f32 SumnerHintTime;
 s32 SumnerAnimNow;
-u32 SumnerNode;
+uptr SumnerNode;
 s32 TowerCounter;
 f32 tower_haveall_mtime;
 
@@ -203,13 +203,17 @@ static inline s32 PlayerHasLegendItemCopy(s32 wldidx) {
     return 0;
 }
 
+#ifndef offsetof
+#define offsetof(type, memb) ((u32) & ((type*)0)->memb)
+#endif
+
 void DoWaveEndAudio(void) {
     s32 *obj;
     if (CurWorld == 5 || CurWorld == 8) {
         return;
     }
     if (QuestItem != NULL && (obj = *(s32 **)QuestItem, obj[0] == 1) && obj[1] == 0xD) {
-        if (!PlayerHasLegendItemCopy(((s32 *)QuestItem)[0xE0 / 4])) {
+        if (!PlayerHasLegendItemCopy(((s32 *)QuestItem)[offsetof(Item, data.powerup.value) / 4])) {
             AudioMissedLegend();
         }
     } else if (RuneItem != NULL) {
@@ -327,7 +331,11 @@ void PlayersSetWaveFinished(s32 wld, s32 lvl) {
     LoadWorldData((wld << 8) | (lvl & 0xFF));
     for (i = 0; i < MAX_PLAYERS; i++) {
         Player *p = &players[i];
+#ifdef PLATFORM_PC
+        if (p->state == 1 || p->state == 4 || p->state == 5 || p->state == 0xB) {   /* whoever fell gets the level too */
+#else
         if (p->state == 1 || p->state == 4 || p->state == 5) {
+#endif
             if (level_data->rune > 0) {
                 s32 n = level_data->rune;
                 Player *c = (Player *)((u8 *)p + p->character * sizeof(PlayerCharSave));
@@ -789,11 +797,11 @@ void TowerNeedCrystalsMsg(s32 pmask, s32 idx) {
 
 
 static inline void SumnerGhostStart(void) {
-    u32 h;
+    uptr h;
 
-    if (SumnerGhostNode == 0 && (h = (u32)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
+    if (SumnerGhostNode == 0 && (h = (uptr)AtreeMatch(item_anim, "WIZARD", 0)) != 0) {
         SumnerGhostAtree.root = (anode *)AtreeInit((atreeheader *)h, &SumnerGhostAtree, 0, 0xC00880);
-        SumnerGhostNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
+        SumnerGhostNode = (uptr)MBNewNode((mbnode *)(sptr)MBObjectParentNode, unitmat, 1);
         MBNodeSetParent((mbnode *)SumnerGhostAtree.root->node, (mbnode *)SumnerGhostNode);
     }
 }
@@ -844,12 +852,12 @@ void TowerCheckMessages(s32 start) {
 
                 WindowCamActivate(1);
                 sumner_event_showitem = (u8 *)FindExit(0x500);
-                MBTreeSetAlpha((mbnode *)(s32)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
+                MBTreeSetAlpha((mbnode *)(sptr)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
                 obj = (worldobj *)(u8 *)FindWorldObject("L1XPLIGHTRAY01");
                 if (obj != NULL) {
-                    MBTreeClearFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
+                    MBTreeClearFlags((mbnode *)(sptr)obj->nodeptr, 2, 0);
                 }
-                sumner_event_shownode = (s32)obj->nodeptr;
+                sumner_event_shownode = (sptr)obj->nodeptr;
                 MBTreeSetAlpha((mbnode *)sumner_event_shownode, 0xFF, 1);
                 sumner_event_timer = 180;
                 sumner_event_flag = 116;
@@ -874,7 +882,7 @@ void TowerCheckMessages(s32 start) {
             break;
         case 21:
             sumner_event_showitem = (u8 *)FindExit(0x600);
-            MBTreeSetAlpha((mbnode *)(s32)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
+            MBTreeSetAlpha((mbnode *)(sptr)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
             if (trig_cam_delay <= 4 && trig_cam_hold <= 4) {
                 RuneCamActivate(0);
                 sumner_event_shownode = 0;
@@ -917,7 +925,7 @@ void TowerCheckMessages(s32 start) {
                 RuneCamActivate(2);
                 ActivateSpecialTrigger(0xFF, 0);
                 sumner_event_showitem = (u8 *)FindExit(0x803);
-                MBTreeSetAlpha((mbnode *)(s32)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
+                MBTreeSetAlpha((mbnode *)(sptr)((Item *)sumner_event_showitem)->objgrp.node, 0xFF, 1);
                 sumner_event_shownode = 0;
                 sumner_event_timer = 180;
                 sumner_event_flag = 136;
@@ -937,7 +945,7 @@ void TowerCheckMessages(s32 start) {
                 alpha = sumner_event_timer * 255 / 180;
                 MBTreeSetAlpha((mbnode *)sumner_event_shownode, alpha, 1);
                 if (sumner_event_showitem != NULL) {
-                    MBTreeSetAlpha((mbnode *)(s32)((Item *)sumner_event_showitem)->objgrp.node, alpha, 1);
+                    MBTreeSetAlpha((mbnode *)(sptr)((Item *)sumner_event_showitem)->objgrp.node, alpha, 1);
                 }
             }
             break;
@@ -1707,7 +1715,7 @@ void SumnerSpeechEnd(void) {
 
     if (SumnerGhostNode != 0) {
         AtreeDelete(&SumnerGhostAtree);
-        SumnerGhostNode = (u32)MBRemoveNode((mbnode *)SumnerGhostNode, 1);
+        SumnerGhostNode = (uptr)MBRemoveNode((mbnode *)SumnerGhostNode, 1);
     }
     TriggerCameraEnd();
     sumner_cam_active = 0;
@@ -1772,7 +1780,7 @@ void SumnerSpeechEnd(void) {
             }
             WindowCamActivate(0);
             if ((obj = (worldobj *)FindWorldObject("L1XPLIGHTRAY01")) != NULL) {
-                MBTreeSetFlags((mbnode *)(s32)obj->nodeptr, 2, 0);
+                MBTreeSetFlags((mbnode *)(sptr)obj->nodeptr, 2, 0);
             }
             if (PlayerHasShard(-1, 0x1FE)) {
                 MBTreeSetAlpha(((Item *)FindExit(0x500))->objgrp.node, 0xFF, 1);
@@ -1865,7 +1873,7 @@ void SumnerInit(void) {
     void *h;
 
     SumnerAtree.root = (anode *)AtreeInit(AtreeMatch(item_anim, "GWIZ", 0), &SumnerAtree, 0, 0x800);
-    SumnerNode = (u32)MBNewNode((mbnode *)(s32)MBObjectParentNode, unitmat, 1);
+    SumnerNode = (uptr)MBNewNode((mbnode *)(sptr)MBObjectParentNode, unitmat, 1);
     MBNodeSetParent((mbnode *)SumnerAtree.root->node, (mbnode *)SumnerNode);
     if ((h = FindLookoutParam(0)) != 0) {
         CopyMat4((f32 *)h, (f32 *)SumnerNode);

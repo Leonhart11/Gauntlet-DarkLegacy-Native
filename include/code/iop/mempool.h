@@ -11,7 +11,7 @@ extern "C" {
  * Xbox _memblk names the corresponding fields addr/size, but its pointer type
  * does not establish a CPU-accessible pointer for this device-address pool. */
 typedef struct MemListNode {
-    u32 address;
+    uptr address;
     u32 size;
     struct MemListNode* prev;
     struct MemListNode* next;

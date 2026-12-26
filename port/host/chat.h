@@ -17,6 +17,8 @@ void chat_tick(void);                                               /* net_game.
 void chat_draw(void);                                               /* net_game.c, every frame: the window in play */
 void chat_room(int x, int y, int w, int h);                         /* options.c: the waiting room shows it here */
 
+int chat_right_corner(float w, float h);   /* gfx_gl.c: the chat's window in play is in the picture's upper right corner (w, h: shares of it) */
+
 int chat_typing(void);        /* a line is being written: the keyboard and mouse are the chat's */
 int chat_takes_keys(void);    /* pad.c: ... or the key that ended it is still held */
 int chat_clicked_away(void);  /* options.c: this frame's click is beside the waiting room's chat, so it is the menu's */

@@ -56,6 +56,7 @@
 #include "game/libc.h"
 #ifdef PLATFORM_PC
 #include "../../../port/host/net_game.h"
+#include "../../../port/host/lava.h"
 #include "../../../port/host/cols.h"
 int pc_join_waiting(int port);   /* controls.c: Start was pressed for a new player, who can't pick a hero yet */
 int pc_join_any(void);
@@ -826,6 +827,9 @@ void game_main(void)
     s32 lvl;
     s32 next;
     s32 all;
+#ifdef PLATFORM_PC
+    s32 given_up;   /* the level was not completed */
+#endif
     s32 c;
 
     frame_main++;
@@ -844,17 +848,17 @@ void game_main(void)
             int pc_pad_aim_notice(void);
             s32 note = pc_pad_aim_notice();
             gfx_hud_frame();   /* the status panels show: UI Scale applies to them */
-            if (note != 0) {   /* the aim-mode key was pressed: say which mode is on now */
+            if (note != 0 && !pc_cutscene()) {   /* the aim-mode key was pressed: say which mode is on now */
                 char* text = note == 1 ? "Cursor aim" : "Movement aim";
                 pc_draw_prompt(0.8f, 72, 24, 0, text);
             }
         }
-        if (game_mode & MODE_GROUP_GAME) {   /* Switch Device, or a lost controller: say how to go on */
+        if (game_mode & MODE_GROUP_GAME) {   /* Change Input, or a lost controller: say how to go on */
             int pc_pad_waiting(void);
             s32 wait = pc_pad_waiting();
             if (wait != 0) {
                 static char text[64];
-                sprintf(text, "Player %d press Start on a controller or Enter", (int)wait);
+                sprintf(text, "Player %d press Start, Enter or Left Click", (int)wait);
                 pc_draw_prompt(0.7f, game_mode != MG_PLAY || optmenu_active != 0 ? 6 : 100, 22, 0, text);
             } else if (game_mode == MG_PLAY && CurWorld == 13 && optmenu_active > 1) {   /* a page the new player does not close */
                 static char joins[64];
@@ -872,6 +876,13 @@ void game_main(void)
             pc_autosave_watch();
             pc_autosave_draw();
         }
+        {   /* a Steam Deck with the desktop's controls: they press keys, and X opens Steam's keyboard */
+            int pc_desktop_hint(void);
+            if (pc_desktop_hint() && !pc_cutscene()) {
+                pc_draw_prompt(0.6f, 6, 20, 0, "Steam's desktop controls are on");
+                pc_draw_prompt(0.6f, 26, 20, 0, "Hold the Menu button to change to game controls");
+            }
+        }
         pc_mouse();   /* every frame: keeps the pointer shown or hidden (menu_pc.c) */
         gfx_cursor_colour(pc_mouse_hero_colour());
     }
@@ -886,8 +897,8 @@ void game_main(void)
     if (quit_game && OptionsDone()) {
 #ifdef PLATFORM_PC
         if (game_mode == MG_PLAY && CurWorld == 13) {
-            void pc_autosave_level(void);
-            pc_autosave_level();   /* in a level the save stays as the level began (Quit Level gives the same) */
+            void pc_autosave_all(void);
+            pc_autosave_all();   /* in a level nothing is saved */
         }
         net_quit_game();
 #endif
@@ -1147,6 +1158,7 @@ void game_main(void)
             void pc_exit_jump_frame(void);   /* port/host/exitjump.c: to a hero who waits on the exit */
             pc_late_join_frame();
             pc_exit_jump_frame();
+            lava_frame();
             net_draw_away();
         }
 #endif
@@ -1184,6 +1196,10 @@ void game_main(void)
             net_level_over();
 #endif
             if (lvl == TowerWave) {
+#ifdef PLATFORM_PC
+                void pc_autosave_tower_left(void);
+                pc_autosave_tower_left();
+#endif
                 tower_model = -1;
                 select_model = -1;
                 titlescreen_model = -1;
@@ -1209,6 +1225,17 @@ void game_main(void)
                 }
             }
 #ifdef PLATFORM_PC
+            if (all && !quit_level && !net_guest() && net_level_won()) {
+                all = 0;   /* the host fell, a guest took the exit: it goes on as after any completed level */
+                for (i = 0; i < MAX_PLAYERS; i++) {
+                    players[i].exit_dest = net_target();   /* where next_world goes: what the others were told */
+                }
+            }
+            given_up = quit_level || ((all || (net_was_called_away() && c >= WORLD_OVERRIDE_BASE)) && !net_level_won());
+            if (given_up) {
+                void pc_level_given_up(void);
+                pc_level_given_up();
+            }
             if (net_was_called_away() && (all || c >= WORLD_OVERRIDE_BASE)) {   /* along with the host: that level is loaded, not
                                                                                    this one again (also with no hero playing yet) */
                 game_wave = net_target();
@@ -1247,7 +1274,8 @@ void game_main(void)
                 PlayersSetWaveFinished(PrevWorld, PrevLevel);
             }
 #ifdef PLATFORM_PC
-            if (c < 2 || c == 12 || c >= WORLD_OVERRIDE_BASE) {   /* not into a secret level or back from it: this level is only half done */
+            if (!given_up && !((PrevWorld == 5 || PrevWorld == 6) && PrevLevel == 0) &&   /* Skorne comes: they belong together */
+                (((c < 2 || c == 12) && PrevWorld != 12) || c >= WORLD_OVERRIDE_BASE)) {   /* not into a secret level or back from it: this level is only half done */
                 void pc_autosave_level(void);
                 pc_autosave_level();   /* before the results, the movie and the shop: whoever stops there keeps the level */
             }
@@ -1723,6 +1751,10 @@ void init_next_level(void)
             if (st == 1) {
                 player_store_in_save(p);
             } else if (st == 11) {
+#ifdef PLATFORM_PC
+                s32 pc_fallen_back(s32 pidx);
+                if (!pc_fallen_back(i))
+#endif
                 PlayerRestoreState(i);
                 player->state = one;
             }
@@ -1784,20 +1816,8 @@ void init_next_level(void)
                         player->save.saved = 0;
                     }
                 }
-#ifdef PLATFORM_PC
-                if (CurWorld != 12) {   /* a secret level: the one it is reached from is half done, and counts as finished already */
-                    void pc_autosave(s32 pidx);
-                    pc_autosave(i);   /* the hero's own save file, at once */
-                }
-#endif
             }
         }
-#ifdef PLATFORM_PC
-        {
-            void pc_autosave_stage(void);
-            pc_autosave_stage();
-        }
-#endif
         init_game_cam(0);
         ExitState = 0;
         GetRightPath();
@@ -1805,6 +1825,12 @@ void init_next_level(void)
         LoadStage();
         recorded_wave = -1;
     }
+#ifdef PLATFORM_PC
+    {
+        void pc_autosave_stage(s32 again);
+        pc_autosave_stage(reload);
+    }
+#endif
 
     BGMusicStart();
     SetPlayerWindows(0);

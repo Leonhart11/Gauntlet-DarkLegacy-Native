@@ -51,6 +51,7 @@
 #include "dolphin/mtx.h"
 #ifdef PLATFORM_PC
 #include "../../../port/host/net_game.h"
+#include "../../../port/host/tryout.h"
 #endif
 
 void InitDolphinHardware(void);
@@ -229,6 +230,9 @@ void main(void) {
         LogfilePrintf("Initializing the game...\n");
         game_init_data();
         LockModels(1);
+#ifdef PLATFORM_PC
+        pc_tryout_run();   /* port/host/tryout.c: started by the launcher for its small window, it stays there */
+#endif
         init_attract_mode(-1);
     }
     LogfilePrintf("Inital load done. MEM=%d\n", BytesFree());
@@ -324,6 +328,7 @@ void main(void) {
             }
             UpdateCompass();
 #ifdef PLATFORM_PC
+            pc_place_labels();
             net_frame_end();
 #endif
         }

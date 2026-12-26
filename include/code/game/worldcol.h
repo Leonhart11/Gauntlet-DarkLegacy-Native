@@ -65,9 +65,15 @@ extern u8 water_col[0x78];
 /* PC: worldcol.c reaches these through one block (WorldCollisionResult from
  * col_pos), so they live at fixed offsets in gWorldColBlock. */
 extern u8 gWorldColBlock[];
+#ifdef PC_PTR8 /* worldcol is 0x50 bytes there */
+#define wall_col (*(worldcol *)(gWorldColBlock + 0x060))
+#define floor_col (*(worldcol *)(gWorldColBlock + 0x0B0))
+#define water_col (*(u8(*)[0x80])(gWorldColBlock + 0x100))
+#else
 #define wall_col (*(worldcol *)(gWorldColBlock + 0x058))
 #define floor_col (*(worldcol *)(gWorldColBlock + 0x0A0))
 #define water_col (*(u8(*)[0x78])(gWorldColBlock + 0x0E8))
+#endif
 #endif
 
 BOOL CameraCollide(void* startp, void* endp);
@@ -78,7 +84,7 @@ s32 ExitCollisionEarly(void);
 s32 NextGrid(s32* gridx, s32* gridz, f32 dx, f32 dz, f32 slope, f32 rad);
 void CreateMat3Norm(f32 s, f32* m, f32* n);
 f32 PointLineColl(f32 *pt, f32 *linea, f32 *lineb, f32 *colpt);
-u32 WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col, s32 mask, s32 nocol);
+uptr WorldCollide(f32 rad, void* pstartp, void* pendp, f32* col, s32 mask, s32 nocol);
 
 /* Surface probes: each returns the surface hit (NULL for none) and fills the
  * matching record above. EnemyWallCollide and WeaponWallCollide take the radius

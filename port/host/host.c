@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
+#include "tryout.h"
+#include "lowmem.h"
 #include "settings.h"
 #include "online.h"
 #include "net.h"
@@ -17,6 +19,8 @@ static FILE* s_log;
 static LARGE_INTEGER s_freq, s_start;
 static int s_frame;
 static int s_last_mode = -1;
+static char s_crash_note[1200];   /* on_crash: what gdl_error.txt says besides the message, also without a log */
+extern int CurWorld, CurLevel;   /* gauntworld.c */
 extern int game_mode;   /* include/code/game/gamedefs.h */
 /* game state shown in the periodic headless status line */
 extern unsigned pbLoad, vb_elapsed;
@@ -61,10 +65,20 @@ void host_fatal(const char* fmt, ...) {
     vsnprintf(msg, sizeof msg, fmt, ap);
     va_end(ap);
     host_log("FATAL: %s\n", msg);
+    {   /* who gave up: exe offsets */
+        void* bt[16];
+        int i, n = RtlCaptureStackBackTrace(1, 16, bt, NULL);
+        for (i = 0; i < n; i++) host_log("  from 0x%X\n", (unsigned)((size_t)bt[i] - (size_t)GetModuleHandleA(NULL)));
+    }
+    if (pc_tryout()) {   /* the launcher says it */
+        tryout_error(msg);
+        ExitProcess(1);
+    }
     exe_dir(path, sizeof path);
     strcat(path, "gdl_error.txt");
     if ((f = fopen(path, "w")) != NULL) {
         fprintf(f, "%s\n", msg);
+        if (s_crash_note[0]) fprintf(f, "%s\n", s_crash_note);
         fclose(f);
     }
     /* may run before the command line is read (a start-up check in a constructor) */
@@ -76,6 +90,7 @@ void host_fatal(const char* fmt, ...) {
 
 void host_frame(void) {
     s_frame++;
+    low_tick();
     if (game_mode != s_last_mode) {
         host_log("frame %d: game_mode 0x%04X\n", s_frame, game_mode & 0xFFFF);
         s_last_mode = game_mode;
@@ -94,9 +109,9 @@ void host_frame(void) {
         void* bt[24];
         char line[400];
         int n = RtlCaptureStackBackTrace(0, 24, bt, NULL), i, len = 0;
-        unsigned base = (unsigned)GetModuleHandleA(NULL);
+        char* base = (char*)GetModuleHandleA(NULL);
         for (i = 0; i < n && len < 360; i++)
-            len += snprintf(line + len, sizeof(line) - len, " %X", (unsigned)bt[i] - base);
+            len += snprintf(line + len, sizeof(line) - len, " %llX", (unsigned long long)((char*)bt[i] - base));
         host_log("frame %d call stack (exe offsets):%s\n", s_frame, line);
     }
     if (g_host.headless && s_frame % 120 == 0)
@@ -110,24 +125,77 @@ void host_frame(void) {
     }
 }
 
+#ifdef _WIN64
+#define REG_IP Rip
+#define REG_BP Rbp
+#else
+#define REG_IP Eip
+#define REG_BP Ebp
+#endif
+
+/* into the crash note and the log */
+static void crash_note(const char* fmt, ...) {
+    size_t n = strlen(s_crash_note);
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(s_crash_note + n, sizeof s_crash_note - n, fmt, ap);
+    va_end(ap);
+    host_log("%s", s_crash_note + n);
+}
+
+#ifdef _WIN64
+/* the callers' offsets, from the tables Windows itself unwinds with (rbp is no frame chain in 64-bit code) */
+static void log_stack(CONTEXT* c, DWORD base) {
+    int i;
+    for (i = 0; i < 16 && c->Rip; i++) {
+        DWORD64 image, frame;
+        PVOID data;
+        PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c->Rip, &image, NULL);
+        if (f) RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, c->Rip, f, c, &data, &frame, NULL);
+        else if (IsBadReadPtr((void*)c->Rsp, 8)) break;
+        else { c->Rip = *(DWORD64*)c->Rsp; c->Rsp += 8; }
+        if (c->Rip) crash_note(" 0x%lX", (DWORD)c->Rip - base);
+    }
+}
+
+/* a thread that waits inside a system DLL can't always be unwound: everything on its stack that points into the
+   program's code (more than the real callers, in their order) */
+static void log_stack_words(DWORD64 rsp, DWORD base) {
+    BYTE* exe = (BYTE*)GetModuleHandleA(NULL);
+    DWORD64 code = (DWORD64)exe + 0x1000, end = code + ((IMAGE_NT_HEADERS*)(exe + ((IMAGE_DOS_HEADER*)exe)->e_lfanew))->OptionalHeader.SizeOfCode;
+    DWORD64* p = (DWORD64*)rsp;
+    int n = 0, i;
+    host_log("\non the stack:");
+    for (i = 0; i < 4096 && n < 40 && !IsBadReadPtr(p + i, 8); i++)
+        if (p[i] > code && p[i] < end) {
+            host_log(" 0x%lX", (DWORD)p[i] - base);
+            n++;
+        }
+}
+#endif
+
 /* A crash: the address (and its offset in the program, for llvm-addr2line on the .exe) and a short stack walk */
 static LONG WINAPI on_crash(EXCEPTION_POINTERS* e) {
     DWORD code = e->ExceptionRecord->ExceptionCode;
-    DWORD eip = e->ContextRecord->Eip, ebp = e->ContextRecord->Ebp;
-    DWORD base = (DWORD)GetModuleHandleA(NULL);
+    DWORD_PTR eip = e->ContextRecord->REG_IP, ebp = e->ContextRecord->REG_BP;
+    DWORD_PTR base = (DWORD_PTR)GetModuleHandleA(NULL);
     int i;
-    host_log("CRASH: exception 0x%08lX at 0x%08lX (exe+0x%lX)", code, eip, eip - base);
+    s_crash_note[0] = 0;
+    host_log("CRASH: exception 0x%08lX at 0x%08llX (exe+0x%llX)", code, (unsigned long long)eip, (unsigned long long)(eip - base));
     if (code == EXCEPTION_ACCESS_VIOLATION)
-        host_log(" %s 0x%08lX", e->ExceptionRecord->ExceptionInformation[0] ? "writing" : "reading",
-                 (DWORD)e->ExceptionRecord->ExceptionInformation[1]);
-    host_log("\nstack (exe offsets):");
-    for (i = 0; i < 16 && ebp && !IsBadReadPtr((void*)ebp, 8); i++) {
-        DWORD ret = ((DWORD*)ebp)[1];
-        host_log(" 0x%lX", ret - base);
-        ebp = ((DWORD*)ebp)[0];
+        crash_note(" %s 0x%08llX", e->ExceptionRecord->ExceptionInformation[0] ? "writing" : "reading",
+                 (unsigned long long)e->ExceptionRecord->ExceptionInformation[1]);
+    crash_note("\nstack (exe offsets):");
+#ifdef _WIN64
+    { CONTEXT c = *e->ContextRecord; log_stack(&c, base); }
+#else
+    for (i = 0; i < 16 && ebp && !IsBadReadPtr((void*)ebp, 2 * sizeof(void*)); i++) {
+        crash_note(" 0x%llX", (unsigned long long)(((DWORD_PTR*)ebp)[1] - base));
+        ebp = ((DWORD_PTR*)ebp)[0];
     }
-    host_log("\nframe %d, game_mode 0x%04X\n", s_frame, game_mode & 0xFFFF);
-    host_fatal("The game stopped because of an error (exception 0x%08lX at exe+0x%lX).", code, eip - base);
+#endif
+    crash_note("\nframe %d, %.0f s, game_mode 0x%04X, world %d level %d, built " __DATE__ " " __TIME__ "\n", s_frame, host_seconds(), game_mode & 0xFFFF, CurWorld, CurLevel);
+    host_fatal("The game stopped because of an error (exception 0x%08lX at exe+0x%llX).", code, (unsigned long long)(eip - base));
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -141,17 +209,21 @@ static DWORD WINAPI watchdog(LPVOID unused) {
         if (++still < 15) continue;
         {
             CONTEXT c;
-            DWORD base = (DWORD)GetModuleHandleA(NULL), ebp;
+            DWORD_PTR base = (DWORD_PTR)GetModuleHandleA(NULL), ebp;
             int i;
             SuspendThread(s_main_thread);
             c.ContextFlags = CONTEXT_FULL;
             GetThreadContext(s_main_thread, &c);
-            host_log("HANG: no frame for 15 s at frame %d, game_mode 0x%04X; game thread at exe+0x%lX\nstack (exe offsets):",
-                     s_frame, game_mode & 0xFFFF, c.Eip - base);
-            for (ebp = c.Ebp, i = 0; i < 16 && ebp && !IsBadReadPtr((void*)ebp, 8); i++) {
-                host_log(" 0x%lX", ((DWORD*)ebp)[1] - base);
-                ebp = ((DWORD*)ebp)[0];
+            host_log("HANG: no frame for 15 s at frame %d, game_mode 0x%04X; game thread at 0x%08llX (exe+0x%llX)\nstack (exe offsets):",
+                     s_frame, game_mode & 0xFFFF, (unsigned long long)c.REG_IP, (unsigned long long)(c.REG_IP - base));
+#ifdef _WIN64
+            { DWORD64 rsp = c.Rsp; log_stack(&c, base); log_stack_words(rsp, base); }
+#else
+            for (ebp = c.REG_BP, i = 0; i < 16 && ebp && !IsBadReadPtr((void*)ebp, 2 * sizeof(void*)); i++) {
+                host_log(" 0x%llX", (unsigned long long)(((DWORD_PTR*)ebp)[1] - base));
+                ebp = ((DWORD_PTR*)ebp)[0];
             }
+#endif
             host_log("\n");
             if (s_log) fclose(s_log);
             gamepad_rumble_all_off();
@@ -162,6 +234,10 @@ static DWORD WINAPI watchdog(LPVOID unused) {
 }
 
 void host_exe_dir(char* out, int size) { exe_dir(out, size); }
+unsigned host_seed(void) { return g_host.seed; }
+/* a -seed run at full speed: the game's clock counts frames, so that it goes the same way on every machine, and waits as
+   many frames as it should; two copies that play together run in real time (-pace) */
+int host_test_clock(void) { return g_host.seed && g_host.headless && !g_host.pace && !g_host.net_join[0]; }
 extern int g_coop_test_movies, game_mode;
 int pc_skip_movies(void) { return g_host.nomovies && !(g_coop_test_movies && game_mode == 0x400E); }
 
@@ -181,10 +257,17 @@ __attribute__((constructor)) static void host_init(void) {
     for (i = 1; wargv && i < argc; i++) {
         WideCharToMultiByte(CP_UTF8, 0, wargv[i], -1, arg, sizeof arg, NULL, NULL);
         if (!strcmp(arg, "-headless")) g_host.headless = 1;
+        else if (!strcmp(arg, "-nogl")) g_host.nogl = 1;
+        else if (!strcmp(arg, "-seed") && i + 1 < argc) g_host.seed = (unsigned)_wtoi(wargv[++i]);
+        else if (!strcmp(arg, "-handheld")) g_host.handheld = 1;
         else if (!strcmp(arg, "-log")) g_host.log = 1;
         else if (!strcmp(arg, "-wav")) g_host.wav = 1;
         else if (!strcmp(arg, "-nomovies")) g_host.nomovies = 1;
         else if (!strcmp(arg, "-pace")) g_host.pace = 1;
+        else if (!strcmp(arg, "-tryout") && i + 1 < argc) {
+            WideCharToMultiByte(CP_UTF8, 0, wargv[++i], -1, arg, sizeof arg, NULL, NULL);
+            tryout_open(arg);
+        }
         else if (!strcmp(arg, "-padtest")) g_host.padtest = 1;
         else if (!strcmp(arg, "-fxlog")) g_host.fxlog = 1;
         else if (!strcmp(arg, "-menulog")) g_host.menulog = 1;
@@ -259,6 +342,7 @@ __attribute__((constructor)) static void host_init(void) {
              file_exists(probe) ? "" : " (check.txt NOT found)");
     host_log("headless %d, frames %d\n", g_host.headless, g_host.frames);
     SetUnhandledExceptionFilter(on_crash);
+    low_report("start");
     if (g_host.headless) {
         DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &s_main_thread, 0, FALSE,
                         DUPLICATE_SAME_ACCESS);

@@ -38,7 +38,8 @@ void wait_vb(int cnt);
 u8* GetHiMemCacheTop(void);
 void FreeHiMem(void);
 
-/* WAD chunk tables */
+/* WAD chunk tables: {file, number of entries, entries} */
+typedef sptr MBWAD[3];
 void* MBGetFromWad(void* wad, u32 tag, s32* length);
 u8 MBSetupWad(void* wad, char* base);
 

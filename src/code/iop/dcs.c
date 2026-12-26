@@ -14,6 +14,9 @@
 #include "code/game/dcs_ps2.h"
 #include "code/fakeps2/fakelib.h"
 #include "game/libc.h"
+#ifdef PLATFORM_PC
+#include "dolphin/os.h"
+#endif
 
 /* code/iop/bank.c; defined with one parameter, called with two (see code/iop/bank.h). */
 s32 BankLoad(FILEBUF_OPEN* open, s32 mode);
@@ -57,6 +60,13 @@ ADSTREAM* ads;
 u32 gDcsCommand;
 u8 sWorkerThreadCreated;
 
+
+#ifdef PC_PTR8
+extern const void* pc_dcs_address; /* dcs_ps2.c: the address that goes with the request */
+#define DCS_REQUEST_ADDRESS(input) ((void*)pc_dcs_address)
+#else
+#define DCS_REQUEST_ADDRESS(input) ((void*)(input)[0])
+#endif
 
 /* input[n] of a request, addressed as a byte offset ((n) * 4 from input).
  * Needed in request 17: input[index + 1] (or *(input + index + 1),
@@ -173,6 +183,9 @@ void IOPWorkerThread(void)
 static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* output)
 {
     s32 resultIndex;
+#ifdef PLATFORM_PC
+    BOOL pc_sound_lock;
+#endif
     u32 index;
     s32 i;
     s32 value;
@@ -219,7 +232,7 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
         break;
 
     case 4:
-        memcpy(file, (void*)input[0],
+        memcpy(file, DCS_REQUEST_ADDRESS(input),
                input[1] < 240 ? input[1] : 240);
         strcpy(path, "/gauntlet/");
         strcat(path, file);
@@ -258,6 +271,10 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
         /* one chained assignment: two statements (either order) change the code */
         index = resultIndex = 0;
         output[0] = 0;
+#ifdef PLATFORM_PC
+        /* the voices run on the audio thread, which must not see one half changed */
+        pc_sound_lock = OSDisableInterrupts();
+#endif
         while (index < 32 && (opcode = input[index]) != 0) {
             switch (opcode) {
             case 0x55AA:
@@ -329,14 +346,23 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
                 break;
             }
         }
+#ifdef PLATFORM_PC
+        OSRestoreInterrupts(pc_sound_lock);
+#endif
         break;
 
     case 13:
+#ifdef PLATFORM_PC
+        pc_sound_lock = OSDisableInterrupts();
+#endif
         VoiceStop(0xFFFFFF);
+#ifdef PLATFORM_PC
+        OSRestoreInterrupts(pc_sound_lock);
+#endif
         break;
 
     case 8:
-        memcpy(file, (void*)input[0],
+        memcpy(file, DCS_REQUEST_ADDRESS(input),
                input[1] < 240 ? input[1] : 240);
         strcpy(path, "/gauntlet/");
         strcat(path, file);
@@ -376,7 +402,11 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
             if (ads != 0) {
                 AdsSetVolume(ads, 0x1FFF1FFF);
                 fileopen.pathname = 0;
+#ifdef PC_PTR8 /* the movie player only keeps it */
+                output[0] = FileBufStart(&fileopen) != 0;
+#else
                 output[0] = (s32)FileBufStart(&fileopen) + 0x40;
+#endif
             } else {
                 output[0] = -4;
             }
@@ -386,7 +416,7 @@ static inline void IOPHandleAudioRequestImpl(u32 request, s32* input, s32* outpu
     case 23:
         output[0] = 0;
         if (ads != 0) {
-            output[0] = AdsPutBuffer(ads, (u8*)input[0], input[1], 0);
+            output[0] = AdsPutBuffer(ads, (u8*)DCS_REQUEST_ADDRESS(input), input[1], 0);
         }
         break;
 

@@ -8,6 +8,9 @@ extern "C" {
 
 typedef struct HostConfig {
     int headless;        /* -headless: no window, no sound, no waiting for the screen */
+    int nogl;            /* -nogl: with -headless, the graphics driver is not touched at all (nothing is drawn) */
+    unsigned seed;       /* -seed N: the random numbers start from N instead of the clock (tests) */
+    int handheld;        /* -handheld: as on a Steam Deck, the keys and mouse belong to the built-in controller's player (pad.c) */
     int frames;          /* -frames N: quit after N frames (0: run until closed) */
     int log;             /* -log, or Logs=1: write gdl.log beside the program */
     char game_dir[512];  /* -game <dir>: the disc's files (the folder that holds gauntlet/ and check.txt) */
@@ -45,6 +48,7 @@ void host_fatal(const char* fmt, ...);   /* writes gdl_error.txt and the log, sh
 void host_frame(void);                   /* once per finished frame (DEMOSwapBuffers) */
 double host_seconds(void);               /* time since start-up */
 int host_frame_number(void);
+int host_test_clock(void);         /* the game's clock counts frames (a -seed run) */
 void host_exe_dir(char* out, int size);  /* the program's folder, with a trailing backslash */            /* frames finished so far */
 
 #ifdef __cplusplus

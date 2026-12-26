@@ -40,6 +40,7 @@ extern s32 item_model2;
 #include "party.h"
 #include "net.h"
 #include "net_game.h"
+#include "lava.h"
 #include "online.h"
 #include "chat.h"
 #include "host.h"
@@ -64,7 +65,7 @@ int controls_pad_hero(int pad);
 #define FAR_DIST 50.0f      /* heroes of another PC this far away have enemies of their own */
 #define SNAPSHOT_TIME 0.05  /* the host's enemies are sent this often */
 #define KILL_TIME 1.5       /* a guest's kill the host does not know of after this long did not happen */
-/* a hero's fighting buttons; the item bar and the menus stay with their owner */
+/* a hero's fighting buttons; the item bar (sent as it looks, MMoveBar) and the menus stay with their owner */
 #define ACTION_BITS 0x3FEFF
 
 /* ---- messages ---- */
@@ -75,11 +76,12 @@ enum {
     K_BOUND,   /* from here on they belong to the level they were sent in */
     K_HIT, K_CHIT, K_SHOT,
     K_LOGGED,  /* ... and from here on somebody who joins later needs them too */
-    K_OPEN, K_DOOR, K_GOLD, K_GRAB, K_DAMAGE, K_TRIGGER, K_GONE, K_WAKE, K_NEW, K_BAG, K_THROWN
+    K_OPEN, K_DOOR, K_GOLD, K_GRAB, K_DAMAGE, K_TRIGGER, K_GONE, K_WAKE, K_NEW, K_BAG, K_THROWN,
+    K_LAVA     /* not kept for somebody who joins later: it lands before they are there. New kinds go last, the numbers stay */
 };
 #pragma pack(push, 1)
 typedef NetHead Head;
-/* from: the level this one is left from, when everybody goes there together (0: come at once); quit: given up from the menu */
+/* from: the level this one is left from, when everybody goes there together (0: come at once); quit: 1 given up from the menu, 2 everybody fell */
 typedef struct { Head h; u16 from; u8 quit; s8 quest; s32 wave; u32 seed; u8 party, revive, shared_loot, shared_xp, veteran, hero_collision, multiplayer; NetProgress progress;
     s32 back_wave; u8 back_hero; f32 back[3]; } MLevel;   /* a secret level: where it was entered from; and on the way back */
 typedef struct {
@@ -94,6 +96,7 @@ typedef struct { Head h; f32 amount; s32 sound, type; f32 dir[3]; u8 has_dir; } 
 typedef struct { Head h; f32 amount; } MAmount;
 typedef struct { Head h; s32 sound; u8 vol, pri; } MSound;
 typedef struct { Head h; u8 gain; u16 index; } MGain;
+typedef struct { Head h; f32 from[3], to[3], flight; } MLava;
 /* a guest: how many slots it needs for friends beside it, and which it gives back (bits); the host: who has which slot */
 typedef struct { Head h; u8 want, back, owner[8]; } MSeat;
 /* a guest says what it shows (a: its heroes, b: those who want to skip; bits); the host how it goes (a of b want to skip) */
@@ -114,6 +117,7 @@ typedef struct {
     u32 levels, edges[EDGES];
     f32 joyang, joymag, fireang, firemag, camyaw, mouseyaw;
 } MMove;
+typedef struct { MMove m; u8 bar; } MMoveBar;   /* since beta5, at the end: beta3 and beta4 take only the MMove and pass all of it on */
 typedef struct { Head h; u32 clock; u8 used[16]; u8 n; } MEnemies;
 typedef struct { u8 slot, gen, type, level, state, action, ai, alpha; u16 yaw, health; f32 pos[3]; } EnemyInfo;
 typedef struct { Head h; u8 critter, part, gen, audio, has_dir; s16 hitnode; f32 amount; u32 type; f32 dir[3]; } MCHit;
@@ -145,7 +149,7 @@ static s32 s_target_wave = -1;
 static int s_announced;          /* host: s_target is where everybody goes next, not begun yet */
 static u16 s_from;               /* guest: the level s_target is reached from by its exit */
 static int s_quest = -1;         /* the hero who brings the boss weakener to s_target */
-static int s_quit;               /* ... given up from the host's menu */
+static int s_quit;               /* ... 1 given up from the host's menu, 2 everybody fell */
 static double s_called_at;       /* ... since when */
 static int s_resuming;           /* back in the level s_target after a menu screen: s_log is done again */
 static int s_replaying;
@@ -171,6 +175,7 @@ typedef struct {
     MHero hero;
     int puppet;                  /* stands in this PC's level */
     MMove m;
+    u8 bar;                      /* what stands in their item bar (player.c pc_item_bar); 0 from an older version */
     double at;                   /* when m came, 0 never */
     MPage page;
     double page_at;              /* when page came, 0 never */
@@ -374,9 +379,16 @@ static int draw_line(int row, const char* text) {   /* returns the rows it takes
 
 static const char* load_text(void);
 static void draw_notes(void) {
-    static double alone_since;
-    double now = host_seconds();
+    static double alone_since, before;
+    double now = host_seconds(), gone = now - before;
     int i, row = 0, seen = 0;
+    before = now;
+    if (pc_cutscene()) {   /* they wait, and keep the time they have left */
+        for (i = 0; i < NOTES; i++)
+            if (now - gone < s_note[i].until) s_note[i].until += gone;
+        alone_since = now;
+        return;
+    }
     if (on_pages()) return;
     if (net_state() == NET_JOINING) row += draw_line(row, "Connecting to the host");
     for (i = 0; i < NPLAYERS; i++) seen |= s_h[i].puppet;
@@ -563,7 +575,8 @@ static u32 progress_sum(const Player* p) {
 
 void pc_hero_gains(s32 pidx, s32 kind, s32 idx);   /* tower.c */
 void pc_autosave(s32 pidx);                        /* player.c */
-void pc_autosave_kept(s32 pidx);
+s32 pc_in_level(void);
+s32 pc_level_was_failed(void);
 
 static void test_own(const char* when);
 static void gain(int kind, int index) {
@@ -587,10 +600,38 @@ static void gain(int kind, int index) {
     default: return;
     }
     for (i = 0; i < NPLAYERS; i++)
-        if ((net_local(i) && (s_members & (1 << i))) || (s_h[i].puppet && !s_h[i].hero.sumner)) pc_hero_gains(i, kind, index);   /* the others' heroes for the pop-up; their own PC keeps the count */
+        if ((net_local(i) && (s_members & (1 << i)) && s_loaded != 0 && !pc_level_was_failed()) ||   /* whoever gave the level up gets nothing more of it */
+             (s_h[i].puppet && !s_h[i].hero.sumner)) pc_hero_gains(i, kind, index);   /* the others' heroes for the pop-up; their own PC keeps the count */
     if (s_members && s_save_at == 0.0) s_save_at = host_seconds() + 2.0;
     test_own("after a find");
     host_log("online: found together: kind %d, %X%s\n", kind, index, s_members ? "" : " (not here yet: not ours)");
+}
+
+/* ---- a level that is not completed leaves the party what it had before it (player.c does this PC's own heroes) ---- */
+static NetProgress s_began;
+void net_level_began(void) { s_began = s_progress; }
+static s16 less(s16 a, s16 b) { return a < 0 ? b : b < 0 ? a : a < b ? a : b; }
+void net_level_failed(void) {
+    int i, k;
+    if (!net_on() || net_guest()) return;
+    for (i = 0; i < NPLAYERS; i++) {   /* what is known here of the others, until they say it themselves in the tower */
+        MHero* h = &s_h[i].hero;
+        PlayerCharSave* c = &h->save.stuff[h->character];
+        if (net_local(i) || !s_h[i].known) continue;
+        for (k = 0; k < 14; k++) h->save.waves[h->character][k] &= s_began.waves[k];
+        for (k = 0; k < 9; k++) c->crystals[k] = less(c->crystals[k], s_began.crystals[k]);
+        for (k = 0; k < 3; k++) c->garg_items[k] = less(c->garg_items[k], s_began.garg_items[k]);
+        c->shards &= s_began.shards;
+        c->runes &= s_began.runes;
+        c->legend_items &= s_began.legend_items;
+        h->shards &= s_began.shards;
+        h->runes &= s_began.runes;
+    }
+}
+/* this PC's heroes all fell or were still on their way, and the others took the exit */
+int net_level_won(void) {
+    if (!net_guest()) return net_on() && s_announced && !s_quit;
+    return s_loaded != 0 && s_target != s_loaded && s_from == s_loaded && !s_quit;
 }
 
 static void tell_gain(int kind, int index) {
@@ -634,20 +675,15 @@ static void test_own(const char* when) {
     }
 }
 
-static void save_heroes(int last) {
+static void save_heroes(void) {
     int i;
     s_save_at = 0.0;
-    if (game_mode == MG_PLAYER_SELECT) return;
+    if (game_mode == MG_PLAYER_SELECT || pc_in_level()) return;   /* a level is saved once it is completed */
     for (i = 0; i < NPLAYERS; i++) {
         Player* p = &players[i];
         if (!(s_members & (1 << i)) || !(active_players & (1 << i)) || p->state == 0 || p->state == 2 || p->state == 3 || is_sumner(p)) continue;
-        if (game_mode == MG_PLAY && CurWorld != 13) {   /* in a level: what Quit Level would leave them with (Quit Game gives the same) */
-            pc_autosave_kept(i);
-            continue;
-        }
         if (p->state == FALLEN || p->state == DYING_HERO || p->health <= 0.0f) {
-            if (!last) continue;   /* they come back in the tower, and are saved there */
-            PlayerRestoreState(i);
+            continue;   /* what they keep is in their file already (pc_autosave_level) */
         }
         pc_autosave(i);
     }
@@ -757,6 +793,7 @@ static void puppet_add(int num, int with_us) {   /* with_us: at the start of the
     p->health = h->m.health > 1.0f ? h->m.health : 1.0f;
     if (with_us) {
         memset(&h->m, 0, sizeof h->m);
+        h->bar = 0;
         h->m.state = 1;
         h->m.health = p->health;
         memcpy(h->m.pos, p->pos, 12);
@@ -840,6 +877,7 @@ static void puppets_frame(void) {
     }
 }
 
+int pc_item_bar(int num);   /* player.c */
 /* this PC's heroes, every frame */
 static void send_moves(void) {
     double now = host_seconds();
@@ -849,6 +887,7 @@ static void send_moves(void) {
         Player* p = &players[i];
         PLAYERCONTROL* c = &PlayerControl[i];
         MMove m;
+        MMoveBar mb;
         Stats s;
         const f32* cam;
         u32 e;
@@ -899,11 +938,15 @@ static void send_moves(void) {
         m.camyaw = atan2(cam[8], cam[10]) + PI;
         m.mouse = (u8)pc_mouse_aimed[i];
         m.mouseyaw = pc_mouse_world_yaw[i];
-        net_send_quick(net_guest() ? 0 : -1, &m, sizeof m);
+        mb.m = m;
+        mb.bar = (u8)pc_item_bar(i);
+        net_send_quick(net_guest() ? 0 : -1, &mb, sizeof mb);
     }
 }
 
-static void got_move(const MMove* m) {
+int net_item_bar(int num) { return net_remote(num) && s_h[num].puppet ? s_h[num].bar : 0; }
+
+static void got_move(const MMove* m, int bar) {
     Hero* h = &s_h[m->h.slot];
     f32 dt;
     int k, jump;
@@ -917,6 +960,7 @@ static void got_move(const MMove* m) {
     }
     if (m->joymag < 0.1f && h->m.joymag < 0.1f) h->vel[0] = h->vel[1] = h->vel[2] = 0.0f;
     h->m = *m;
+    h->bar = (u8)bar;
     h->at = host_seconds();
 }
 
@@ -1234,7 +1278,9 @@ static void announce(s32 wave, int quit) {
     load_expect();
     new_target(wave);
     s_announced = 1;
+    s_quit = quit;
     collect_progress();
+    if (quit && game_wave != TowerWave) s_progress = s_began;
     level_message(&m);
     m.from = s_loaded;
     m.quit = (u8)quit;
@@ -1252,7 +1298,7 @@ void net_leaving(int dest) {
     announce(wave, 0);
 }
 void net_quit_level(void) { announce(TowerWave, 1); }
-void net_level_ends(void) { announce(TowerWave, 0); }   /* nobody is left standing: no exit was taken */
+void net_level_ends(void) { announce(TowerWave, game_wave != TowerWave ? 2 : 0); }   /* nobody is left standing: no exit was taken */
 
 int net_guest_wave(int wave) {   /* gamemain.c next_world: a guest goes where the host is by now */
     return net_guest() && s_target != 0 ? s_target_wave : wave;
@@ -2494,6 +2540,15 @@ void net_item_thrown(struct item* item, const float* vel) {
     memcpy(m.vel, vel, 12);
     tell(&m, sizeof m);
 }
+void net_lava(const float* from, const float* to, float flight) {
+    MLava m;
+    if (!net_on() || net_guest() || !s_ready) return;
+    head(&m.h, K_LAVA, 0);
+    memcpy(m.from, from, 12);
+    memcpy(m.to, to, 12);
+    m.flight = flight;
+    net_send(-1, &m, sizeof m);
+}
 void net_trigger(struct item* item, int daction, int state, int flags, int camera) {
     struct worldobj* t = item->data.trigger.target;
     MTrigger m;
@@ -2651,7 +2706,7 @@ static void apply_item(const Head* h, int size) {
             item->minoff = 0;
             MBTreeClearFlags(item->objgrp.node, 2, 0);
             memcpy(item->objgrp.worldmat[3], pos, 12);
-            PlaceItem(item);
+            pc_place_dropped(item);
             break;
         }
         item->minoff = 10;
@@ -2689,6 +2744,16 @@ static void apply_level_event(int peer, const Head* h, int size) {
             memcpy(to, m->to, 12);
             memcpy(from, m->from, 12);
             EnemyStartMissile(&enemies[m->enemy], to, from, m->shot);
+        }
+        break;
+    }
+    case K_LAVA: {
+        const MLava* m = (const MLava*)h;
+        if (net_guest() && size >= (int)sizeof *m) {
+            f32 from[3], to[3];
+            memcpy(from, m->from, 12);
+            memcpy(to, m->to, 12);
+            lava_throw(from, to, m->flight);
         }
         break;
     }
@@ -2793,6 +2858,7 @@ static void got_message(int peer, const u8* data, int size) {
     if (h->kind > K_BOUND) {
         if (h->seq != s_target && (h->seq != s_loaded || !s_ready || game_mode != MG_PLAY)) return;
         if (!s_ready || s_loaded != h->seq || game_mode != MG_PLAY || s_resuming) {
+            if (h->kind == K_LAVA) return;
             keep(&s_pend, &s_pend_size, &s_pend_cap, data, size);
             return;
         }
@@ -2937,7 +3003,7 @@ static void receive(void) {
         const Head* h = (const Head*)buf;
         if (size < (int)sizeof *h || h->slot >= NPLAYERS) continue;
         if (h->kind == Q_HERO && size >= (int)sizeof(MMove) && (net_guest() || net_owner(h->slot) == peer)) {
-            got_move((const MMove*)buf);
+            got_move((const MMove*)buf, size >= (int)sizeof(MMoveBar) ? ((const MMoveBar*)buf)->bar : 0);
             if (!net_guest()) {
                 int p;
                 for (p = 1; p < NET_PEERS; p++)
@@ -3049,7 +3115,7 @@ void net_input(void) {
     if (!net_on()) {
         if (s_was_on) {   /* the level goes on here alone */
             for (i = 0; i < NPLAYERS; i++) puppet_remove(i, "connection lost");
-            save_heroes(0);
+            save_heroes();
             s_members = 0;
             coop_settings_load();
             s_loaded = s_target = s_from = 0;
@@ -3120,10 +3186,10 @@ void net_play_frame(void) {
     }
     if (net_guest() && s_target != 0 && s_loaded == 0) take_tower();
     if (net_guest() && s_target != 0 && s_loaded != s_target && skip_wave == 0 && start_of_stage == 0 && end_of_stage == 0 &&
-        cam_wait == 0 && s_from == s_loaded && s_loaded != 0 && host_seconds() - s_called_at < 4.0 &&
-        !SECRET(s_target_wave) && !SECRET(game_wave)) {
-        if (s_quit && !quit_level) {
-            host_log("online: the host gave the level up\n");
+        cam_wait == 0 && s_from == s_loaded && s_loaded != 0 && ((s_quit && game_wave != TowerWave) || (host_seconds() - s_called_at < 4.0 &&
+        !SECRET(s_target_wave) && !SECRET(game_wave)))) {
+        if (!quit_level && game_wave != TowerWave && (s_quit == 1 || (s_quit && host_seconds() - s_called_at >= 4.0))) {   /* 2: this PC sees it too by then */
+            host_log("online: the level is given up\n");
             quit_level = 1;
         }
     } else if (net_guest() && s_target != 0 && s_loaded != s_target && skip_wave == 0 && quit_level == 0 && start_of_stage == 0 &&
@@ -3145,7 +3211,7 @@ void net_play_frame(void) {
         s_called_away = 1;
     }
     puppets_frame();
-    if (s_save_at != 0.0 && host_seconds() > s_save_at && in_level()) save_heroes(0);
+    if (s_save_at != 0.0 && host_seconds() > s_save_at && in_level()) save_heroes();
 }
 
 static void test_log(void) {
@@ -3332,10 +3398,19 @@ static void test_item(void) {
         }
     }
     if (frames != g_coop_test_item) return;
+    for (i = 0; i < NPLAYERS; i++)   /* the friends on this PC: two items for their item bars */
+        if (i != net_first_slot() && net_local(i) && players[i].state == 1) {
+            PlayerAddPowerup(&players[i], 5, 0x20000000, 0.0f, 100.0f);
+            PlayerAddPowerup(&players[i], 9, 1, 0.0f, 60.0f);
+        }
     PlayerAddPowerup(p, 6, 0x20000, 0.0f, 300.0f);
     PlayerAddPowerup(p, 9, 0x80, 0.0f, 200.0f);
     PlayerAddPowerup(p, 5, 0x20000000, 0.0f, 100.0f);
     PlayerAddPowerup(p, 9, 1, 0.0f, 60.0f);
+    if (g_coop_test_item % 10 == 7) {   /* as many as fit */
+        static const u32 more[7][2] = {{5, 1}, {5, 0x10000000}, {6, 0x80000}, {9, 0x200000}, {9, 2}, {9, 0x10}, {9, 0x100}};
+        for (i = 0; i < 7; i++) PlayerAddPowerup(p, more[i][0], more[i][1], 0.0f, 45.0f + 30 * i);
+    }
     p->numpotions = 5;
     p->keys = 4;
     if (g_coop_test_level) coop_net_xp(net_first_slot(), 30000.0f);
@@ -3419,9 +3494,11 @@ static void tour_items(void) {
     }
 }
 
+extern s32 pc_quit_desktop;   /* options.c */
 void net_quit_game(void) {
     int i;
-    if (net_on()) save_heroes(1);
+    if (net_on()) save_heroes();
+    if (pc_quit_desktop) host_quit();   /* says goodbye to the others and takes the match off the list (online_exit) */
     s_members = 0;
     if (net_guest()) net_stop();
     for (i = 1; i < NET_PEERS && net_on(); i++)

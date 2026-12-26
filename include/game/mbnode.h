@@ -43,6 +43,9 @@ typedef struct mbnode {
     /* 0x74 */ struct mbnode* parent;
     /* 0x78 */ struct mbnode* child;
     /* 0x7C */ struct mbnode* next;
+#ifdef PC_PTR8
+    void* polys;                    /* PolyContext.node: a pointer doesn't fit in index */
+#endif
 } mbnode;                          /* sizeof == 0x80 */
 
 #ifdef __MWERKS__

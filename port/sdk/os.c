@@ -7,12 +7,13 @@
 #include "types.h"
 #include <dolphin/os.h>
 #include "../host/host.h"
+#include "../host/lowmem.h"
 
 /* ---- heap ----
  * The game asks how much its heap holds (OSCheckHeap) and takes nearly all of it for its own allocator
  * (InitMemHandler in ml_mem.c). The GameCube had 24 MB; after the program, the frame buffers and the SDK's
  * own buffers about 20 MB were left, and the PC
- * adds 28 MB for the longer lists more enemies need and the models of players 5 to 8. Allocations come from the C library. */
+ * adds 28 MB for the longer lists more enemies need and the models of players 5 to 8. */
 #define PC_HEAP_FREE 0x03000000
 
 OSHeapHandle OSCreateHeap(void* start, void* end) { return 0; }
@@ -26,12 +27,11 @@ s32 OSCheckHeap(OSHeapHandle heap) { return PC_HEAP_FREE; }
 
 void* OSAllocFromHeap(OSHeapHandle heap, u32 size) {
     /* 32-byte aligned as on the GameCube, zeroed so nothing depends on leftover data */
-    void* p = _aligned_malloc(size ? size : 1, 32);
-    if (p) memset(p, 0, size);
-    else host_log("OSAllocFromHeap: out of memory (%u bytes)\n", size);
+    void* p = low_alloc(size);
+    if (!p) host_log("OSAllocFromHeap: out of memory (%u bytes)\n", size);
     return p;
 }
-void OSFreeToHeap(OSHeapHandle heap, void* ptr) { _aligned_free(ptr); }
+void OSFreeToHeap(OSHeapHandle heap, void* ptr) { low_free(ptr); }
 
 /* ---- data cache: nothing to do on a PC ---- */
 void DCFlushRange(void* addr, u32 nBytes) {}
@@ -43,6 +43,10 @@ void DCStoreRange(void* addr, u32 nBytes) {}
 OSTime OSGetTime(void) {
     static LARGE_INTEGER freq;
     LARGE_INTEGER t;
+    if (host_test_clock()) { /* 34 ms a frame, and a little for each look, so that waiting for a time ends */
+        static OSTime looks;
+        return ((OSTime)host_frame_number() * 34000 + ++looks * 50) * TIMEBASE_HZ / 1000000;
+    }
     if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&t);
     /* split to keep the multiplication in range */
@@ -71,7 +75,7 @@ BOOL OSRestoreInterrupts(BOOL level) {
 
 /* ---- mutexes and condition variables: Win32 ones, kept in the first word of the SDK's structures ---- */
 void OSInitMutex(OSMutex* mutex) {
-    CRITICAL_SECTION* cs = (CRITICAL_SECTION*)malloc(sizeof *cs);
+    CRITICAL_SECTION* cs = (CRITICAL_SECTION*)low_alloc(sizeof *cs);
     InitializeCriticalSection(cs);
     memset(mutex, 0, sizeof *mutex);
     mutex->queue.head = (OSThread*)cs;
@@ -80,7 +84,7 @@ void OSLockMutex(OSMutex* mutex) { EnterCriticalSection((CRITICAL_SECTION*)mutex
 void OSUnlockMutex(OSMutex* mutex) { LeaveCriticalSection((CRITICAL_SECTION*)mutex->queue.head); }
 
 void OSInitCond(OSCond* cond) {
-    CONDITION_VARIABLE* cv = (CONDITION_VARIABLE*)malloc(sizeof *cv);
+    CONDITION_VARIABLE* cv = (CONDITION_VARIABLE*)low_alloc(sizeof *cv);
     InitializeConditionVariable(cv);
     cond->queue.head = (OSThread*)cv;
     cond->queue.tail = NULL;
@@ -102,7 +106,7 @@ BOOL OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* s
     PcThread* t = (PcThread*)calloc(1, sizeof *t);
     t->func = func;
     t->param = param;
-    t->handle = CreateThread(NULL, 256 * 1024, thread_entry, t, CREATE_SUSPENDED, NULL);
+    t->handle = (HANDLE)low_thread(thread_entry, t, 1);
     *(PcThread**)thread = t;   /* in the (unused) register context at the start of OSThread */
     host_log("OSCreateThread: priority %d\n", (int)priority);
     return t->handle != NULL;

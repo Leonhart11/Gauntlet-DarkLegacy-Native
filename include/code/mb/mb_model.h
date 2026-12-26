@@ -127,7 +127,17 @@ typedef struct MODELHEADER {
     /* 0x80 */ struct PbTextureObject *texinfo; /* Xbox u32 *: GX texture objects
                                                  * after the MBRomTexture table */
     /* 0x84 */ u32 Unused[7];
+#ifdef PC_PTR8
+    u8 *file;                            /* objects.ngc as read, with textures.ngc after it */
+#endif
 } MODELHEADER;
+
+/* where a model's file is read: at its header, except with 8-byte pointers, where the header is a native copy */
+#ifdef PC_PTR8
+#define MODEL_FILE(header) ((header)->file)
+#else
+#define MODEL_FILE(header) (header)
+#endif
 
 extern s32 model_count;
 extern s32 bg_model;

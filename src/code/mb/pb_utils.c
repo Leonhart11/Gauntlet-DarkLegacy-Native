@@ -17,6 +17,11 @@
 
 /* C library call game/libc.h lacks */
 long time(long* t);
+#ifdef PLATFORM_PC
+u32 host_seed(void); /* -seed N: a test run that can be repeated exactly; 0: the clock */
+/* not into t: on Linux time() writes 8 bytes and a long here has 4 */
+#define time(t) (host_seed() != 0 ? (long) host_seed() : time(NULL))
+#endif
 
 
 /* Xbox PB_UTILS.OBJ names: FirstTime (u8, initialised; seeds on first use),

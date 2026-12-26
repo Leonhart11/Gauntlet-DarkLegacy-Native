@@ -20,6 +20,7 @@
 #include <dolphin/ar.h>
 #include <dolphin/arq.h>
 #include "../host/host.h"
+#include "../host/lowmem.h"
 
 #define ARAM_SIZE 0x02000000    /* the console has 16 MB; host/narrator.c keeps its words above that */
 #define ARAM_USER_BASE 0x4000   /* the SDK keeps the first 16 KB for itself */
@@ -32,9 +33,9 @@ u32 ARInit(u32* stack_index_addr, u32 num_entries) {
 u32 ARGetBaseAddress(void) { return ARAM_USER_BASE; }
 void ARQInit(void) {}
 
-void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, u32 source, u32 dest, u32 length,
+void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, uptr source, uptr dest, u32 length,
                     ARQCallback callback) {
-    u32 aram_addr = type == ARQ_TYPE_MRAM_TO_ARAM ? dest : source;
+    u32 aram_addr = (u32)(type == ARQ_TYPE_MRAM_TO_ARAM ? dest : source);
     request->owner = owner;
     request->type = type;
     request->priority = priority;
@@ -49,7 +50,7 @@ void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, u32 
     } else {
         memcpy((void*)dest, g_aram + source, length);
     }
-    if (callback) callback((u32)request);
+    if (callback) callback((u32)(uptr)request);
 }
 
 /* ---- AI: disc audio streaming is not used by this game; the PC sound output comes in phase 5 ---- */
@@ -311,7 +312,7 @@ static void ax_start_output(void) {
         s_hdr[b].dwBufferLength = sizeof s_buf[b];
         waveOutPrepareHeader(s_wo, &s_hdr[b], sizeof s_hdr[b]);
     }
-    CreateThread(NULL, 0, audio_thread, NULL, 0, NULL);
+    low_thread(audio_thread, NULL, 0);     /* the game's callback runs on it */
     host_log("sound: waveOut 32 kHz stereo\n");
 }
 

@@ -41,7 +41,7 @@ typedef struct CardMgr {
     OSCond cond;          /* +0x18 command-ready condition */
     s32 command;          /* +0x20 channel, -1 == idle */
     s32 cmdType;          /* +0x24 CARDCMD_* */
-    s32 param1;           /* +0x28 file number; CARDStat* for CARDCMD_WRITE */
+    sptr param1;          /* +0x28 file number; CARDStat* for CARDCMD_WRITE */
     void* param2;         /* +0x2c buffer / arg */
     s32 result;           /* +0x30 last CARD result, -1 while pending */
     s32 freeBytes;        /* +0x34 CARDFreeBlocks byteNotUsed */
@@ -57,7 +57,11 @@ typedef struct CardMgr {
 /* 0x80321760: the worker thread's OSThread (cardStart). Declared as OSThread
  * it would be 8-byte aligned (u64 members) instead of 4 in the object's
  * alignment table (.comment); the code is the same. */
+#ifdef PC_PTR8
+static OSThread gCardBuf[1];
+#else
 static u8 gCardBuf[0x310];
+#endif
 static CardMgr gCardMgr;   /* 0x80321A70 */
 
 static inline u32 off(CardDirEntry* e) { return e->dataOffset; }
@@ -68,7 +72,7 @@ static s32 cardDoWrite(s32 chan, CARDStat* stat, void* data);
 static s32 cardDoLoad(s32 chan, void* dirBuf);
 static s32 cardDoDelete(s32 chan, s32 fileNo);
 static s32 cardDoMount(s32 chan, void* workArea);
-static s32 cardSubmitCommand(s32 chan, s32 cmdType, s32 param1, void* param2, s32 param3);
+static s32 cardSubmitCommand(s32 chan, s32 cmdType, sptr param1, void* param2, s32 param3);
 
 /* 0x800DC180 */
 s32 cardInit(void) {
@@ -160,7 +164,12 @@ static void* cardThreadMain(void* arg, s32 unused2, s32 unused3) {
     void* data;
     s32 chan;
     s32 res;
+#ifdef PC_PTR8
+    s32 cmdType;
+    sptr fileNo;
+#else
     s32 cmdType, fileNo;
+#endif
 
     cond = &gCardMgr.cond;
     mutex2 = &gCardMgr.mutex2;
@@ -233,18 +242,18 @@ static void* cardThreadMain(void* arg, s32 unused2, s32 unused3) {
 }
 
 /* command wrappers 0x800DC4D4..0x800DC5C4 */
-s32 cardWriteFile(s32 chan, void* stat, void* data) { return cardSubmitCommand(chan, CARDCMD_WRITE, (s32)stat, data, 0); }
+s32 cardWriteFile(s32 chan, void* stat, void* data) { return cardSubmitCommand(chan, CARDCMD_WRITE, (sptr)stat, data, 0); }
 s32 cardReadFile(s32 chan, s32 fileNo, void* data)  { return cardSubmitCommand(chan, CARDCMD_READ, fileNo, data, 0); }
 s32 cardFormat(s32 chan)                            { return cardSubmitCommand(chan, CARDCMD_FORMAT, 0, NULL, 0); }
 s32 cardLoadFile(s32 chan, void* data)              { return cardSubmitCommand(chan, CARDCMD_LOAD, 0, data, 0); }
 s32 cardUnmount(s32 chan)                           { return cardSubmitCommand(chan, CARDCMD_UNMOUNT, 0, NULL, 0); }
-s32 cardMount(s32 chan, void* workArea, void (*detachCb)(s32, s32)) { return cardSubmitCommand(chan, CARDCMD_MOUNT, 0, workArea, (s32)detachCb); }
+s32 cardMount(s32 chan, void* workArea, void (*detachCb)(s32, s32)) { return cardSubmitCommand(chan, CARDCMD_MOUNT, 0, workArea, (s32)(sptr)detachCb); }
 
 /* 0x800DC5F4 */
 s32 cardGetResult(void) { return gCardMgr.result; }
 
 /* 0x800DC604 - post a command if the worker is idle, else return last result. */
-static s32 cardSubmitCommand(s32 chan, s32 cmdType, s32 param1, void* param2, s32 param3) {
+static s32 cardSubmitCommand(s32 chan, s32 cmdType, sptr param1, void* param2, s32 param3) {
     s32 ret;
     s32* command;
     OSLockMutex(&gCardMgr.mutex);

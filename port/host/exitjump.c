@@ -34,6 +34,8 @@ void pc_pad_close_items_name(int port, char* out, int size);     /* pad.c */
 s32 pc_draw_prompt(f32 scale, s32 y, s32 step, s32 glow, const char* text);   /* btext.c */
 
 static int s_leader = -1;
+static int s_offered;   /* bit n: hero n + 1 was asked in the last frame */
+int pc_exit_offered(int num) { return s_offered >> num & 1; }   /* itembar.c: D-pad down is theirs then */
 static f32 s_left, s_at[3];
 
 static int allowed(void) {
@@ -87,6 +89,7 @@ static void go(int num) {
 void pc_exit_jump_frame(void) {
     char text[128], key[48], who[8], name[8];
     int who_can[NPLAYERS], n = 0, i, y;
+    s_offered = 0;
     if (!allowed()) {
         s_leader = -1;
         return;
@@ -106,6 +109,7 @@ void pc_exit_jump_frame(void) {
     pc_draw_prompt(0.55f, y, 20, 1, text);
     for (i = 0; i < n; i++) {
         int num = who_can[i];
+        s_offered |= 1 << num;
         pc_pad_close_items_name(pc_hero_pad(num), key, sizeof key);
         if (n == 1) {
             sprintf(text, "Press %s to go there", key);

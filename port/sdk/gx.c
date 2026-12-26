@@ -11,18 +11,18 @@
 
 #define SLOTS (1 << 20)
 static PPCWGPipe s_slots[SLOTS + 64];
-volatile PPCWGPipe* gx_pc_wp = s_slots;
+volatile PPCWGPipe* P32 gx_pc_wp = s_slots;
 
 typedef struct { u8 cnt, type, frac; } AttrFmt;
 typedef struct {
-    void* data;
+    void* P32 data;
     u16 w, h;
     u8 fmt, wrap_s, wrap_t, mip;
     u32 tlut;
-    void* user;
+    void* P32 user;
     u8 ci, linear, le;
 } PcTexObj;   /* lives in GXTexObj (32 bytes) */
-typedef struct { void* lut; u16 fmt, n; } PcTlutObj;   /* lives in GXTlutObj (12 bytes) */
+typedef struct { void* P32 lut; u16 fmt, n; } PcTlutObj;   /* lives in GXTlutObj (12 bytes) */
 typedef char pc_texobj_fits[sizeof(PcTexObj) <= sizeof(GXTexObj) ? 1 : -1];
 typedef char pc_tlutobj_fits[sizeof(PcTlutObj) <= sizeof(GXTlutObj) ? 1 : -1];
 

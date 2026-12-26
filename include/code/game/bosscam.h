@@ -30,6 +30,9 @@ extern f32 CAMDIRACCEL;
 extern s32 BORDER_HT;
 extern s32 trig_cam_active;
 extern s32 trig_cam_wait;
+#ifdef PLATFORM_PC
+s32 pc_cutscene(void);   /* a camera cut or Sumner's scene is on the screen: notes and pop-ups stay away and keep their time */
+#endif
 extern s32 trig_cam_delay;
 extern s32 trig_cam_hold;
 extern struct worldobj *trig_cam_wobj;

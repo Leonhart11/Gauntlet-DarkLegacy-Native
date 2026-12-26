@@ -334,9 +334,9 @@ u8 MovieDecoderInitBuffers(MovieStream *this_, u32 size, u8 flag) {
     this_->capacity = size & ~0x7FF;
     this_->rawBuf = (u8*)MovieAlloc(this_->capacity + 0x20);
     this_->rawReadBuf = (u8*)MovieAlloc(0x10020);
-    this_->buf = (u8*)(((u32)this_->rawBuf + 0x20) & ~0x1F);
-    this_->readBuf = (u8*)(((u32)this_->rawReadBuf + 0x20) & ~0x1F);
-    this_->chunkPool = (MovieChunk*)MovieAlloc(0x2800);
+    this_->buf = (u8*)(((uptr)this_->rawBuf + 0x20) & ~(uptr)0x1F);
+    this_->readBuf = (u8*)(((uptr)this_->rawReadBuf + 0x20) & ~(uptr)0x1F);
+    this_->chunkPool = (MovieChunk*)MovieAlloc(256 * sizeof(MovieChunk));
     this_->freeList = this_->chunkPool;
     for (i = 0; i < 0xFF; i++) {
         this_->chunkPool[i].next = &this_->chunkPool[i + 1];

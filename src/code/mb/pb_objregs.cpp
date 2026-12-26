@@ -18,6 +18,9 @@
 #include "code/fakeps2/fakelib.h"
 #include "code/fakeps2/vucode.h"
 #include "dolphin/gx.h"
+#ifdef PLATFORM_PC
+#include "pc_seams.h"
+#endif
 extern "C" {
 
 /* MWCC runtime float -> unsigned conversion (src/Runtime); no header declares it */
@@ -197,6 +200,16 @@ typedef struct ObjRegsUv {
  * the GameCube offsets (the drawing code reaches them through ObjRegsWork). */
 #define OBJREGS_BLOCK_SIZE (0x1DC8 + sizeof(PBPOSLIGHTVU) * 18)
 static u8 gObjRegsBlock[OBJREGS_BLOCK_SIZE > sizeof(ObjRegsWork) ? OBJREGS_BLOCK_SIZE : sizeof(ObjRegsWork)] __attribute__((aligned(16)));
+#ifdef PC_PTR8
+#undef OBJREGS_BLOCK_SIZE
+#define OBJREGS_BLOCK_SIZE sizeof(ObjRegsWork)
+#define rdb (*(u8(*)[sizeof(DoRegs)])gObjRegsBlock)
+#define sChromeS (((ObjRegsWork*)gObjRegsBlock)->chromeS)
+#define sChromeT (*(f32(*)[16])(gObjRegsBlock + offsetof(ObjRegsWork, chromeT)))
+#define sDrawTexIds (*(u32(*)[0x18])(gObjRegsBlock + offsetof(ObjRegsWork, defState)))
+#define sVertBuffer (((ObjRegsWork*)gObjRegsBlock)->verts)
+#define sPosLightList (*(PBPOSLIGHTVU(*)[18])(gObjRegsBlock + offsetof(ObjRegsWork, posLights)))
+#else
 #define rdb (*(u8(*)[0xF8])(gObjRegsBlock + 0x000))
 #define sChromeS (*(f32(*)[4])(gObjRegsBlock + 0x0F8))
 #define sChromeT (*(f32(*)[16])(gObjRegsBlock + 0x108))
@@ -205,6 +218,7 @@ static u8 gObjRegsBlock[OBJREGS_BLOCK_SIZE > sizeof(ObjRegsWork) ? OBJREGS_BLOCK
 #define sPosLightList (*(PBPOSLIGHTVU(*)[18])(gObjRegsBlock + 0x1DC8))
 typedef char objregs_block_layout_check[(sizeof(DoRegs) == 0xF8 && sizeof(DrawVtx) * 200 == 0x1C20
     && offsetof(ObjRegsWork, verts) == 0x1A8 && offsetof(ObjRegsWork, posLights) == 0x1DC8) ? 1 : -1];
+#endif
 #else
 u8 rdb[0xF8];
 f32 sChromeS[4];
@@ -765,6 +779,11 @@ void sDrawGeom(u32 *geom, void *mtx, DoRegs *oi, u32 jmp_idx) {
                 in[2] = (s32)_4ByteLittle2NativeEndian(((u32 *)posData)[2]);
             }
             sceVu0DivVectorXYZ(in, in, 128.0f);
+#ifdef PLATFORM_PC
+            if (pc_seam_count) {
+                pc_seam_move(in);
+            }
+#endif
             sceSamp0MultVec(pos, w->cameraMtx, in);
             pos[2] += sZMod1 / -8388735.0f;
             if (sLightMapOn) {

@@ -24,14 +24,14 @@ struct ARQRequest {
     /* 0x04 */ u32 owner;
     /* 0x08 */ u32 type;
     /* 0x0C */ u32 priority;
-    /* 0x10 */ u32 source;
-    /* 0x14 */ u32 destination;
+    /* 0x10 */ uptr source;
+    /* 0x14 */ uptr destination;
     /* 0x18 */ u32 length;
     /* 0x1C */ ARQCallback callback;
 }; // size 0x20
 
 void ARQInit(void);
-void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, u32 source, u32 dest,
+void ARQPostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, uptr source, uptr dest,
                     u32 length, ARQCallback callback);
 
 #ifdef __cplusplus

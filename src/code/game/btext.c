@@ -13,6 +13,11 @@
 #include "__va_arg.h"
 
 #define TRUE 1
+#ifdef PC_PTR8
+#define SCROLL_LISTS_OFF ((s32)__builtin_offsetof(BTextPoolView, scrollLists))
+#else
+#define SCROLL_LISTS_OFF 0x838
+#endif
 
 
 
@@ -320,7 +325,7 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...
     s32 j;
     s32 i;
     char *str;
-    u32 rv;
+    uptr rv;
     va_list args;
     char *mstrp[16];
     u8 pad[0x14];
@@ -348,7 +353,7 @@ s32 DrawStringTextMLines(s32 x, s32 y, s32 dy, s32 font, s32 color, s32 msg, ...
         if (i == 16) {
             break;
         }
-        rv = (u32)GetStringTextSub(&base->stringList, msg, j++, 0);
+        rv = (uptr)GetStringTextSub(&base->stringList, msg, j++, 0);
         str = (char *)rv;
         if (rv == 0) {
             if (i == 0) {
@@ -446,7 +451,7 @@ static inline s32 GetScrollListMsg(s32 sidx, s32 list, s32 idx1) {
 
     if (sidx >= 0) {
         e = (u8 *)base + sidx * sizeof(STRINGINFO);
-        e += 0x838;
+        e += SCROLL_LISTS_OFF;
     }
     r = &((STRINGINFO *)e)->Lists[list];
     if (idx1 >= r->num) {
@@ -500,7 +505,7 @@ static inline char *GetStringTextSubCopy2(STRINGINFO *e, s32 idx, s32 line, s32 
 static inline STRINGINFO *selectEntryA(BTextPoolView *base, s32 i) {
     STRINGINFO *e = &base->stringList;
     if (i >= 0) {
-        e = &((STRINGINFO *)((u8 *)base + 0x838))[i];
+        e = &((STRINGINFO *)((u8 *)base + SCROLL_LISTS_OFF))[i];
     }
     return e;
 }
@@ -515,7 +520,7 @@ MBTextMsg *DrawScrollText(s32 sidx, s32 x, s32 y, s32 dy, s32 font, s32 color, s
 
     e = &base->stringList;
     if (sidx >= 0) {
-        e = &((STRINGINFO *)((u8 *)base + 0x838))[sidx];
+        e = &((STRINGINFO *)((u8 *)base + SCROLL_LISTS_OFF))[sidx];
     }
     if (msg < 0) {
         msg = scroll_level_msg;
@@ -798,8 +803,8 @@ void StringInitSub(char *prefix, STRINGINFO *sinfo) {
     list->ListDefOff = MBGetFromWad(list, TAG("LDEF"), &list->NListDefs);
 
     if (swapped != 0) {
-        ntextoff = ((s32)list->Messages - (s32)list->TextOff) / 4;
-        nlistoff = ((s32)list->Lists - (s32)list->ListOff) / 4;
+        ntextoff = ((s32)(uptr)list->Messages - (s32)(uptr)list->TextOff) / 4;
+        nlistoff = ((s32)(uptr)list->Lists - (s32)(uptr)list->ListOff) / 4;
 
         for (i = 0; i < list->NFonts; i++) {
             STRINGFONT *desc = &list->Fonts[i];
@@ -1073,7 +1078,7 @@ typedef struct FontLetter {
 } FontLetter;
 
 typedef struct FontInfo {
-    s32 Name;
+    sptr Name;
     u32 Height;
     FontLetter *Letters;
 } FontInfo;
@@ -1093,11 +1098,22 @@ void font_init_desc(s32 idx, char *fontdesc, s32 space) {
     } else {
         data = (u8 *)AllocFile("fonts", desc);
     }
+#ifdef PC_PTR8 /* the letters stay in the file, behind its own 12-byte head */
+    {
+        static FontInfo defs[14];
+        h = &defs[idx];
+        h->Height = ((u32 *)data)[1];
+        h->Letters = (FontLetter *)(data + 12);
+    }
+#else
     h = (FontInfo *)data;
     h->Height = swap32(h->Height);
     h->Letters = (FontLetter *)swap32((u32)h->Letters);
-    h->Name = (s32)fontdesc;
+#endif
+    h->Name = (sptr)fontdesc;
+#ifndef PC_PTR8
     h->Letters = (FontLetter *)(data + sizeof(FontInfo));
+#endif
     if (idx >= 10 && idx <= 11) {
         count = 0x100;
         size = 0xD2;
@@ -1142,6 +1158,9 @@ __attribute__((constructor)) static void pc_check_text_block(void) {
 #endif
 
 #ifdef PLATFORM_PC
+#include "code/game/glue.h"
+#include "code/mb/mb_camera.h"
+
 /* ---- text that follows the picture's shape: the 2D screen is 512 wide in 4:3, and as much more, half on each side, as
    the picture is wider ---- */
 float gfx_wide_factor(void);
@@ -1207,5 +1226,83 @@ MBTextMsg *pc_draw_label(s32 cx, s32 y, s32 font, s32 color, f32 scale, const ch
         msg->x = (s16)(cx - half);   /* MBDrawText takes an x below 0 for "centred there" */
     }
     return msg;
+}
+
+/* Such a text that follows a hero or a place in the world. The game draws it before the hero and the camera move, at a
+   whole step of the 512x384 screen: it was a frame behind and hopped by several pixels of a big picture. So it is placed
+   once more when both stand for this frame (pc_place_labels), and exactly. */
+typedef struct PCLabel {
+    OBJGRP *obj;    /* follows this object, `offset` from its origin (Player.col_pos); NULL: stays at pos */
+    f32 *offset;
+    f32 pos[4];
+    f32 dy, low, half;
+    s32 keep;       /* always in the picture, between 24 and `low` */
+    s32 hidden;     /* off the picture's top or bottom, as the game leaves such a text out */
+} PCLabel;
+static PCLabel pc_label[64];
+static u32 pc_label_next;
+
+static void pc_label_place(MBTextMsg *msg) {
+    PCLabel *l = msg->label;
+    f32 screen[4], cx, y, side = 256.0f * gfx_wide_factor(), far = side - 6.0f - l->half;
+    if (l->obj != NULL) {
+        OBJGRP now = *l->obj;   /* a copy: the game's own is made at the start of each frame */
+        GetObjWorldMat(&now, NULL, l->offset);
+        l->pos[0] = now.attn_pos[0];
+        l->pos[1] = now.attn_pos[1];
+        l->pos[2] = now.attn_pos[2];
+    }
+    MBWorldToScreen(screen, l->pos);
+    cx = screen[0] < -4000.0f ? -4000.0f : screen[0] > 4000.0f ? 4000.0f : screen[0];
+    y = screen[1];
+    if (l->keep) {
+        y = y < 24.0f ? 24.0f : y > l->low ? l->low : y;
+    }
+    if (l->keep || (cx >= 256.0f - side && cx <= 256.0f + side)) {
+        cx = far < 0.0f ? 256.0f : cx < 256.0f - far ? 256.0f - far : cx > 256.0f + far ? 256.0f + far : cx;
+    }
+    y += l->dy;
+    if (l->hidden) {
+        msg->flags &= ~1;
+    }
+    l->hidden = y < 0.0f || y >= 384.0f;
+    if (l->hidden) {
+        msg->flags |= 1;
+        y = 0.0f;
+    }
+    msg->fx = cx - l->half;
+    msg->fy = y;
+    msg->x = (s32)msg->fx;
+    msg->y = (s32)msg->fy;
+    msg->exact = 1;
+}
+
+MBTextMsg *pc_draw_world_label(OBJGRP *obj, f32 *offset, const f32 *pos, s32 dy, f32 low, s32 font, f32 scale, const char *text, s32 keep) {
+    MBTextMsg *msg = DrawTextScaled(1, 0, font, 0xFFFFFF, scale, (char *)text);
+    PCLabel *l;
+    if (msg == NULL) {
+        return NULL;
+    }
+    l = &pc_label[pc_label_next++ % 64];
+    l->obj = obj;
+    l->offset = offset;
+    if (pos != NULL) {
+        l->pos[0] = pos[0];
+        l->pos[1] = pos[1];
+        l->pos[2] = pos[2];
+    }
+    l->pos[3] = 1.0f;
+    l->dy = dy;
+    l->low = low;
+    l->half = FontStringWidth((char *)text, font, scale) / 2;
+    l->keep = keep;
+    l->hidden = 0;
+    msg->label = l;
+    pc_label_place(msg);
+    return msg;
+}
+
+void pc_place_labels(void) {
+    pc_text_labels(pc_label_place);
 }
 #endif

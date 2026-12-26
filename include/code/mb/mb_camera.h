@@ -16,6 +16,9 @@ void MBScreenToWorld(f32* world, f32* screen);
 void MBWorldToScreen(f32* screen, f32* world);
 int MBWorldSphereVisible3(f32* center_w3, f32 radius);
 int MBWorldSphereVisible(f32* center_w, f32 radius);
+#ifdef PLATFORM_PC
+int pc_near_view(f32* mat, f32 radius);     /* for drawing only: in the view or a little outside it */
+#endif
 void MBCameraUpdate(f32* pos, f32* uvs);
 
 #ifdef __cplusplus

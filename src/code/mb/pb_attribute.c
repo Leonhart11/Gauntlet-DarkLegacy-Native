@@ -12,6 +12,11 @@
 #include "code/fakeps2/fakelib.h"
 
 
+#ifdef PC_PTR8
+#define PLIGHT_LIST_OFF offsetof(PBGLOBAL_ATTRIBUTE, plight_list)
+#else
+#define PLIGHT_LIST_OFF 180
+#endif
 PBGLOBAL_ATTRIBUTE pb_global_attribute;          /* default attribute_p block (0x650) */
 
 s32 seq = 1;          /* Xbox/PS2: MBPosLightNew static `seq`; light id generation: counts down, wraps 0 -> 0xFFF1 */
@@ -70,7 +75,7 @@ s32 MBPosLightDelete(u32 id)
         if (t->id != id) {
             return 1;
         }
-        head = (PBPOSLIGHT**)((u8*)ctx + 180); /* &ctx->plight_list reorders the loads */
+        head = (PBPOSLIGHT**)((u8*)ctx + PLIGHT_LIST_OFF); /* &ctx->plight_list reorders the loads */
         if (*head == t) {
             *head = t->next;
         } else {
