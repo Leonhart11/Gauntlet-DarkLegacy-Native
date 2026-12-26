@@ -15,6 +15,7 @@ enum { NET_OFF, NET_HOSTING, NET_JOINING, NET_JOINED, NET_LOST };
 
 int net_host(int port);                   /* 1: listening */
 int net_join(const char* address);        /* "name or IP[:port]"; 1: trying (net_state tells when it is in) */
+void net_join_also(const char* address);  /* right after net_join: "a.b.c.d:port", tried in turn with the first */
 void net_stop(void);
 void net_this_pc_only(void);              /* tests: nothing outside this PC is listened to, so the firewall does not ask */
 void net_simulate(int loss_percent, int delay_ms, int jitter_ms);   /* tests: a bad line, on everything sent */
@@ -31,6 +32,8 @@ void net_password(const char* password);  /* before net_host or net_join; NULL o
 int net_needs_password(void);             /* the join was refused for want of the right password */
 int net_no_answer(void);                  /* the join failed because nothing came back from the host */
 void net_close_door(int closed);          /* host: nobody new comes in */
+void net_alive(void);                     /* every frame: the wire falls silent when the game hangs for 30 s, so nobody waits for it */
+void net_crashed(void);                   /* from the crash handler: the others hear at once that this game is over */
 
 /* meeting through the lobby (online.c) */
 int net_open(void);                       /* a socket for net_join, ahead of time, so that its public address can be told to the host */
@@ -39,7 +42,7 @@ int net_finding_public(void);
 const char* net_public(void);             /* "a.b.c.d:port", "" when not known */
 const char* net_home_address(void);       /* the same inside the home network */
 int net_port(void);
-void net_punch(const char* address);      /* host: opens our router for this joiner */
+void net_punch(const char* address);      /* host: opens our router, or this PC's firewall, for this joiner */
 
 /* peer -1: everyone connected. Reliable messages arrive once and in order; quick ones may be lost or late */
 void net_send(int peer, const void* data, int size);

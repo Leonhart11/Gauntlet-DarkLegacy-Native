@@ -10,6 +10,7 @@
 #include "chat.h"
 #include "lobby.h"
 #include "net.h"
+#include "upnp.h"
 #include "net_game.h"
 #include "online.h"
 
@@ -106,6 +107,7 @@ void online_settings_load(void) {
     g_online.max = GetPrivateProfileIntA("Online", "MaxPlayers", ONLINE_PLAYERS, path)   /* ("Players", from when four was the most, no longer counts) */;
     if (g_online.max < 2 || g_online.max > ONLINE_PLAYERS) g_online.max = ONLINE_PLAYERS;
     g_online.listed = GetPrivateProfileIntA("Online", "Listed", 1, path) != 0;
+    g_online.open_port = GetPrivateProfileIntA("Online", "OpenPort", 1, path) != 0;
 }
 
 void online_settings_save(void) {
@@ -167,6 +169,16 @@ static const char* own_address(void) {
     if (!g_host.headless) return net_public();
     snprintf(a, sizeof a, "127.0.0.1:%d", net_port());
     return a;
+}
+
+/* the host's: a port that the router opened is what others should call. Behind a second router (some providers have one) it
+ * would not be the address the internet sees, and then it is no use */
+static const char* host_address(void) {
+    static char a[24];
+    const char* seen = own_address();
+    size_t n = strcspn(seen, ":");
+    if (upnp_address(a, sizeof a) && (n == 0 || (!strncmp(a, seen, n) && a[n] == ':'))) return a;
+    return seen;
 }
 
 extern int active_players;   /* controls.c: bits, with the friends beside the host */
@@ -246,7 +258,7 @@ static void register_tick(void) {
     case REG_WAIT:
         lobby_live_close(s_live);
         s_live = NULL;
-        if (net_finding_public()) break;
+        if (net_finding_public() || upnp_looking()) break;
         lobby_enc(body, sizeof body, "build", BUILD);
         lobby_enc(body, sizeof body, "ver", ONLINE_VERSION);
         lobby_enc(body, sizeof body, "name", s_match);
@@ -257,7 +269,7 @@ static void register_tick(void) {
         match_info(info, sizeof info);
         lobby_enc(body, sizeof body, "info", info);
         strcpy(s_reg_info, info);
-        if (own_address()[0]) lobby_enc(body, sizeof body, "addr", own_address());
+        if (host_address()[0]) lobby_enc(body, sizeof body, "addr", host_address());
         if (net_home_address()[0]) lobby_enc(body, sizeof body, "lan", net_home_address());
         s_reg_req = lobby_send("POST", "/v1/host", body);
         s_reg = REG_SENT;
@@ -474,6 +486,7 @@ int online_host(int wait) {
     s_here = 1;
     s_reg = REG_WAIT;
     net_find_public();
+    if (g_online.open_port && !g_host.headless) upnp_open(net_port(), net_home_address());
     host_log("online: hosting \"%s\" on port %d, up to %d players, %s%s\n", s_match, net_port(), s_max,
              wait ? "waiting in the lobby" : "starting right away", g_online.password[0] ? ", with a password" : "");
     return 1;
@@ -617,6 +630,7 @@ static void find_tick(void) {
         lobby_enc(body, sizeof body, "code", code);
         lobby_enc(body, sizeof body, "build", BUILD);
         if (own_address()[0]) lobby_enc(body, sizeof body, "addr", own_address());
+        if (net_home_address()[0]) lobby_enc(body, sizeof body, "lan", net_home_address());   /* a host in the same home opens its firewall for it */
         s_find = lobby_send("POST", "/v1/join", body);
         if (s_find == NULL) {
             net_stop();
@@ -626,13 +640,15 @@ static void find_tick(void) {
     }
     if (!lobby_check(s_find)) return;
     if (lobby_status(s_find) == 200 && lobby_get(lobby_text(s_find), "addr", a, sizeof a)) {
-        char wan[40];
+        char wan[40] = "";
         s_phase = ON_OFF;
         if (!net_join(a)) {
             failed(net_problem(), 0);
             net_stop();
         } else {   /* (test copies all run on one PC, and only ever talk to a test lobby) */
-            s_count_join = g_host.headless || (!lobby_get(lobby_text(s_find), "wan", wan, sizeof wan) && !same_home(a, own_address()));
+            int home = lobby_get(lobby_text(s_find), "wan", wan, sizeof wan);   /* the host seems to be in our home: `a` is its address there */
+            if (home) net_join_also(wan);
+            s_count_join = g_host.headless || (!home && !same_home(a, own_address()));
         }
     } else {
         char why[100];
@@ -652,6 +668,7 @@ void online_leave(void) {
     s_count_join = 0;
     lobby_drop(unregister());
     if (net_state() != NET_OFF || s_menu) net_stop();
+    upnp_close(0);
     forget();
     s_menu = 0;
     s_started = 1;
@@ -665,6 +682,7 @@ void online_exit(void) {
     LobbyReq* r = unregister();
     int i;
     net_stop();
+    upnp_close(1500);
     for (i = 0; i < 40 && r != NULL && !lobby_check(r); i++) Sleep(25);
 }
 

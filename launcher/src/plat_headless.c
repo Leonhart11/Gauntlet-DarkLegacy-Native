@@ -44,7 +44,7 @@ int plat_write_file(const char *p, const void *data, int n, long long t) {
 #include <signal.h>
 #include <sys/wait.h>
 #include "try_posix.h"
-static unsigned char t_keys[256]; static int t_focus;    /* what a test holds down */
+static unsigned char t_keys[256]; static int t_focus; static unsigned t_pad;    /* what a test holds down */
 int plat_keys(unsigned char down[256]) { memcpy(down, t_keys, 256); return t_focus; }
 int plat_handheld(void) { return 0; }
 int plat_in_use(const char *p) { (void)p; return getenv("HL_RUNNING") != NULL; }
@@ -85,7 +85,7 @@ int proc_read_line(char *out, int cap) {
     return 0;
 }
 void proc_kill(void) {}
-unsigned plat_pad_buttons(void) { return 0; }
+unsigned plat_pad_buttons(void) { return t_pad; }
 int plat_monitor_count(void) { return 2; }
 static long long fake_ms = 100000;
 long long plat_now_ms(void) { return fake_ms; }
@@ -109,38 +109,35 @@ int main(int argc, char **argv) {
         fake_ms += 7000; ui_frame(&cv, scale); fake_ms += 700; ui_frame(&cv, scale);
         char o[1200]; snprintf(o, sizeof o, "%s/%s.png", argv[3], names[p]); img_save_png(&cv, o);
     }
-    /* the bind screen: open it, set a key that another action has, the controllers' pages, the two layouts */
+    /* the bind screen: open it, set a key that another action has, the controllers' pages, the two layouts, Try It Out */
     { char o[1200];
 #define SHOT(n) (snprintf(o, sizeof o, "%s/%s.png", argv[3], n), img_save_png(&cv, o))
       ui_set_page(1); ui_frame(&cv, scale); click(&cv, scale, 1200, 370); click(&cv, scale, 600, 370); SHOT("controls_pad");
       click(&cv, scale, 350, 298); ui_frame(&cv, scale); SHOT("bind_keys");
-      click(&cv, scale, 1280, 595); ui_frame(&cv, scale); SHOT("bind_wait");      /* Attack, the first box */
+      click(&cv, scale, 785, 384); ui_frame(&cv, scale); SHOT("bind_wait");       /* Attack, the first box */
       Event k = { EV_KEY }; k.vk = 'Q'; ui_event(&k); ui_frame(&cv, scale); SHOT("bind_swap");
       static const char *const n[4] = { "bind_deck", "bind_xbox", "bind_ps", "bind_switch" };
-      for (int i = 0; i < 4; i++) { click(&cv, scale, 330 + i * 130, 170); ui_event(&(Event){ EV_MOVE, 500, 600 + i * 54 }); ui_frame(&cv, scale); ui_frame(&cv, scale); SHOT(n[i]); }
-      click(&cv, scale, 1330, 170); ui_frame(&cv, scale); SHOT("bind_thumbs"); click(&cv, scale, 1180, 170);
-      click(&cv, scale, 840, 600); t_focus = 1; ui_frame(&cv, scale); SHOT("bind_padwait"); ui_event(&(Event){ EV_KEY, 0, 0, K_ESC, 0, 27 });
-      if (getenv("HL_TRY")) {                                /* the game itself in the small window, with real time */
-          long long t0 = real_ms(), base = fake_ms; int last = -1, live = 0, part[4], new = 0, pages = 0, seen = 0; click(&cv, scale, 850, 170); click(&cv, scale, 1268, 335);
+      for (int i = 0; i < 4; i++) { click(&cv, scale, 330 + i * 172, 170); ui_event(&(Event){ EV_MOVE, 500, 600 + i * 54 }); ui_frame(&cv, scale); ui_frame(&cv, scale); SHOT(n[i]); }
+      click(&cv, scale, 1450, 618); ui_frame(&cv, scale); SHOT("bind_thumbs"); click(&cv, scale, 1260, 618);
+      click(&cv, scale, 860, 228); ui_frame(&cv, scale); SHOT("bind_padwait"); ui_event(&(Event){ EV_KEY, 0, 0, K_ESC, 0, 27 }); ui_frame(&cv, scale);
+      if (getenv("HL_TRY")) {                                /* the game itself, with real time */
+          long long t0, base = fake_ms; int last = -1, live = 0, part[4], new = 0, pages = 0, seen = 0; double spent = 0; t_focus = 1; click(&cv, scale, 1030, 170); click(&cv, scale, 1350, 490); t0 = real_ms();
           while (real_ms() - t0 < atoi(getenv("HL_TRY")) * 1000) {
-              int t = (int)(real_ms() - t0) / 1000; fake_ms = base + real_ms() - t0; clock_t c = clock(); Event m = { EV_MOVE, 1150 + t * 10, 330 }; ui_event(&m);
-              if (!ui_quiet(&m) || ui_live(part) < 0) { ui_frame(&cv, scale); pages++; } plat_sleep(1); if (try_shown() != seen) { seen = try_shown(); new++; }
-              if (try_state() == TRY_LIVE && !live) { live = t + 1; fprintf(stderr, "small window: live after %d s, a frame of the page %.1f ms\n", t, (clock() - c) * 1000. / CLOCKS_PER_SEC); }
-              if (t != last) { last = t; int n = live ? t - live + 1 : -1; memset(t_keys, 0, 256);   /* seconds since it can be played */
-                  if (n >= 0) fprintf(stderr, "small window: second %d, %s, %d new pictures, the whole page drawn %d times\n", n, try_held() ? "held" : "let go", new, pages);
-                  new = pages = 0;
+              int t = (int)(real_ms() - t0) / 1000; fake_ms = base + real_ms() - t0; clock_t c = clock(); Event m = { EV_MOVE, 850 + t * 10, 330 }; ui_event(&m);
+              if (!ui_quiet(&m) || ui_live(part) < 0) { ui_frame(&cv, scale); pages++; } spent += (clock() - c) * 1000. / CLOCKS_PER_SEC; plat_sleep(1); if (try_shown() != seen) { seen = try_shown(); new++; }
+              if (try_state() == TRY_LIVE && !live) { live = t + 1; fprintf(stderr, "try it out: live after %d s\n", t); }
+              if (t != last) { last = t; int n = live ? t - live + 1 : -1; memset(t_keys, 0, 256); t_pad = 0;   /* seconds since it can be played */
+                  if (n >= 0) { fprintf(stderr, "try it out: second %d, %s, %d new pictures, the whole page drawn %d times, %.0f ms spent\n", n, try_held() ? "held" : "let go", new, pages, spent); if (n < 9) { snprintf(o, sizeof o, "%s/try_%02d.png", argv[3], n); img_save_png(&cv, o); } }
+                  new = pages = 0; spent = 0;
                   if (n == 1 || n == 6 || n == 8) t_keys['W'] = 1;
-                  if (n == 2 || n == 5) t_keys['J'] = 1;
-                  if (n == 3) { click(&cv, scale, 1280, 595); ui_event(&(Event){ EV_KEY, 0, 0, 0, 0, 'K' }); ui_frame(&cv, scale); SHOT("try_rebind"); click(&cv, scale, 1268, 335); }
-                  if (n == 4) t_keys['K'] = 1;
-                  if (n == 8) ui_event(&(Event){ EV_WHEEL, 1268, 335, 0, -1, 0 });
-                  if (n == 6) ui_event(&(Event){ EV_KEY, 0, 0, K_ESC, 0, 27 });                /* let go: the hero stands still */
-                  if (n == 7) click(&cv, scale, 1268, 335);
-                  if (n == 9) { click(&cv, scale, 420, 900); }
-                  if (n == 10) { SHOT("try_letgo"); click(&cv, scale, 1494, 543); fprintf(stderr, "small window: %s after Stop\n", try_state() == TRY_OFF ? "closed" : "STILL OPEN"); break; }
-                  if (n >= 0 && n < 9 && try_state() == TRY_LIVE) { snprintf(o, sizeof o, "%s/try_%02d.png", argv[3], n); img_save_png(&cv, o); } }
-              if (try_state() == TRY_FAILED) { fprintf(stderr, "small window: %s\n", try_error()); break; } }
-          SHOT("try_end"); ui_set_page(0); ui_frame(&cv, scale); fprintf(stderr, "small window: %s after leaving the page\n", try_state() == TRY_OFF ? "closed" : "STILL OPEN"); }
+                  if (n == 2 || n == 6) t_keys['J'] = 1;
+                  if (n == 3) t_keys[1] = 1;
+                  if (n == 4) t_pad = 0x1000;
+                  if (n == 5) { Event d = { EV_DOWN, 900, 330 }; ui_event(&d); fprintf(stderr, "try it out: a click in the window: %s\n", ui_quiet(&d) && try_held() ? "the game's" : "NOT THE GAME'S"); d.type = EV_UP; ui_event(&d); }
+                  if (n == 7) { click(&cv, scale, 300, 900); fprintf(stderr, "try it out: %s after a click outside\n", try_held() ? "STILL HELD" : "let go"); SHOT("try_letgo"); click(&cv, scale, 900, 330); }
+                  if (n == 9) { ui_event(&(Event){ EV_KEY, 0, 0, K_ESC, 0, 27 }); fprintf(stderr, "try it out: %s after Esc\n", try_state() == TRY_OFF ? "closed" : "STILL OPEN"); break; } }
+              if (try_state() == TRY_FAILED) { fprintf(stderr, "try it out: %s\n", try_error()); ui_frame(&cv, scale); SHOT("try_failed"); break; } }
+          ui_frame(&cv, scale); SHOT("try_end"); click(&cv, scale, 1350, 490); ui_set_page(0); ui_frame(&cv, scale); fprintf(stderr, "try it out: %s after leaving the page\n", try_state() == TRY_OFF ? "closed" : "STILL OPEN"); }
     }
     /* the game's settings: drag the music bar, click a few rows; the ini files then hold the results */
     { static const struct { int page; float x0, y0, x1; const char *shot; } c[] = {

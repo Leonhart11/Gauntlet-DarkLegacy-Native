@@ -57,7 +57,19 @@ static const u8 s_instead[][2] = {
     {P_STRAFE_WLKR2, P_STRAFE_WLKR}, {P_STRAFE_ATKF, P_THROW_RELEASE}, {P_STRAFE_ATKF2, P_STRAFE_ATKF}, {P_STRAFE_ATKB, P_THROW_RELEASE},
     {P_STRAFE_ATKB2, P_STRAFE_ATKB}, {P_STRAFE_ATKL, P_THROW_RELEASE}, {P_STRAFE_ATKL2, P_STRAFE_ATKL}, {P_STRAFE_ATKR, P_THROW_RELEASE},
     {P_STRAFE_ATKR2, P_STRAFE_ATKR}, {P_THROW_RELEASE, P_ATTACK_QUICK}, {P_ATTACK_PWRA_THROW, P_ATTACK_SLOW1}, {P_ATTACK_PWRC, P_ATTACK_PWRB},
-    {P_ATTACK_PWRB, P_ATTACK_PWRA_CLOSE}, {P_COMBO_ACTIVE1, P_ATTACK_PWRB}, {P_USE_MAGIC, P_THROW_MAGIC}, {P_DEFEND1, P_DEFEND2}, {P_PICKUP, P_VICTORY}};
+    {P_ATTACK_PWRB, P_ATTACK_PWRA_CLOSE}, {P_COMBO_ACTIVE1, P_ATTACK_PWRB}, {P_USE_MAGIC, P_THROW_MAGIC}, {P_DEFEND1, P_DEFEND2}, {P_PICKUP, P_VICTORY},
+    {P_FIREL, P_THROW_RELEASE}, {P_FIRER, P_THROW_RELEASE}, {P_SSHOT, P_THROW_RELEASE}, {P_BREATHE, P_THROW_RELEASE}, {P_HAMMER, P_ATTACK_PWRB}};
+/* the special items (itemicon.c counts them so) */
+enum { I_FIRE = 1, I_ELEC, I_LIGHT, I_ACID, I_THREE, I_SUPER, I_REFLECT, I_FIVE, I_HAMMER, I_RAPID, I_GASMASK, I_SILVER, I_R_SHIELD, I_HALO, I_GOLD, I_F_SHIELD,
+       I_E_SHIELD, I_SPEED, I_LEVITATE, I_XRAY, I_INVISIBLE, I_TIME, I_BREATH_F, I_BREATH_A, I_BREATH_E, I_PHOENIX, I_GROWTH, I_SHRINK, I_POJO, I_HORNS,
+       I_MASK, I_GAUNT_R, I_GAUNT_L, I_HAND = 37, I_VAMPIRE };
+#define ON(id) pc_items_try_on(id)
+static int element(void) {   /* 1 to 4: the amulet that is on */
+    int i;
+    for (i = I_FIRE; i <= I_ACID; i++)
+        if (ON(i)) return i;
+    return 0;
+}
 extern char* PActionDesc[];   /* action.c: a move's name in the hero's animation file */
 s32 PlayerAttackType(s32 action);
 
@@ -81,6 +93,8 @@ static struct {
     int magic;              /* which of the four potions is next */
     f32 launch;             /* a weapon leaves the hand now, this big */
     f32 lob;                /* so does a potion, this fast */
+    int special;            /* so does what this item throws (I_...) */
+    int quick;              /* Rapid Fire was on when the moves were timed */
     struct { s32 tex; f32 frames, each; int times; double began; } skin;   /* the flash on the hero's skin */
     s16 seq[P_NACTIONS];    /* the moves' animations in this model, -1: none */
     f32 each[P_NACTIONS];   /* seconds a frame of them takes */
@@ -106,6 +120,15 @@ static f32 length(int act) {   /* seconds a move takes, 0: this model does not h
 }
 /* what the player asks for (pmotion.c GetPlayerDMotion and what makes a move of it). Nothing is near enough for the blade, so
  * attacks are the far ones; the turbo meter is always full */
+static int throwing(void) {   /* the attack from where the hero stands, by the item that is on (pmotion.c forcedAnim) */
+    if (ON(I_MASK)) return P_BREATHE;
+    if (ON(I_GAUNT_L)) return P_FIREL;
+    if (ON(I_GAUNT_R)) return P_FIRER;
+    if (ON(I_SUPER)) return P_SSHOT;
+    if (ON(I_HAMMER)) return P_HAMMER;
+    if (ON(I_BREATH_F) || ON(I_BREATH_A) || ON(I_BREATH_E) || ON(I_HORNS) || ON(I_POJO)) return P_BREATHE;
+    return P_THROWQ;
+}
 static int wanted(const HeroInput* in, unsigned pressed, f32 on) {
     unsigned held = in->held;
     f32 aim = in->aim_x * in->aim_x + in->aim_y * in->aim_y, turn = __builtin_atan2f(in->move_x, in->move_y) - s.yaw;
@@ -121,7 +144,7 @@ static int wanted(const HeroInput* in, unsigned pressed, f32 on) {
     if (on > 0 && (aim > 0.1f || ((held & HERO_STRAFE) && (held & (HERO_ATTACK | HERO_HEAVY))))) return P_STRAFE_ATKF + 2 * side;
     if (aim <= 0.1f && on > 0 && (held & HERO_STRAFE)) return P_STRAFE_WLKF + 2 * side;
     if (aim <= 0.1f && (pressed & HERO_CHARGE)) return P_SHOVE;
-    if ((held & HERO_ATTACK) || (aim > 0.1f && !(held & HERO_HEAVY))) return P_THROWQ;
+    if ((held & HERO_ATTACK) || (aim > 0.1f && !(held & HERO_HEAVY))) return throwing();
     if (held & HERO_HEAVY) return P_ATTACK_PWRA_THROW;
     if (pressed & HERO_ITEM) return P_PICKUP;
     return on > 0.75f ? P_RUN : on > 0 ? P_WALK : P_READY;
@@ -131,6 +154,11 @@ static void begin(int act, double at) {
     int was = s.act;
     if (was == P_THROW_RELEASE || was == P_THROW2_RELEASE || (was >= P_STRAFE_ATKF && was <= P_STRAFE_ATKR2)) s.launch = 1;   /* it leaves the hand */
     if (was == P_ATTACK_PWRA_THROW && (PlayerModelData[s.num].cur_class & 7) != 6) s.launch = 1.8f;
+    if (was == P_FIREL && act == P_FIREL_R) s.special = I_GAUNT_L;
+    if (was == P_FIRER && act == P_FIRER_R) s.special = I_GAUNT_R;
+    if (was == P_SSHOT && (act == P_SSHOT || act == P_SSHOT_R)) s.special = I_SUPER;
+    if (was == P_HAMMER && act == P_HAMMER_R) s.special = I_HAMMER;
+    if (act == P_BREATHE) s.special = I_BREATH_F;
     if (act == P_THROW_MAGIC_RELEASE) s.lob = inside(5 + 90 * (f32)(at - s.began), 10, 22);   /* no further than this room */
     if (act == P_USE_MAGIC) s.let_go = 0;
     if (act == P_MAGIC_RELEASE || act == P_THROW_MAGIC_RELEASE) s.spent = 1;   /* the next one needs a new press */
@@ -190,6 +218,11 @@ static int go_on(int want, double now) {
             if (want == P_THROWQ) next = P_THROW_RECOVER;
             break;
         case P_ATTACK_PWRA_THROW: next = P_ATTACK_PWRA_THROW_R; break;
+        case P_FIREL: next = P_FIREL_R; break;
+        case P_FIRER: next = P_FIRER_R; break;
+        case P_SSHOT: if (want != P_SSHOT) next = P_SSHOT_R; break;
+        case P_BREATHE: next = P_BREATHE_R; break;
+        case P_HAMMER: next = P_HAMMER_R; break;
         case P_COMBO_ACTIVE1: next = s.seq[P_COMBO_ACTIVE2] >= 0 ? P_COMBO_ACTIVE2 : P_COMBO_ACTIVE3; break;
         case P_COMBO_ACTIVE2: {   /* the Warrior and the Dwarf go on for four seconds, the others not at all (pmotion.c) */
             int type = PlayerModelData[s.num].cur_class & 7;
@@ -244,6 +277,7 @@ void hero_view_frame(int num, const HeroInput* in) {
         s.was = in->held;
         begin(P_READY, now);
         s.launch = s.lob = 0;
+        s.special = 0;
         dt = 0;
     }
     s.frame = host_frame_number();
@@ -263,7 +297,7 @@ void hero_view_frame(int num, const HeroInput* in) {
         if (length(s.act) > 0) break;
     }
 
-    speed = pace(s.act, &turn) * SPEED;
+    speed = pace(s.act, &turn) * SPEED * (ON(I_SPEED) ? 1.5f : 1);
     if (s.act == P_SHOVE && len == 0) mx = __builtin_sinf(s.yaw), my = __builtin_cosf(s.yaw), len = 1;   /* straight on */
     if (len > 0) {
         s.x = inside(s.x + mx * speed * dt, -ROOM, ROOM);
@@ -292,8 +326,9 @@ void hero_view_where(float* x, float* y) {
 /* the moves' animations in this model (action.c InitActions) and how long they take (anim.c InitAnim) */
 static void learn(struct atree* tree) {
     int i, k, now = PlayerModelData[s.num].cur_class + 1;
-    if (s.known == now) return;
+    if (s.known == now && s.quick == ON(I_RAPID)) return;
     s.known = now;
+    s.quick = ON(I_RAPID);
     for (i = 0; i < P_NACTIONS; i++) s.seq[i] = (s16)AtreeFindSeq(tree, PActionDesc[i]);
     for (k = 0; k < 4; k++)   /* a move that stands in for one can have one that stands in for it */
         for (i = 0; i < (int)(sizeof s_instead / sizeof s_instead[0]); i++)
@@ -305,6 +340,8 @@ static void learn(struct atree* tree) {
     }
     {
         f32 slow = 0.2f * pc_hero_armor(s.num);   /* the better the armor the longer the block holds */
+        for (i = 0; s.quick && i < P_NACTIONS; i++)   /* action.c */
+            if (PlayerAttackType(i) == 9 || PlayerAttackType(i) == 10) s.each[i] *= 0.75f;
         s.each[P_DEFEND2] *= slow < 0.25f ? 0.25f : slow;
     }
     if (pc_tryout()) {
@@ -319,7 +356,7 @@ static s32 sequence(f32* frame) {
 }
 
 /* ---- the effects ---- */
-enum { FROM_SFX, FROM_HERO, FROM_WEAPONS };   /* the file its model is in */
+enum { FROM_SFX, FROM_HERO, FROM_WEAPONS, FROM_ITEMS };   /* the file its model is in */
 typedef struct {
     char name[16], then[16];   /* its model; the one it becomes at its end */
     int from, held;            /* held: it moves with the hero, and mat is seen from there */
@@ -330,7 +367,11 @@ typedef struct {
     double began, last;
     const plyr_sfx* spray;     /* only particles, by this row of the hero's data */
     char at[16];               /* the part of the hero it hangs from, "": the whole hero */
-    int hand;                  /* it hangs from the left hand */
+    int hand;                  /* it hangs from the left hand, 2: from the right one, 3: from the hero's body */
+    int item;                  /* it is there as long as this item is on: its row in s_worn + 1 */
+    int seq;                   /* its animation */
+    int bounce;                /* Reflective Shot: it comes back from a wall */
+    double mate;               /* it flies with the effect `on`, the one that began then */
     int on;                    /* a spray on another effect: that one's place in the list + 1 */
     int hit;                   /* a thrown weapon: what shows where it hits (sfx.c EffectInfo) */
     f32 streak;                /* the streak behind it: its width, 0: none */
@@ -395,7 +436,7 @@ static void fx_over(int i) {
 static Fx* fx_new(const char* name, int from) {
     int i, k = 0;
     for (i = 0; i < FXS && s_fx[k].name[0]; i++)
-        if (!s_fx[i].name[0] || s_fx[i].began < s_fx[k].began) k = i;
+        if (!s_fx[i].name[0] || (s_fx[i].began < s_fx[k].began && !s_fx[i].item) || s_fx[k].item) k = i;
     fx_end(k);
     snprintf(s_fx[k].name, sizeof s_fx[k].name, "%.15s", name);
     s_fx[k].from = from;
@@ -413,6 +454,8 @@ static atreeheader* fx_model(const char* name, int from) {
         list = slot->sfx_buf;
     } else if (from == FROM_HERO) {
         list = slot->anim_buf;
+    } else if (from == FROM_ITEMS) {
+        list = powerup_model >= 0 ? powerup_anim : NULL;
     } else if (weapon_model >= 0) {
         list = weapon_anim;
     }
@@ -420,7 +463,7 @@ static atreeheader* fx_model(const char* name, int from) {
 }
 
 /* the weapon the hero throws (combat.c InitPlayerMissiles, PlayerStartMissile), to `angle` from where the hero looks */
-static void throw_weapon(f32 (*hero)[4], f32 angle, f32 scale) {
+static void throw_one(f32 (*hero)[4], f32 angle, f32 scale) {
     const PlayerModelSlot* slot = &PlayerModelData[s.num];
     const MissileDescription* d = &PlayerMissileDesc[slot->cur_class & 15];
     const MissileInfo* info = &PlayerMissileInfo[slot->cur_class & 7];
@@ -428,6 +471,7 @@ static void throw_weapon(f32 (*hero)[4], f32 angle, f32 scale) {
     f32 to = s.yaw + angle, speed = 30, off[3] = {0, 3, 2};
     char name[16];
     int kind = d->throwLevel[slot->cur_tier < 0 ? 0 : slot->cur_tier > 9 ? 9 : slot->cur_tier], from = kind == '0' ? FROM_HERO : FROM_SFX;
+    int el = element();
     Fx* f;
     snprintf(name, sizeof name, "%.3s_THROW%c", d->throwDescription, kind);
     if (fx_model(name, from) == NULL) {
@@ -441,7 +485,7 @@ static void throw_weapon(f32 (*hero)[4], f32 angle, f32 scale) {
     f->vel[0] = speed * __builtin_sinf(to);
     f->vel[2] = speed * __builtin_cosf(to);
     f->mat[3][0] = hero[3][0] + off[2] * __builtin_sinf(to);
-    f->mat[3][1] = off[1];
+    f->mat[3][1] = off[1] + (ON(I_LEVITATE) ? 1.5f : 0);
     f->mat[3][2] = hero[3][2] + off[2] * __builtin_cosf(to);
     f->fall = info->weight;
     f->spin = info->angularVelocity[0];
@@ -450,6 +494,143 @@ static void throw_weapon(f32 (*hero)[4], f32 angle, f32 scale) {
     f->flags = 0x80000 | d->flags;
     f->hit = info->hitEffect > 0 && info->hitEffect < 80 ? info->hitEffect : WallHitEffects[0];
     f->streak = info->collisionRadius * scale;   /* combat.c StartMissile */
+    f->bounce = ON(I_REFLECT) ? 3 : 0;
+    if (el) {   /* an amulet: its own light flies along */
+        int on = (int)(f - s_fx) + 1;
+        double mate = f->began;
+        f->hit = WallHitEffects[el];
+        snprintf(name, sizeof name, "WEAP_TW_%c", DmgTypeDesc[el][0]);
+        if (fx_model(name, FROM_SFX) != NULL) {
+            Fx* g = fx_new(name, FROM_SFX);
+            if (g == f) return;
+            g->on = on;
+            g->mate = mate;
+            g->life = 3;
+            g->flags = 0x81880 | (el == 1 ? 0x800000 : 0);
+        }
+    }
+}
+/* Three and Five Way Shot: 15 and 30 degrees to each side */
+static void throw_weapon(f32 (*hero)[4], f32 angle, f32 scale) {
+    int i, n = ON(I_FIVE) ? 5 : ON(I_THREE) ? 3 : 1;
+    for (i = 0; i < n; i++) throw_one(hero, angle + ((i + 1) / 2) * (i & 1 ? 0.2618f : -0.2618f), scale);
+}
+/* what an item does instead (combat.c PlayerStartMissile, pmotion.c) */
+static void special(int item, f32 (*hero)[4]) {
+    const plyr_data* data = PlayerData[s.num];
+    const char* name = NULL;
+    f32 sn = __builtin_sinf(s.yaw), cs = __builtin_cosf(s.yaw);
+    Fx* f;
+    switch (item) {
+    case I_GAUNT_L: name = "BOSSG_ELEC"; break;
+    case I_GAUNT_R: name = "BOSSG_ACID"; break;
+    case I_SUPER: name = "SUPERARROW"; break;
+    case I_HAMMER: name = EffectInfo[28].name; break;
+    case I_BREATH_F:
+        name = EffectInfo[ON(I_MASK) || ON(I_HORNS) ? 56 : ON(I_BREATH_F) || ON(I_POJO) ? 52 : ON(I_BREATH_A) ? 53 : ON(I_BREATH_E) ? 54 : 52].name;
+        break;
+    }
+    if (name == NULL || fx_model(name, FROM_WEAPONS) == NULL) return;
+    f = fx_new(name, FROM_WEAPONS);
+    if (item == I_HAMMER || item == I_BREATH_F) {
+        f->held = 1;
+        if (item == I_HAMMER) f->flags = 0x880;
+        else if (ON(I_POJO)) f->mat[3][1] = 2.5f, f->mat[3][2] = 1;
+        else snprintf(f->at, sizeof f->at, "HEAD");
+        return;
+    }
+    YawMat3((f32*)f->mat, s.yaw);
+    f->mat[3][0] = hero[3][0] + 2 * sn;
+    f->mat[3][1] = (data != NULL ? data->attny * 0.75f : 3) + (ON(I_LEVITATE) ? 1.5f : 0);
+    f->mat[3][2] = hero[3][2] + 2 * cs;
+    f->vel[0] = 30 * sn;
+    f->vel[2] = 30 * cs;
+    f->scale = item == I_SUPER ? 2 : 1;
+    f->flags = 0x80000;
+    f->life = 3;
+    f->hit = WallHitEffects[item == I_GAUNT_L ? 2 : item == I_GAUNT_R ? 4 : 0];
+}
+/* ---- what the hero wears: of those in one place the first that is on ---- */
+enum { ON_LEFT, ON_HEAD, ON_BROW, ON_RIGHT, ON_BODY, NPLACES };
+static const struct { u8 item, place, tree; char* model; s32 flags; } s_worn[] = {
+    {I_GAUNT_L, ON_LEFT, 0, "BOSSGAUNTL", 0x9010}, {I_R_SHIELD, ON_LEFT, 0, "RF_SHLD", 0x810}, {I_F_SHIELD, ON_LEFT, 0, "FW_SHLD", 0x810},
+    {I_E_SHIELD, ON_LEFT, 0, "L_SHLD", 0x810}, {I_HAND, ON_BROW, 0, "HEAD_HANDOFDEATH", 0x810}, {I_VAMPIRE, ON_BROW, 0, "HEAD_HEALTHVAMP", 0x810},
+    {I_HORNS, ON_HEAD, 0, "BOSSHORNS", 0x9010}, {I_MASK, ON_HEAD, 0, "BOSSMASK", 0x9010}, {I_HALO, ON_HEAD, 0, "HEAD_HALO", 0x810},
+    {I_GASMASK, ON_HEAD, 0, "HEAD_GAS", 0x810}, {I_XRAY, ON_HEAD, 0, "HEAD_XRAY", 0x810}, {I_GAUNT_R, ON_RIGHT, 0, "BOSSGAUNTR", 0x9010},
+    {I_SUPER, ON_RIGHT, 0, "SUPERXBOW", 0x810}, {I_HAMMER, ON_RIGHT, 0, "HAMMER_HD", 0x10},
+    /* these move: they are effects that stay */
+    {I_FIRE, ON_RIGHT, 2, "WEAP_HOLD_RED", 0x81880}, {I_ELEC, ON_RIGHT, 2, "WEAP_HOLD_BLU", 0x81880}, {I_LIGHT, ON_RIGHT, 2, "WEAP_HOLD_YEL", 0x81880},
+    {I_ACID, ON_RIGHT, 2, "WEAP_HOLD_GRE", 0x81880}, {I_POJO, ON_BODY, 1, "POJO", 0x800}, {I_F_SHIELD, ON_BODY, 3, "FW_SHLD_ACTIVE", 0x800},
+    {I_E_SHIELD, ON_BODY, 3, "L_SHLD_ACTIVE", 0x800}, {I_PHOENIX, ON_BODY, 1, "PHOENIX", 0x800}, {I_BREATH_F, ON_BODY, 1, "HEAD_BREATHEF", 0x800},
+    {I_BREATH_A, ON_BODY, 1, "HEAD_BREATHEA", 0x800}, {I_BREATH_E, ON_BODY, 1, "HEAD_BREATHEE", 0x800}, {I_LEVITATE, ON_BODY, 1, "WINGS", 0x800}};
+#define NWORN (int)(sizeof s_worn / sizeof s_worn[0])
+/* returns 1 when something else than the weapon is in the right hand */
+static int wear(struct atree* tree, const HeroParts* parts) {
+    u8 taken[NPLACES] = {0};
+    int i, k, seq, type = PlayerModelData[s.num].cur_class & 7, instead = 0;
+    char yes[NWORN];
+    mbnode *head, *at;
+    if (!pc_items_trying()) return 0;
+    head = pc_hero_node(s.num, tree, "HEAD");
+    for (i = 0; i < NWORN; i++) {
+        int place = s_worn[i].place;
+        yes[i] = 0;
+        if (taken[place] || !ON(s_worn[i].item) || (s_worn[i].tree == 3 && s.act != P_SHOVE)) continue;
+        taken[place] = yes[i] = 1;
+        if (s_worn[i].tree) continue;
+        at = head;
+        if (place == ON_LEFT) at = parts->hand;
+        if (place == ON_RIGHT) {
+            at = parts->weapon;
+            if (at != NULL) at = at->parent;
+        }
+        k = at == NULL ? -1 : MBOX_FindObject_Sub(s_worn[i].model, -1, -1, -1);
+        if (k < 0) continue;
+        if (place == ON_LEFT && (type == 1 || type == 5) && at->parent != NULL) at->parent->flags |= 1;   /* their own shield */
+        if (place == ON_LEFT && type == 7) at->flags |= 1;
+        MBNewObject(k, NULL, at, s_worn[i].flags);
+        if (place == ON_RIGHT) instead = 1;
+    }
+    for (i = 0; i < FXS; i++) {   /* those that move: which are there already */
+        Fx* f = &s_fx[i];
+        if (!f->item || f->over > 0) continue;
+        if (!yes[f->item - 1]) {
+            fx_over(i);
+            continue;
+        }
+        yes[f->item - 1] = 0;
+        seq = s_worn[f->item - 1].item != I_POJO ? 0 : s.act == P_BREATHE ? 3 : (s.act >= P_STRAFE_WLKF && s.act <= P_RUN2) || s.act == P_SHOVE ? 1 : 0;
+        if (s_fx_tree[i].root != NULL && seq < s_fx_tree[i].animinfo.numseqs) {
+            if (seq != f->seq) f->began = host_seconds();
+            f->seq = seq;
+        }
+    }
+    for (i = 0; i < NWORN; i++) {
+        int from = s_worn[i].tree == 1 ? FROM_ITEMS : s_worn[i].tree == 2 ? FROM_SFX : FROM_WEAPONS;
+        Fx* f;
+        if (!yes[i] || !s_worn[i].tree || fx_model(s_worn[i].model, from) == NULL) continue;
+        f = fx_new(s_worn[i].model, from);
+        f->item = i + 1;
+        f->held = 1;
+        f->life = 1e9f;
+        f->flags = s_worn[i].flags;
+        if (from == FROM_SFX) {
+            const plyr_data* d = PlayerData[s.num];
+            int n = players[s.num].level / 10;
+            f->hand = 2;
+            if (d != NULL) {
+                n = n < 0 ? 0 : n > 9 ? 9 : n;
+                for (k = 0; k < 3; k++) f->mat[3][k] = d->weapon_fx_offset[n][k];
+                if (d->weapon_fx_scale[n][0] != 0) f->scale = d->weapon_fx_scale[n][0];
+            }
+        } else if (strncmp(s_worn[i].model, "HEAD", 4) == 0) {
+            snprintf(f->at, sizeof f->at, "HEAD");
+        } else if (s_worn[i].item == I_LEVITATE) {
+            f->hand = 3;
+        }
+    }
+    if (ON(I_POJO)) ((mbnode*)tree->root->node)->flags |= 2;   /* a chicken instead */
+    return instead;
 }
 
 /* a potion flies off (sfx.c StartThrowMagicFX) */
@@ -573,6 +754,7 @@ static int move_rows(int frame, int show, f32 (*hero)[4]) {   /* pmotion.c */
 /* what the frames of the move that passed since the last picture bring */
 static void effects(int frame, f32 (*hero)[4], f32 size) {
     int f;
+    if (s.special) special(s.special, hero), s.special = 0;
     if (s.launch > 0) throw_weapon(hero, 0, s.launch), s.launch = 0;
     if (s.lob > 0) throw_potion(hero, s.lob), s.lob = 0;
     for (f = s.seen + 1; f <= frame; f++) {
@@ -801,6 +983,19 @@ static void fx_place(mbnode* scene, mbnode* hero, struct atree* tree, const Hero
                     }
                 }
             }
+            if (f->on > 0 && f->mate != 0 && (s_fx[f->on - 1].began != f->mate || s_fx[f->on - 1].over > 0 || !s_fx[f->on - 1].name[0])) {
+                fx_end(i);   /* what it flew with is gone */
+                continue;
+            }
+            if (f->bounce > 0 && !f->held && (f->mat[3][2] > 8.5f || f->mat[3][0] > 14 || f->mat[3][0] < -14)) {
+                f->bounce--;
+                if (f->mat[3][2] > 8.5f) f->vel[2] = -f->vel[2], f->mat[3][2] = 8.5f;
+                else f->vel[0] = -f->vel[0], f->mat[3][0] = f->mat[3][0] > 0 ? 14 : -14;
+                CopyMat3((const f32*)unitmat, (f32*)f->mat);
+                YawMat3((f32*)f->mat, __builtin_atan2f(f->vel[0], f->vel[2]));
+                f->fall = 0;
+                f->vel[1] = 0;
+            }
             if (!f->held && (f->mat[3][2] > 8.5f || f->mat[3][0] > 14 || f->mat[3][0] < -14)) {   /* the walls */
                 fx_hit(i);
                 i = -1;
@@ -811,11 +1006,20 @@ static void fx_place(mbnode* scene, mbnode* hero, struct atree* tree, const Hero
                 fx_end(i);
                 continue;
             }
-            if (s_fx_tree[i].root != NULL) pc_animate_tree(&s_fx_tree[i], 0, fmodf(age, all) / each);
+            if (s_fx_tree[i].root != NULL) {
+                if (f->seq > 0) {
+                    q = &s_fx_tree[i].animinfo.seqheader[f->seq];
+                    each = q->framerate > 0 ? q->framerate / 900.0f : 1 / 30.0f;
+                    all = each * (q->numframes > 0 ? q->numframes : 30);
+                }
+                pc_animate_tree(&s_fx_tree[i], f->seq, fmodf((f32)(now - f->began), all) / each);
+            }
         }
         if (f->held) {
             parent = hero;
-            if (f->hand && parts->hand != NULL) parent = parts->hand;
+            if (f->hand == 1 && parts->hand != NULL) parent = parts->hand;
+            if (f->hand == 2 && parts->weapon != NULL) parent = parts->weapon->parent;
+            if (f->hand == 3 && ((mbnode*)tree->root->node)->child != NULL) parent = ((mbnode*)tree->root->node)->child;
             if (f->at[0]) parent = pc_hero_node(s.num, tree, f->at);
             if (parent == NULL) parent = hero;
         }
@@ -839,7 +1043,14 @@ static void fx_put_away(void) {
 /* the flash on the hero's skin (sfx.c DoProcessSkinFX) */
 static void skin(mbnode* hero, mbnode* weapon) {
     f32 at;
-    s32 flags;
+    s32 flags, metal = ON(I_GOLD) ? TextureGold : ON(I_SILVER) ? TextureSilver : 0;
+    if (metal > 0) {   /* Invulnerable */
+        flags = weapon != NULL ? weapon->flags : 0;
+        if (weapon != NULL) weapon->flags |= 0x10;
+        MBTreeSetAltTex(hero, -4, metal, 1);
+        MBTreeSetAmbientAdd(hero, 999, 1);
+        if (weapon != NULL) weapon->flags = flags;
+    }
     if (s.skin.times <= 0 || s.skin.frames <= 0 || s.skin.tex <= 0) return;
     at = (f32)((host_seconds() - s.skin.began) / s.skin.each);
     if (at >= s.skin.frames * s.skin.times) {
@@ -859,12 +1070,18 @@ static void textures(int first) {
         if (first) InitTexMods((atreelist*)weapon_anim, weapon_model);
         DoTexMods((atreelist*)weapon_anim);
     }
+    if (powerup_model >= 0 && powerup_anim != NULL && pc_items_trying()) {
+        static int begun;
+        if (first || !begun) InitTexMods((atreelist*)powerup_anim, powerup_model);
+        begun = 1;
+        DoTexMods((atreelist*)powerup_anim);
+    }
     if (!first) DoPlayerTexMods(s.num);
 }
 
 
 void hero_view_render(void) {
-    static int room;
+    static int room_w, room_h;
     static PBWINDOW win;
     static MBWINDOW mbwin;
     struct atree tree;
@@ -908,9 +1125,10 @@ void hero_view_render(void) {
     MBCameraUpdate(pos, (f32*)cam);
     pbWinSetup();
     InitFrontFaceYaw(&MboxWinPtr->worldcammat.mat[8]);
-    if (!room) {
+    if (room_w != g_view_w || room_h != g_view_h) {
         unsigned char* px = (unsigned char*)malloc(g_view_w * g_view_h * 4);
-        room = 1;
+        room_w = g_view_w;
+        room_h = g_view_h;
         if (px != NULL) {
             padart_draw_room(g_view_w, g_view_h, CAM_UP, CAM_BACK, CAM_DOWN, __builtin_tanf(VIEW_ANGLE * PI / 360) * 448 / 640, px);
             gfx_icon_picture_size(ICON_ROOM, g_view_w, g_view_h, px);
@@ -924,6 +1142,8 @@ void hero_view_render(void) {
     learn(&tree);
     seq = sequence(&frame);
     if (seq >= 0) pc_animate_tree(&tree, seq, frame);
+    if (ON(I_LEVITATE)) ((mbnode*)tree.root->node)->mat[3][1] += 1.5f;
+    if (ON(I_GROWTH)) MBTreeSetScale(hero, 1.3f, 1.3f, 1.3f);
     scene = MBNewNode(NULL, (const f32*)unitmat, 1);
     MBNodeSetParent(hero, scene);
     if (glow != NULL && ((s.in.held & HERO_TURBO) || s.act == P_ATTACK_PWRC)) MBTreeClearFlags(glow, 2, 0);
@@ -931,6 +1151,8 @@ void hero_view_render(void) {
     if (weapon != NULL && weapon_away((s32)frame)) MBTreeSetFlags(weapon, 2, 0);
     shadow(scene, hero->mat[3]);
     skin(hero, weapon);
+    if (ON(I_INVISIBLE)) MBTreeSetAlpha(hero, 0xA0, 1);
+    if (wear(&tree, &parts) && weapon != NULL) MBTreeSetFlags(weapon, 2, 0);
     pc_psys_clock(1);   /* a menu stops the game's time, and its particles with it */
     fx_place(scene, hero, &tree, &parts);
     polys = streaks(cam);

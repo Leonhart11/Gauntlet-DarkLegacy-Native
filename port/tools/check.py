@@ -140,7 +140,8 @@ class Run:
         if save and os.path.isdir(save):
             shutil.copytree(save, os.path.join(self.folder, "save"))
         native = build in NATIVE
-        self.exe = shutil.copy(os.path.join(ROOT, "build", build, "gauntlet_dl" if native else "gauntlet_dl.exe"), self.folder)
+        self.program = os.path.join(ROOT, "build", build, "gauntlet_dl" if native else "gauntlet_dl.exe")
+        self.exe = shutil.copy(self.program, self.folder)
         self.command = (ARM_RUNNER if build == "linux-arm64" else [] if WINDOWS or native else ["wine"]) + [self.exe, "-headless", "-nogl", "-nomovies", "-log", "-seed", str(seed),
                                                                   "-game", files if native else windows_path(files)] + args
         self.limit, self.code, self.memory, self.stopped = limit, None, 0, ""
@@ -216,7 +217,7 @@ def comparable(run):
     lines = []
     for text in (run.log, run.game_log):
         for line in text.split("\n"):
-            if re.search(r"sound:|call stack|TIME=|MEM|alloc=|exe offsets|^[A-Z ]+: +\d+$", line):
+            if re.search(r"sound:|speed:|call stack|TIME=|MEM|alloc=|exe offsets|^[A-Z ]+: +\d+$", line):
                 continue
             lines.append(re.sub(r"^\[ *[\d.]+\] |pbLoad \d+|, [\d.]+ ms|(?<=game files: ).*", "", line))
     return lines
@@ -303,6 +304,17 @@ def play(build, label, files, wanted, jobs, port, made_up=True):
     return done
 
 
+def show(run):
+    """the end of a run's log, for where the log can't be fetched (GitHub's pages)"""
+    print("---- %s" % " ".join(run.command)[-300:])
+    lines = [l for l in run.log.splitlines() if "DVDOpen" not in l]
+    print("\n".join(l[:200] for l in lines[:15] + ["..."] + lines[-45:]))
+    offsets = re.findall(r"^\[ *[\d.]+\]   from (0x[0-9A-F]{1,7})$", run.log, re.M)
+    if offsets and run.program:
+        print(subprocess.run(["atos", "-o", run.program, "-offset"] + offsets, capture_output=True, text=True).stdout)
+    print("----", flush=True)
+
+
 def report(label, runs, made_up=True):
     for name, frames, _, expected in RUNS:
         if name in runs:
@@ -310,6 +322,8 @@ def report(label, runs, made_up=True):
             bad = r.problem(expected)
             note = "%d frames" % frames + (", %.1f of %d MB of game memory" % (r.heap() / 1048576, HEAP >> 20) if r.heap() else "")
             result("%s: %s" % (label, name), not bad, bad or note + (", program %d MB" % (r.memory >> 20) if r.memory else ""))
+            if bad and MAC:
+                show(r)
 
 
 def compare(new, old, old_name="the older 64-bit version", old_build="pc4"):

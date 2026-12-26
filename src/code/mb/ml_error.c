@@ -38,8 +38,19 @@ void bulletproof_printf(); /* called with two arguments and with one; see pb_err
 char strLogfile[0x100] = "";  /* log file path (empty: no log file) */
 
 /* .bss */
+#ifdef PLATFORM_PC
+/* one block: LogfilePrintf writes its text through errorlist + 0x280, inside
+ * empty_line, and a linker may put separate variables anywhere */
+static struct {
+    char errorlist[0x240];
+    char empty_line[0x840];
+} error_block;
+#define errorlist error_block.errorlist
+#define empty_line error_block.empty_line
+#else
 char errorlist[0x240];       /* error line ring (64-byte lines) */
 char empty_line[0x840];
+#endif
 
 /* .sdata */
 s32 fdLog = -1;          /* log file descriptor, -1 if none */

@@ -1156,7 +1156,9 @@ void game_main(void)
         {
             void pc_late_join_frame(void);   /* port/host/latejoin.c: new players pick a hero in their panel and come in */
             void pc_exit_jump_frame(void);   /* port/host/exitjump.c: to a hero who waits on the exit */
+            void pc_spectate_frame(void);    /* port/host/spectate.c: players who watch, and their way back */
             pc_late_join_frame();
+            pc_spectate_frame();
             pc_exit_jump_frame();
             lava_frame();
             net_draw_away();

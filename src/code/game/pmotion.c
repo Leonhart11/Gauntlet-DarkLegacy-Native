@@ -118,6 +118,9 @@ static inline f32 fabsf_param(f32 x) {
 
 s32 try_location(Player *pp, Player* new_plyr, f32* tpos, f32* altpos,
                  s32* foundalt, s32 floor);
+#ifdef PLATFORM_PC
+static s32 pc_off_screen;   /* try_location: a place the camera does not show is good too */
+#endif
 static inline s32 test_location(f32 *pos, f32 radius) {
     f32 y = FloorPos(pos, 1, WldBtm, radius);
 
@@ -165,6 +168,54 @@ void pc_place_beside(int num, int other, const f32* at) {
     p->pos[1] = pos[1];
     p->pos[2] = pos[2];
     p->floor_base = pos[1];
+}
+#endif
+
+#ifdef PLATFORM_PC
+/* spectate.c: as get_player_pos places a hero who joins, but beside this one, in view or not, and no enemy is struck down for it */
+int pc_place_with(int num, int with) {
+    Player *p = &players[num], *other = &players[with];
+    f32 at[3], tpos[3], altpos[3], rad = 0.5 + other->col_radius;
+    s32 foundalt = -1, k, ok = 0, first = RandInt(16);
+    at[0] = other->pos[0];
+    at[1] = other->pos[1];
+    at[2] = other->pos[2];
+    other->floor_wobj = FloorCollide(at, &player_floor_col, 1, 1, 0.5f, 4.0f, (-10.0f));
+    other->floor_surf = player_floor_col.wobj != NULL ? player_floor_col.wobj->flags : 0;
+    other->floor_base = player_floor_col.mat[3][1];
+    CopyMat3(other->mat, p->mat);
+    p->angles[0] = other->angles[0];
+    p->angles[1] = other->angles[1];
+    p->angles[2] = other->angles[2];
+    p->move_yaw = p->angles[1];
+    pc_off_screen = 1;
+    for (k = 0; k < 16 && !ok; k++) {
+        tpos[0] = other->effectpos[0] + rad * new_offset[(first + k) & 15][0];
+        tpos[1] = other->effectpos[1];
+        tpos[2] = other->effectpos[2] + rad * new_offset[(first + k) & 15][1];
+        ok = try_location(other, p, tpos, altpos, &foundalt, 1) != 0;   /* sets p->pos */
+    }
+    pc_off_screen = 0;
+    if (!ok) {
+        return 0;
+    }
+    MBNodeSetParent(p->node, other->node->parent);
+    p->floor_wobj = other->floor_wobj;
+    p->floor_base = p->pos[1];
+    return 1;
+}
+
+/* 0x1000: a part of the level that moves, now or at times */
+int pc_on_firm_ground(int num) {
+    f32 at[3];
+    worldcol below;
+    worldobj* w;
+    at[0] = players[num].pos[0];
+    at[1] = players[num].pos[1];
+    at[2] = players[num].pos[2];
+    memset(&below, 0, sizeof below);
+    w = FloorCollide(at, &below, 1, 1, 0.5f, 2.0f, -2.0f);
+    return w != NULL && !((w->flags | (w->parent != NULL ? w->parent->flags : 0)) & 0x1000);
 }
 #endif
 
@@ -499,6 +550,9 @@ s32 try_location(Player *pp, Player *new_plyr, f32 *tpos, f32 *altpos, s32 *foun
     new_plyr->pos[1] = tpos[1];
     new_plyr->pos[2] = tpos[2];
     UpdateObjOffsets((OBJGRP*)new_plyr->mat, new_plyr->anchor_fwd, new_plyr->anchor_pos);
+#ifdef PLATFORM_PC
+    if (!pc_off_screen)
+#endif
     if (game_mode != 0x400C && LockCamReq == 0 && BossCameraMode == 0) {
         get_screen_pos(0, &x, &y, new_plyr->col_pos);
         if (x < (f32)(LLIM + 0x1E) || x > (f32)(RLIM - 0x1E) ||
@@ -782,6 +836,14 @@ void PlayerMotion(Player* pp) {
             &PlayerControl[pp->grab_partner->index];
         joymag = otherCtl->joymag;
         stickAngle = otherCtl->joyang;
+#ifdef PLATFORM_PC
+        {   /* online: the rider steers by the picture on their own PC */
+            f32 ridercam = camyaw;
+            if (net_puppet_camera(pp->grab_partner->index, &ridercam)) {
+                stickAngle = PlayerMotion_WrapAngle(stickAngle + ridercam - camyaw);
+            }
+        }
+#endif
     } else if (pp->action == 8) {
         if ((f64)pctl->joymag < 0.25) {
             stickAngle = pp->move_yaw - camyaw;
@@ -2517,6 +2579,9 @@ void PlayerMotion(Player* pp) {
 
                 {
                     f32 adjusted = GetAttackDir(pp, facedir, attdir, attdist, missileDamage, missileFlags, enemyidx, (uptr)tgtitem);
+#ifdef PLATFORM_PC
+                    pc_throw_target = enemyidx < 0x10000 ? enemyidx : -1;   /* combat.c */
+#endif
                     PlayerStartMissile(pp, attdir, missileFlags,
                                        missileMode, adjusted, missileScale);
                 }
@@ -2694,6 +2759,9 @@ void PlayerMotion(Player* pp) {
             }
             stickAngle = pp->atree.animinfo.frame;
 
+#ifdef PLATFORM_PC
+            net_combo_partner(pp);
+#endif
             switch (pp->action) {
             case 88:
             case 89:
@@ -2887,6 +2955,11 @@ player_motion_grab_done:
                     break;
                 }
 
+#ifdef PLATFORM_PC
+                if (comboMode == 1 && pp->grab_partner == NULL) {
+                    comboMode = 0;   /* online: they could not be taken here */
+                }
+#endif
                 if (comboMode == 1) {
                     if (stickAngle >= 0.0f && pp->combo_cd < 0.0f) {
                         if (pp->char_type == 4 || pp->char_type == 7) {
@@ -4450,6 +4523,11 @@ s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
     if (pp->grab_partner != NULL || pp->grab_pending != NULL || pp->grab_node == NULL) {
         return -1;
     }
+#ifdef PLATFORM_PC
+    if (net_remote(pp->index)) {
+        return -1;   /* their own PC says whom they take */
+    }
+#endif
     if (pp->flags & 0x400) {
         return -1;
     }
@@ -4472,11 +4550,6 @@ s32 combo_player(Player *pp, f32 maxdist, f32 mindp) {
         if (i == pp->index) {
             continue;
         }
-#ifdef PLATFORM_PC
-        if (net_remote(pp->index) || net_remote(i)) {
-            continue;   /* no team moves between two PCs yet */
-        }
-#endif
         if (q->state != 1) {
             continue;
         }

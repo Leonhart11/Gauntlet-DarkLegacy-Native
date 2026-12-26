@@ -49,6 +49,7 @@ static const ItemPic s_pics[] = {
 #define NPICS (int)(sizeof s_pics / sizeof s_pics[0])
 enum { P_NONE, P_ASKED, P_READY, P_FAILED };
 static unsigned char s_state[NPICS], s_tries[NPICS], s_far[NPICS];
+static int s_early;   /* one could not be made on the title (Try It Out): it is tried again in a level */
 
 /* the line of the list with these flags, else one whose flags they contain */
 static int find(int type, u32 flags) {
@@ -269,11 +270,17 @@ void item_icons_render(void) {
         black = (unsigned char*)malloc(ICON_PX * ICON_PX * 4);
         white = (unsigned char*)malloc(ICON_PX * ICON_PX * 4);
     }
-    if (game_mode != MG_PLAY || end_of_stage != 0) return;   /* elsewhere the items' textures may be out */
+    if (game_mode == MG_PLAY && s_early) {
+        s_early = 0;
+        for (k = 0; k < NPICS; k++)
+            if (s_state[k] == P_FAILED) s_state[k] = P_NONE, s_tries[k] = s_far[k] = 0;
+        return;
+    }
+    if (game_mode == MA_TITLESCREEN ? !pc_items_trying() : game_mode != MG_PLAY || end_of_stage != 0) return;   /* elsewhere the items' textures may be out */
     if (i == NPICS || powerup_anim == NULL || black == NULL || white == NULL) return;
     model = AtreeMatch(powerup_anim, s_pics[i].model, 0);
     if (model == NULL || !gfx_icon_begin(0)) {
-        if (++s_tries[i] > 20) s_state[i] = P_FAILED;
+        if (++s_tries[i] > 20) s_state[i] = P_FAILED, s_early |= game_mode != MG_PLAY;
         return;
     }
     win = *pbg->cwin_p;
@@ -314,6 +321,6 @@ void item_icons_render(void) {
     InitFrontFaceYaw(&MboxWinPtr->worldcammat.mat[8]);
     if (ok < 0) s_far[i]++;
     if (ok > 0) s_state[i] = P_READY;
-    else if (++s_tries[i] > 90 || s_far[i] > 3) s_state[i] = P_FAILED;
+    else if (++s_tries[i] > 90 || s_far[i] > 3) s_state[i] = P_FAILED, s_early |= game_mode != MG_PLAY;
     host_log("item picture: %s %s\n", s_pics[i].model, ok > 0 ? "made" : ok < 0 ? "too large, again from further away" : "empty");
 }

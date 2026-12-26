@@ -55,7 +55,7 @@ int net_owner(int num);           /* the PC (its first slot) of another PC's her
 int net_extra_seat(int num);      /* a friend beside a guest has this slot */
 int net_seat(int friend_number);  /* a guest: the slot of its 1st, 2nd... friend; -1 not yet, the host is asked for it */
 int net_slot_free(int num);       /* pad.c: a device here may take this slot */
-int net_no_help(void);            /* tutorial.c, message.c: hint boxes would hold everybody up */
+int net_no_help(void);            /* tutorial.c: hint boxes would hold everybody up; message.c: a scroll shows over play */
 
 /* main loop */
 void net_start(void);             /* main.c, once */
@@ -112,6 +112,11 @@ int net_puppet_yaw(int num, float* yaw);
 int net_puppet_action(int num, int now, int* next);    /* 1: go to *next at once */
 void net_puppet_grabs(struct Player* p);               /* player.c: what a puppet touches is its owner's to take */
 
+/* team combos between PCs (pmotion.c, player.c) */
+void net_combo_partner(struct Player* p);
+void net_combo_break(int num);                         /* also offline: this hero leaves the level */
+int net_combo_xp(int from, int num, int xp);           /* 1: the partner's points are taken care of */
+
 /* damage. -2: go on as usual; anything else is the result to return */
 int net_damage_player(int num, float amount, int sound, int type, const float* dir);
 int net_shows_hit(int num);        /* a guest: the hit of another PC's hero is only shown here */
@@ -128,6 +133,11 @@ void net_awards(int on);          /* coop.c: these points are a split, so the ot
 void net_enemy_made(int slot, int level);
 void net_enemy_shot(struct Enemy* e, int kind, const float* to, const float* from);
 int net_mirror_enemy(int slot);                        /* a guest: 1 when the host moved it */
+/* the host: this enemy falls now. Many are gone a frame later, long before the next word on where they all are */
+enum { NET_FELL_SHOWN = 1, NET_FELL_HEARD = 2, NET_FELL_LAUGHS = 4 /* Death, who has had enough */, NET_FELL_GONE = 8 /* with its boss */ };
+void net_enemy_fell(struct Enemy* e, int how, int damage_type);
+void pc_enemy_falls(struct Enemy* e, int how, int ai, int damage_type);   /* enemy.c: a guest's does the same */
+void pc_death_drains(struct Enemy* e, int on);
 void net_critter_made(struct Critter* c);
 void net_critters_frame(void);
 int net_critter_move(struct Critter* c, int* move);    /* critter.c: the move the host's critter does */

@@ -34,6 +34,7 @@ typedef struct MBBlitLetter {
 } MBBlitLetter;                      /* 0x24 */
 
 #ifdef PLATFORM_PC
+#define PC_BLIT_UNDER_TEXT 9999     /* prompt_player of an MBNewTempBlit that is drawn before the text */
 #define PC_QUAD_UNDER_TEXT (-77)   /* tex_idx of an MBNewTempQuad that is drawn before the text */
 extern MBBlit BlitInstanceList[];
 extern MBBlit TempBlitList[];

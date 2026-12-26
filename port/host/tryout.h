@@ -8,9 +8,9 @@
 extern "C" {
 #endif
 
-#define TRYOUT_MAGIC 0x31545247u   /* another number when the layout changes: a launcher and a game that don't match say so */
-#define TRY_W 640
-#define TRY_H 360
+#define TRYOUT_MAGIC 0x32545247u   /* another number when the layout changes: a launcher and a game that don't match say so */
+#define TRY_W 960
+#define TRY_H 540
 #define TRY_BUFFERS 3
 typedef struct {
     unsigned magic, size;

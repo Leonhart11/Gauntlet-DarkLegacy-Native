@@ -23,6 +23,7 @@
 #include "settings.h"
 #include "coop.h"
 #include "gamepad.h"
+#include "perf.h"
 
 /* ---- OpenGL 2.0+ functions, loaded at start-up ---- */
 #define GL_FUNCS(X) \
@@ -43,13 +44,16 @@
     X(PFNGLDELETEFRAMEBUFFERSPROC, glDeleteFramebuffers) X(PFNGLDELETERENDERBUFFERSPROC, glDeleteRenderbuffers) \
     X(PFNGLACTIVETEXTUREPROC, glActiveTexture) X(PFNGLBLENDEQUATIONPROC, glBlendEquation) \
     X(PFNGLGENERATEMIPMAPPROC, glGenerateMipmap) X(PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC, glRenderbufferStorageMultisample) \
-    X(PFNGLUNIFORM2FPROC, glUniform2f) X(PFNGLUNIFORM4FPROC, glUniform4f)
+    X(PFNGLUNIFORM2FPROC, glUniform2f) X(PFNGLUNIFORM4FPROC, glUniform4f) \
+    X(PFNGLUNIFORM2IVPROC, glUniform2iv) X(PFNGLUNIFORM3IVPROC, glUniform3iv)
 #define GL_DECL(type, name) static type p_##name;
 GL_FUNCS(GL_DECL)
 #define glGenBuffers p_glGenBuffers
 #define glGenerateMipmap p_glGenerateMipmap
 #define glRenderbufferStorageMultisample p_glRenderbufferStorageMultisample
 #define glUniform2f p_glUniform2f
+#define glUniform2iv p_glUniform2iv
+#define glUniform3iv p_glUniform3iv
 #define glUniform4f p_glUniform4f
 #define glBindBuffer p_glBindBuffer
 #define glBufferData p_glBufferData
@@ -107,6 +111,24 @@ static int s_samples, s_max_fb = 4096, s_max_samples;
 static unsigned s_fgen = 1;                       /* texture filter settings changed: set them again */
 static GfxSettings s_applied;
 static int s_last_valid;   /* the draw state below is what GL has */
+static GLuint s_unit[GFX_MAPS];    /* the texture bound for each map, 0: not known */
+static int s_unit_on;              /* the active one, -1: not known */
+/* something else has set OpenGL's state or bound a texture */
+static void state_lost(void) {
+    s_last_valid = 0;
+    memset(s_unit, 0, sizeof s_unit);
+    s_unit_on = -1;
+}
+static void use_unit(int u) {
+    if (s_unit_on != u) glActiveTexture(GL_TEXTURE0 + u);
+    s_unit_on = u;
+}
+static void use_texture(int u, GLuint tex) {
+    if (s_unit[u] == tex) return;
+    use_unit(u);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    s_unit[u] = tex;
+}
 typedef BOOL(WINAPI* SwapIntervalEXT)(int);
 static SwapIntervalEXT s_si;
 static WINDOWPLACEMENT s_place = {sizeof s_place};
@@ -373,7 +395,7 @@ static void make_fb(void) {
     glDepthMask(GL_TRUE);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
-    s_last_valid = 0;
+    state_lost();
     host_log("gfx: frame buffer %dx%d (picture %dx%d at %d,%d, %dx MSAA, %.2fx wide)\n", s_fb_w, s_fb_h, s_pic_w,
              s_pic_h, s_pic_x, s_pic_y, s_samples, s_wide_k);
 }
@@ -381,6 +403,7 @@ static void make_fb(void) {
 /* ---- the shader ---- */
 static const char* VS =
     "#version 330 core\n"
+    "invariant gl_Position;\n"      /* the same corner lands on the same spot in every program below */
     "layout(location=0) in vec3 aPos; layout(location=1) in vec4 aCol; layout(location=2) in vec4 aTc;\n"
     "uniform mat4 uProj, uPos; uniform vec2 uDepth;\n"
     "out vec4 vCol; out vec4 vTc;\n"
@@ -391,12 +414,13 @@ static const char* VS =
     "  gl_Position = c; vCol = aCol; vTc = aTc;\n"
     "}\n";
 
-static const char* FS =
+static const char* FS_ANY =          /* one program for everything: the combiner's settings are read for every pixel */
     "#version 330 core\n"
+    "uniform int uN; uniform ivec4 uCI[4], uAI[4], uCO[4], uAO[4], uOrd[4]; uniform int uKA[4], uTG[8]; uniform ivec3 uACF;\n";
+static const char* FS =
     "in vec4 vCol; in vec4 vTc; out vec4 oCol;\n"
     "uniform sampler2D uT0, uT1, uT2, uT3;\n"
-    "uniform int uN; uniform ivec4 uCI[4], uAI[4], uCO[4], uAO[4], uOrd[4]; uniform int uKA[4], uTG[8];\n"
-    "uniform vec4 uK[4], uR[4]; uniform ivec4 uAC; uniform int uACRef1;\n"
+    "uniform vec4 uK[4], uR[4]; uniform ivec2 uACRef;\n"
     "vec4 R[4];\n"
     "vec4 tex(int map, vec2 t) {\n"
     "  if (map == 0) return texture(uT0, t); if (map == 1) return texture(uT1, t);\n"
@@ -463,13 +487,30 @@ static const char* FS =
     "  }\n"
     "  vec4 res = clamp(R[0], 0.0, 1.0);\n"
     "  float a8 = floor(res.a * 255.0 + 0.5);\n"
-    "  bool p0 = cmpf(uAC.x, a8, float(uAC.y)), p1 = cmpf(uAC.w, a8, float(uACRef1));\n"
-    "  bool pass = uAC.z == 0 ? (p0 && p1) : uAC.z == 1 ? (p0 || p1) : uAC.z == 2 ? (p0 != p1) : (p0 == p1);\n"
+    "  bool p0 = cmpf(uACF.x, a8, float(uACRef.x)), p1 = cmpf(uACF.z, a8, float(uACRef.y));\n"
+    "  bool pass = uACF.y == 0 ? (p0 && p1) : uACF.y == 1 ? (p0 || p1) : uACF.y == 2 ? (p0 != p1) : (p0 == p1);\n"
     "  if (!pass) discard;\n"
     "  oCol = res;   /* the alpha feeds the blending; the frame buffer keeps none (colour mask) */\n"
     "}\n";
 
-static GLint u_proj, u_pos, u_depth, u_n, u_ci, u_ai, u_co, u_ao, u_ord, u_ka, u_tg, u_k, u_r, u_ac, u_acref1;
+/* The settings of the colour combiner the shader runs, without the values that change from draw to draw */
+typedef struct {
+    int n, cin[GFX_STAGES][4], ain[GFX_STAGES][4], cop[GFX_STAGES][4], aop[GFX_STAGES][4], order[GFX_STAGES][4], kasel[GFX_STAGES];
+    int texgen[8];
+    int acf[3];                    /* alpha compare: comp0, op, comp1 */
+} Combiner;
+/* a program and what its uniforms hold now */
+typedef struct {
+    GLuint id;
+    int state;                     /* 0 being made by the driver, 1 ready, -1 can't be used */
+    unsigned hash;
+    Combiner c;                    /* built in, or (s_any) what the uniforms hold */
+    GLint u_proj, u_pos, u_depth, u_k, u_r, u_acref, u_n, u_ci, u_ai, u_co, u_ao, u_ord, u_ka, u_tg, u_acf;
+    float proj[16], pos[16], depth[2], k[4][4], r[4][4];
+    int acref[2], set;             /* set: the values above are in it */
+} Prog;
+static Prog s_any;
+static void use_program(Prog* p);
 
 static GLuint compile(GLenum type, const char* src) {
     GLuint s = glCreateShader(type);
@@ -485,35 +526,163 @@ static GLuint compile(GLenum type, const char* src) {
     return s;
 }
 
-static int make_program(void) {
+static GLuint start_program(const char* fs) {     /* the driver may go on with it on other threads */
+    GLuint id = glCreateProgram(), v = glCreateShader(GL_VERTEX_SHADER), f = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(v, 1, &VS, NULL);
+    glShaderSource(f, 1, &fs, NULL);
+    glCompileShader(v);
+    glCompileShader(f);
+    glAttachShader(id, v);
+    glAttachShader(id, f);
+    glLinkProgram(id);
+    return id;
+}
+static int finish_program(Prog* p) {
     GLint ok = 0;
     char name[8];
     int i;
-    s_prog = glCreateProgram();
-    glAttachShader(s_prog, compile(GL_VERTEX_SHADER, VS));
-    glAttachShader(s_prog, compile(GL_FRAGMENT_SHADER, FS));
-    glLinkProgram(s_prog);
-    glGetProgramiv(s_prog, GL_LINK_STATUS, &ok);
+    glGetProgramiv(p->id, GL_LINK_STATUS, &ok);
     if (!ok) {
         char log[2048];
-        glGetProgramInfoLog(s_prog, sizeof log, NULL, log);
+        glGetProgramInfoLog(p->id, sizeof log, NULL, log);
         host_log("gfx: shader link failed: %s\n", log);
+        p->state = -1;
         return 0;
     }
-    glUseProgram(s_prog);
-    u_proj = glGetUniformLocation(s_prog, "uProj"); u_pos = glGetUniformLocation(s_prog, "uPos");
-    u_depth = glGetUniformLocation(s_prog, "uDepth"); u_n = glGetUniformLocation(s_prog, "uN");
-    u_ci = glGetUniformLocation(s_prog, "uCI"); u_ai = glGetUniformLocation(s_prog, "uAI");
-    u_co = glGetUniformLocation(s_prog, "uCO"); u_ao = glGetUniformLocation(s_prog, "uAO");
-    u_ord = glGetUniformLocation(s_prog, "uOrd"); u_ka = glGetUniformLocation(s_prog, "uKA");
-    u_tg = glGetUniformLocation(s_prog, "uTG"); u_k = glGetUniformLocation(s_prog, "uK");
-    u_r = glGetUniformLocation(s_prog, "uR"); u_ac = glGetUniformLocation(s_prog, "uAC");
-    u_acref1 = glGetUniformLocation(s_prog, "uACRef1");
+#define U(field, name) p->field = glGetUniformLocation(p->id, name)
+    U(u_proj, "uProj"); U(u_pos, "uPos"); U(u_depth, "uDepth"); U(u_k, "uK"); U(u_r, "uR"); U(u_acref, "uACRef");
+    U(u_n, "uN"); U(u_ci, "uCI"); U(u_ai, "uAI"); U(u_co, "uCO"); U(u_ao, "uAO"); U(u_ord, "uOrd"); U(u_ka, "uKA"); U(u_tg, "uTG"); U(u_acf, "uACF");
+#undef U
+    glUseProgram(p->id);
     for (i = 0; i < GFX_MAPS; i++) {
         snprintf(name, sizeof name, "uT%d", i);
-        glUniform1i(glGetUniformLocation(s_prog, name), i);
+        glUniform1i(glGetUniformLocation(p->id, name), i);
     }
+    if (s_prog) glUseProgram(s_prog);
+    p->state = 1;
     return 1;
+}
+static int make_program(void) {
+    static char src[16384];
+    snprintf(src, sizeof src, "%s%s", FS_ANY, FS);
+    s_any.id = start_program(src);
+    if (!finish_program(&s_any)) return 0;
+    s_prog = s_any.id;
+    glUseProgram(s_prog);
+    return 1;
+}
+
+/* ---- programs of their own for the few dozen settings the game uses, with the settings built in: a fraction of the work for
+ * every pixel. While the driver makes one the program for everything draws, so play never waits for it. A driver that can't
+ * tell when it is done (GL_KHR_parallel_shader_compile) makes at most one a frame. ---- */
+#define PROGS 256
+static Prog s_progs[PROGS];
+static int s_nprogs, s_can_ask, s_made_now;
+
+static void ask_parallel(void) {
+    typedef const GLubyte*(APIENTRY* GetStringi)(GLenum, GLuint);
+    GetStringi get = (GetStringi)wglGetProcAddress("glGetStringi");
+    GLint n = 0, i;
+    glGetIntegerv(GL_NUM_EXTENSIONS, &n);
+    for (i = 0; get && i < n; i++) {
+        const char* e = (const char*)get(GL_EXTENSIONS, i);
+        if (e && (!strcmp(e, "GL_KHR_parallel_shader_compile") || !strcmp(e, "GL_ARB_parallel_shader_compile"))) s_can_ask = 1;
+    }
+}
+
+static void combiner_of(Combiner* c, const GfxState* st) {
+    int i, k;
+    memset(c, 0, sizeof *c);
+    c->n = st->nstages;
+    for (i = 0; i < st->nstages; i++) {
+        for (k = 0; k < 4; k++) {
+            c->cin[i][k] = st->cin[i][k]; c->ain[i][k] = st->ain[i][k];
+            c->cop[i][k] = st->cop[i][k]; c->aop[i][k] = st->aop[i][k];
+            c->order[i][k] = st->order[i][k];
+        }
+        c->kasel[i] = st->kasel[i];
+        if (st->order[i][0] >= 0 && st->order[i][0] < 8) c->texgen[st->order[i][0]] = st->texgen[st->order[i][0]];
+    }
+    c->acf[0] = st->ac[0]; c->acf[1] = st->ac[2]; c->acf[2] = st->ac[3];
+}
+
+static void put4(char* o, size_t size, const char* name, const int v[GFX_STAGES][4]) {
+    size_t n = strlen(o);
+    snprintf(o + n, size - n, "const ivec4 %s[4] = ivec4[4](ivec4(%d,%d,%d,%d), ivec4(%d,%d,%d,%d), ivec4(%d,%d,%d,%d), ivec4(%d,%d,%d,%d));\n", name,
+             v[0][0], v[0][1], v[0][2], v[0][3], v[1][0], v[1][1], v[1][2], v[1][3], v[2][0], v[2][1], v[2][2], v[2][3], v[3][0], v[3][1], v[3][2], v[3][3]);
+}
+
+static Prog* program_for(const Combiner* c) {
+    static char src[16384];
+    static Prog* last;
+    const unsigned* w = (const unsigned*)c;
+    unsigned h = 2166136261u;
+    size_t n;
+    Prog* p = NULL;
+    int i;
+    if (g_host.oneshader) return &s_any;
+    if (last && last->state == 1 && !memcmp(&last->c, c, sizeof *c)) return last;
+    for (i = 0; i < (int)(sizeof *c / 4); i++) h = (h ^ w[i]) * 16777619u;
+    for (i = 0; i < s_nprogs; i++)
+        if (s_progs[i].hash == h && !memcmp(&s_progs[i].c, c, sizeof *c)) { p = &s_progs[i]; break; }
+    if (!p) {
+        if (s_nprogs == PROGS || (!s_can_ask && s_made_now)) return &s_any;
+        s_made_now = 1;
+        p = &s_progs[s_nprogs++];
+        p->hash = h;
+        p->c = *c;
+        snprintf(src, sizeof src, "#version 330 core\nconst int uN = %d;\nconst int uKA[4] = int[4](%d,%d,%d,%d);\n"
+                 "const int uTG[8] = int[8](%d,%d,%d,%d,%d,%d,%d,%d);\nconst ivec3 uACF = ivec3(%d,%d,%d);\n", c->n, c->kasel[0], c->kasel[1], c->kasel[2],
+                 c->kasel[3], c->texgen[0], c->texgen[1], c->texgen[2], c->texgen[3], c->texgen[4], c->texgen[5], c->texgen[6], c->texgen[7],
+                 c->acf[0], c->acf[1], c->acf[2]);
+        put4(src, sizeof src, "uCI", c->cin); put4(src, sizeof src, "uAI", c->ain); put4(src, sizeof src, "uCO", c->cop);
+        put4(src, sizeof src, "uAO", c->aop); put4(src, sizeof src, "uOrd", c->order);
+        n = strlen(src);
+        snprintf(src + n, sizeof src - n, "%s", FS);
+        p->id = start_program(src);
+        g_perf.programs++;
+        if (s_can_ask) return &s_any;
+    }
+    if (p->state == 0) {
+        GLint done = 1;
+        if (s_can_ask) glGetProgramiv(p->id, 0x91B1 /* GL_COMPLETION_STATUS_KHR */, &done);
+        if (!done) return &s_any;
+        finish_program(p);
+    }
+    if (p->state < 0) return &s_any;
+    return last = p;
+}
+
+static void use_program(Prog* p) {
+    if (s_prog == p->id) return;
+    s_prog = p->id;
+    glUseProgram(s_prog);
+}
+
+/* the values that differ from what the program has */
+static void set_values(Prog* p, const Combiner* c, const float proj[16], const GfxState* st) {
+    int ref[2] = {st->ac[1], st->ac[4]}, all = !p->set;
+#define NEW(have, want) ((all || memcmp(have, want, sizeof have)) && (memcpy(have, want, sizeof have), 1))
+    if (NEW(p->proj, proj)) glUniformMatrix4fv(p->u_proj, 1, GL_TRUE, p->proj);
+    if (NEW(p->pos, st->mvp_pos)) glUniformMatrix4fv(p->u_pos, 1, GL_TRUE, p->pos);
+    if (NEW(p->depth, st->depth)) glUniform2fv(p->u_depth, 1, p->depth);
+    if (NEW(p->k, st->kcol)) glUniform4fv(p->u_k, 4, &p->k[0][0]);
+    if (NEW(p->r, st->treg)) glUniform4fv(p->u_r, 4, &p->r[0][0]);
+    if (NEW(p->acref, ref)) glUniform2iv(p->u_acref, 1, p->acref);
+#undef NEW
+    if (p == &s_any && (all || memcmp(&p->c, c, sizeof *c))) {
+        p->c = *c;
+        glUniform1i(p->u_n, c->n);
+        glUniform4iv(p->u_ci, GFX_STAGES, &c->cin[0][0]);
+        glUniform4iv(p->u_ai, GFX_STAGES, &c->ain[0][0]);
+        glUniform4iv(p->u_co, GFX_STAGES, &c->cop[0][0]);
+        glUniform4iv(p->u_ao, GFX_STAGES, &c->aop[0][0]);
+        glUniform4iv(p->u_ord, GFX_STAGES, &c->order[0][0]);
+        glUniform1iv(p->u_ka, 4, c->kasel);
+        glUniform1iv(p->u_tg, 8, c->texgen);
+        glUniform3iv(p->u_acf, 1, c->acf);
+    }
+    p->set = 1;
 }
 
 /* ---- the last step: the frame buffer to the screen, scaled down (several taps when drawn larger) or up,
@@ -760,6 +929,7 @@ int gfx_init(int headless) {
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &mx);
     if (mx > 0 && mx < s_max_fb) s_max_fb = mx;
     glGetIntegerv(GL_MAX_SAMPLES, &s_max_samples);
+    ask_parallel();
     if (!make_program() || !make_post()) return 0;
     glGenVertexArrays(1, &s_vao);
     glBindVertexArray(s_vao);
@@ -810,15 +980,19 @@ typedef struct {
     int mips;              /* mipmaps made (TextureFilter 2) */
     unsigned fgen;         /* the filter settings it was given (s_fgen) */
     unsigned char* ink;    /* a page of letters: its own opacity, a byte a texel (letter_room) */
+    unsigned seen;         /* its data was looked at in this frame (s_look) */
+    int next;              /* in its bucket: index + 1 */
     GLuint tex;
 } TexEntry;
 #define TEX_CACHE 4096
+static int s_bucket[8192];   /* index + 1 */
+static unsigned s_look = 1;
 static TexEntry s_tex[TEX_CACHE];
 static int s_ntex;
 static unsigned s_gen = 1;
 static unsigned char* s_rgba;
 
-void gfx_invalidate_textures(void) { s_gen++; }
+void gfx_invalidate_textures(void) { gfx_flush(); s_gen++; }
 
 /* ---- sharp text: the font pages are uploaded as a 4x copy with clean edges, so the original glyphs stay
  * crisp when the 512x384 screen is scaled up to the window. Same shapes, colours and fills. ---- */
@@ -1155,6 +1329,8 @@ static GLuint s_icon_tex[ICON_MAX], s_icon_fbo, s_icon_color, s_icon_depth;
 static int s_icon_w[ICON_MAX], s_icon_h[ICON_MAX];
 void gfx_icon_picture_size(int which, int w, int h, const unsigned char* rgba) {
     if (!s_ok || which < 0 || which >= ICON_MAX) return;
+    gfx_flush();
+    state_lost();
     glActiveTexture(GL_TEXTURE0);
     if (!s_icon_tex[which]) glGenTextures(1, &s_icon_tex[which]);
     s_icon_w[which] = w;
@@ -1171,38 +1347,56 @@ void gfx_icon_picture_size(int which, int w, int h, const unsigned char* rgba) {
 
 void gfx_icon_picture(int which, const unsigned char* rgba) { gfx_icon_picture_size(which, ICON_SIZE, ICON_SIZE, rgba); }
 
-static GLuint get_texture(const GfxTex* t) {
+static int* tex_bucket(const GfxTex* t) {
+    unsigned h = (unsigned)((size_t)t->data >> 4) * 2654435761u ^ (unsigned)((size_t)t->tlut >> 4) * 40503u ^ (unsigned)(t->w * 31 + t->h * 7 + t->fmt);
+    return &s_bucket[(h ^ h >> 15) & 8191];
+}
+static GLuint get_texture(const GfxTex* t, int unit) {   /* for a map's unit: bound there */
     TexEntry* e = NULL;
-    int i, free_i = -1, which = prompt_of(t->data), whose = which < 0 ? 0 : t->prompt_player;
+    int i, which = prompt_of(t->data), whose = which < 0 ? 0 : t->prompt_player;
     unsigned sample;
     if (t->prompt_player >= ICON_BASE && t->prompt_player < ICON_BASE + ICON_MAX) return s_icon_tex[t->prompt_player - ICON_BASE] ? s_icon_tex[t->prompt_player - ICON_BASE] : s_white;
     if (!t->data || t->w <= 0 || t->h <= 0 || t->w > 1024 || t->h > 1024) return s_white;
-    sample = tex_hash(t, 0);
-    for (i = 0; i < s_ntex; i++) {
-        TexEntry* c = &s_tex[i];
+    for (i = *tex_bucket(t); i; i = s_tex[i - 1].next) {
+        TexEntry* c = &s_tex[i - 1];
         if (c->data == t->data && c->tlut == t->tlut && c->w == t->w && c->h == t->h && c->fmt == t->fmt &&
             c->tlut_fmt == t->tlut_fmt && c->tlut_n == t->tlut_n && c->le == t->le && c->prompt_player == whose) {
             e = c;
             break;
         }
     }
+    if (e && which < 0 && e->seen == s_look && e->gen == s_gen && e->sharp != -1 && e->fgen == s_fgen && e->wrap_s == t->wrap_s &&
+        e->wrap_t == t->wrap_t && e->linear == t->linear) {   /* as it was a moment ago */
+        s_last_tex = e;
+        use_texture(unit, e->tex);
+        return e->tex;
+    }
+    sample = tex_hash(t, 0);
     if (e && e->sample == sample && (e->gen == s_gen || e->hash == tex_hash(t, 1)) &&
         (which < 0 || e->prompt_key == prompt_key(which, whose))) {
         e->gen = s_gen;
+        if (e->sharp == -1 || e->wrap_s != t->wrap_s || e->wrap_t != t->wrap_t || e->linear != t->linear || e->fgen != s_fgen) gfx_flush();
+        use_unit(unit);
     } else {
+        if (e || s_ntex == TEX_CACHE) gfx_flush();    /* a waiting draw may use it */
+        use_unit(unit);
         if (!e) {
             if (s_ntex == TEX_CACHE) {   /* full: start over */
                 for (i = 0; i < s_ntex; i++) { glDeleteTextures(1, &s_tex[i].tex); free(s_tex[i].ink); }
                 s_ntex = 0;
+                memset(s_bucket, 0, sizeof s_bucket);
+                memset(s_unit, 0, sizeof s_unit);
             }
-            (void)free_i;
             e = &s_tex[s_ntex++];
             memset(e, 0, sizeof *e);
+            e->next = *tex_bucket(t);
+            *tex_bucket(t) = s_ntex;
             glGenTextures(1, &e->tex);
             e->data = t->data; e->tlut = t->tlut; e->w = t->w; e->h = t->h; e->fmt = t->fmt;
             e->tlut_fmt = t->tlut_fmt; e->tlut_n = t->tlut_n; e->le = t->le;
             e->prompt_player = whose;
         }
+        g_perf.textures++;
         e->hash = tex_hash(t, 1);
         e->sample = sample;
         e->gen = s_gen;
@@ -1238,8 +1432,10 @@ static GLuint get_texture(const GfxTex* t) {
             if (g_gfx.tex_filter == 2) { glGenerateMipmap(GL_TEXTURE_2D); e->mips = 1; }
         }
     }
+    e->seen = s_look;
     s_last_tex = e;
     glBindTexture(GL_TEXTURE_2D, e->tex);
+    s_unit[unit] = e->tex;
     if (e->sharp == -1) {
         SharpJob* j = sharp_job(e->hash, t->w, t->h, NULL, -1);
         if (!j || (j->state == 2 && !j->big)) e->sharp = 0;
@@ -1410,7 +1606,9 @@ static void sub_view(const GfxState* st, float proj[16]) {
 
 static void apply(const GfxState* st, int fill) {
     float sy = s_fb_h / 480.0f, iw = s_fb_w / s_wide_k, ix = (s_fb_w - iw) / 2, sx = iw / 640.0f;
-    int i, ka[4], tg[8], wide_vp, wide_sc, tall, hud = fill & 2;
+    int i, wide_vp, wide_sc, tall, hud = fill & 2;
+    Combiner c;
+    Prog* p;
     float proj[16], vy, vh, scy, sch;
     if (s_last_valid && fill == s_last_fill && !memcmp(st, &s_last, sizeof *st)) return;
     fill &= 1;
@@ -1484,26 +1682,10 @@ static void apply(const GfxState* st, int fill) {
         glDisable(GL_BLEND);
     }
     glColorMask(st->color_upd ? GL_TRUE : GL_FALSE, st->color_upd ? GL_TRUE : GL_FALSE, st->color_upd ? GL_TRUE : GL_FALSE, GL_FALSE);
-    glUniformMatrix4fv(u_proj, 1, GL_TRUE, proj);
-    glUniformMatrix4fv(u_pos, 1, GL_TRUE, st->mvp_pos);
-    glUniform2fv(u_depth, 1, st->depth);
-    glUniform1i(u_n, st->nstages);
-    glUniform4iv(u_ci, GFX_STAGES, &st->cin[0][0]);
-    glUniform4iv(u_ai, GFX_STAGES, &st->ain[0][0]);
-    glUniform4iv(u_co, GFX_STAGES, &st->cop[0][0]);
-    glUniform4iv(u_ao, GFX_STAGES, &st->aop[0][0]);
-    glUniform4iv(u_ord, GFX_STAGES, &st->order[0][0]);
-    for (i = 0; i < 4; i++) ka[i] = st->kasel[i];
-    glUniform1iv(u_ka, 4, ka);
-    for (i = 0; i < 8; i++) tg[i] = st->texgen[i];
-    glUniform1iv(u_tg, 8, tg);
-    glUniform4fv(u_k, 4, &st->kcol[0][0]);
-    glUniform4fv(u_r, 4, &st->treg[0][0]);
-    {
-        GLint ac[4] = {st->ac[0], st->ac[1], st->ac[2], st->ac[3]};
-        glUniform4iv(u_ac, 1, ac);
-        glUniform1i(u_acref1, st->ac[4]);
-    }
+    combiner_of(&c, st);
+    p = program_for(&c);
+    use_program(p);
+    set_values(p, &c, proj, st);
     s_last = *st;
     s_last_fill = fill | hud;
     s_last_valid = 1;
@@ -1620,6 +1802,7 @@ static void sides_draw(void) {
         glBindTexture(GL_TEXTURE_2D, s_side_tex);
         glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 0, 0, s_fb_w, s_fb_h, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, s_draw_fbo);
+        state_lost();
         live = 1;
     }
     if (flat) s_side_kept = 1;
@@ -1648,7 +1831,7 @@ static void sides_draw(void) {
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
     glUseProgram(s_prog);
-    s_last_valid = 0;
+    state_lost();
 }
 
 static void hud_flush(void) {
@@ -1661,7 +1844,7 @@ static void hud_flush(void) {
     glScissor(0, 0, s_fb_w, (GLsizei)((480 - HUD_TOP) * k * s_fb_h / 480.0f + 1));
     glDepthMask(GL_TRUE);
     glClear(GL_DEPTH_BUFFER_BIT);
-    s_last_valid = 0;   /* apply() sets the scissor and depth mask again */
+    state_lost();   /* apply() sets the scissor and depth mask again */
     s_hud_flushing = 1;
     for (i = 0; i < s_hud_n; i++) {
         if (s_cut && behind_cut(s_hud_v + s_hud[i].voff, &s_hud[i].st)) continue;
@@ -1801,12 +1984,11 @@ static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, co
     for (i = 0; i < st->nstages; i++)
         if (st->order[i][1] < GFX_MAPS) used |= 1 << st->order[i][1];
     for (i = 0; i < GFX_MAPS; i++) {
-        glActiveTexture(GL_TEXTURE0 + i);
         s_last_tex = NULL;
-        glBindTexture(GL_TEXTURE_2D, (used & (1 << i)) ? get_texture(&tex[i]) : s_white);
+        use_texture(i, (used & (1 << i)) ? get_texture(&tex[i], i) : s_white);
         if (used == (1 << i)) page = s_last_tex;
     }
-    glActiveTexture(GL_TEXTURE0);
+    use_unit(0);
     hud = s_sub_on ? 0 : is_fill(v, n, st, used) | (is_hud(v, n, st) ? 2 : 0);
     letters = page && page->ink && page->sharp == 1 && prim == GFX_TRIS && st->mvp_proj[15] != 0 && st->order[0][0] < 2;
     if (tex[0].prompt_player >= ICON_BASE && tex[0].prompt_player < ICON_BASE + ICON_MAX && prim == GFX_TRIS) v = whole_picture(v, n, &tex[0], st->order[0][0]);
@@ -1829,6 +2011,7 @@ static void render_draw(int prim, const GfxVtx* v, int n, const GfxState* st, co
     }
     s_draws++;
     s_verts += n;
+    g_perf.batches++;
 }
 
 /* ---- frame rates above the game's own 30: the game still runs (and moves things) 30 times a second; each of its
@@ -1892,10 +2075,91 @@ static void record_draw(int prim, const GfxVtx* v, int n, const GfxState* st, co
     f->nv += n;
 }
 
-void gfx_draw(int prim, const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS]) {
+/* ---- the draws of the 3D view are gathered: a level's view is some thousand strips and particles, and every single call
+ * costs the driver a few microseconds. Those with the same state and textures become one, and the corners of all go over at
+ * once. The order stays as it is. Whatever else uses OpenGL (or changes a texture that is waiting) calls gfx_flush first. ---- */
+#define BATCH_CORNERS 131072
+#define BATCHES 4096
+typedef struct { int first, n, st; GLuint tex[GFX_MAPS]; } Batch;     /* tex 0: that map isn't used */
+static GfxVtx s_batch_v[BATCH_CORNERS];
+static Batch s_batch[BATCHES];
+static GfxState s_batch_st[BATCHES];
+static int s_batch_nv, s_batch_n, s_batch_nst, s_batch_open;
+
+void gfx_flush(void) {
+    int i, k, n = s_batch_n;
+    s_batch_open = 0;
+    if (!n) return;
+    s_batch_n = 0;                 /* first: nothing below may come back here */
+    glBufferData(GL_ARRAY_BUFFER, s_batch_nv * sizeof(GfxVtx), s_batch_v, GL_STREAM_DRAW);
+    for (i = 0; i < n; i++) {
+        const Batch* b = &s_batch[i];
+        for (k = 0; k < GFX_MAPS; k++)
+            if (b->tex[k]) use_texture(k, b->tex[k]);
+        apply(&s_batch_st[b->st], 0);
+        glDrawArrays(GL_TRIANGLES, b->first, b->n);
+    }
+    use_unit(0);
+    g_perf.batches += n;
+    s_batch_nv = s_batch_nst = 0;
+}
+
+static int batch_draw(const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS], int same) {
+    Batch* b;
+    if (!same || !s_batch_open) {
+        GLuint t[GFX_MAPS] = {0};
+        int i, used = 0;
+        if (st->mvp_proj[14] != -1 || st->mvp_proj[15] != 0 || n > BATCH_CORNERS) return 0;    /* 2D: render_draw has a lot to look at */
+        for (i = 0; i < st->nstages; i++)
+            if ((unsigned)st->order[i][1] < GFX_MAPS) used |= 1 << st->order[i][1];
+        if ((used & 1) && tex[0].prompt_player >= ICON_BASE) return 0;
+        for (i = 0; i < GFX_MAPS; i++)
+            if (used & 1 << i) t[i] = get_texture(&tex[i], i);      /* now: its data may be gone later */
+        if (s_batch_n == BATCHES) gfx_flush();
+        if (!s_batch_n || memcmp(&s_batch_st[s_batch_nst - 1], st, sizeof *st)) s_batch_st[s_batch_nst++] = *st;
+        b = &s_batch[s_batch_n++];
+        b->first = s_batch_nv;
+        b->n = 0;
+        b->st = s_batch_nst - 1;
+        memcpy(b->tex, t, sizeof t);
+        s_batch_open = 1;
+    }
+    if (s_batch_nv + n > BATCH_CORNERS) {      /* full: this one goes on in a new list */
+        Batch now = s_batch[s_batch_n - 1];
+        GfxState keep = *st;
+        gfx_flush();
+        s_batch_st[0] = keep;
+        s_batch_nst = s_batch_n = 1;
+        now.first = now.n = now.st = 0;
+        s_batch[0] = now;
+        s_batch_open = 1;
+    }
+    memcpy(s_batch_v + s_batch_nv, v, n * sizeof *v);
+    s_batch_nv += n;
+    s_batch[s_batch_n - 1].n += n;
+    s_draws++;
+    s_verts += n;
+    return 1;
+}
+
+void gfx_draw(int prim, const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS], int same) {
     if (!s_ok) return;
+    if (prim != GFX_TRIS) same = 0;
+    if (same && s_batch_open && !s_recording && s_batch_nv + n <= BATCH_CORNERS) {     /* one more for the open batch: most draws */
+        g_perf.draws++;
+        g_perf.corners += n;
+        batch_draw(v, n, st, tex, 1);
+        return;
+    }
+    int was = perf_in(PERF_GL);
+    g_perf.draws++;
+    g_perf.corners += n;
     if (s_recording) record_draw(prim, v, n, st, tex);
-    else render_draw(prim, v, n, st, tex);
+    else if (prim != GFX_TRIS || !batch_draw(v, n, st, tex, same)) {
+        gfx_flush();
+        render_draw(prim, v, n, st, tex);
+    }
+    perf_in(was);
 }
 
 /* where the draw's first vertex lands on screen (-1..1), to tell a small move from a jump */
@@ -1947,7 +2211,7 @@ static void render_blend(const FrameRec* a, const FrameRec* b, float t) {
     glClearDepth((b->clear_z & 0xFFFFFF) / 16777215.0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
-    s_last_valid = 0;
+    state_lost();
     for (i = 0; i < b->nd; i++) {
         const DrawRec* db = &b->d[i];
         const GfxVtx* vb = b->v + db->voff;
@@ -2206,23 +2470,53 @@ static void draw_fps(GLuint target, int ox, int oy, int w, int h) {
     }
     glDisable(GL_BLEND);
     glUseProgram(s_prog);
-    s_last_valid = 0;
+    state_lost();
 }
 
 /* the frame buffer to the screen: MSAA resolve, scaling and colour (post_pass), the shot, the swap */
 /* the hero on the bind screen (heroview.c) */
 int g_view_w = 1280, g_view_h = 960;
+static int s_view_size[2];
 static GLuint s_view_fbo[2], s_view_color[2], s_view_depth;   /* 0: drawn into, 1: upside down for that, the finished picture */
-/* the launcher's small window shows only that: into the frame buffer that is read for it. 0: there is no picture yet */
-static int tryout_view(GLuint out) {
-    if (!s_icon_tex[ICON_HERO]) return 0;
-    glDisable(GL_SCISSOR_TEST);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, s_view_fbo[1]);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, out);
-    glBlitFramebuffer(0, 0, g_view_w, g_view_h, 0, TRY_H, TRY_W, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR);
-    glEnable(GL_SCISSOR_TEST);
-    return 1;
+/* how long the graphics chip works on a frame, for perf.c: asked for a few frames later, so that nothing waits */
+#define CLOCKS 5
+static GLuint s_clock[CLOCKS];
+static int s_clock_at, s_clock_on, s_clock_busy[CLOCKS], s_clock_ok;
+static PFNGLBEGINQUERYPROC p_begin_query;
+static PFNGLENDQUERYPROC p_end_query;
+static PFNGLGETQUERYOBJECTUIVPROC p_query_ready;
+static PFNGLGETQUERYOBJECTUI64VPROC p_query_time;
+static void clock_start(void) {
+    if (!s_clock_ok) {
+        PFNGLGENQUERIESPROC gen = (PFNGLGENQUERIESPROC)wglGetProcAddress("glGenQueries");
+        p_begin_query = (PFNGLBEGINQUERYPROC)wglGetProcAddress("glBeginQuery");
+        p_end_query = (PFNGLENDQUERYPROC)wglGetProcAddress("glEndQuery");
+        p_query_ready = (PFNGLGETQUERYOBJECTUIVPROC)wglGetProcAddress("glGetQueryObjectuiv");
+        p_query_time = (PFNGLGETQUERYOBJECTUI64VPROC)wglGetProcAddress("glGetQueryObjectui64v");
+        s_clock_ok = gen && p_begin_query && p_end_query && p_query_ready && p_query_time ? 1 : -1;
+        if (s_clock_ok > 0) gen(CLOCKS, s_clock);
+    }
+    if (s_clock_ok < 0 || s_clock_on) return;
+    if (s_clock_busy[s_clock_at]) {
+        GLuint ready = 0;
+        GLuint64 ns = 0;
+        p_query_ready(s_clock[s_clock_at], GL_QUERY_RESULT_AVAILABLE, &ready);
+        if (!ready) return;
+        p_query_time(s_clock[s_clock_at], GL_QUERY_RESULT, &ns);
+        s_clock_busy[s_clock_at] = 0;
+        perf_gpu(ns * 1e-9);
+    }
+    p_begin_query(GL_TIME_ELAPSED, s_clock[s_clock_at]);
+    s_clock_on = 1;
 }
+static void clock_stop(void) {
+    if (!s_clock_on) return;
+    p_end_query(GL_TIME_ELAPSED);
+    s_clock_busy[s_clock_at] = 1;
+    s_clock_at = (s_clock_at + 1) % CLOCKS;
+    s_clock_on = 0;
+}
+
 static void show_frame(int frame, const char* suffix) {
     GLuint out = s_headless ? s_out_fbo : 0;
     int ox = s_headless ? 0 : s_pic_x, oy = s_headless ? 0 : s_win_h - s_pic_y - s_pic_h;
@@ -2251,7 +2545,7 @@ static void show_frame(int frame, const char* suffix) {
     }
     if (pc_tryout() && s_pic_w == TRY_W && s_pic_h == TRY_H) {
         static unsigned px[TRY_W * TRY_H];
-        if (tryout_view(out)) {
+        if (s_icon_tex[ICON_HERO]) {
             glBindFramebuffer(GL_READ_FRAMEBUFFER, out);
             glReadBuffer(GL_COLOR_ATTACHMENT0);
             glPixelStorei(GL_PACK_ALIGNMENT, 4);
@@ -2262,7 +2556,11 @@ static void show_frame(int frame, const char* suffix) {
     s_draws = s_verts = 0;
     if (!s_headless) {
         int x, y, w, h, fw, fh;
+        int was;
+        clock_stop();
+        was = perf_in(PERF_SHOW);
         SwapBuffers(s_dc);
+        perf_in(was);
         /* the window changed size: a frame buffer to match */
         pic_rect(&x, &y, &w, &h);
         fb_size(w, h, &fw, &fh);
@@ -2278,9 +2576,11 @@ static void clear_for_next(const unsigned char clear_rgba[4], unsigned clear_z) 
     glDepthMask(GL_TRUE);
     glClearColor(clear_rgba[0] / 255.f, clear_rgba[1] / 255.f, clear_rgba[2] / 255.f, 1);
     glClearDepth((clear_z & 0xFFFFFF) / 16777215.0);
+    clock_stop();
+    clock_start();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
-    s_last_valid = 0;
+    state_lost();
 }
 
 static double s_loop_end, s_work = 0.006;   /* when the blending loop gave the game back its turn; how long the game's turn takes */
@@ -2334,7 +2634,7 @@ int gfx_subview_begin(int right, float at, float width, float open, float lines)
     glDepthMask(GL_TRUE);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   /* the frame's own clear depth is still set */
-    s_last_valid = 0;
+    state_lost();
     return 1;
 }
 
@@ -2342,6 +2642,7 @@ int gfx_subview_begin(int right, float at, float width, float open, float lines)
 int gfx_icon_begin(int white) {
     if (!s_ok || s_recording) return 0;
     gx_pc_end_frame();
+    s_look++;    /* these pictures are kept: from the data as it is now */
     if (!s_icon_fbo) {
         glGenFramebuffers(1, &s_icon_fbo);
         glBindFramebuffer(GL_FRAMEBUFFER, s_icon_fbo);
@@ -2363,7 +2664,7 @@ int gfx_icon_begin(int white) {
     glClearColor(white, white, white, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
-    s_last_valid = 0;
+    state_lost();
     return 1;
 }
 void gfx_icon_end(unsigned char* rgba) {
@@ -2372,7 +2673,7 @@ void gfx_icon_end(unsigned char* rgba) {
     glReadPixels(0, 0, ICON_PX, ICON_PX, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     glBindFramebuffer(GL_FRAMEBUFFER, s_draw_fbo);
     s_sub_on = 0;
-    s_last_valid = 0;
+    state_lost();
 }
 
 /* the hero on the bind screen: the same, and it stays on the graphics card */
@@ -2381,7 +2682,15 @@ int gfx_view_begin(int back) {
     if (!s_ok || s_recording || back < 0 || back >= ICON_MAX || !s_icon_tex[back]) return 0;
     gx_pc_end_frame();
     glActiveTexture(GL_TEXTURE0);
+    if (s_view_fbo[0] && (s_view_size[0] != g_view_w || s_view_size[1] != g_view_h)) {   /* another page shows it, in another shape */
+        glDeleteFramebuffers(2, s_view_fbo);
+        glDeleteRenderbuffers(1, &s_view_depth);
+        glDeleteTextures(2, s_view_color);
+        s_view_fbo[0] = s_icon_tex[ICON_HERO] = 0;
+    }
     if (!s_view_fbo[0]) {
+        s_view_size[0] = g_view_w;
+        s_view_size[1] = g_view_h;
         glGenFramebuffers(2, s_view_fbo);
         glGenRenderbuffers(1, &s_view_depth);
         glBindRenderbuffer(GL_RENDERBUFFER, s_view_depth);
@@ -2412,7 +2721,7 @@ int gfx_view_begin(int back) {
     s_sub_lines = 480;
     s_sub_on = 1;
     glEnable(GL_SCISSOR_TEST);
-    s_last_valid = 0;
+    state_lost();
     return 1;
 }
 void gfx_view_end(int which) {
@@ -2429,7 +2738,7 @@ void gfx_view_end(int which) {
     glBindFramebuffer(GL_FRAMEBUFFER, s_draw_fbo);
     glEnable(GL_SCISSOR_TEST);
     s_sub_on = 0;
-    s_last_valid = 0;
+    state_lost();
 }
 
 /* closes the window with a frame in the hero's color, dark on the outside */
@@ -2447,7 +2756,7 @@ void gfx_subview_end(const unsigned char* rgb) {
         glScissor(x, y, b, h); glClear(GL_COLOR_BUFFER_BIT);
         glScissor(x + w - b, y, b, h); glClear(GL_COLOR_BUFFER_BIT);
     }
-    s_last_valid = 0;
+    state_lost();
 }
 
 void gfx_subview_center(int right, float at, float width, float* x, float* y) {
@@ -2478,7 +2787,7 @@ void gfx_marker(float x, float y, float dx, float dy, const unsigned char* rgb, 
     glUniform4f(u_mark_rgb, rgb[0] / 255.f, rgb[1] / 255.f, rgb[2] / 255.f, 1);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glUseProgram(s_prog);
-    s_last_valid = 0;
+    state_lost();
 }
 float gfx_aspect(void) { return s_fb_h > 0 ? (float)s_fb_w / s_fb_h : 4.0f / 3; }
 
@@ -2522,6 +2831,8 @@ void gfx_present(const unsigned char clear_rgba[4], unsigned clear_z, int frame)
     int shown = 0;
     gfx_pump();
     if (!s_ok) return;
+    s_look++;
+    s_made_now = 0;
     sides_draw();
     if (s_hud_n) hud_flush();
     s_side_drawn = 0;
@@ -2592,10 +2903,20 @@ void gfx_present(const unsigned char clear_rgba[4], unsigned clear_z, int frame)
     }
 }
 
+void gfx_kick(void) {
+    int was;
+    if (!s_ok || s_recording) return;
+    was = perf_in(PERF_GL);
+    gx_pc_end_frame();
+    glFlush();
+    perf_in(was);
+}
+
 /* the in-game graphics page changed g_gfx: put it into effect and keep it */
 static void pointer_refresh(void);
 void gfx_settings_apply(void) {
     GfxSettings old = s_applied;
+    gfx_flush();
     gfx_settings_clamp(&g_gfx);
     s_applied = g_gfx;
     if (!s_ok) return;

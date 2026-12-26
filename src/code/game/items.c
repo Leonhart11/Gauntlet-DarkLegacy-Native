@@ -3249,6 +3249,16 @@ void ProcessItems(void) {
             t = o->data.trigger.target;
 #ifdef PLATFORM_PC
             if (net_follows()) {   /* online the host works the switches */
+                if ((o->data.trigger.flags & 0x40) && o->playermask != 0) {   /* what is missing: each PC tells its own heroes */
+                    s32 v = o->data.trigger.id;
+                    if (v < 100) {
+                        if (AnyPlayerHasAllCrystals(v) == 0) {
+                            TowerNeedCrystalsMsg(o->playermask, v);
+                        }
+                    } else if (v - 101 < 3 && AnyPlayerHasAllGargItems(v - 101) == 0) {
+                        TowerNeedGargItemsMsg(o->playermask, v - 101);
+                    }
+                }
                 o->playermask = 0;
                 o->atree.animinfo.repeat = 0;
                 break;

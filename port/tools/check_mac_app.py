@@ -6,10 +6,11 @@
   signature     the app is whole; what the Mac's own check says about it is printed
 
 usage: python3 port/tools/check_mac_app.py <GauntletDL-Native-v...-macos.zip> --out <folder for pictures and logs>"""
-import argparse, ctypes, filecmp, os, platform, re, shutil, subprocess, sys, tempfile, time
+import argparse, base64, ctypes, filecmp, os, platform, re, shutil, subprocess, sys, tempfile, time
 import check, check_data
 
 APP = "Gauntlet Dark Legacy.app"
+SHOTS = [400, 620, 700, 800, 900, 920, 950]
 
 
 def shell(*cmd, **more):
@@ -39,11 +40,18 @@ def window_of(pid):
     """where the program's window is: x, y, w, h, without its title bar's height taken off"""
     source = """
 ObjC.import('CoreGraphics'); ObjC.import('Foundation');
-var l = ObjC.deepUnwrap($.CFBridgingRelease($.CGWindowListCopyWindowInfo(1, 0))) || [];
+var l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0))) || [];
 l.filter(w => w.kCGWindowOwnerPID == %d && w.kCGWindowLayer == 0).map(w => [w.kCGWindowBounds.X, w.kCGWindowBounds.Y, w.kCGWindowBounds.Width, w.kCGWindowBounds.Height].join(' ')).join('\\n')""" % pid
     r = shell("osascript", "-l", "JavaScript", "-e", source)
     rows = [[float(v) for v in l.split()] for l in r.stdout.splitlines() if len(l.split()) == 4]
-    return max(rows, key=lambda r: r[2] * r[3]) if rows else None
+    if rows:
+        return max(rows, key=lambda r: r[2] * r[3])
+    # the system doesn't say: the launcher opens in the middle, and on GitHub's screens it takes this part
+    print("where the window is:", (r.stderr or "no answer").strip()[:300])
+    cg = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+    cg.CGDisplayPixelsWide.restype = cg.CGDisplayPixelsHigh.restype = ctypes.c_size_t
+    w, h = (f(cg.CGMainDisplayID()) for f in (cg.CGDisplayPixelsWide, cg.CGDisplayPixelsHigh))
+    return [.142 * w, .093 * h, .716 * w, .789 * h]
 
 
 def window_run(command, game, out):
@@ -73,6 +81,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("package")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--print-pictures", action="store_true", help="also into the log, as text, for whoever can only read that")
     a = ap.parse_args()
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -102,13 +111,29 @@ def main():
     with open(os.path.join(game, "graphics.ini"), "w") as f:
         f.write("[Graphics]\r\nDisplayMode=0\r\nWindowWidth=640\r\nWindowHeight=400\r\n")
     exe = os.path.join(game, "gauntlet_dl")
-    code = window_run([exe, "-log", "-nomovies", "-seed", "7", "-frames", "2500", "-gfx", "RenderScale=50,MSAA=0", "-input", check.NEW + check.PLAY,
-                       "-shots", "400,1000,2100,2400"], game, out)
+    os.environ["GDL_TEST_CLOCK"] = "1"      # with FrameRate=30 every frame takes the same game time, also on a slow Mac
+    code = window_run([exe, "-log", "-nomovies", "-seed", "7", "-frames", "1100", "-gfx", "FrameRate=30,RenderScale=50,MSAA=0", "-input", check.NEW + check.PLAY,
+                       "-shots", ",".join(map(str, SHOTS))], game, out)
+    del os.environ["GDL_TEST_CLOCK"]
     log = check.read(os.path.join(game, "gdl.log"))
     gl = re.search(r"gfx: (OpenGL .*)", log)
+    lines = [l[:200] for l in log.splitlines() if not re.search("DVDOpen|sound:|prompts:", l)]
+    print("\n".join(lines if len(lines) < 220 else lines[:160] + ["..."] + lines[-60:]))
+    if code != 0 or not gl or not re.search(check.TOWER, log):
+        print(check.read(os.path.join(out, "game-output.txt"))[-2000:])
     check.result("the game with a window", code == 0 and bool(gl) and bool(re.search(check.TOWER, log)), "code %s, %s" % (code, gl.group(1) if gl else "no OpenGL"))
     bad = re.findall(r"^.*(?:shader|GL error|compile|CRASH|FATAL|HANG).*$", log, re.M)
     check.result("no OpenGL complaint", bool(gl) and not bad, bad[0][:100] if bad else "")
+    tower = re.search(r"frame (\d+): " + check.TOWER, log)
+    drawn = {}
+    for n in SHOTS:
+        path = os.path.join(game, "shot_%05d.bmp" % n)
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                drawn[n] = len(set(f.read()[54:]))      # 1 or 2 values: all of one color
+    print("different values in each picture:", drawn)
+    after = [n for n in drawn if tower and n > int(tower[1]) + 50]
+    check.result("pictures of the tower too", any(drawn[n] > 2 for n in after), "" if after else "none was taken after frame %s" % (tower and tower[1]))
     for f in sorted(os.listdir(game)):
         if f.endswith(".bmp"):
             shell("sips", "-s", "format", "png", os.path.join(game, f), "--out", os.path.join(out, "game-" + f[:-4] + ".png"))
@@ -156,6 +181,14 @@ def main():
         if f.lower().startswith("gauntlet"):
             shutil.copy(os.path.join(crashes, f), out)
             check.result("no crash report", False, f)
+    if a.print_pictures:
+        for f in sorted(os.listdir(out)):
+            if f.endswith(".png"):
+                small = os.path.join(work, "small.jpg")
+                shell("sips", "-Z", "1000", "-s", "format", "jpeg", "-s", "formatOptions", "60", os.path.join(out, f), "--out", small)
+                with open(small, "rb") as g:
+                    print("PICTURE %s %s" % (f, base64.b64encode(g.read()).decode()), flush=True)
+                os.remove(small)
     shutil.rmtree(work, ignore_errors=True)
     return check.finish(start)
 

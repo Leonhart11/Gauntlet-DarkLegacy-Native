@@ -6,7 +6,8 @@
 The program holds nothing of the disc (build_unix.py, unix_setup.c), so unlike GauntletDL.exe it can be in a release. The first
 name is the one the launcher's update looks for (launcher/setup/update.py): never rename or repack a published file.
 
-usage: python3 port/tools/package_linux.py --sysroot <folder made by unix_sysroot.py> [--out DIR] [--name-end -test1]"""
+usage: python3 port/tools/package_linux.py --sysroot <folder made by unix_sysroot.py> [--out DIR] [--name-end=-test1]
+       on Windows also --toolchain <llvm-mingw folder> --sdl <SDL2's headers>"""
 import argparse, io, os, re, shutil, struct, subprocess, sys, tarfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -24,12 +25,17 @@ def icon():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sysroot", required=True)
+    ap.add_argument("--toolchain", help="on Windows: the llvm-mingw folder")
+    ap.add_argument("--sdl", help="SDL2's headers, when they aren't in one of the usual places")
+    ap.add_argument("-j", type=int)
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"))
     ap.add_argument("--name-end", default="", help="for test packages")
     ap.add_argument("--no-build", action="store_true")
     a = ap.parse_args()
     if not a.no_build:
-        subprocess.run([sys.executable, os.path.join(ROOT, "port", "build_unix.py"), "--sysroot", a.sysroot, "--launcher"], check=True)
+        subprocess.run([sys.executable, os.path.join(ROOT, "port", "build_unix.py"), "--sysroot", a.sysroot, "--launcher"] +
+                       [x for n in ("toolchain", "sdl", "j") if getattr(a, n) for x in (("-" if n == "j" else "--") + n, str(getattr(a, n)))], check=True)
+    strip = os.path.join(a.toolchain, "bin", "llvm-strip") if a.toolchain else "strip"
     build = os.path.join(ROOT, "build", "linux")
     stage = os.path.join(build, "package")
     shutil.rmtree(stage, ignore_errors=True)
@@ -38,10 +44,12 @@ def main():
     programs = {}
     for name in ("gauntlet_dl", "GauntletLauncher"):
         to = os.path.join(stage, name)
-        subprocess.run(["strip", "-o", to, os.path.join(build, name)], check=True)
+        subprocess.run([strip, "-o", to, os.path.join(build, name)], check=True)
         with open(to, "rb") as f:
             programs[name] = f.read()
-        old = max(tuple(int(x) for x in v.split(".")) for v in re.findall(r"GLIBC_(\d[\d.]*)", subprocess.run(["objdump", "-T", to], capture_output=True, text=True, check=True).stdout))
+        if any(p.encode() in programs[name] for p in (ROOT, os.path.expanduser("~"))):
+            sys.exit("%s names a folder of this computer" % name)
+        old = max(tuple(int(x) for x in v.split(".")) for v in re.findall(r"\0GLIBC_(\d[\d.]*)(?=\0)", programs[name].decode("latin-1")))
         if old > (2, 31):
             sys.exit("%s needs glibc %s: build it with --sysroot" % (name, ".".join(map(str, old))))
 

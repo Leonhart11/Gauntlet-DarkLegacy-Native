@@ -15,13 +15,15 @@ static int s_local_only;
 
 void host_log(const char* fmt, ...);
 
-#define MAGIC 0x384C4447u        /* "GDL8": change it when the messages change, so different versions refuse each other */
+#define MAGIC 0x394C4447u        /* "GDL9": change it when the messages change, so different versions refuse each other */
 #define PACKET 1280
 #define CHUNK 1000               /* reliable messages travel in pieces of this size */
 #define WINDOW 64                /* pieces under way */
 #define TIMEOUT_MS 15000
+#define STALL_MS 30000           /* no frame for this long: the game hangs */
 #define KEEPALIVE_MS 100
 #define HELLO_MS 400
+#define TURN_MS 3000             /* a host with two addresses: each is tried this long, in turn */
 #define JOIN_MS 20000            /* long enough for a host behind a router to hear of us from the lobby and open up */
 #define STUN_MS 20000            /* asked again this often: it also keeps the router's door open */
 #define PUNCHES 8
@@ -30,7 +32,7 @@ void host_log(const char* fmt, ...);
 #endif
 
 enum { P_HELLO = 1, P_WELCOME, P_REFUSE, P_DATA, P_BYE, P_PUNCH };
-enum { WHY_FULL = 1, WHY_VERSION, WHY_PASSWORD, WHY_KICKED, WHY_CLOSED };   /* a refusal's or goodbye's slot */
+enum { WHY_FULL = 1, WHY_VERSION, WHY_PASSWORD, WHY_KICKED, WHY_CLOSED, WHY_CRASHED };   /* a refusal's or goodbye's slot */
 enum { R_QUICK = 1, R_PIECE };
 
 #pragma pack(push, 1)
@@ -65,6 +67,7 @@ typedef struct Peer {
     int on;
     struct sockaddr_in addr;
     unsigned int token;
+    unsigned int pc;             /* 0: a version that does not say */
     DWORD heard, spoke;
     unsigned short their_clock;
     DWORD their_clock_at;
@@ -109,11 +112,14 @@ static int s_loss, s_delay, s_jitter;
 static Late* s_late;
 static unsigned int s_token;
 static DWORD s_join_start, s_hello_at;
+static struct sockaddr_in s_join_to[2];      /* the host's addresses: in our home, and on the internet */
+static int s_join_n;
+static unsigned int s_pc;        /* tells this PC from the others in the same home, who share a public address */
 static char s_password[24];
 static int s_need_password;      /* the refusal was about the password */
 static int s_no_answer;          /* nothing came back from the host */
 static int s_closed;             /* host: nobody new comes in */
-static unsigned long s_banned[16];   /* host: addresses of removed players, for this session */
+static struct { unsigned long ip; unsigned int pc; } s_banned[16];   /* host: removed players, for this session */
 static int s_nbanned;
 static struct { struct sockaddr_in to; DWORD until, at; } s_punch[PUNCHES];   /* host: joiners whose packets our router may still drop */
 static int s_punch_next;
@@ -125,6 +131,26 @@ static char s_public[24];
 static int s_port;
 
 static void kick(int peer, int why);
+
+/* The wire has its own thread, which would go on answering for a game that hangs or stands at its error message, and the
+ * others would wait for it forever. A game that hangs falls silent instead (they notice after TIMEOUT_MS), and one that
+ * crashed says goodbye. Both only set a value: net_crashed is called from the crash handler. */
+static volatile DWORD s_frame_at;
+static volatile int s_crashed;
+
+void net_alive(void) {
+    DWORD t = timeGetTime();
+    s_frame_at = t != 0 ? t : 1;
+}
+
+void net_crashed(void) {
+    s_crashed = 1;
+}
+
+static int stalled(void) {
+    DWORD a = s_frame_at;
+    return a != 0 && (int)(timeGetTime() - a) > STALL_MS;
+}
 
 static DWORD now_ms(void) {
     DWORD t = timeGetTime();
@@ -346,10 +372,11 @@ static unsigned long long password_proof(const char* password, unsigned int toke
 }
 
 static void send_hello(void) {
-    unsigned char buf[sizeof(Header) + 8];
+    unsigned char buf[sizeof(Header) + 12];
     unsigned long long proof = password_proof(s_password, s_token);
     put_header((Header*)buf, P_HELLO, NULL, s_token);
     memcpy(buf + sizeof(Header), &proof, 8);
+    memcpy(buf + sizeof(Header) + 8, &s_pc, 4);      /* older hosts don't read it */
     raw_send(&s_peer[0].addr, buf, sizeof(buf));
 }
 
@@ -393,13 +420,20 @@ static void on_packet(const unsigned char* buf, int size, const struct sockaddr_
     }
     if (s_state == NET_HOSTING && h.type == P_HELLO) {
         int why = 0;
+        unsigned int pc = 0;
+        if (stalled()) {
+            return;
+        }
+        if (size >= (int)sizeof(h) + 12) {
+            memcpy(&pc, buf + sizeof(h) + 8, 4);
+        }
         if (p == NULL) {
             unsigned long long proof = 0;
             if (size >= (int)sizeof(h) + 8) {
                 memcpy(&proof, buf + sizeof(h), 8);
             }
             for (i = 0; i < s_nbanned; i++) {
-                if (s_banned[i] == from->sin_addr.s_addr) {
+                if (s_banned[i].ip == from->sin_addr.s_addr && s_banned[i].pc == pc) {   /* not the others in their home */
                     why = WHY_KICKED;
                 }
             }
@@ -417,6 +451,7 @@ static void on_packet(const unsigned char* buf, int size, const struct sockaddr_
                 p->on = 1;
                 p->addr = *from;
                 p->token = h.token;
+                p->pc = pc;
                 p->heard = now_ms();
             }
         }
@@ -426,6 +461,7 @@ static void on_packet(const unsigned char* buf, int size, const struct sockaddr_
     if (s_state == NET_JOINING && h.token == s_token) {
         if (h.type == P_WELCOME) {
             s_slot = h.slot & (NET_PEERS - 1);
+            s_peer[0].addr = *from;      /* the one of its addresses that works */
             s_peer[0].heard = now_ms();
             s_state = NET_JOINED;
         } else if (h.type == P_REFUSE) {
@@ -445,7 +481,8 @@ static void on_packet(const unsigned char* buf, int size, const struct sockaddr_
     if (h.type == P_BYE) {
         p->on = 0;
         if (s_state == NET_JOINED) {
-            strcpy(s_problem, h.slot == WHY_KICKED ? "The host removed you from this match" : "The host ended the match");
+            strcpy(s_problem, h.slot == WHY_KICKED ? "The host removed you from this match" :
+                              h.slot == WHY_CRASHED ? "The host's game stopped working" : "The host ended the match");
             s_state = NET_LOST;
         }
     } else if (h.type == P_DATA) {
@@ -479,6 +516,7 @@ static void pump(DWORD t) {
             s_peer[0].on = 0;
         } else if (t - s_hello_at > HELLO_MS) {
             s_hello_at = t;
+            s_peer[0].addr = s_join_to[(t - s_join_start) / TURN_MS % s_join_n];
             send_hello();
         }
         return;
@@ -504,6 +542,18 @@ static void pump(DWORD t) {
     }
 }
 
+static void say_goodbye(int why) {
+    int i, k;
+    for (i = 0; i < NET_PEERS; i++) {
+        for (k = 0; s_peer[i].on && k < 3; k++) {
+            Header h;
+            put_header(&h, P_BYE, &s_peer[i], s_peer[i].token);
+            h.slot = (unsigned char)why;
+            sendto(s_sock, (const char*)&h, sizeof(h), 0, (struct sockaddr*)&s_peer[i].addr, sizeof(s_peer[i].addr));
+        }
+    }
+}
+
 static DWORD WINAPI net_thread(LPVOID arg) {
     (void)arg;
     while (s_running) {
@@ -513,6 +563,11 @@ static DWORD WINAPI net_thread(LPVOID arg) {
         FD_SET(s_sock, &set);
         select((int)s_sock + 1, &set, NULL, NULL, &wait);
         EnterCriticalSection(&s_lock);
+        if (s_crashed) {
+            say_goodbye(WHY_CRASHED);
+            LeaveCriticalSection(&s_lock);
+            return 0;
+        }
         for (;;) {
             unsigned char buf[2048];
             struct sockaddr_in from;
@@ -523,7 +578,9 @@ static DWORD WINAPI net_thread(LPVOID arg) {
             }
             on_packet(buf, n, &from);
         }
-        pump(now_ms());
+        if (!stalled()) {
+            pump(now_ms());
+        }
         LeaveCriticalSection(&s_lock);
     }
     return 0;
@@ -567,6 +624,12 @@ static int start(int port) {
         s_state = NET_LOST;
         return 0;
     }
+    if (port == 0) {             /* the system chose one */
+        int len = sizeof(a);
+        if (getsockname(s_sock, (struct sockaddr*)&a, &len) == 0) {
+            s_port = ntohs(a.sin_port);
+        }
+    }
     ioctlsocket(s_sock, FIONBIO, &one);
     WSAIoctl(s_sock, SIO_UDP_CONNRESET, &off, sizeof(off), NULL, 0, &got, NULL, NULL);   /* a guest that left */
     setsockopt(s_sock, SOL_SOCKET, SO_RCVBUF, (const char*)&big, sizeof(big));
@@ -596,6 +659,15 @@ int net_open(void) {
     s_state = NET_OFF;
     start_thread();
     return 1;
+}
+
+static unsigned int this_pc(void) {
+    const char* a = net_home_address();
+    unsigned int h = 2166136261u;
+    for (; *a != 0 && *a != ':'; a++) {
+        h = (h ^ (unsigned char)*a) * 16777619u;
+    }
+    return h;
 }
 
 int net_join(const char* address) {
@@ -629,10 +701,13 @@ int net_join(const char* address) {
     if (s_running) {
         EnterCriticalSection(&s_lock);
     }
+    s_pc = this_pc();
     s_token = (GetTickCount() * 2654435761u) ^ (GetCurrentProcessId() << 8) ^ 0x5A17u;
     memcpy(&s_peer[0].addr, found->ai_addr, sizeof(struct sockaddr_in));
     s_peer[0].addr.sin_port = htons((u_short)port);
     freeaddrinfo(found);
+    s_join_to[0] = s_peer[0].addr;
+    s_join_n = 1;
     s_peer[0].token = s_token;
     s_peer[0].on = 1;
     s_slot = -1;
@@ -648,18 +723,36 @@ int net_join(const char* address) {
     return 1;
 }
 
+static int read_address(const char* address, struct sockaddr_in* out) {
+    unsigned a, b, c, d, port;
+    if (sscanf(address, "%u.%u.%u.%u:%u", &a, &b, &c, &d, &port) != 5) {
+        return 0;
+    }
+    memset(out, 0, sizeof(*out));
+    out->sin_family = AF_INET;
+    out->sin_port = htons((u_short)port);
+    out->sin_addr.s_addr = htonl(a << 24 | b << 16 | c << 8 | d);
+    return 1;
+}
+
+void net_join_also(const char* address) {
+    struct sockaddr_in a;
+    if (!s_running || !read_address(address, &a)) {
+        return;
+    }
+    EnterCriticalSection(&s_lock);
+    if (s_state == NET_JOINING && !same_address(&a, &s_join_to[0])) {
+        s_join_to[1] = a;
+        s_join_n = 2;
+    }
+    LeaveCriticalSection(&s_lock);
+}
+
 void net_stop(void) {
-    int i, k;
+    int i;
     if (s_running) {
         EnterCriticalSection(&s_lock);
-        for (i = 0; i < NET_PEERS; i++) {
-            for (k = 0; s_peer[i].on && k < 3; k++) {
-                Header h;
-                put_header(&h, P_BYE, &s_peer[i], s_peer[i].token);
-                h.slot = 0;
-                sendto(s_sock, (const char*)&h, sizeof(h), 0, (struct sockaddr*)&s_peer[i].addr, sizeof(s_peer[i].addr));
-            }
-        }
+        say_goodbye(0);
         LeaveCriticalSection(&s_lock);
         s_running = 0;
         WaitForSingleObject(s_thread, 1000);
@@ -726,7 +819,8 @@ void net_close_door(int closed) { s_closed = closed; }
 void net_remove(int peer) {
     if (peer >= 1 && peer < NET_PEERS && s_peer[peer].on) {
         if (s_nbanned < 16) {
-            s_banned[s_nbanned++] = s_peer[peer].addr.sin_addr.s_addr;
+            s_banned[s_nbanned].ip = s_peer[peer].addr.sin_addr.s_addr;
+            s_banned[s_nbanned++].pc = s_peer[peer].pc;
         }
         kick(peer, WHY_KICKED);
     }
@@ -804,15 +898,13 @@ const char* net_home_address(void) {
 }
 
 void net_punch(const char* address) {
-    unsigned a, b, c, d, port;
-    if (!s_running || s_state != NET_HOSTING || sscanf(address, "%u.%u.%u.%u:%u", &a, &b, &c, &d, &port) != 5) {
+    struct sockaddr_in to;
+    if (!s_running || s_state != NET_HOSTING || !read_address(address, &to)) {
         return;
     }
     EnterCriticalSection(&s_lock);
     memset(&s_punch[s_punch_next], 0, sizeof(s_punch[0]));
-    s_punch[s_punch_next].to.sin_family = AF_INET;
-    s_punch[s_punch_next].to.sin_port = htons((u_short)port);
-    s_punch[s_punch_next].to.sin_addr.s_addr = htonl(a << 24 | b << 16 | c << 8 | d);
+    s_punch[s_punch_next].to = to;
     s_punch[s_punch_next].until = now_ms() + 15000;
     s_punch_next = (s_punch_next + 1) % PUNCHES;
     LeaveCriticalSection(&s_lock);

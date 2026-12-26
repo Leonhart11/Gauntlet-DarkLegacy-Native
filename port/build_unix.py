@@ -6,6 +6,8 @@ The three pictures and fonts of main.dol are not built in: port/unix/unix_setup.
 copy, so the program holds no game data.
 
 usage: python3 port/build_unix.py [--sysroot DIR] [-j N] [--clean]                     on Linux
+       python port/build_unix.py --toolchain <llvm-mingw> --sysroot DIR --sdl DIR      on Windows, for Linux: the compiler of the
+                                                                     Windows build makes Linux programs too
        python3 port/build_unix.py --mac arm64 --sdl DIR [-j N] [--clean]                on a Mac (or x86_64), with Xcode's tools;
                                                                      DIR holds SDL2's headers (as DIR/SDL.h)
        python3 port/build_unix.py --mac arm64 --zig DIR      on Linux: only to see that it compiles and links. DIR is the
@@ -84,6 +86,20 @@ def macho_order(t):
     return "\n".join(out)
 
 
+def apart(t, mac):
+    """--find-overruns: room between the game's zeroed variables, so that writing past one shows. The filled ones stay together:
+    the game reads several of its tables through their neighbour on purpose, and so do those with a section of their own."""
+    lines = []
+    for line in t.split("\n"):
+        if line.startswith("@") and " global " in line and " external " not in line and "no_sanitize_address" not in line and \
+                (' section "' in line or not re.search(r" (?:zeroinitializer|null|false|0|0\.0+e\+00|undef), align ", line)):
+            if mac:
+                line = re.sub(r'section "\.(bss|data)\.(\w+)"', lambda g: 'section "__DATA,__%s_%s%s"' % (g.group(1)[0], g.group(2)[:12], ",zerofill" if g.group(1) == "bss" else ""), line)
+            line = re.sub(r", (?=(?:section \"[^\"]*\", )?align \d+)", ", no_sanitize_address, ", line, count=1)
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def mac_link(a, out, exe, more):
     """The linker's command on a Mac. With --zig there is no Mac to run it on: the parts of the OpenGL library that the game uses
     are then named in a list made here, so that everything else that is missing shows."""
@@ -105,9 +121,28 @@ def mac_link(a, out, exe, more):
     return [os.path.join(a.zig, "zig"), "c++", "-target", {"arm64": "aarch64"}.get(a.mac, a.mac) + "-macos.11.0", "-g", "-F", os.path.dirname(folder), "-o", exe] + more
 
 
+def mac_moved(exe, objs):
+    """variables whose neighbours in the finished program aren't those of their object file"""
+    def symbols(path):
+        text = subprocess.run([shutil.which("llvm-nm") or "nm", "-n", "-m", path], capture_output=True, text=True, check=True).stdout
+        return [(int(m[1], 16), m[2], m[3]) for m in re.finditer(r"^([0-9a-f]+) \((__DATA,\w+)\) .*?(\S+)$", text, re.M)]
+    where, moved = {}, []
+    for at, _, name in symbols(exe):
+        where.setdefault(name, []).append(at)
+    for obj in objs:
+        if "src_code" not in obj and "src_gc" not in obj:
+            continue
+        rows = symbols(obj)
+        for (at, section, name), (nxt, section2, other) in zip(rows, rows[1:]):
+            if section == section2 and at != nxt and len(where.get(name, [])) == 1 and len(where.get(other, [])) == 1 and 0 < nxt - at < 4096 and where[other][0] - where[name][0] != nxt - at:
+                moved.append("%s: %s, %s: %d apart, now %d" % (os.path.basename(obj), name, other, nxt - at, where[other][0] - where[name][0]))
+    return moved
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sysroot", help="an older Linux's headers and libraries, so the program also runs there")
+    ap.add_argument("--toolchain", default=os.environ.get("GDL_LLVM_MINGW") if os.name == "nt" else None, help="on Windows: the llvm-mingw folder")
     ap.add_argument("-j", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--launcher", action="store_true", help="build the launcher too: build/linux/GauntletLauncher")
@@ -115,9 +150,17 @@ def main():
     ap.add_argument("--mac", choices=["arm64", "x86_64"], help="build for macOS 11 or newer, Apple Silicon or Intel")
     ap.add_argument("--sdl", help="SDL2's headers, when they aren't in one of the usual places")
     ap.add_argument("--zig", help="--mac away from a Mac: the folder of the ziglang package")
+    ap.add_argument("--find-overruns", action="store_true", help="for looking for mistakes: into build/<name>-overruns, says where the game writes past the end "
+                    "of something (AddressSanitizer; start it with ASAN_OPTIONS=halt_on_error=0:detect_leaks=0:handle_segv=0)")
     ap.add_argument("--warn", action="store_true", help="show the compiler's warnings about calls that don't fit")
     a = ap.parse_args()
+    if os.name == "nt" and not (a.toolchain and a.sysroot and a.sdl):
+        sys.exit("on Windows this needs --toolchain, --sysroot and --sdl")
+    if a.toolchain:
+        os.environ["PATH"] = os.path.join(os.path.abspath(a.toolchain), "bin") + os.pathsep + os.environ["PATH"]
     name = "mac/" + a.mac if a.mac else "linux-arm64" if a.arch else "linux"
+    name += "-overruns" if a.find_overruns else ""
+    find = ["-fsanitize=address", "-fsanitize-recover=address"] if a.find_overruns else []
     out = os.path.join(ROOT, "build", *name.split("/"))
     if a.clean:
         shutil.rmtree(out, ignore_errors=True)
@@ -140,7 +183,7 @@ def main():
                 if a.sdl:
                     break
     marked_copy(src_root)
-    root = (["--sysroot=" + a.sysroot] if a.sysroot else []) + (["-target", "aarch64-linux-gnu"] if a.arch else [])
+    root = (["--sysroot=" + a.sysroot] if a.sysroot else []) + (["-target", "aarch64-linux-gnu"] if a.arch else ["-target", "x86_64-linux-gnu"] if a.toolchain else [])
     base, cxx = root + ["-fPIE", "-pthread"], []
     order, link = elf_order, ["-fuse-ld=lld", "-pie"]
     if a.mac:
@@ -154,6 +197,7 @@ def main():
                "-D_LIBCPP_HAS_THREADS=1", "-D_LIBCPP_HAS_MONOTONIC_CLOCK=1", "-D_LIBCPP_HAS_FILESYSTEM=1", "-D_LIBCPP_HAS_VENDOR_AVAILABILITY_ANNOTATIONS=0"] if a.zig else []
     hide = ["-fvisibility=hidden"]       # a game function called like one of a system library must not take its place there
     own = os.path.join(ROOT, UNIX_DIR)
+    hide += find
     incs = (["-I" + os.path.join(own, "mac")] if a.mac else []) + ["-I" + os.path.join(own, "include"), "-I" + os.path.join(src_root, "port", "include"), "-I" + inc,
             "-idirafter", os.path.join(src_root, "include")]
     flags = [f for f in build_pc.FLAGS if f not in ("-include", "pc_prelude.h")] + ["-include", "unix_prelude.h", "-include", "pc_prelude.h"]
@@ -161,6 +205,9 @@ def main():
         flags.remove("-w")
         flags += ["-Wno-everything", "-Wdeprecated-non-prototype", "-Wimplicit-function-declaration", "-Wint-to-pointer-cast", "-Wpointer-to-int-cast"]
     defines = build_pc.DEFINES + ["-DPC_PTR8"]
+    if a.mac:       # Apple's compiler has two defaults of its own: C variables without a value go to a pool that the linker sorts by
+        # name, and strcpy and its like stop the program at the end of a field, where the game goes on into the next one on purpose
+        flags += ["-fno-common", "-U_FORTIFY_SOURCE", "-D_FORTIFY_SOURCE=0"]
 
     def run(cmd, cwd):
         return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
@@ -190,10 +237,22 @@ def main():
         with open(ir, encoding="utf-8", newline="") as h:
             text = h.read()
         if src.startswith("src/"):
-            text = order(ptr32.natural_order(text.replace('section "__DATA,.', 'section ".')))
+            text = (order if not find else elf_order)(ptr32.natural_order(text.replace('section "__DATA,.', 'section ".')))
+            if find:
+                text = apart(text, a.mac)
         with open(ir, "w", encoding="utf-8", newline="") as h:
             h.write(text)
-        r = run(["clang", "-c", "-O1", "-w"] + base + [ir, "-o", obj], cwd)
+        if a.mac:       # without this line the linker may put every variable elsewhere, also those that must stay neighbours
+            asm = obj[:-2] + ".s"
+            r = run(["clang", "-S", "-O1", "-w"] + base + find + [ir, "-o", asm], cwd)
+            if not r.returncode:
+                with open(asm, encoding="latin-1", newline="") as h:
+                    text = h.read()
+                with open(asm, "w", encoding="latin-1", newline="") as h:
+                    h.write(text.replace(".subsections_via_symbols", ""))
+                r = run(["clang", "-c", "-w"] + base + [asm, "-o", obj], cwd)
+        else:
+            r = run(["clang", "-c", "-O1", "-w"] + base + find + [ir, "-o", obj], cwd)
         if not r.returncode:
             os.remove(ir)
         return src, obj, (r.stderr or "failed") if r.returncode else None
@@ -230,9 +289,15 @@ def main():
     objs = [o for _, o, _ in results]
     if a.mac:       # the first file's constructor comes first on a Mac: the program's own start (win_core.c)
         objs.sort(key=lambda o: "win_core" not in o)
-        r = run(mac_link(a, out, exe, ["-framework", "OpenGL"]) + objs, ROOT)
+        r = run(mac_link(a, out, exe, find + ["-framework", "OpenGL"] + ([] if a.zig else ["-Wl,-no_order_data"])) + objs, ROOT)
+        if r.returncode and not a.zig:          # an option that newer linkers may not know any more
+            r = run(mac_link(a, out, exe, find + ["-framework", "OpenGL"]) + objs, ROOT)
+        if not r.returncode:
+            moved = mac_moved(exe, objs)
+            if moved:
+                print("The linker moved variables that must stay neighbours: %d, such as\n  %s" % (len(moved), "\n  ".join(moved[:20])))
     else:
-        r = run(["clang++", "-fuse-ld=lld", "-pie", "-o", exe] + root + ["-pthread"] + objs +
+        r = run(["clang++", "-fuse-ld=lld", "-pie", "-o", exe] + root + find + ["-pthread"] + objs +
                 ["-static-libstdc++", "-static-libgcc", "-lGL", "-ldl", "-lm", "-Wl,--build-id", "-Wl,--error-limit=0", "-Wl,-Map=" + exe + ".map"], ROOT)
     log.write(r.stderr)
     log.close()
@@ -252,7 +317,7 @@ def main():
             version = re.sub(r"[^\w.+-]", "", f.read())
         exe = os.path.join(out, "GauntletLauncher")
         cc = ["clang", "-std=gnu11", "-O2", "-g", "-Wall", "-Wno-misleading-indentation", "-Wno-parentheses", "-Wno-unknown-warning-option",
-              "-DLAUNCHER_LINUX", '-DLAUNCHER_VERSION="%s"' % version, "-I" + inc, "-I" + os.path.join(inc, "SDL2")] + base
+              "-ffile-prefix-map=" + ROOT + os.sep + "=", "-DLAUNCHER_LINUX", '-DLAUNCHER_VERSION="%s"' % version, "-I" + inc, "-I" + os.path.join(inc, "SDL2")] + base
         if a.mac:
             lobjs = [os.path.join(out, "launcher-" + os.path.basename(f) + ".o") for f in names]
             for f, o in zip(names, lobjs):

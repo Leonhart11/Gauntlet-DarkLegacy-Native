@@ -12,6 +12,7 @@
 #include "settings.h"
 #include "online.h"
 #include "net.h"
+#include "lobby.h"
 #include "gamepad.h"
 
 HostConfig g_host;
@@ -107,6 +108,9 @@ void host_fatal(const char* fmt, ...) {
     vsnprintf(msg, sizeof msg, fmt, ap);
     va_end(ap);
     host_log("FATAL: %s\n", msg);
+    lobby_crashed();   /* a host's match leaves the list now, not when somebody closes the message below */
+    net_crashed();
+    if (net_state() != NET_OFF) Sleep(50);   /* the goodbye goes out from the wire's own thread */
     {   /* who gave up: exe offsets */
         void* bt[16];
         int i, n = RtlCaptureStackBackTrace(1, 16, bt, NULL), noted = s_crash_note[0] != 0;   /* on_crash has said where */
@@ -138,6 +142,8 @@ void host_fatal(const char* fmt, ...) {
 
 void host_frame(void) {
     s_frame++;
+    lobby_alive();
+    net_alive();
     low_tick();
     log_limit();
     if (game_mode != s_last_mode) {
@@ -286,7 +292,7 @@ void host_exe_dir(char* out, int size) { exe_dir(out, size); }
 unsigned host_seed(void) { return g_host.seed; }
 /* a -seed run at full speed: the game's clock counts frames, so that it goes the same way on every machine, and waits as
    many frames as it should; two copies that play together run in real time (-pace) */
-int host_test_clock(void) { return g_host.seed && g_host.headless && !g_host.pace && !g_host.net_join[0]; }
+int host_test_clock(void) { return g_host.seed && (g_host.headless || getenv("GDL_TEST_CLOCK")) && !g_host.pace && !g_host.net_join[0]; }
 extern int g_coop_test_movies, game_mode;
 int pc_skip_movies(void) { return g_host.nomovies && !(g_coop_test_movies && game_mode == 0x400E); }
 
@@ -307,6 +313,8 @@ __attribute__((constructor)) static void host_init(void) {
         WideCharToMultiByte(CP_UTF8, 0, wargv[i], -1, arg, sizeof arg, NULL, NULL);
         if (!strcmp(arg, "-headless")) g_host.headless = 1;
         else if (!strcmp(arg, "-nogl")) g_host.nogl = 1;
+        else if (!strcmp(arg, "-perf")) g_host.perf = 1;
+        else if (!strcmp(arg, "-oneshader")) g_host.oneshader = 1;
         else if (!strcmp(arg, "-seed") && i + 1 < argc) g_host.seed = (unsigned)_wtoi(wargv[++i]);
         else if (!strcmp(arg, "-handheld")) g_host.handheld = 1;
         else if (!strcmp(arg, "-log")) g_host.log = 1;

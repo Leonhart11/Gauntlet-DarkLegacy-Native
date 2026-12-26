@@ -776,6 +776,39 @@ s32 EnemyStartMissile(Enemy *ep, f32 *target, f32 *startpos, s32 mtype) {
 
 typedef struct { f32 x, y, z; } Vec3f_PlayerMissile;
 
+#ifdef PLATFORM_PC
+/* The enemy the hero throws at (pmotion.c), or -1. The original aims every throw at a point 15 or more units away and halves
+ * a downward aim, so on ground that falls by a unit or two the shot flew over low enemies (maggots, rats, scorpions), with the
+ * Valkyrie, Archer and Jester most of all. A throw that would pass above or below its target now goes to its middle; all
+ * others stay as they were. */
+s32 pc_throw_target = -1;
+
+static void pc_throw_at_target(f32 *from, f32 *dir, f32 speed, f32 weight, f32 rad) {
+    const Enemy *e;
+    f32 dx, dz, along, side, t, off;
+
+    if (pc_throw_target < 0 || pc_throw_target >= ENEMY_SLOTS) {
+        return;
+    }
+    e = &enemies[pc_throw_target];
+    if (e->state != 1 && e->state != 6) {
+        return;
+    }
+    dx = e->objgrp.coll_pos[0] - from[0];
+    dz = e->objgrp.coll_pos[2] - from[2];
+    along = dx * dir[0] + dz * dir[2];    /* dir's level part has length 1 here */
+    side = dx * dir[2] - dz * dir[0];
+    if (along < 1.0f || fabsf(side) > e->rad + rad) {
+        return;
+    }
+    t = along / speed;
+    off = from[1] + dir[1] * along - 0.5f * weight * t * t - e->objgrp.coll_pos[1];
+    if (fabsf(off) > 0.8f * (e->hht + rad)) {
+        dir[1] -= off / along;
+    }
+}
+#endif
+
 s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 attdist, f32 power) {
     u8 unused1[4];
     Vec3f_PlayerMissile pos0, pos1, pos2, dir2;
@@ -866,6 +899,9 @@ s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 at
         dir[0] *= inv;
         dir[2] *= inv;
         dir[1] = invWeight * (0.5 * grav * t + (dir[1] + yoff) * (speed * inv));
+#ifdef PLATFORM_PC
+        pc_throw_at_target((f32 *)&pos2, dir, speed, grav, minfo->collisionRadius);
+#endif
     }
     if (pp->flags & 0x8000) {
         mtree = BossElecTree;

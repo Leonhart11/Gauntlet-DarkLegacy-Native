@@ -6,7 +6,8 @@ extern "C" {
 #endif
 
 /* what the player holds; the bits are the hero's actions */
-enum { HERO_ATTACK = 1, HERO_HEAVY = 2, HERO_MAGIC = 4, HERO_TURBO = 8, HERO_CHARGE = 0x10, HERO_COMBO = 0x20, HERO_STRAFE = 0x40, HERO_ITEM = 0x80 };
+enum { HERO_ATTACK = 1, HERO_HEAVY = 2, HERO_MAGIC = 4, HERO_TURBO = 8, HERO_CHARGE = 0x10, HERO_COMBO = 0x20, HERO_STRAFE = 0x40, HERO_ITEM = 0x80,
+       HERO_ITEM_CLOSE = 0x100, HERO_ITEM_PREV = 0x200, HERO_ITEM_NEXT = 0x400 };
 typedef struct { float move_x, move_y, aim_x, aim_y; unsigned held; } HeroInput;   /* -1..1, up is away from the camera */
 
 void hero_view_frame(int num, const HeroInput* in);   /* every frame the window is on the screen */

@@ -14,6 +14,7 @@ if (-not $Out) { $Out = "$repo\dist" }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Out = (Resolve-Path -LiteralPath $Out).Path
 $version = (Get-Content -LiteralPath "$repo\port\version.txt" -Raw).Trim()
+if ($version -match '-test$') { throw "port\version.txt is $version, for the test copy only. Set the release's version first." }
 $name = "GauntletDL-Native-v$version-windows-x64"
 $stage = "$Out\$name"; $zip = "$Out\$name.zip"
 if ((Test-Path -LiteralPath $stage) -or (Test-Path -LiteralPath $zip)) { throw "$stage (or its .zip) already exists. Delete or rename it, or change port\version.txt." }

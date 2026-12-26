@@ -8,6 +8,8 @@ extern "C" {
 
 typedef struct HostConfig {
     int headless;        /* -headless: no window, no sound, no waiting for the screen */
+    int perf;            /* -perf: a line about every two seconds of play: where the time goes (perf.c) */
+    int oneshader;       /* -oneshader: one shader program for everything, to compare with */
     int nogl;            /* -nogl: with -headless, the graphics driver is not touched at all (nothing is drawn) */
     unsigned seed;       /* -seed N: the random numbers start from N instead of the clock (tests) */
     int handheld;        /* -handheld: as on a Steam Deck, the keys and mouse belong to the built-in controller's player (pad.c) */

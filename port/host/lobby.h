@@ -23,4 +23,8 @@ int lobby_live_state(LobbyLive *l);
 void lobby_live_send(LobbyLive *l, const char *body);       /* the newest replaces one that has not gone out yet */
 int lobby_live_read(LobbyLive *l, char *out, int cap);      /* the next line the lobby sent ("key=value"); 0: none */
 void lobby_live_close(LobbyLive *l);                        /* done with it; never waits */
+/* the pings come from a thread of their own, so without these two a game that hangs, or stands at its error message, would
+ * stay in the list. They only set a value: safe anywhere, also in a crash handler. Heartbeats need neither. */
+void lobby_alive(void);                                     /* call it every frame; once called, 30 s without it end the live connection */
+void lobby_crashed(void);                                   /* the game is over: ends the live connection within a second */
 #endif

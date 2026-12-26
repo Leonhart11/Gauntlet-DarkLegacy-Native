@@ -336,10 +336,14 @@ static void ctl_reset(Game *g, int pad) {
     ctl_say("%s: every action is back on its first button.%s", pad ? "Controllers" : "Keyboard and mouse", ""); try_reload();
 }
 
-/* ---- the bind screen: a picture of the controller or the keyboard, every action with its buttons, and the game itself in a small
- * window to try them (tryout.c). The drawings are the game's own (port/host/padart.c) ---- */
-static int b_open, b_fam = -1, b_over = -1;                /* b_over: the row under the pointer, its buttons light up */
-static unsigned char b_keys[256]; static unsigned b_pad;    /* held now */
+/* ---- the bind screen: every action with its buttons in one list. "Try It Out" is a page of its own: the game itself in a large window
+ * (tryout.c), and below it the controller or keyboard that is used, where every press flashes. The drawings are the game's own
+ * (port/host/padart.c) ---- */
+static int b_open, b_fam = -1, b_try, b_used;              /* b_used: whose picture Try It Out shows */
+static unsigned char b_keys[256]; static unsigned b_pad;    /* held now, on Try It Out */
+static long long b_spun[2];                                 /* when the wheel turned last, up and down: a notch has no length */
+static unsigned b_ids[2][24][CTL_SLOTS];                    /* what every action is on, keyboard and controllers */
+static struct { float glow[PADART_PARTS], row[24]; long long since[PADART_PARTS], t; char on[PADART_PARTS]; } b_lit;   /* how much each button and action still shines */
 static void centred(int f, float px, float x, float y, float w, Color c, const char *s) {   /* in a box this wide, smaller when it has to be */
     float tw = TW(f, px, 0, s); while (tw > w && px > 7) { px -= .5f; tw = TW(f, px, 0, s); }
     T(f, px, 0, x + (w - tw) / 2, y - px * .62f, c, s);
@@ -364,8 +368,9 @@ static const char *b_name(int fam, unsigned id, char *room, int cap_) {
     return fam == PADART_KEYS && (!t[0] || id < 8 || id > 255) ? ctl_key_name((int)id, room, cap_) : t;
 }
 static int b_down(int pad, unsigned id) {
+    if (!id || id > 0xFFFFF || (!pad && id > 257)) return 0;
     if (pad) return (b_pad & id) != 0;
-    if (id > 255) return 0;
+    if (id == 256 || id == 257) return plat_now_ms() - b_spun[id - 256] < 120;
     return b_keys[id] || (id == 16 && (b_keys[160] || b_keys[161])) || (id == 17 && (b_keys[162] || b_keys[163])) || (id == 18 && (b_keys[164] || b_keys[165]));
 }
 static void b_button(int fam, unsigned id, float x, float y, float w, float h) {   /* a button as it looks on that controller */
@@ -376,37 +381,40 @@ static void b_button(int fam, unsigned id, float x, float y, float w, float h) {
     if (sign >= 0) b_sign(sign, x + w / 2 - h * .34f, y + h * .16f, h * .68f, ink);
     else centred(F_SEMI, 13.5f, x + 5, y + h / 2, w - 10, HEX(ink, 255), b_name(fam, id, room, sizeof room));
 }
-static void b_device(Game *g, float x, float y, float w) {
-    PadPart p[PADART_PARTS]; int pad = b_fam != PADART_KEYS, n = padart_parts(b_fam, p), rows = pad ? ctl_npad : ctl_nkeys, slots = pad ? 2 : CTL_SLOTS; float k = w / PADART_W;
-    unsigned ids[24][CTL_SLOTS]; int asks = cap.kind == (pad ? 2 : 1), over = -1; char room[32];
-    for (int r = 0; r < rows; r++) { char v[CTL_SLOTS][24]; ctl_get(g, ctl_sec(pad), ctl_row(pad, r), v); for (int s = 0; s < CTL_SLOTS; s++) ids[r][s] = s < slots ? b_id(pad, v[s]) : 0; }
-    { const Image *im = b_picture(b_fam, w); gfx_image(C, im, X(x), X(y), im->w, im->h, 1); }
+static int b_rows(int pad) { return pad ? ctl_npad : ctl_nkeys; }
+static void b_load(Game *g) {
+    for (int pad = 0; pad < 2; pad++) for (int r = 0; r < b_rows(pad); r++) {
+        char v[CTL_SLOTS][24]; ctl_get(g, ctl_sec(pad), ctl_row(pad, r), v); for (int s = 0; s < CTL_SLOTS; s++) b_ids[pad][r][s] = s < (pad ? 2 : CTL_SLOTS) ? b_id(pad, v[s]) : 0; }
+}
+/* the picture. On Try It Out what is pressed flashes, and fades when it is let go; while a controller's button is waited for, one can be clicked */
+static void b_device(Game *g, int fam, float x, float y, float w) {
+    PadPart p[PADART_PARTS]; int pad = fam != PADART_KEYS, n = padart_parts(fam, p), asks = !b_try && pad && cap.kind == 2; float k = w / PADART_W; char room[32]; long long now = plat_now_ms();
+    { const Image *im = b_picture(fam, w); gfx_image(C, im, X(x), X(y), im->w, im->h, 1); }
     for (int i = 0; i < n; i++) {
-        const PadPart *q = &p[i]; float px = x + q->x * k, py = y + q->y * k, pw = q->w * k, ph = q->h * k, a = 0; int used = -1, sign = padart_sign(b_fam, q->id), round = q->r >= q->w / 2 - .1f && q->w == q->h, stick = pad && (q->id == 0x40 || q->id == 0x80);
-        for (int r = 0; r < rows; r++) for (int s = 0; s < slots; s++) if (ids[r][s] && padart_same_key(ids[r][s], q->id)) { used = r; if (r == b_over) a = .6f; }
-        int hv = inside(px, py, pw, ph); if (hv) { over = used; hot_id = 2700 + i; if (!asks && used < 0) over = -1; }
-        if (asks) a = padart_same_key(ids[cap.idx][cap.slot], q->id) ? .85f : hv && pad ? .7f : pad ? .16f : 0;
-        else if (!pad && used >= 0 && a == 0) a = .28f;
-        int gold = !pad && a == .28f; if (b_down(pad, q->id)) a = .95f, gold = 0;
-        if (a > 0) { Color c = gold ? alpha(C_GOLD, (int)(a * 255)) : alpha(acc, (int)(a * 255)); if (round) gfx_circle(C, X(px + pw / 2), X(py + ph / 2), X(pw / 2), c); else R(px, py, pw, ph, q->r * k, c); }
-        unsigned back, ink; padart_colours(b_fam, q->id, &back, &ink); if (a > .5f) ink = 0xffffff;
+        const PadPart *q = &p[i]; float px = x + q->x * k, py = y + q->y * k, pw = q->w * k, ph = q->h * k, a = 0, flash = 0; int used = 0, sign = padart_sign(fam, q->id), round = q->r >= q->w / 2 - .1f && q->w == q->h, stick = pad && (q->id == 0x40 || q->id == 0x80);
+        for (int r = 0; r < b_rows(pad); r++) for (int s = 0; s < CTL_SLOTS; s++) if (b_ids[pad][r][s] && padart_same_key(b_ids[pad][r][s], q->id)) used = 1;
+        int hv = asks && inside(px, py, pw, ph); if (hv) hot_id = 2700 + i;
+        if (asks) a = padart_same_key(b_ids[1][cap.idx][cap.slot], q->id) ? .85f : hv ? .7f : .16f;
+        if (b_try) { a = b_lit.glow[i] * .95f; if (b_lit.since[i]) flash = 1 - (now - b_lit.since[i]) / 180.f; }
+        for (int l = 0; l < 3; l++) {                       /* the keys that do something, the light, the flash */
+            float o = l == 2 && flash > 0 ? 3 * flash : 0; Color c = l == 0 ? alpha(C_GOLD, 70) : l == 1 ? alpha(acc, (int)(a * 255)) : HEX(0xffffff, (int)(flash > 0 ? flash * 220 : 0));
+            if (l == 0 ? pad || !used : l == 1 ? a <= 0 : flash <= 0) continue;
+            if (round) gfx_circle(C, X(px + pw / 2), X(py + ph / 2), X(pw / 2 + o), c); else R(px - o, py - o, pw + 2 * o, ph + 2 * o, q->r * k, c); }
+        unsigned back, ink; padart_colours(fam, q->id, &back, &ink); if (flash > .4f) ink = 0x201830; else if (a > .5f) ink = 0xffffff;
         if (sign >= 0) b_sign(sign, px + pw * .2f, py + ph * .2f, pw * .6f, ink);
-        else if (!stick && (pad || (q->id >= 8 && q->id < 256))) centred(F_SEMI, pad ? 13 : 10, px + 1, py + ph / 2, pw - 2, HEX(ink, used < 0 && !pad && a == 0 ? 150 : 255), b_name(b_fam, q->id, room, sizeof room));
-        if (asks && pad && hv && mclick) { const char *nm = ctl_pad_name(q->id); if (nm) { ctl_assign(g, nm); mclick = 0; asks = 0; } }   /* for controllers the launcher can't hear */
+        else if (!stick && (pad || (q->id >= 8 && q->id < 256))) centred(F_SEMI, pad ? 12 : 9, px + 1, py + ph / 2, pw - 2, HEX(ink, !used && !pad && a == 0 ? 150 : 255), b_name(fam, q->id, room, sizeof room));
+        if (hv && mclick) { const char *nm = ctl_pad_name(q->id); if (nm) { ctl_assign(g, nm); mclick = 0; asks = 0; } }   /* for controllers the launcher can't hear */
     }
-    if (over >= 0 && !asks) { const char *t = ctl_row(pad, over)->label; float tw = TW(F_MED, 14, 0, t) + 24; float ty = y + w * PADART_H / PADART_W - 34; R(x, ty, tw, 30, 3, HEX(0x000000, 200)); T(F_MED, 14, 0, x + 12, ty + 6, C_PAPER, t); }
 }
 static void b_row(Game *g, float x, float y, float w, float h, int pad, int i) {
-    char v[CTL_SLOTS][24]; int ns = pad ? 2 : CTL_SLOTS, live = 0; ctl_get(g, ctl_sec(pad), ctl_row(pad, i), v);
-    for (int k = 0; k < ns; k++) if (b_down(pad, b_id(pad, v[k])) && b_id(pad, v[k])) live = 1;
-    if (!cap.kind && inside(x, y, w, h)) b_over = i;
-    R(x, y, w, h, 4, live ? accd : HEX(0x19171c, 235)); FR(x, y, w, h, 4, 1, live ? acc : b_over == i ? C_BTN_LINE_HOV : C_BOX_LINE);
-    T(F_MED, 15, 0, x + 16, y + (h - 19) / 2, C_PAPER, ctl_row(pad, i)->label);
+    char v[CTL_SLOTS][24]; int ns = pad ? 2 : CTL_SLOTS, mine = cap.kind == (pad ? 2 : 1) && cap.idx == i, over = !cap.kind && inside(x, y, w, h); ctl_get(g, ctl_sec(pad), ctl_row(pad, i), v);
+    R(x, y, w, h, 4, mine ? accd : over ? HEX(0x26232b, 240) : HEX(0x19171c, 235)); FR(x, y, w, h, 4, 1, mine ? acc : over ? C_BTN_LINE_HOV : C_BOX_LINE);
+    T(F_MED, 15, 0, x + 18, y + (h - 19) / 2, C_PAPER, ctl_row(pad, i)->label);
     for (int k = 0; k < ns; k++) {
-        float bw = pad ? 132 : 108, bh = h - 10, bx = x + w - 8 - (ns - k) * (bw + 6), by = y + 5; int on = cap.kind == (pad ? 2 : 1) && cap.idx == i && cap.slot == k, hv = inside(bx, by, bw, bh);
+        float bw = pad ? 170 : 128, bh = h - 10, bx = x + w - 6 - (ns - k) * (bw + 8), by = y + 5; int on = mine && cap.slot == k, hv = inside(bx, by, bw, bh);
         if (!v[k][0] && k && !v[k - 1][0] && !on) break;    /* one empty box is enough */
         if (hv) hot_id = 2200 + i * 4 + k;
-        if (on) { R(bx, by, bw, bh, 4, accd); FR(bx, by, bw, bh, 4, 1, acc); centred(F_REG, 13.5f, bx + 4, by + bh / 2, bw - 8, HEX(0xffffff, 255), pad ? "Press a button" : "Press a key"); }
+        if (on) { R(bx, by, bw, bh, 4, acc); FR(bx, by, bw, bh, 4, 1, HEX(0xffffff, 200)); centred(F_REG, 13.5f, bx + 4, by + bh / 2, bw - 8, HEX(0xffffff, 255), pad ? "Press a button" : "Press a key"); }
         else if (v[k][0]) { b_button(b_fam, b_id(pad, v[k]), bx, by, bw, bh); if (hv) FR(bx - 2, by - 2, bw + 4, bh + 4, 5, 2, acc); }
         else { R(bx, by, bw, bh, 4, hv ? C_BTN_HOV : C_WELL); FR(bx, by, bw, bh, 4, 1, hv ? C_BTN_LINE_HOV : C_BTN_LINE); centred(F_REG, 15, bx, by + bh / 2, bw, C_DIM, "+"); }
         if (hv && mclick && cap.kind != 1) { cap.kind = pad ? 2 : 1; cap.idx = i; cap.slot = k; cap.held = plat_pad_buttons(); mclick = 0; }
@@ -425,64 +433,106 @@ static int b_layout_now(Game *g) {
     for (int l = 0; l < 2; l++) { int same = 1; for (int i = 0; i < ctl_npad && same; i++) { ini_gets(f, "Controller", ctl_pad[i].key, ctl_pad[i].def, b, sizeof b); same = b_same(b, b_layout[l][i]); } if (same) return l; }
     return -1;
 }
-static int b_in_window(float x, float y) { float w = LW - 332 - 716; return x >= 992 && x < 992 + w && y >= 204 && y < 204 + w * TRY_H / TRY_W; }   /* as bind_page lays it out */
-static struct { int on, held, seen, inside; float x, y, w, h; long long until; } lv;   /* the small window as the page drew it (ui_live) */
-static void b_close(void) { b_open = 0; b_over = -1; cap.kind = 0; try_stop(); }
+static struct { int on, held, seen, inside; float x, y, w, h; long long until; } lv;   /* the game's window as Try It Out drew it (ui_live) */
+static int b_in_window(float x, float y) { return b_try && x >= lv.x && x < lv.x + lv.w && y >= lv.y && y < lv.y + lv.h; }
+static void b_try_begin(Game *g) { b_try = 1; b_used = b_fam; memset(&b_lit, 0, sizeof b_lit); b_pad = ~0u; b_note[0] = 0; lv.w = 0; try_start(g); }
+static void b_try_end(void) { b_try = 0; lv.on = 0; try_stop(); }
+static void b_close(void) { b_open = 0; cap.kind = 0; b_try_end(); }
+
+/* ---- Try It Out ---- */
+#define TRY_TOP 128
+#define TRY_HIGH 585
+#define STRIP_Y (TRY_TOP + TRY_HIGH + 12)
+#define STRIP_H 215
+/* what is held goes to the game and lights up; 0: the player left with Start */
+static int b_listen(void) {
+    static unsigned was; unsigned char keys[256]; PadPart p[PADART_PARTS]; long long now = plat_now_ms(); float past = b_lit.t ? (now - b_lit.t) / 1000.f : 0; b_lit.t = now;
+    if (!plat_keys(keys)) memset(keys, 0, sizeof keys);
+    int first = b_pad == ~0u, key = 0; unsigned pad = plat_pad_buttons() | try_pad();
+    for (int i = 1; i < 256; i++) if (keys[i] && !b_keys[i] && (i > 6 || b_in_window(mx, my))) key = 1;
+    if (!first && try_held() && pad & ~was & 0x10) { was = pad; return 0; }
+    was = pad; b_pad = pad; memcpy(b_keys, keys, sizeof keys);
+    try_input(b_keys, (mx - lv.x) / (lv.w > 0 ? lv.w : 1), (my - lv.y) / (lv.h > 0 ? lv.h : 1), b_in_window(mx, my));
+    if (try_held()) { int to = pad ? b_fam != PADART_KEYS ? b_fam : plat_handheld() ? PADART_DECK : PADART_XBOX : key ? PADART_KEYS : b_used;   /* the picture follows the device that is used */
+        if (to != b_used) { b_used = to; memset(b_lit.glow, 0, sizeof b_lit.glow); memset(b_lit.row, 0, sizeof b_lit.row); memset(b_lit.since, 0, sizeof b_lit.since); memset(b_lit.on, 0, sizeof b_lit.on); } }
+    int is = b_used != PADART_KEYS, n = padart_parts(b_used, p), live = try_held() && try_state() == TRY_LIVE;
+    for (int i = 0; i < n; i++) { int d = live && b_down(is, p[i].id) && (is || p[i].id > 6 || b_in_window(mx, my)); if (d && !b_lit.on[i]) b_lit.since[i] = now; b_lit.on[i] = (char)d; b_lit.glow[i] = d ? 1 : b_lit.glow[i] > past * 4 ? b_lit.glow[i] - past * 4 : 0; }
+    for (int r = 0; r < b_rows(is) && r < 24; r++) { int d = 0; for (int s = 0; s < CTL_SLOTS; s++) if (live && b_down(is, b_ids[is][r][s]) && (is || b_ids[is][r][s] > 6 || b_in_window(mx, my))) d = 1;
+        b_lit.row[r] = d ? 1 : b_lit.row[r] > past * 2.5f ? b_lit.row[r] - past * 2.5f : 0; if (d) b_lit.row[r] = 1; }
+    return 1;
+}
+static void b_strip(void) {                               /* below the window; drawn by itself too, so nothing behind it shows through */
+    float x = 276, w = LW - 276 - 56, dw = (STRIP_H - 18) * (float)PADART_W / PADART_H, dx = x + (w - dw) / 2; int pad = b_used != PADART_KEYS, n = 0;
+    R(x, STRIP_Y, w, STRIP_H, 0, HEX(0x141217, 255)); FR(x, STRIP_Y, w, STRIP_H, 0, 1, HEX(0x34303a, 255));
+    b_device(NULL, b_used, dx, STRIP_Y + 9, dw);
+    for (int r = 0; r < b_rows(pad) && n < 5; r++) {
+        if (b_lit.row[r] <= 0) continue;
+        unsigned id = 0; for (int s = 0; s < CTL_SLOTS; s++) if (b_ids[pad][r][s] && (!id || b_down(pad, b_ids[pad][r][s]))) id = b_ids[pad][r][s];
+        float y = STRIP_Y + 14 + n++ * 38; int on = b_lit.row[r] >= 1;
+        if (id) b_button(b_used, id, x + 18, y, 96, 32); if (on) FR(x + 16, y - 2, 100, 36, 5, 2, acc);
+        T(F_SEMI, 17, 0, x + 130, y + 6, on ? C_PAPER : C_DIM, ctl_row(pad, r)->label); }
+    if (!n) T(F_REG, 15, 0, x + 24, STRIP_Y + STRIP_H / 2 - 10, C_DIM, pad ? "Press any button." : "Press any key.");
+    float tx = dx + dw + 30, tw = x + w - tx - 16; int st = try_state();
+    TWRAP(F_REG, 15, 22, tx, STRIP_Y + 66, tw, C_TEXT2, st == TRY_LIVE && !try_held() ? "Click the picture to play on." : "Your last hero in an empty room, with endless Turbo. Nothing is saved.");
+    T(F_SEMI, 15, 0, tx, STRIP_Y + 128, C_PAPER, "Esc or Start goes back");
+}
+static void bind_page(Game *g);
+static void try_page(Game *g) {
+    float x = 276, y = 44, w = LW - 276 - 56, wh = TRY_HIGH, ww = wh * TRY_W / TRY_H, wx = x + (w - ww) / 2, wy = TRY_TOP; int st = try_state(), over = inside(wx, wy, ww, wh);
+    lv.x = wx; lv.y = wy; lv.w = ww; lv.h = wh; b_load(g);
+    if (button(2100, x + w - 130, y + 20, 130, 40, "Back", 0, 1) || !b_listen()) { b_try_end(); mclick = 0; bind_page(g); return; }
+    char eb[96]; snprintf(eb, sizeof eb, "%s  ·  BIND CONTROLS", g->title); upper(eb); eyebrow(x, y, eb);
+    T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Try It Out");
+    R(x, wy, w, wh, 0, HEX(0x000000, 255));
+    int seen = try_shown(); const Image *im = try_picture();
+    if (st == TRY_LIVE && im) gfx_picture(C, im, X(wx), X(wy), X(ww), X(wh));
+    else if (st == TRY_LOADING || st == TRY_LIVE) centred(F_REG, 17, wx + 20, wy + wh / 2, ww - 40, C_TEXT2, "Getting your hero ready...");
+    else { centred(F_REG, 15, wx + 20, wy + wh / 2 - 50, ww - 40, C_TEXT2, try_error()); if (button(2130, wx + ww / 2 - 110, wy + wh / 2 - 20, 220, 50, "Try again", 1, 1)) { try_start(g); mclick = 0; } }
+    if (st == TRY_LIVE && over && mclick) { try_hold(1); mclick = 0; }
+    lv.on = st == TRY_LIVE && im; lv.seen = seen; lv.held = try_held();
+    FR(x, wy, w, wh, 0, 1, HEX(0x34303a, 255)); if (lv.on && lv.held) FR(wx - 2, wy - 2, ww + 4, wh + 4, 0, 2, acc);
+    b_strip();
+}
+
 static void bind_page(Game *g) {
-    float x = 276, y = 44, w = LW - 276 - 56; int pad = b_fam != PADART_KEYS, trying = try_state() != TRY_OFF && try_state() != TRY_FAILED;
+    float x = 276, y = 44, w = LW - 276 - 56; int pad = b_fam != PADART_KEYS;
     char eb[96]; snprintf(eb, sizeof eb, "%s  ·  CONTROLS", g->title); upper(eb); eyebrow(x, y, eb);
     T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Bind Controls");
-    if (!plat_keys(b_keys)) memset(b_keys, 0, sizeof b_keys);
-    { static unsigned was; float wx = x + 716, ww = w - 716, wh = ww * TRY_H / TRY_W, wy = y + 160;
-      b_pad = plat_pad_buttons() | try_pad();
-      if (try_held() && b_pad & ~was & 0x10) try_hold(0);   /* Start lets go, as Esc does */
-      was = b_pad; try_input(b_keys, (mx - wx) / ww, (my - wy) / wh, inside(wx, wy, ww, wh) && !cap.kind); }
-    if (cap.kind == 2) { unsigned fresh = b_pad & ~cap.held; cap.held = b_pad; const char *nm = ctl_pad_name(fresh); if (nm) ctl_assign(g, nm); }   /* a newly pressed controller button */
+    if (cap.kind == 2) { unsigned now = plat_pad_buttons(), fresh = now & ~cap.held; cap.held = now; const char *nm = ctl_pad_name(fresh); if (nm) ctl_assign(g, nm); }   /* a newly pressed controller button */
     { const char *t = pad ? "Click a box, then press the controller button for it. What another action had trades places." : "Click a box, then press the key or mouse button for it. What another action had trades places.";
       if (cap.kind == 1) t = "Press the key or mouse button, or turn the wheel, now. Esc stops, Backspace empties the box.";
       else if (cap.kind) t = "Press the controller button now, or click it in the picture. Esc stops, Backspace empties the box.";
       else if (b_note[0] && plat_now_ms() - b_noted < 6000) t = b_note;
       T(F_REG, 15, 0, x, y + 76, cap.kind ? C_WARN : t == b_note ? C_OK : C_TEXT2, t); }
     if (button(2100, x + w - 130, y + 20, 130, 40, "Back", 0, 1)) { b_close(); mclick = 0; return; }
-    float ty = y + 108;
+    float ty = y + 108, top = ty + 52, cw = 384, lw = w - cw - 24, cx = x + lw + 24;
     for (int i = 0; i < PADART_FAMILIES; i++) {
-        float bw = 130, bx = x + i * bw; int hv = cap.kind != 1 && inside(bx, ty, bw - 6, 38), on = b_fam == i; if (hv) hot_id = 2110 + i;
+        float bw = (lw + 6) / PADART_FAMILIES, bx = x + i * bw; int hv = cap.kind != 1 && inside(bx, ty, bw - 6, 38), on = b_fam == i; if (hv) hot_id = 2110 + i;
         R(bx, ty, bw - 6, 38, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, ty, bw - 6, 38, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
         centred(F_MED, 15, bx + 6, ty + 19, bw - 18, on ? HEX(0xffffff, 255) : C_TEXT2, padart_family(i));
-        if (hv && mclick && !on) { b_fam = i; pad = i != PADART_KEYS; cap.kind = 0; b_over = -1; b_note[0] = 0; ini_seti(g_cfg, "Launcher", "ControlsPicture", i); mclick = 0; }
+        if (hv && mclick && !on) { b_fam = i; pad = i != PADART_KEYS; cap.kind = 0; b_note[0] = 0; ini_seti(g_cfg, "Launcher", "ControlsPicture", i); mclick = 0; }
     }
-    if (pad) { static const char *const nm[2] = { "Original", "Thumbs on Sticks" }; int now = b_layout_now(g); float bx = x + w - 136 - 172 - 112;
-        for (int l = 0; l < 2; l++) { float bw = l ? 166 : 106; int hv = !cap.kind && inside(bx, ty, bw, 38), on = now == l; if (hv) hot_id = 2120 + l;
-            R(bx, ty, bw, 38, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, ty, bw, 38, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
-            centred(F_REG, 14, bx + 4, ty + 19, bw - 8, on ? HEX(0xffffff, 255) : C_TEXT2, nm[l]);
+    b_load(g);
+    /* beside the list: the way to try it, the two layouts, and back to the first buttons */
+    float dw = cw - 40, dh = dw * PADART_H / PADART_W, cy = top;
+    R(cx, cy, cw, dh + 146, 5, HEX(0x19171c, 235)); FR(cx, cy, cw, dh + 146, 5, 1, cap.kind == 2 ? acc : C_BOX_LINE);
+    b_device(g, b_fam, cx + 20, cy + 16, dw);
+    centred(F_REG, 14, cx + 16, cy + dh + 40, cw - 32, C_TEXT2, cap.kind == 2 ? "Press it now, or click it here." : "Play your hero with these controls.");
+    if (button(2101, cx + 32, cy + dh + 68, cw - 64, 54, "Try It Out", 1, !cap.kind)) { mclick = 0; b_try_begin(g); }
+    cy += dh + 162;
+    if (pad) { static const char *const nm[2] = { "Original", "Thumbs on Sticks" }; int now = b_layout_now(g); float bw = (cw - 40 - 8) / 2;
+        R(cx, cy, cw, 98, 5, HEX(0x19171c, 235)); FR(cx, cy, cw, 98, 5, 1, C_BOX_LINE); T(F_MED, 15, 0, cx + 20, cy + 14, C_PAPER, "Layout");
+        for (int l = 0; l < 2; l++) { float bx = cx + 20 + l * (bw + 8), by = cy + 44; int hv = !cap.kind && inside(bx, by, bw, 38), on = now == l; if (hv) hot_id = 2120 + l;
+            R(bx, by, bw, 38, 3, on ? accd : hv ? C_BTN_HOV : C_BTN); FR(bx, by, bw, 38, 3, 1, on ? acc : hv ? C_BTN_LINE_HOV : C_BTN_LINE);
+            centred(F_REG, 14, bx + 4, by + 19, bw - 8, on ? HEX(0xffffff, 255) : C_TEXT2, nm[l]);
             if (hv && mclick && !on) { char f[PATHMAX + 64]; ctl_file(g, f); for (int i = 0; i < ctl_npad; i++) ini_set(f, "Controller", ctl_pad[i].key, b_layout[l][i]);
-                ctl_say(l ? "%s: attack and heavy attack are also on the shoulder buttons, so both thumbs can stay on the sticks.%s" : "%s: the buttons as on the GameCube.%s", nm[l], ""); try_reload(); mclick = 0; }
-            bx += bw + 6; } }
-    if (button(2102, x + w - 130, ty, 130, 38, "Reset", 0, !cap.kind)) ctl_reset(g, pad);
-    float top = ty + 52, dw = 700, dh = dw * PADART_H / PADART_W, wx = x + dw + 16, ww = w - dw - 16, wh = ww * TRY_H / TRY_W;
-    R(x, top, dw, dh, 5, HEX(0x141217, 235)); FR(x, top, dw, dh, 5, 1, C_BOX_LINE);
-    b_device(g, x + 14, top + 7, dw - 28);
-    /* the game in its small window */
-    R(wx, top, ww, wh, 0, HEX(0x000000, 255));
-    { int seen = try_shown(); const Image *im = try_picture(); int st = try_state(), over = cap.kind != 1 && inside(wx, top, ww, wh); float my_ = top + wh / 2;
-      if (st == TRY_LIVE && im) gfx_picture(C, im, X(wx), X(top), X(ww), X(wh));
-      if (st == TRY_OFF || st == TRY_FAILED) {
-          centred(F_REG, 14, wx + 20, my_ - 58, ww - 40, C_TEXT2, st == TRY_FAILED ? try_error() : "Your last hero in an empty room: walk, fight and try your buttons.");
-          if (button(2130, wx + ww / 2 - 110, my_ - 28, 220, 50, st == TRY_FAILED ? "Try again" : "Try the controls", 1, !cap.kind)) { try_start(g); mclick = 0; }
-          centred(F_REG, 12.5f, wx + 20, my_ + 52, ww - 40, C_DIM, "Nothing is saved, and it closes by itself when you leave this page.");
-      } else if (st == TRY_LOADING) centred(F_REG, 15, wx + 20, my_, ww - 40, C_TEXT2, "Getting your hero ready...");
-      if (trying && over && mclick) { try_hold(1); mclick = 0; }
-      lv.on = st == TRY_LIVE && im && !cap.kind; lv.seen = seen; lv.held = try_held(); lv.x = wx; lv.y = top; lv.w = ww; lv.h = wh;
-      FR(wx - 1, top - 1, ww + 2, wh + 2, 0, 2, try_held() && st == TRY_LIVE ? acc : C_BOX_LINE); }
-    if (trying) {
-        float by = top + wh + 10; if (button(2131, wx + ww - 100, by, 100, 38, "Stop", 0, 1)) { try_stop(); mclick = 0; }
-        T(F_REG, 13.5f, 0, wx, by + 10, C_TEXT2, try_state() == TRY_LOADING ? "Just a moment." : try_held() ? "You have control. Esc or Start lets go." : "Click the picture to take control.");
-    }
-    b_over = -1;
+                ctl_say(l ? "%s: attack and heavy attack are also on the shoulder buttons, so both thumbs can stay on the sticks.%s" : "%s: the buttons as on the GameCube.%s", nm[l], ""); mclick = 0; } }
+        cy += 114; }
+    if (button(2102, cx, cy, cw, 42, pad ? "Reset controllers" : "Reset keyboard and mouse", 0, !cap.kind)) ctl_reset(g, pad);
     /* the actions, in the order of the game's page */
-    static const signed char rp[] = { 0, 6, 3, 7, 2, 8, 1, 9, 5, 10, 4, 11 }, rk[] = { 0, 4, 1, 5, 2, 6, 3, 7, 12, 8, 13, 9, 14, 10, 15, 11, 16, 17 };
-    const signed char *ord = pad ? rp : rk; int n = pad ? (int)sizeof rp : (int)sizeof rk; float ry = top + dh + 14, pitch = pad ? 54 : 38.5f, cw = (w - 16) / 2;
-    for (int j = 0; j < n; j++) b_row(g, x + (j & 1) * (cw + 16), ry + (j / 2) * pitch, cw, pitch - 5, pad, ord[j]);
+    static const signed char rp[] = { 0, 3, 2, 1, 5, 4, 6, 8, 9, 10, 11, 7 }, rk[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 11 };
+    const signed char *ord = pad ? rp : rk; int n = pad ? (int)sizeof rp : (int)sizeof rk; float pitch = pad ? 52 : 40.5f;
+    for (int j = 0; j < n; j++) b_row(g, x, top + j * pitch, lw, pitch - 4, pad, ord[j]);
 }
 static void bind_open(void) {
     if (b_fam < 0) { b_fam = ini_geti(g_cfg, "Launcher", "ControlsPicture", plat_handheld() ? PADART_DECK : PADART_KEYS); if (b_fam < 0 || b_fam >= PADART_FAMILIES) b_fam = PADART_KEYS; }
@@ -496,7 +546,7 @@ static void controls_page(void) {
     static int pad = -1;                                  /* whose settings are shown */
     if (pad < 0) pad = plat_handheld();
     if (g->state == G_READY && !cap.kind) { ctl_migrate(g); ctl_wheel(g); }   /* older files: one bind per action, and the wheel */
-    if (b_open && g->state == G_READY) { bind_page(g); return; }
+    if (b_open && g->state == G_READY) { if (b_try) try_page(g); else bind_page(g); return; }
     char eb[96]; snprintf(eb, sizeof eb, "%s  ·  CONTROLS", g->title); upper(eb); eyebrow(x, y, eb);
     T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Controls");
     if (g->state != G_READY) { T(F_REG, 15, 0, x, y + 78, C_WARN, "Choose the game folder on the Set up page first."); return; }
@@ -510,7 +560,7 @@ static void controls_page(void) {
     { int hv = inside(x, yy, w, 176); if (hv) hot_id = 2105;   /* the way to the bind screen */
       R(x, yy, w, 176, 5, hv ? HEX(0x211f25, 240) : HEX(0x19171c, 230)); FR(x, yy, w, 176, 5, 1, hv ? acc : C_BOX_LINE);
       T(F_SEMI, 22, 0, x + 28, yy + 30, C_PAPER, "Bind Controls");
-      TWRAP(F_REG, 14, 20, x + 28, yy + 66, 400, C_TEXT2, "See every button on a picture of your controller or keyboard, change it, and try it in the game itself.");
+      TWRAP(F_REG, 14, 20, x + 28, yy + 66, 400, C_TEXT2, "Choose the button for every action, for your controller and your keyboard, and try them out with your hero.");
       if (button(2106, x + 28, yy + 122, 190, 40, "Open", 1, 1)) bind_open();
       static const int two[2] = { PADART_KEYS, PADART_XBOX }; float pw = 288;
       for (int i = 0; i < 2; i++) { int f = i ? plat_handheld() ? PADART_DECK : two[1] : two[0]; const Image *im = b_picture(f, pw); gfx_image(C, im, X(x + w - (2 - i) * (pw + 24)), X(yy + 13), im->w, im->h, 1); }
@@ -1349,7 +1399,7 @@ static int next_ms(int live) {   /* how long the window may sleep before the pic
     if (g_status[0] && now - g_status_t < 5000) { long long s = 5000 - (now - g_status_t); if (best < 0 || s < best) best = s; }
     if (su.on || up.on || hd_phase() != HD_IDLE) { if (best < 0 || best > 200) best = 200; }
     if (live && b_note[0] && now - b_noted < 6000 && (best < 0 || best > 6000 - (now - b_noted))) best = 6000 - (now - b_noted);
-    if (!live && b_open && g_page == P_CONTROLS && (best < 0 || best > 60)) best = 60;   /* what is held lights up */
+    if (!live && b_try && g_page == P_CONTROLS && (best < 0 || best > 60)) best = 60;   /* the game is on its way */
     if (g_page == P_EXTRAS && (best < 0 || best > 5100)) best = 5100;      /* it looks at the folder again */
     if (g_page == P_SAVES && (best < 0 || best > 2000)) best = 2000;        /* and at the saves */
     { int m = music_next_ms(); if (m >= 0 && (best < 0 || best > m)) best = m; }
@@ -1358,23 +1408,24 @@ static int next_ms(int live) {   /* how long the window may sleep before the pic
 int ui_next_ms(void) { return next_ms(0); }
 
 int ui_live(int part[4]) {
-    unsigned char keys[256]; int n;
-    if (!lv.on || !b_open || g_page != P_CONTROLS || cap.kind || mclick || mpress || wheel || active_id || try_state() != TRY_LIVE || try_held() != lv.held) return -1;
+    int n, was = b_used, lit = 0, low; float x0 = lv.x, x1 = lv.x + lv.w;
+    if (!lv.on || !b_try || g_page != P_CONTROLS || mclick || mpress || wheel || active_id || try_state() != TRY_LIVE || try_held() != lv.held) return -1;
     if (lv.until && plat_now_ms() >= lv.until) return -1;
     if ((n = try_shown()) == lv.seen || !part) return 0;
-    if (!plat_keys(keys)) memset(keys, 0, sizeof keys);
-    if (memcmp(keys, b_keys, sizeof keys) || (plat_pad_buttons() | try_pad()) != b_pad) return -1;   /* what is held lights up on the page */
+    for (int i = 0; i < PADART_PARTS; i++) lit |= b_lit.glow[i] > 0;
+    for (int i = 0; i < 24; i++) lit |= b_lit.row[i] > 0;
+    if (!b_listen()) { b_try_end(); return -1; }
     lv.seen = n;
-    try_input(b_keys, (mx - lv.x) / lv.w, (my - lv.y) / lv.h, inside(lv.x, lv.y, lv.w, lv.h));
-    int x0 = (int)X(lv.x + 1) + 1, y0 = (int)X(lv.y + 1) + 1, x1 = (int)X(lv.x + lv.w - 1), y1 = (int)X(lv.y + lv.h - 1);      /* without its frame, which is there */
-    gfx_clip(x0, y0, x1 - x0, y1 - y0); gfx_picture(C, try_picture(), X(lv.x), X(lv.y), X(lv.w), X(lv.h)); gfx_noclip(C);
-    part[0] = x0; part[1] = y0; part[2] = x1 - x0; part[3] = y1 - y0; return 1;
+    for (int i = 0; i < PADART_PARTS; i++) lit |= b_lit.glow[i] > 0;
+    if (lit || was != b_used) { b_strip(); x0 = 276; x1 = LW - 56; low = (int)X(STRIP_Y + STRIP_H) + 1; } else low = (int)X(lv.y + lv.h);
+    gfx_picture(C, try_picture(), X(lv.x), X(lv.y), X(lv.w), X(lv.h));
+    part[0] = (int)X(x0); part[1] = (int)X(lv.y); part[2] = (int)X(x1) - part[0]; part[3] = low - part[1]; return 1;
 }
 int ui_quiet(const Event *e) {
     int was = lv.inside, in = lv.inside = b_in_window(mx, my);
-    if (!lv.on || !b_open || g_page != P_CONTROLS || try_held() != lv.held) return 0;
+    if (!lv.on || !b_try || g_page != P_CONTROLS || try_held() != lv.held) return 0;
     if (e->type == EV_MOVE) return was && in;
-    return lv.held && (e->type == EV_KEY || e->type == EV_WHEEL);   /* the game's: ui_live sees which key it was */
+    return lv.held && (e->type == EV_KEY || e->type == EV_WHEEL || ((e->type == EV_DOWN || e->type == EV_UP) && in));   /* the game's: ui_live sees it */
 }
 
 void ui_init(const char *root, const char *data) {
@@ -1407,9 +1458,11 @@ void ui_event(const Event *e) {
         ctl_assign(&g_games[g_sel], turned > 0 ? "256" : "257"); turned = 0; spun = plat_now_ms(); return; }
     if (e->type == EV_DOWN) turned = 0;
     if (try_held()) {                                     /* the player has the small window: keys are the game's */
-        if (e->type == EV_KEY) { if (e->vk == 27) try_hold(0); return; }
-        if (e->type == EV_WHEEL) { try_wheel(e->wheel); return; }
-        if (e->type == EV_DOWN && !b_in_window(e->x, e->y)) try_hold(0); }
+        if (e->type == EV_KEY) { if (e->vk == 27) b_try_end(); return; }
+        if (e->type == EV_WHEEL) { b_spun[e->wheel < 0] = plat_now_ms(); try_wheel(e->wheel); return; }
+        if (e->type == EV_DOWN || e->type == EV_UP) { mx = e->x; my = e->y;
+            if (b_in_window(mx, my)) { mdown = 0; return; }
+            if (e->type == EV_DOWN) try_hold(0); } }
     if (e->type == EV_WHEEL && plat_now_ms() - spun < 250) { spun = plat_now_ms(); return; }
     if (e->type == EV_DOWN && cap.kind == 1) {            /* the left mouse button (the platform says which physical one) */
         char b[16]; snprintf(b, sizeof b, "%d", e->vk ? e->vk : 1); ctl_assign(&g_games[g_sel], b); eat_up = 1; return; }
@@ -1427,6 +1480,7 @@ void ui_event(const Event *e) {
     }
     if (e->type == EV_KEY && !e->key) return;
     if (e->type == EV_KEY) {
+        if (e->key == K_ESC && b_open && g_page == P_CONTROLS) { if (b_try) b_try_end(); else b_close(); return; }
         if (e->key == K_ESC) { if ((proc_running() && ui_busy()) || hd_downloading()) status("Still working: stop it first, or close the window.", 0); else g_quit = 1; }
         if (e->key == K_DOWN || e->key == K_UP) { int p = g_page;
             do p = (p + (e->key == K_DOWN ? 1 : P_COUNT - 1)) % P_COUNT; while (!page_on(&g_games[g_sel], p));

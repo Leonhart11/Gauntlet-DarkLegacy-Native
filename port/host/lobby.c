@@ -37,6 +37,7 @@ extern char **environ;
 #ifndef LOBBY_AGENT
 #define LOBBY_AGENT "Recomp"
 #endif
+#define STALL_MS 30000                              /* a game without a frame for this long hangs */
 #define CAP 16384                                   /* the longest answer read */
 
 struct LobbyReq { volatile int done, refs; int status; char method[8], url[400]; char *body; char text[CAP]; };
@@ -112,6 +113,10 @@ static void live_release(LobbyLive *l)
     if (l->ses) WinHttpCloseHandle(l->ses);
     CloseHandle(l->wake); DeleteCriticalSection(&l->lock); free(l);
 }
+static volatile DWORD s_alive; static volatile int s_crashed;
+void lobby_alive(void) { DWORD t = GetTickCount(); s_alive = t ? t : 1; }
+void lobby_crashed(void) { s_crashed = 1; }
+static int stalled(void) { DWORD a = s_alive; return s_crashed || (a && (int)(GetTickCount() - a) > STALL_MS); }
 static int live_connect(LobbyLive *l)
 {
     wchar_t wurl[400], host[256], path[400]; MultiByteToWideChar(CP_UTF8, 0, l->url, -1, wurl, 400);
@@ -135,18 +140,21 @@ static int live_connect(LobbyLive *l)
 }
 static DWORD WINAPI live_sender(LPVOID p)
 {
-    LobbyLive *l = p;
+    LobbyLive *l = p; DWORD pinged = GetTickCount();
     while (!l->closing && l->state == LOBBY_LIVE_OPEN) {
         char t[300] = "ping";
-        DWORD w = WaitForSingleObject(l->wake, PING_MS);
-        if (l->closing || l->state != LOBBY_LIVE_OPEN) break;
-        if (w != WAIT_TIMEOUT) {
+        DWORD w = WaitForSingleObject(l->wake, 1000);
+        if (l->closing || l->state != LOBBY_LIVE_OPEN || stalled()) break;
+        if (w == WAIT_TIMEOUT) {
+            if (GetTickCount() - pinged < PING_MS) continue;
+            pinged = GetTickCount();
+        } else {
             EnterCriticalSection(&l->lock); int due = l->out_due; l->out_due = 0; if (due) strcpy(t, l->out); LeaveCriticalSection(&l->lock);
             if (!due) continue;
         }
         if (s_ws.send(l->ws, 2 /* text */, t, (DWORD)strlen(t)) != NO_ERROR) break;
     }
-    if (l->closing) s_ws.shut(l->ws, 1000, NULL, 0);   /* the lobby answers, which ends the other thread's wait */
+    if (l->closing || stalled()) s_ws.shut(l->ws, 1000, NULL, 0);   /* the lobby answers, which ends the other thread's wait */
     live_release(l); return 0;
 }
 static DWORD WINAPI live_thread(LPVOID p)
@@ -219,6 +227,8 @@ int lobby_live_state(LobbyLive *l) { (void)l; return LOBBY_LIVE_ENDED; }
 void lobby_live_send(LobbyLive *l, const char *body) { (void)l; (void)body; }
 int lobby_live_read(LobbyLive *l, char *out, int cap) { (void)l; (void)out; (void)cap; return 0; }
 void lobby_live_close(LobbyLive *l) { (void)l; }
+void lobby_alive(void) {}
+void lobby_crashed(void) {}
 #endif
 
 LobbyReq *lobby_send(const char *method, const char *path, const char *body)

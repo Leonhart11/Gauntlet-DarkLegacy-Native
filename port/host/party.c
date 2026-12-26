@@ -25,6 +25,7 @@
 #include "party.h"
 #include "cols.h"
 #include "net_game.h"
+#include "spectate.h"
 #include "host.h"
 
 #define NPLAYERS 8
@@ -246,6 +247,37 @@ static void take_main_camera(void) {
         s_v[best].open = 0.0f;
         host_log("party cameras: player %d takes the main camera\n", (int)best + 1);
     }
+}
+
+/* the main camera stands by this hero from one frame to the next (spectate.c) */
+void party_look_at(int num) {
+    const Player* p = &players[num];
+    s32 i, t;
+    if (!playing()) {
+        return;
+    }
+    s_v[num].apart = 0;
+    s_v[num].open = 0.0f;
+    s_v[num].edge_time = -SETTLE_SECONDS;
+    t = find_transmitter(p->pos, -1);
+    if (t >= 0) {
+        StdCam->yaw = wrap(Transmitters[t].pyr[1] - PI);
+        StdCam->pitch = -Transmitters[t].pyr[0];
+        if (StdCam->pitch > -level_data->camera->minpitch) {
+            StdCam->pitch = -level_data->camera->minpitch;
+        }
+        Cur3DTransmitter = t;
+    }
+    StdCam->attn.x = p->col_pos[0];
+    StdCam->attn.y = p->col_pos[1];
+    StdCam->attn.z = p->col_pos[2];
+    StdCam->dist = window_dist();
+    for (i = 0; i < 9; i++) {
+        StdCam->histAttnPos[i] = StdCam->attn;
+        StdCam->histDist[i] = StdCam->dist;
+    }
+    StdCam->lastTransmitter = -1;
+    look(StdCam);
 }
 
 /* ---- the windows ---- */

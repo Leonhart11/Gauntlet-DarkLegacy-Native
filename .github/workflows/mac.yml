@@ -44,13 +44,15 @@ jobs:
       - run: curl -fsSL --retry 3 -o SDL2.dmg "$SDL_DMG"
       - run: python3 port/tools/package_mac.py --sdl-dmg SDL2.dmg --headers sdl-headers
       - run: python3 port/tools/check.py --mac ${{ matrix.arch }} --sdl sdl-headers --reference linux-runs
+      - if: failure()
+        run: python3 port/tools/mac_look.py ${{ matrix.arch }} sdl-headers
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "logs-${{ matrix.arch }}", path: build/check/runs }
 
   package:
     needs: linux
-    runs-on: macos-15
+    runs-on: macos-15-intel      # GitHub often has no free Apple Silicon Mac; either kind builds for both
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +76,7 @@ jobs:
         with: { name: mac-package, path: package }
       - uses: actions/download-artifact@v4
         with: { name: linux-files, path: build/check/files }
-      - run: python3 port/tools/check_mac_app.py package/*.zip --out app-test
+      - run: python3 port/tools/check_mac_app.py package/*.zip --out app-test --print-pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "app-test-${{ matrix.os }}", path: app-test }

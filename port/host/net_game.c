@@ -41,6 +41,7 @@ extern s32 item_model2;
 #include "net.h"
 #include "net_game.h"
 #include "lava.h"
+#include "spectate.h"
 #include "online.h"
 #include "chat.h"
 #include "host.h"
@@ -48,6 +49,7 @@ extern s32 item_model2;
 #include <stdlib.h>
 #include <stdarg.h>
 
+void pc_scroll_draw(int playing, int covered);   /* message.c */
 void TriggerCameraActivate(u8* wobj, f32* pos, f32* pyr, s32 delay, s32 wait, s32 hold);   /* bosscam.c */
 __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
 
@@ -59,12 +61,15 @@ int controls_pad_hero(int pad);
 #define PI 3.14159265f
 #define FALLEN 0xB
 #define DYING_HERO 8
+#define WATCHING 0x20       /* MMove.state of a player who spectates; its seq is 0, no level, so that versions before beta7 see a hero who is not here */
 #define HERO_LOST 1.5       /* seconds without a word about a hero: they leave the level here */
 #define SNAP_DIST 12.0f     /* a hero or enemy this far from where it should be jumps there */
 #define START_DIST 20.0f    /* as a level starts, the camera shows the others this close too */
 #define FAR_DIST 50.0f      /* heroes of another PC this far away have enemies of their own */
 #define SNAPSHOT_TIME 0.05  /* the host's enemies are sent this often */
 #define KILL_TIME 1.5       /* a guest's kill the host does not know of after this long did not happen */
+#define GONE_TIME 0.25      /* a guest's enemy that the host has no more waits this long for word of how it went */
+#define GONE_NEAR 40.0f     /* without any, one this close to a hero here fell: the host only takes away what nobody is near */
 /* a hero's fighting buttons; the item bar (sent as it looks, MMoveBar) and the menus stay with their owner */
 #define ACTION_BITS 0x3FEFF
 
@@ -77,7 +82,8 @@ enum {
     K_HIT, K_CHIT, K_SHOT,
     K_LOGGED,  /* ... and from here on somebody who joins later needs them too */
     K_OPEN, K_DOOR, K_GOLD, K_GRAB, K_DAMAGE, K_TRIGGER, K_GONE, K_WAKE, K_NEW, K_BAG, K_THROWN,
-    K_LAVA     /* not kept for somebody who joins later: it lands before they are there. New kinds go last, the numbers stay */
+    K_LAVA,    /* not kept for somebody who joins later: it lands before they are there. New kinds go last, the numbers stay */
+    K_FELL     /* likewise; since beta7, an older version takes no notice */
 };
 #pragma pack(push, 1)
 typedef NetHead Head;
@@ -107,6 +113,7 @@ enum { LOAD_ON = 1, LOAD_DONE, LOAD_WAIT, LOAD_GO };
 typedef struct { Head h; u16 target; u8 what, slots; } MLoad;
 typedef struct { Head h; s16 enemy; u8 gen; f32 amount; s32 type; f32 dir[3]; u8 has_dir; } MHit;
 typedef struct { Head h; s16 enemy; u8 gen, shot; f32 to[3], from[3]; } MShot;
+typedef struct { Head h; s16 enemy; u8 gen, how, ai; s32 type; } MFell;
 #define EDGES 4
 typedef struct {
     Head h;
@@ -117,7 +124,7 @@ typedef struct {
     u32 levels, edges[EDGES];
     f32 joyang, joymag, fireang, firemag, camyaw, mouseyaw;
 } MMove;
-typedef struct { MMove m; u8 bar; } MMoveBar;   /* since beta5, at the end: beta3 and beta4 take only the MMove and pass all of it on */
+typedef struct { MMove m; u8 bar, combo; } MMoveBar;   /* combo: combo_word */
 typedef struct { Head h; u32 clock; u8 used[16]; u8 n; } MEnemies;
 typedef struct { u8 slot, gen, type, level, state, action, ai, alpha; u16 yaw, health; f32 pos[3]; } EnemyInfo;
 typedef struct { Head h; u8 critter, part, gen, audio, has_dir; s16 hitnode; f32 amount; u32 type; f32 dir[3]; } MCHit;
@@ -176,6 +183,7 @@ typedef struct {
     int puppet;                  /* stands in this PC's level */
     MMove m;
     u8 bar;                      /* what stands in their item bar (player.c pc_item_bar); 0 from an older version */
+    u8 combo;                    /* whom they take, or are taken by (combo_word) */
     double at;                   /* when m came, 0 never */
     MPage page;
     double page_at;              /* when page came, 0 never */
@@ -202,7 +210,7 @@ typedef struct {
     u8 have, killed_gen;
     int mine;                    /* guest: the generation standing in the slot, -1 none of the host's */
     EnemyInfo i;
-    double at, hit_at, killed_at;
+    double at, hit_at, killed_at, gone_at;
     f32 vel[3];
 } Slot;
 static Slot s_e[ENEMY_SLOTS];
@@ -728,6 +736,99 @@ static void send_hero(int num) {
 void controls_net_slot(int num, int on);   /* controls.c */
 
 static int loads_too(int num);
+
+/* ---- team combos ----
+ * The hero who starts one is `p`, the one they take is p->grab_partner, with hud_flags 0x10 (carried) or 0x40 (thrown, or
+ * ridden by a dwarf). Every PC plays it by itself: the starter's owner says in each move who is taken (combo_word), and the
+ * others do the same with the heroes they show. What it hits counts on the PC of the hero who hits, as ever. The taken
+ * hero's PC may have to refuse (they fall, are gone): then its word stays out, and the others let go after COMBO_WAIT. */
+#define COMBO_HELD 0x50
+#define COMBO_WAIT 1.0
+#define COMBO_STARTS(action) ((action) == 88 || (action) == 89)
+static u8 combo_word(const Player* p) {   /* 0; the partner's slot + 1; 0x80 and the starter's slot + 1 for the one who is taken */
+    const Player* q = p->grab_partner;
+    if (q == NULL) return 0;
+    if (p->hud_flags & COMBO_HELD) return (u8)(0x80 | (q->index + 1));
+    return q->hud_flags & COMBO_HELD ? (u8)(q->index + 1) : 0;
+}
+
+/* both go on by themselves; also when one of them is about to be taken out of the level: the other may hang on their hand */
+void net_combo_break(int num) {
+    Player* pair[2];
+    int i, back;
+    for (i = 0; i < NPLAYERS; i++)
+        if (players[i].grab_pending == &players[num]) players[i].grab_pending = NULL;
+    pair[0] = &players[num];
+    pair[1] = pair[0]->grab_partner;
+    pair[0]->grab_pending = NULL;
+    if (pair[1] == NULL) return;
+    i = pair[pair[0]->hud_flags & COMBO_HELD ? 1 : 0]->char_type;
+    back = i != 0 && i != 4;   /* as pmotion.c lets go: a warrior's and a dwarf's partner has moved on since */
+    for (i = 0; i < 2; i++) {
+        Player* p = pair[i];
+        if ((p->hud_flags & 0x20) && !(p->damagetype & 0x4000) && p->node != NULL) PlayerUnsetParent(p, back);
+        p->hud_flags &= ~0xD0;
+        p->grab_partner = NULL;
+        p->grab_pending = NULL;
+    }
+    host_log("online: the team combo of heroes %d and %d is broken off\n", pair[0]->index + 1, pair[1]->index + 1);
+}
+
+static int can_be_taken(const Player* p, const Player* q) {
+    if (q->state != 1 || q->node == NULL || q->grab_partner != NULL || (q->hud_flags & (COMBO_HELD | 0x20)) ||
+        dist2(p->pos, q->pos) > SNAP_DIST * SNAP_DIST) return 0;
+    if (net_remote(q->index)) return 1;   /* their own PC decides */
+    return q->health > 0.0f && !(q->flags & 0x400) && q->floor_wobj != NULL && q->trans_count <= 0 && q->action < 0x6B &&
+           !(q->action >= 0x54 && q->action < 0x5B);
+}
+
+/* pmotion.c, before a hero's combo goes on: another PC's hero takes whom their owner said */
+void net_combo_partner(struct Player* p) {
+    int num = p->index;
+    if (!net_remote(num)) {   /* two who asked each other in the same moment: the first one's counts */
+        const Player* q = p->grab_pending;
+        if (q != NULL && (p->grab_partner != NULL || (p->hud_flags & COMBO_HELD) || q->grab_partner != NULL || (q->hud_flags & COMBO_HELD)))
+            p->grab_pending = NULL;
+        return;
+    }
+    p->grab_pending = NULL;
+    if (s_h[num].puppet && COMBO_STARTS(p->action) && p->grab_node != NULL && p->grab_partner == NULL && !(p->hud_flags & (COMBO_HELD | 0x20))) {
+        int k = s_h[num].combo;
+        if (k == 0 || k > NPLAYERS || k == num + 1 || !can_be_taken(p, &players[k - 1])) return;
+        p->grab_pending = &players[k - 1];
+        p->powsub = 0.0f;   /* their power is told with their moves */
+        host_log("online: hero %d starts a team combo with hero %d\n", num + 1, k);
+    }
+}
+
+/* points a hero of this PC earns for their partner too: 1 when these went to the partner's own PC */
+int net_combo_xp(int from, int num, int xp) {
+    MAmount m;
+    if (!net_on()) return 0;
+    if (net_remote(from)) return 1;
+    if (!net_remote(num)) return 0;
+    head(&m.h, K_XP, num);
+    m.amount = (f32)xp;
+    if (xp > 0) tell_owner(num, &m, sizeof m);
+    return 1;
+}
+
+static void combos_frame(void) {   /* a combo goes on only while the PCs of both heroes say so */
+    static double agreed[NPLAYERS];
+    double now = host_seconds();
+    int i, k;
+    for (i = 0; i < NPLAYERS; i++) {
+        const Player* q = players[i].grab_partner;
+        if (q == NULL || !(q->hud_flags & COMBO_HELD) || (players[i].hud_flags & COMBO_HELD)) {
+            agreed[i] = now;
+            continue;
+        }
+        k = q->index;
+        if ((!net_remote(i) || s_h[i].combo == k + 1) && (!net_remote(k) || s_h[k].combo == (0x80 | (i + 1)))) agreed[i] = now;
+        else if (now - agreed[i] > COMBO_WAIT) net_combo_break(i);
+    }
+}
+
 static void puppet_remove(int num, const char* why) {
     if (!s_h[num].puppet) return;
     host_log("online: hero %d leaves the level here (%s)\n", num + 1, why);
@@ -739,6 +840,7 @@ static void puppet_remove(int num, const char* why) {
                 c->grabpidx = -1;
             }
     }
+    net_combo_break(num);
     players[num].keys = 0;   /* they stay with their owner */
     if (players[num].state != 0) inactivate_player(num);
     controls_net_slot(num, 0);
@@ -833,6 +935,7 @@ static void puppets_start(void) {
 static void puppets_frame(void) {
     double now = host_seconds();
     int i;
+    combos_frame();
     for (i = 0; i < NPLAYERS; i++) {
         Hero* h = &s_h[i];
         Player* p = &players[i];
@@ -850,10 +953,12 @@ static void puppets_frame(void) {
             MBBackgroundLoading() == 0) {
             puppet_add(i, 0);
         } else if (h->puppet && h->m.state == DYING_HERO && (p->state == 1 || p->state == 4)) {
+            net_combo_break(i);
             p->state = DYING_HERO;
             p->just_killed = 4;
             p->health = 0.0f;
         } else if (h->puppet && h->m.state == FALLEN && (p->state == 1 || p->state == 4)) {
+            net_combo_break(i);
             p->health = 0.0f;
             kill_player(i);
         } else if (h->puppet && p->state == 1) {
@@ -893,6 +998,20 @@ static void send_moves(void) {
         u32 e;
         if (!net_local(i) || !(active_players & (1 << i)) || p->state == 0 || p->state == 2 || p->state == 3) continue;
         if (!s_ready || game_mode != MG_PLAY || start_of_stage == 1) continue;   /* 1: not even here is the hero seen yet */
+        if (pc_spectating(i)) {
+            static double said[NPLAYERS];
+            h->hero_sent = 0;   /* the whole hero again when they are back */
+            if (now - said[i] < 0.2) continue;
+            said[i] = now;
+            memset(&mb, 0, sizeof mb);
+            head(&mb.m.h, Q_HERO, i);
+            mb.m.h.seq = 0;
+            mb.m.clock = (u32)(now * 1000.0);
+            mb.m.state = WATCHING;
+            mb.m.health = p->health;
+            net_send_quick(net_guest() ? 0 : -1, &mb, sizeof mb);
+            continue;
+        }
         if (!h->hero_sent || h->sent_character != p->character || h->sent_class != p->class_id) send_hero(i);
         get_stats(p, &s);
         if (now - h->stats_at > 0.5) {   /* at once when it changed, and again every 3 s: one that was missed puts itself right */
@@ -940,13 +1059,26 @@ static void send_moves(void) {
         m.mouseyaw = pc_mouse_world_yaw[i];
         mb.m = m;
         mb.bar = (u8)pc_item_bar(i);
+        mb.combo = combo_word(p);
         net_send_quick(net_guest() ? 0 : -1, &mb, sizeof mb);
     }
 }
 
+/* another PC's player watched a moment ago: their hero is still in the match, and goes along to the next level */
+static int watches(int num, double within) {
+    return net_remote(num) && s_h[num].at > 0 && s_h[num].m.state == WATCHING && host_seconds() - s_h[num].at < within;
+}
+int net_watchers(void) {
+    int i;
+    if (!net_on()) return 0;
+    for (i = 0; i < NPLAYERS; i++)
+        if (watches(i, HERO_LOST)) return 1;
+    return 0;
+}
+
 int net_item_bar(int num) { return net_remote(num) && s_h[num].puppet ? s_h[num].bar : 0; }
 
-static void got_move(const MMove* m, int bar) {
+static void got_move(const MMove* m, int bar, int combo) {
     Hero* h = &s_h[m->h.slot];
     f32 dt;
     int k, jump;
@@ -961,6 +1093,7 @@ static void got_move(const MMove* m, int bar) {
     if (m->joymag < 0.1f && h->m.joymag < 0.1f) h->vel[0] = h->vel[1] = h->vel[2] = 0.0f;
     h->m = *m;
     h->bar = (u8)bar;
+    h->combo = (u8)combo;
     h->at = host_seconds();
 }
 
@@ -1047,6 +1180,7 @@ int net_puppet_yaw(int num, float* yaw) {
 int net_puppet_action(int num, int now, int* next) {
     const Hero* h = &s_h[num];
     if (!net_remote(num) || !h->puppet || players[num].state == DYING_HERO || h->m.state == DYING_HERO) return 0;
+    if (players[num].hud_flags & COMBO_HELD) return 0;   /* taken in a team combo: at once, before their own PC has heard of it */
     if (BossType >= 0 && players[num].quest_state >= 2) return 0;   /* the boss weakener is used here too */
     *next = h->m.action;
     return *next != now;
@@ -1098,7 +1232,7 @@ void net_level_over(void) {
     if (!s_was_on) return;
     if (s_ready)
         for (s_together = i = 0; i < NPLAYERS; i++)   /* (the host may have gone ahead, some seconds ago) */
-            if (s_h[i].at > 0 && s_h[i].m.h.seq == s_loaded && s_h[i].at > s_h[i].page_at && host_seconds() - s_h[i].at < 12.0) s_together |= 1 << i;
+            if (s_h[i].at > 0 && (s_h[i].m.h.seq == s_loaded || watches(i, 12.0)) && s_h[i].at > s_h[i].page_at && host_seconds() - s_h[i].at < 12.0) s_together |= 1 << i;
     s_ready = 0;
     for (i = 0; i < NPLAYERS; i++) puppet_remove(i, "level over");
 }
@@ -1180,7 +1314,7 @@ static void load_expect(void) {
     for (p = 1; p < NET_PEERS; p++) {
         s_loads[p].along = 0;
         for (i = 1; i < NPLAYERS && net_connected(p); i++)
-            if (net_owner(i) == p && s_h[i].at > 0 && host_seconds() - s_h[i].at < HERO_LOST && s_h[i].m.h.seq == s_loaded) s_loads[p].along = 1;
+            if (net_owner(i) == p && s_h[i].at > 0 && host_seconds() - s_h[i].at < HERO_LOST && (s_h[i].m.h.seq == s_loaded || watches(i, HERO_LOST))) s_loads[p].along = 1;
     }
 }
 static void got_load(int peer, const MLoad* m) {
@@ -1422,6 +1556,7 @@ int net_shop_page(int num) {
 static const char* whereabouts(int num) {
     const Hero* h = &s_h[num];
     double now = host_seconds();
+    if (watches(num, HERO_LOST)) return "is watching";
     if (h->at > 0 && now - h->at < HERO_LOST) return "is playing";
     if (h->page_at > 0 && now - h->page_at < PAGE_LOST && h->page.place == PLACE_SHOP)
         return h->page.page >= 5 && h->page.page < 9 ? "is shopping" : "is at the results";
@@ -1520,7 +1655,7 @@ int net_movie_begin(const char* name) {
 /* host: a PC whose hero was in the level this one just left, and has not said anything about the movie yet */
 static int movie_expected(int peer) {
     const Hero* h = &s_h[peer];
-    return s_watch[peer].id != s_movie.id && h->known && h->at > 0 && h->m.h.seq == s_loaded && h->page_at < h->at &&
+    return s_watch[peer].id != s_movie.id && h->known && h->at > 0 && (h->m.h.seq == s_loaded || watches(peer, 20.0)) && h->page_at < h->at &&
            host_seconds() - h->at < 20.0;
 }
 
@@ -1687,7 +1822,11 @@ static int own_heroes(void) {
 int net_camera_skips(int num) {
     static double until;
     int i;
-    if (!net_remote(num) || own_heroes() == 0) return 0;
+    if (!net_remote(num)) return 0;
+    if (own_heroes() == 0) {
+        i = pc_spectate_focus();
+        return i >= 0 && i != num;
+    }
     if (start_of_stage != 0) until = host_seconds() + 4.0;
     else if (until != 0.0)
         for (i = 0; i < NPLAYERS; i++)
@@ -1826,6 +1965,50 @@ void net_enemy_shot(struct Enemy* e, int shot, const float* to, const float* fro
     tell(&m, sizeof m);
 }
 
+void net_enemy_fell(struct Enemy* e, int how, int damage_type) {
+    MFell m;
+    if (!net_on() || net_guest() || !s_ready) return;
+    head(&m.h, K_FELL, 0);
+    m.enemy = (s16)(e - enemies);
+    m.gen = s_e[m.enemy].gen;
+    m.how = (u8)how;
+    m.ai = (u8)e->algorithm;
+    m.type = damage_type;
+    net_send(-1, &m, sizeof m);
+}
+
+/* a guest's enemy falls because the host's did */
+static void falls(int slot, int how, int ai, int type) {
+    if (g_host.headless) host_log("online test: enemy %d type %d falls, how %d ai %d damage %X\n", slot, (int)enemies[slot].type, how, ai, type);
+    s_applying++;
+    pc_enemy_falls(&enemies[slot], how, ai, type);
+    s_applying--;
+}
+
+static void got_fell(const MFell* m) {
+    Slot* s;
+    Enemy* e;
+    if (m->enemy < 0 || m->enemy >= ENEMY_SLOTS) return;
+    s = &s_e[m->enemy];
+    e = &enemies[m->enemy];
+    if (s->mine == m->gen) {
+        if (e->state == 1 || e->state == 7) falls(m->enemy, m->how, m->ai, m->type);   /* else it fell here before, by a hit of ours */
+    } else if (s->mine < 0 && e->state == 0) {   /* it had no time to appear here */
+        s->killed_gen = m->gen;
+        s->killed_at = host_seconds();
+    }
+}
+
+/* nobody said how this one went (a lost message, or a host before beta7): did it fall? */
+static int fell_unseen(const Enemy* e) {
+    int i;
+    if (e->type == E_IT || e->algorithm == 11) return 0;   /* 11: it was part of what bred it */
+    if (e->type == E_DEATH) return 1;
+    for (i = 0; i < NPLAYERS; i++)
+        if (net_local(i) && players[i].state == 1 && dist2(players[i].pos, e->objgrp.worldmat[3]) < GONE_NEAR * GONE_NEAR) return 1;
+    return 0;
+}
+
 static void send_enemies(void) {
     static double next;
     double now = host_seconds();
@@ -1889,6 +2072,7 @@ static void got_enemies(const MEnemies* m, int size) {
         s->i = in[i];
         s->have = 1;
         s->at = now;
+        s->gone_at = 0;
     }
 }
 
@@ -1909,6 +2093,15 @@ int net_mirror_enemy(int slot) {
         return 0;
     }
     if (e->state != 0 && (!s->have || s->mine != s->i.gen)) {   /* the host has no such enemy (any more) */
+        if (!s->have && s->mine >= 0) {
+            if (s->gone_at == 0) s->gone_at = now;
+            if (now - s->gone_at < GONE_TIME) return 1;
+        }
+        s->gone_at = 0;
+        if (s->mine >= 0 && fell_unseen(e)) {
+            falls(slot, NET_FELL_SHOWN | NET_FELL_HEARD, e->algorithm, 0);
+            return 0;
+        }
         kill_enemy(slot);
         s->mine = -1;
         return 1;
@@ -1935,9 +2128,7 @@ int net_mirror_enemy(int slot) {
         add_target(&e->objgrp.worldmat[0][0]);
     }
     if (s->i.state == 8) {   /* it fell on the host's PC */
-        s_applying++;
-        damage_enemy(e, 99999.0f, -1, 0, NULL, NULL, 1);
-        s_applying--;
+        falls(slot, NET_FELL_SHOWN | NET_FELL_HEARD, e->algorithm, 0);
         return 0;
     }
     if (now - s->hit_at > 0.2 + net_ping(0) * 0.001) e->health = s->i.health * 0.1f;
@@ -1963,6 +2154,7 @@ int net_mirror_enemy(int slot) {
     e->damagetype = 0;
     e->damagedir[0] = e->damagedir[1] = e->damagedir[2] = 0.0f;
     if (e->type == 24) MBTreeSetAlpha(e->objgrp.node, s->i.alpha, 1);
+    if (e->type == E_DEATH) pc_death_drains(e, s->i.action == E_ATTACK);
     ProcessSkinFX(&e->skinfx, e->objgrp.node, 0);
     UpdateObjWorldMat(&e->objgrp);
     if (e->shadow != NULL) {
@@ -2747,6 +2939,9 @@ static void apply_level_event(int peer, const Head* h, int size) {
         }
         break;
     }
+    case K_FELL:
+        if (net_guest() && size >= (int)sizeof(MFell)) got_fell((const MFell*)h);
+        break;
     case K_LAVA: {
         const MLava* m = (const MLava*)h;
         if (net_guest() && size >= (int)sizeof *m) {
@@ -2858,7 +3053,7 @@ static void got_message(int peer, const u8* data, int size) {
     if (h->kind > K_BOUND) {
         if (h->seq != s_target && (h->seq != s_loaded || !s_ready || game_mode != MG_PLAY)) return;
         if (!s_ready || s_loaded != h->seq || game_mode != MG_PLAY || s_resuming) {
-            if (h->kind == K_LAVA) return;
+            if (h->kind == K_LAVA || h->kind == K_FELL) return;
             keep(&s_pend, &s_pend_size, &s_pend_cap, data, size);
             return;
         }
@@ -3002,8 +3197,8 @@ static void receive(void) {
     while ((size = net_receive_quick(&peer, buf, sizeof buf)) > 0) {
         const Head* h = (const Head*)buf;
         if (size < (int)sizeof *h || h->slot >= NPLAYERS) continue;
-        if (h->kind == Q_HERO && size >= (int)sizeof(MMove) && (net_guest() || net_owner(h->slot) == peer)) {
-            got_move((const MMove*)buf, size >= (int)sizeof(MMoveBar) ? ((const MMoveBar*)buf)->bar : 0);
+        if (h->kind == Q_HERO && size >= (int)sizeof(MMoveBar) && (net_guest() || net_owner(h->slot) == peer)) {
+            got_move((const MMove*)buf, ((const MMoveBar*)buf)->bar, ((const MMoveBar*)buf)->combo);
             if (!net_guest()) {
                 int p;
                 for (p = 1; p < NET_PEERS; p++)
@@ -3095,6 +3290,8 @@ static void test_boss(void);
 extern f32 BossActivateTime;   /* critter.c */
 static void test_secret(void);
 static void test_item(void);
+static void test_combo(void);
+static void test_fall(void);
 void net_input(void) {
     static int last_state;
     int st, i;
@@ -3128,7 +3325,10 @@ void net_input(void) {
             s_movie_over = 0;
             s_was_on = 0;
         }
-        if (g_host.headless) test_exit();
+        if (g_host.headless) {
+            test_combo();
+            test_exit();
+        }
         return;
     }
     s_was_on = 1;
@@ -3174,6 +3374,8 @@ void net_input(void) {
         test_boss();
         test_secret();
         test_item();
+        test_combo();
+        test_fall();
         test_exit();
     }
 }
@@ -3380,6 +3582,77 @@ static void test_secret(void) {
 
 int pc_items_open(int num);   /* player.c */
 const char* pc_items_label(int num);
+/* headless test, -coop "TestFall=90": the host lets enemies fall by its hero, and each PC writes down those it sees fall */
+static void test_fall(void) {
+    static int frames, count, slot = -1, seen[ENEMY_SLOTS];
+    static const struct { int type, ai, num, damage; } ways[5] = {{E_DEATH, 3, -1, 0x200}, {E_GRUNT, 18, -2, 1}, {E_GRUNT, 7, -2, 0}, {E_GRUNT, 7, -1, 1}, {E_GRUNT, 18, -1, 2}};
+    const Player* p = &players[net_first_slot()];
+    int i;
+    if (!g_coop_test_fall || !in_level()) return;
+    for (i = 0; i < ENEMY_SLOTS; i++) {
+        if (enemies[i].state == 8 && !seen[i]) host_log("online test: enemy %d type %d is seen falling, ai %d\n", i, (int)enemies[i].type, (int)enemies[i].algorithm);
+        seen[i] = enemies[i].state == 8;
+    }
+    if (net_guest() || p->state != 1) return;
+    frames++;
+    if (frames % g_coop_test_fall == g_coop_test_fall / 3) {
+        f32 pos[3];
+        for (slot = 0; slot < ENEMY_SLOTS && enemies[slot].state != 0; slot++) ;
+        if (slot == ENEMY_SLOTS) { slot = -1; return; }
+        memcpy(pos, p->pos, 12);
+        pos[0] += 12.0f;
+        init_enemy(slot, pos, ways[count % 5].type, 1, ways[count % 5].ai);
+        host_log("online test: enemy %d type %d made (%d)\n", slot, (int)enemies[slot].type, (int)enemies[slot].state);
+    }
+    if (frames % g_coop_test_fall == 0 && slot >= 0) {
+        host_log("online test: enemy %d type %d state %d struck, way %d\n", slot, (int)enemies[slot].type, (int)enemies[slot].state, count % 5);
+        damage_enemy(&enemies[slot], 9999.0f, ways[count % 5].num, ways[count % 5].damage, NULL, NULL, ways[count % 5].num == -1);
+        count++;
+        slot = -1;
+    }
+}
+
+/* headless test: see coop.h */
+static void test_combo(void) {
+    static int frames, press;
+    static s32 was[NPLAYERS];
+    int me = net_first_slot(), i, to = -1, every = g_coop_test_combo;
+    Player* p = &players[me];
+    if (!every || game_mode != MG_PLAY || game_wave == TowerWave || start_of_stage != 0 || end_of_stage != 0 || (net_on() && !in_level())) return;
+    for (i = 0; i < NPLAYERS; i++) {
+        const Player* q = &players[i];
+        s32 now = q->state != 1 ? -1 : (q->grab_partner != NULL ? q->grab_partner->index + 1 : 0) | (q->hud_flags & 0xF0) << 4 | (q->grab_partner || was[i] > 0 ? q->action << 16 : 0);
+        if (now != was[i] || (q->grab_partner != NULL && frames % 20 == 0))
+            host_log("combo test: hero %d state %d type %d action %d partner %d flags %02X at %.1f %.1f %.1f power %.0f exp %d\n", i + 1, (int)q->state, (int)q->char_type,
+                     (int)q->action, q->grab_partner != NULL ? (int)q->grab_partner->index + 1 : 0, q->hud_flags & 0xF0, q->pos[0], q->pos[1], q->pos[2], q->power_target, (int)q->exp);
+        was[i] = now;
+        if (i != me && q->state == 1 && (to < 0 || dist2(p->pos, q->pos) < dist2(p->pos, players[to].pos))) to = i;
+    }
+    for (i = 0; i < NPLAYERS; i++)   /* made-up models have no such node */
+        if (players[i].state == 1 && players[i].grab_node == NULL && players[i].atree.root != NULL) players[i].grab_node = (struct mbnode*)players[i].atree.root->node;
+    frames++;
+    if (p->state == 4 && skip_wave == 0) {   /* the made-up level puts them beside an exit */
+        static const f32 away[3] = {60.0f, 0.0f, 100.0f};
+        p->state = 1;
+        place(p, away, 0.0f);
+    }
+    if (every < 0 || p->state != 1 || to < 0) return;
+    if (p->grab_partner != NULL) press = 0;
+    if (frames % every == 0 && press == 0 && p->grab_partner == NULL) press = 200;   /* held until they can */
+    if (press > 0 && press % 25 == 0) {
+        f32 pos[3];
+        memcpy(pos, players[to].pos, 12);
+        pos[2] -= 3.0f;
+        place(p, pos, 0.0f);
+        p->power_target = 100.0f;
+        host_log("combo test: hero %d asks hero %d (doing %d)\n", me + 1, to + 1, (int)players[to].action);
+    }
+    if (press > 0) {
+        press--;
+        PlayerControl[me].levels |= 0x20000;
+    }
+}
+
 static void test_item(void) {
     static int frames;
     Player* p = &players[net_first_slot()];
@@ -3533,6 +3806,7 @@ static const char* away_text(int num) {
     const Hero* h = &s_h[num];
     double now = host_seconds();
     if (h->at > 0 && now - h->at < HERO_LOST && !(h->page_at > h->at)) {
+        if (h->m.state == WATCHING) return "Watching";
         if (h->m.state == FALLEN || h->m.state == DYING_HERO) return "Fallen";
         return h->m.h.seq == s_loaded ? "Joining" : "On the Way";
     }
@@ -3569,6 +3843,7 @@ void net_draw_away(void) {
 
 void net_frame_end(void) {
     draw_notes();
+    pc_scroll_draw(net_on() && in_level(), pc_cutscene() || optmenu_active != 0);
     chat_draw();
     if (!net_on()) return;
     test_log();

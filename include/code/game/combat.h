@@ -74,6 +74,9 @@ void InitEnemyMissiles(s32 type);
 s32 StartMissile(s32 idx, f32 *pos, f32 *dir, u32 type, MissileInfo *minfo, void *mtree,
                  s32 count, u32 fxflags, f32 speed, f32 damage);
 s32 PlayerStartMissile(Player *pp, f32 *dir, s32 dmgtype, s32 offsetflag, f32 attdist, f32 power);
+#ifdef PLATFORM_PC
+extern s32 pc_throw_target;
+#endif
 s32 EnemyStartMissile(struct Enemy *ep, f32 *target, f32 *startpos, s32 mtype);
 void CalcTargetDir(f32 *dvec, f32 speed, f32 invspeed, f32 weight, f32 deltay);
 

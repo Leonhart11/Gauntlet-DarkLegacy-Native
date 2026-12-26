@@ -259,6 +259,74 @@ static inline void DrawPrompt(void *win) {
     DrawGlowText(done_scale, -0x100, y + 8, donemsg);
 }
 
+#ifdef PLATFORM_PC
+/* Online a scroll can't stop the game, which goes on for the others: it shows over play on the PC of the hero who found it,
+ * smaller and higher up, for as long as it takes to read. Another one takes its place. */
+#define PC_SCROLL_SCALE 0.75f
+static struct { s32 msg, idx; f32 left; } pc_scroll;
+int net_remote(int num);   /* port/host/net_game.c */
+void host_log(const char *fmt, ...);
+
+static void pc_scroll_show(s32 pmask, s32 msg, s32 idx) {
+    char *text;
+    s32 i, font;
+
+    if (msg < 0) {
+        msg = scroll_level_msg;
+    }
+    if (pmask == -1 || msg < 0 || idx < 0 || idx >= ScrollTextNum(0, msg)) {
+        return;   /* what is said to everybody belongs to the start of a level */
+    }
+    for (i = 0; i < MAX_PLAYERS; i++) {
+        if ((pmask & (1 << i)) && players[i].state != 0 && !net_remote(i)) {
+            break;
+        }
+    }
+    if (i == MAX_PLAYERS || (text = GetScrollText(0, msg, idx, &font)) == NULL) {
+        return;
+    }
+    pc_scroll.msg = msg;
+    pc_scroll.idx = idx;
+    pc_scroll.left = 3.0f + 0.07f * strlen(text);
+    if (pc_scroll.left > 15.0f) {
+        pc_scroll.left = 15.0f;
+    }
+    host_log("scroll: message %d line %d for player %d, %.1f seconds\n", (int)msg, (int)idx, (int)i + 1, pc_scroll.left);
+}
+
+/* once a frame. covered: a menu or a scene is over the game, and the scroll waits */
+void pc_scroll_draw(int playing, int covered) {
+    MBBlit *blit;
+    f32 old;
+    s32 w;
+    s32 h;
+    s32 y;
+
+    if (!playing) {
+        pc_scroll.left = 0.0f;
+    }
+    if (pc_scroll.left <= 0.0f || covered) {
+        return;
+    }
+    pc_scroll.left -= SPF;
+    w = ScrollTextWidth(PC_SCROLL_SCALE, 0, pc_scroll.msg, pc_scroll.idx) + (s32)(0x60 * PC_SCROLL_SCALE);
+    h = ScrollTextHeight(PC_SCROLL_SCALE, 0, pc_scroll.msg, pc_scroll.idx, 3) + (s32)(0x60 * PC_SCROLL_SCALE);
+    if (w > 0x200) {
+        w = 0x200;
+    }
+    y = 0x60 - h / 2;
+    if (y < 0x14) {
+        y = 0x14;
+    }
+    blit = MBNewTempBlit(MBOX_FindTexture(gCtrlMsgScrollImg, 0), 0x100 - w / 2, y, w, h);
+    blit->prompt_player = PC_BLIT_UNDER_TEXT;
+    old = DrawStringScale;
+    DrawStringScale = PC_SCROLL_SCALE;
+    DrawScrollText(0, -0x100, y + (s32)(0x20 * PC_SCROLL_SCALE), 3, -1, 0x160C03, pc_scroll.msg, pc_scroll.idx);
+    DrawStringScale = old;
+}
+#endif
+
 s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
     s32 oldpaused;
     s32 last;
@@ -280,7 +348,8 @@ s32 ScrollMessageBox(s32 pmask, s32 msg, s32 idx, s32 sound) {
     {
         int net_no_help(void);
         if (net_no_help()) {
-            return 0;   /* online: it would hold everybody up */
+            pc_scroll_show(pmask, msg, idx);   /* online: it would hold everybody up */
+            return 0;
         }
     }
 #endif

@@ -24,12 +24,16 @@
 #include "code/mb/vsprintf.h"
 #include "game/gamemode.h"
 #include "game/mbobject.h"
+#include "gamepad.h"
+#include "heroview.h"
 #include "items_pc.h"
+#include "tryout.h"
 #include "cols.h"
 #include "net_game.h"
 #include "party.h"
 #include "host.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define NPLAYERS 8
@@ -489,4 +493,177 @@ int pc_items_preview_bar_at(int mid, float x, float y, float cx, float cy, float
     for (i = -2; i <= 2; i++)
         if (fabsf(x - cx - i * size * 1.12f) < size / 2 && fabsf(y - cy) < size / 2) return (mid + i + BOXES) % BOXES;
     return -1;
+}
+
+/* ---- Try It Out (bindview.c, tryout.c) ----
+ * The same bar or grid beside the hero, with something in every box, so all of it can be tried without having found an item. It is
+ * always on the screen, and bright while it is open. */
+unsigned pc_pad_try_buttons(int port, float axes[4]);   /* pad.c */
+static struct {
+    int num, frame, seen;      /* whose; the frame it was asked for last; it was open once */
+    int style, open, pick;
+    int id[BOXES], on[BOXES];
+    unsigned was, eat;         /* the item actions held the frame before; controller buttons kept until they are let go */
+    f32 slide, shown;
+    double last, press;
+} t;
+
+int pc_items_trying(void) { return t.seen && host_frame_number() - t.frame <= 1; }
+int pc_items_try_on(int id) {
+    int b;
+    if (!pc_items_trying()) return 0;
+    for (b = 0; b < BOXES; b++)
+        if (t.on[b] && t.id[b] == id) return 1;
+    return 0;
+}
+/* the player's own items, and any others in the boxes between them, none twice */
+static void try_begin(int num) {
+    const int* keep = pc_items_slots(num);
+    const unsigned char* P32 ids;
+    int n = item_ids(&ids), b, i, k, from;
+    static unsigned seed;
+    if (seed == 0) seed = (unsigned)(host_seconds() * 1000003.0) | 1;
+    memset(&t, 0, sizeof t);
+    t.num = num;
+    t.seen = 1;
+    t.last = host_seconds();
+    t.shown = 0.6f;
+    for (b = 0; b < BOXES; b++) t.id[b] = item_id_name(keep[b]) != NULL ? keep[b] : 0;
+    for (b = 0; b < BOXES; b++) {
+        if (t.id[b]) continue;
+        seed = seed * 1103515245u + 12345u + (unsigned)(host_seconds() * 1000003.0);
+        from = (int)((seed >> 16) % (unsigned)n);
+        for (k = 0; k < n && !t.id[b]; k++) {
+            int id = ids[(from + k) % n];
+            for (i = 0; i < BOXES && t.id[i] != id; i++) {}
+            if (i == BOXES) t.id[b] = id;
+        }
+    }
+}
+unsigned pc_items_try_keep(int num) {
+    float axes[4];
+    if (!pc_items_trying() || num != t.num) return 0;
+    if (t.open && t.style == 2) t.eat = GP_A | GP_B;
+    else if (t.eat) t.eat &= pc_pad_try_buttons(num, axes);
+    return t.eat;
+}
+static int try_box_to(int x, int y, int dx, int dy) {   /* as box_to */
+    int b, best = -1, least = 1000;
+    for (b = 0; b < BOXES; b++) {
+        int ax = s_at[b][0] - x, ay = s_at[b][1] - y, on = ax * dx + ay * dy, off = ax * dy - ay * dx;
+        if (on <= 0) continue;
+        on = on * 2 + (off < 0 ? -off : off) * 5;
+        if (on < least) least = on, best = b;
+    }
+    return best;
+}
+void pc_items_try(int num, int pad, unsigned* held) {
+    static unsigned raw_was;
+    const unsigned all = HERO_ITEM | HERO_ITEM_CLOSE | HERO_ITEM_PREV | HERO_ITEM_NEXT;
+    unsigned e, raw = 0;
+    int was, use = 0, close = 0, turned = 0, to;
+    double now = host_seconds();
+    f32 dt;
+    if (!t.seen || num != t.num || host_frame_number() - t.frame > 2) {
+        try_begin(num);
+        t.was = *held & all;   /* what is still held from the menu */
+        raw_was = ~0u;
+    }
+    t.frame = host_frame_number();
+    dt = (f32)(now - t.last);
+    t.last = now;
+    if (dt > 0.1f) dt = 0.1f;
+    if (pc_items_style_on(num, pad) != t.style) t.style = pc_items_style_on(num, pad), t.open = 0;
+    e = *held & all & ~t.was;
+    t.was = *held & all;
+    was = t.open;
+    if (t.style == 2 && pad) {   /* the D-pad's four actions are directions, A and B do the rest */
+        float axes[4];
+        unsigned b = pc_pad_try_buttons(num, axes);
+        raw = b & ~raw_was;
+        raw_was = b;
+        if (was) {
+            use = (raw & GP_A) != 0;
+            close = (raw & GP_B) != 0;
+        }
+        if (e) {
+            int dx = (e & HERO_ITEM_NEXT) ? 1 : (e & HERO_ITEM_PREV) ? -1 : 0, dy = dx ? 0 : (e & HERO_ITEM_CLOSE) ? 1 : -1;
+            to = was ? try_box_to(s_at[t.pick][0], s_at[t.pick][1], dx, dy) : try_box_to(0, 0, dx, dy);
+            if (to >= 0) t.pick = to;
+            t.open = turned = 1;
+        }
+    } else {
+        raw_was = ~0u;
+        if (e & (HERO_ITEM_PREV | HERO_ITEM_NEXT)) {
+            to = (e & HERO_ITEM_NEXT) ? 1 : -1;
+            t.pick = (t.pick + to + BOXES) % BOXES;
+            t.slide += to;
+            t.slide = t.slide > 3 ? 3 : t.slide < -3 ? -3 : t.slide;
+            t.open = turned = 1;
+        } else if (e & HERO_ITEM) {
+            if (was) use = 1;
+            else t.open = turned = 1;
+        } else if (e & HERO_ITEM_CLOSE) close = was;
+    }
+    if (use) {
+        t.on[t.pick] = !t.on[t.pick];
+        host_log("try: %s %s\n", item_id_name(t.id[t.pick]), t.on[t.pick] ? "on" : "off");
+    }
+    if (e || use) t.press = now;
+    if (close || (t.open && now - t.press > (t.style == 2 ? GRID_SECONDS : BAR_SECONDS) + 1)) t.open = 0, close = 1;
+    if (!pc_tryout()) {
+        if (use) AudioCursorSelect();
+        else if (turned) AudioCursorH();
+        else if (close) AudioCursorV();
+    }
+    t.shown += t.open ? dt * 6 : -dt * 3;
+    t.shown = t.shown > 1 ? 1 : t.shown < 0.6f ? 0.6f : t.shown;
+    t.slide -= t.slide * (dt * 14 < 1 ? dt * 14 : 1);
+    if (t.slide < 0.02f && t.slide > -0.02f) t.slide = 0;
+    *held &= ~all;
+}
+static void try_box(int b, f32 x, f32 y, f32 size, f32 alpha) {
+    int icon = item_id_icon(t.id[b]);
+    f32 in = size * 0.09f;
+    char c[2] = {item_id_name(t.id[b])[0], 0};
+    picture(t.on[b] ? ICON_BOX_ON : ICON_BOX, x, y, size, size, 0xFFFFFF, alpha);
+    if (icon) picture(icon, x + in, y + in, size - 2 * in, size - 2 * in, 0xFFFFFF, alpha);
+    else words(x + size / 2, y + size * 0.2f, size * 0.022f, 0xFFFFFF, size, c);
+}
+void pc_items_try_draw(float right, float top, float k) {
+    f32 size, pitch, wide = 128 * k, cx = right - wide / 2, cy, y, d, far, low;
+    char text[64];
+    int b;
+    if (!pc_items_trying()) return;
+    y = top + 14 * k;
+    words(cx, top, 0.44f * k, 0xD0B070, wide, "Special Items");
+    if (t.style == 2) {
+        size = 23 * k;
+        pitch = size * 1.04f;
+        cy = y + 2.5f * pitch;
+        for (b = 0; b < BOXES; b++)
+            if (b != t.pick || !t.open) try_box(b, cx + s_at[b][0] * pitch - size / 2, cy + s_at[b][1] * pitch - size / 2, size, t.shown);
+        picture(ICON_DISC, cx - size / 2, cy - size / 2, size, size, 0xFFFFFF, t.shown);
+        if (t.open) {
+            f32 px = cx + s_at[t.pick][0] * pitch - size / 2, py = cy + s_at[t.pick][1] * pitch - size / 2;
+            try_box(t.pick, px, py, size, t.shown);
+            picture(ICON_PICK, px - size * 0.06f, py - size * 0.06f, size * 1.12f, size * 1.12f, 0xFFFFFF, t.shown);
+        }
+        low = cy + 2.5f * pitch + 3 * k;
+    } else {
+        size = 25 * k;
+        for (b = 0; b < BOXES; b++) {   /* as bar() */
+            d = b - t.pick + t.slide;
+            while (d >= BOXES / 2) d -= BOXES;
+            while (d < -BOXES / 2) d += BOXES;
+            far = d < 0 ? -d : d;
+            if (far >= BAR_SIDE + 1) continue;
+            far = far <= BAR_SIDE ? 1 - 0.22f * far : (1 - 0.22f * BAR_SIDE) * (BAR_SIDE + 1 - far);
+            try_box(b, cx - size / 2 + d * size * 1.05f, y, size, t.shown * far);
+        }
+        picture(ICON_PICK, cx - size * 0.56f, y - size * 0.06f, size * 1.12f, size * 1.12f, 0xFFFFFF, t.shown);
+        low = y + size + 4 * k;
+    }
+    sprintf(text, "%s%s", item_id_name(t.id[t.pick]), t.on[t.pick] ? "  On" : "");
+    if (t.open || t.style != 2) words(cx, low, 0.46f * k, t.on[t.pick] ? 0x90DCFF : 0xFFFFFF, wide, text);
 }

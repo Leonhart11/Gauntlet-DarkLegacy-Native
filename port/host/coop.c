@@ -51,6 +51,7 @@ static struct {
     s32 nitems;
 } s_p[NPLAYERS];
 static s32 s_party = 1;   /* heroes at the start of this level */
+int pc_party_count(void) { return s_party; }
 
 static s32 in_play(const Player* p) {
     return p->state == ST_ACTIVE || p->state == 4 || p->state == 5 || p->state == 8;

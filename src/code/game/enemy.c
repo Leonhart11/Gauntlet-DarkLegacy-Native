@@ -1419,6 +1419,9 @@ void do_enemy_attack(s32 i)
                     } else {
                         enemy->flag2 = 1;
                         AudioDeathLaugh(&enemy->objgrp.worldmat[3][0]);
+#ifdef PLATFORM_PC
+                        net_enemy_fell(enemy, NET_FELL_LAUGHS, 0);
+#endif
                         enemy_dies(enemy, enemy->coll_pnum);
                     }
                 }
@@ -4839,6 +4842,9 @@ s32 enemy_ai_control(s32 i)
         AddEnemyHitCol(e->objgrp.attn_pos, &e->objgrp.worldmat[0][0],
                     0, 1, e->type,
                     e->hht);
+#ifdef PLATFORM_PC
+        net_enemy_fell(e, NET_FELL_GONE, 0);
+#endif
         kill_enemy(i);
         return -1;
     }
@@ -5383,6 +5389,9 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
             if (play_effects != 0) {
                 AudioDeathDies(&e->objgrp.worldmat[3][0]);
             }
+#ifdef PLATFORM_PC
+            net_enemy_fell(e, NET_FELL_SHOWN | (play_effects != 0 ? NET_FELL_HEARD : 0), damage_type);
+#endif
             enemy_dies(e, player_index);
             if (player != NULL) {
                 player->save.stats[player->character].enemies_killed++;
@@ -5490,6 +5499,9 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
             }
             AudioEnemyDies(e, play_effects);
         }
+#ifdef PLATFORM_PC
+        net_enemy_fell(e, (player_index >= -1 ? NET_FELL_SHOWN : 0) | (play_effects != 0 ? NET_FELL_HEARD : 0), damage_type);
+#endif
         enemy_dies(e, player_index);
         if (player != NULL) {
             player->save.stats[player->character].enemies_killed++;
@@ -5537,6 +5549,53 @@ s32 damage_enemy(Enemy* e, f32 amount, s32 player_index, s32 damage_type,
     }
     return 0;
 }
+
+#ifdef PLATFORM_PC
+/* online, a guest: this enemy fell on the host's PC, and does here what it did there (how: NET_FELL_*, net_game.h) */
+void pc_enemy_falls(Enemy* e, int how, int ai, int damage_type)
+{
+    if (how & NET_FELL_GONE) {
+        AddEnemyHitCol(e->objgrp.attn_pos, &e->objgrp.worldmat[0][0], 0, 1, e->type, e->hht);
+        kill_enemy(e - enemies);
+        return;
+    }
+    if (e->type == E_IT) {
+        kill_enemy(e - enemies);
+        return;
+    }
+    e->state = ACTIVE;   /* one that only stood there can't be hurt */
+    if (e->type == E_DEATH) {   /* a blow takes 1 of its health at most: it would stay */
+        if (how & NET_FELL_LAUGHS) {
+            AudioDeathLaugh(&e->objgrp.worldmat[3][0]);
+        } else if (how & NET_FELL_HEARD) {
+            AudioDeathDies(&e->objgrp.worldmat[3][0]);
+        }
+        enemy_dies(e, -1);
+        return;
+    }
+    if (ai == 18) {
+        e->algorithm = 18;   /* its barrel goes off (enemy_dies) */
+    } else if (e->algorithm == 18) {
+        e->algorithm = 0;
+    }
+    e->health = 0.0f;   /* also when it is proof against this kind of damage */
+    damage_enemy(e, 99999.0f, how & NET_FELL_SHOWN ? -1 : -2, damage_type, NULL, NULL, how & NET_FELL_HEARD ? 1 : 0);
+}
+
+/* ... and Death takes a hero's life there: the light and the sound of it (do_enemy_attack) */
+void pc_death_drains(Enemy* e, int on)
+{
+    if (on) {
+        if (e->specialfx < 0) {
+            e->specialfx = StartDeathFX(e->objgrp.node, e->org_lvl, 0);
+        }
+        do_death_sound(&e->objgrp.worldmat[3][0], -1);
+        death_touch = 1;
+    } else if (e->specialfx >= 0) {
+        e->specialfx = DeleteEffect(e->specialfx, 0);
+    }
+}
+#endif
 
 /* Drop the carried item (gotitem, with bag FX), or for a gargoyle place a
  * "GARG<LevelEnemyDesc>" item; garm2 death FX; then clear health and state,

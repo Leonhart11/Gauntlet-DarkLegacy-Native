@@ -16,6 +16,7 @@ typedef struct OnlineSettings {      /* online.ini, [Online] */
     char address[41];                /* Address: the last code or address typed */
     int max;                         /* Players: 2-8 */
     int listed;                      /* Listed: 0: only players with the code find it */
+    int open_port;                   /* OpenPort: 0: the router is not asked to open the port while hosting */
 } OnlineSettings;
 extern OnlineSettings g_online;
 void online_settings_load(void);
@@ -33,7 +34,7 @@ typedef struct OnlineMatch {
 
 enum { ON_RULE_REVIVE = 1, ON_RULE_LOOT = 2, ON_RULE_XP = 4, ON_RULE_VETERAN = 8, ON_RULE_STUN = 16, ON_RULE_HURT = 32,
        ON_RULE_PASS = 64 /* no hero collision */ };
-#define ONLINE_VERSION "8"
+#define ONLINE_VERSION "9"
 
 enum { ON_OFF, ON_FINDING, ON_CONNECTING, ON_LOBBY, ON_PLAYING, ON_FAILED };
 

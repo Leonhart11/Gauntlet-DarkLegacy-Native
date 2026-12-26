@@ -18,11 +18,12 @@ $Keep = 'gldata', 'update', 'GauntletDL-Native', 'game', 'save', 'setup-files'  
 function Pct([int]$p, [string]$m) { Write-Host ('[{0,3}%] {1}' -f $p, $m) }
 function Fail([string]$m) { Write-Host "error: $m"; exit 1 }
 trap { Fail "$($_.Exception.Message)" }
-# "1.2.3-beta4" as something that sorts; a finished version comes after its betas; $null for anything else
+# "1.2.3-beta4" as something that sorts; a finished version comes after its betas, a "-test" copy just before its own version; $null for anything else
 function Rank([string]$v) {
-    if ($v -notmatch '^(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-beta(\d{1,4}))?$') { return $null }
+    if ($v -notmatch '^(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-beta(\d{1,4}))?(-test)?$') { return $null }
     $b = if ($Matches[4]) { [int]$Matches[4] } else { 9999 }
-    '{0:D4}.{1:D4}.{2:D4}.{3:D4}' -f [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], $b
+    $t = if ($Matches[5]) { 0 } else { 1 }
+    '{0:D4}.{1:D4}.{2:D4}.{3:D4}.{4}' -f [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], $b, $t
 }
 # Directory.Move renames (files too): whole or not at all, and a running program can be renamed. Virus scanners hold new
 # files for a moment, so it tries for a few seconds.

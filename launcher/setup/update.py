@@ -28,9 +28,9 @@ def pct(p, text):
 
 
 def rank(v):
-    """"1.2.3-beta4" as something that sorts; a finished version comes after its betas; None for anything else"""
-    m = re.fullmatch(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-beta(\d{1,4}))?", v)
-    return m and tuple(int(x) if x is not None else 9999 for x in m.groups())
+    """"1.2.3-beta4" as something that sorts; a finished version comes after its betas, a "-test" copy just before its own version; None for anything else"""
+    m = re.fullmatch(r"(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-beta(\d{1,4}))?(-test)?", v)
+    return m and tuple(int(x) if x is not None else 9999 for x in m.groups()[:4]) + (0 if m[5] else 1,)
 
 
 def get(url, timeout=30):

@@ -1,10 +1,8 @@
-/* Bind Controls: a picture of the controller or the keyboard, every action with the buttons it is on, and the hero in a small window to
- * try them (heroview.c). And the page a new player sees once before the first game, with the same picture. Both are pages of the
- * game's menus (options.c modes 56 and 57), but draw and steer themselves; everything on them is an Item, and up, down, left and right
- * go to the nearest one that way.
- *
- * On a controller the buttons that do nothing in menus play the hero right away. For the others, and for the keyboard, "Try It" gives
- * the hero everything until the pause button. */
+/* Bind Controls: one list, an action on every line with the buttons it is on, and nothing else on it moves. From there "Try It Out" opens
+ * a page with the hero in a large window (heroview.c) and the controller or keyboard below it, where every press lights up; the hero gets
+ * everything until the pause button. And the page a new player sees once before the first game, with the same picture. They are pages of
+ * the game's menus (options.c modes 56 and 57), but draw and steer themselves; everything to pick on them is an Item on a line: up and
+ * down go from line to line, left and right along it. */
 #include "common.h"
 #include "code/game/btext.h"
 #include "code/game/sounds.h"
@@ -58,21 +56,22 @@ int pc_menulog(void);
 #define PURPLE 0x6D34C4
 
 /* ---- the rows, by action; the numbers are pad.c's ---- */
-enum { ROW_MOVE = -1, ROW_AIM = -2, ROW_END = -3 };
-static const signed char s_pad_left[] = {ROW_MOVE, 6, 5, 8, 9, 10, 11, ROW_END}, s_pad_right[] = {0, 3, 2, 1, 4, ROW_AIM, 7, ROW_END};
-static const signed char s_key_left[] = {0, 1, 2, 3, 12, 13, 14, 15, 16, ROW_END}, s_key_right[] = {4, 5, 6, 7, 8, 9, 10, 11, 17, ROW_END};
+enum { ROW_MOVE = -1, ROW_END = -2 };
+static const signed char s_pad_rows[] = {0, 3, 2, 1, 5, 4, 6, 8, 9, 10, 11, 7, ROW_END};
+static const signed char s_key_rows[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 11, ROW_END};
 /* the first-time page has the ones a new player needs */
 static const signed char s_pad_first[2][7] = {{ROW_MOVE, 6, 5, 8, 11, ROW_END}, {0, 3, 2, 1, 4, 7, ROW_END}};
 static const signed char s_key_first[2][7] = {{ROW_MOVE, 10, 8, 12, 15, ROW_END}, {4, 5, 6, 7, 9, 11, ROW_END}};
-static const unsigned s_pad_hero[] = {HERO_ATTACK, HERO_TURBO, HERO_MAGIC, HERO_HEAVY, HERO_COMBO, HERO_CHARGE, HERO_STRAFE, 0, HERO_ITEM, HERO_ITEM, HERO_ITEM, HERO_ITEM};
+static const unsigned s_pad_hero[] = {HERO_ATTACK, HERO_TURBO, HERO_MAGIC, HERO_HEAVY, HERO_COMBO, HERO_CHARGE, HERO_STRAFE, 0, HERO_ITEM, HERO_ITEM_CLOSE, HERO_ITEM_PREV, HERO_ITEM_NEXT};
 static const unsigned s_key_hero[] = {0, 0, 0, 0, HERO_ATTACK, HERO_HEAVY, HERO_MAGIC, HERO_TURBO, HERO_CHARGE, HERO_COMBO, HERO_STRAFE, 0,
-                                      HERO_ITEM, HERO_ITEM, HERO_ITEM, HERO_ITEM, 0, 0};
+                                      HERO_ITEM, HERO_ITEM_CLOSE, HERO_ITEM_PREV, HERO_ITEM_NEXT, 0, 0};
 #define PAD_PAUSE 7
 #define KEY_PAUSE 11
 
 enum { I_TAB, I_SLOT, I_TRY, I_BACK, I_LAYOUT, I_RESET, I_REMOVE, I_CANCEL, I_PLAY, I_CHANGE };
-typedef struct { f32 x, y, w, h; int what, a, b; } Item;   /* a, b: the row and its box, or which tab or layout */
-#define ITEMS 80
+typedef struct { f32 x, y, w, h; int what, a, b, line; } Item;   /* a, b: the row and its box, or which tab or layout */
+#define ITEMS 90
+#define ROWS 24
 
 static struct {
     int pidx, who, first;
@@ -82,6 +81,13 @@ static struct {
     int changed;
     int row, slot;         /* the box that is being set */
     int what, a, b;        /* where the player is, as in Item */
+    int line;              /* the line that is being put on the page */
+    int col;               /* the box in its row the player was on last: up and down stay in that column */
+    int own;               /* the family the player picked, while Try It Out shows the device that is used */
+    double shone;          /* when the lights below were worked out last */
+    f32 glow[PADART_PARTS], lit[ROWS];   /* Try It Out: how much a button or a row still shines after its press, 0-1 */
+    double since[PADART_PARTS];          /* ... and when it was pressed */
+    char on[PADART_PARTS];
     Item item[ITEMS];
     int items;
     unsigned was;          /* the controller's buttons the frame before */
@@ -164,14 +170,14 @@ static void button(unsigned id, f32 x, f32 y, f32 w, f32 h, int on) {
     else words(x + w / 2, middle(y, h, 0.44f), 0.44f, ink, w - 7, 1, label(id, room, sizeof room));
 }
 
+static int down(unsigned id) {
+    float axes[4];
+    return id && (kind() ? (pc_pad_try_buttons(v.pidx, axes) & id) != 0 : pc_pad_try_key((int)id));
+}
 static int held(int row) {
     int k, n = pc_pad_bind_slots(kind());
-    float axes[4];
-    unsigned b = kind() ? pc_pad_try_buttons(v.pidx, axes) : 0;
-    for (k = 0; k < n; k++) {
-        unsigned id = pc_pad_bind_id(v.who, kind(), row, k);
-        if (id && (kind() ? (b & id) != 0 : pc_pad_try_key((int)id))) return 1;
-    }
+    for (k = 0; k < n; k++)
+        if (down(pc_pad_bind_id(v.who, kind(), row, k))) return 1;
     return 0;
 }
 static int row_has(int row, unsigned part) {
@@ -183,7 +189,25 @@ static int row_has(int row, unsigned part) {
     return 0;
 }
 
-/* the picture; the buttons that are held, or belong to the row the player is on, light up */
+/* the small pictures: a round button, the signs on buttons, plain white */
+static void small_pictures(void) {
+    static int made;
+    unsigned char* px;
+    int s;
+    if (made || (px = (unsigned char*)malloc(ICON_SIZE * ICON_SIZE * 4)) == NULL) return;
+    made = 1;
+    padart_draw_disc(ICON_SIZE, px);
+    gfx_icon_picture(ICON_ROUND, px);
+    for (s = 0; s < SIGN_COUNT; s++) {
+        padart_draw_sign(s, ICON_SIZE, px);
+        gfx_icon_picture(ICON_SIGN + s, px);
+    }
+    memset(px, 255, ICON_SIZE * ICON_SIZE * 4);
+    gfx_icon_picture(ICON_WHITE, px);
+    free(px);
+}
+
+/* the picture; the buttons that are held light up, on the Try It Out page with a flash, and they fade when they are let go */
 static void device(f32 x, f32 y, f32 w) {
     static unsigned char* px;
     PadPart p[PADART_PARTS];
@@ -193,28 +217,17 @@ static void device(f32 x, f32 y, f32 w) {
     unsigned b = kind() ? pc_pad_try_buttons(v.pidx, axes) : 0;
     char room[48];
     if (s_drawn != v.family) {
-        int s;
         if (px == NULL) px = (unsigned char*)malloc(PADART_W * 2 * PADART_H * 2 * 4);
         if (px == NULL) return;
         padart_draw(v.family, PADART_W * 2, PADART_H * 2, px);
         gfx_icon_picture_size(ICON_DEVICE, PADART_W * 2, PADART_H * 2, px);
-        if (s_drawn < 0) {
-            padart_draw_disc(ICON_SIZE, px);
-            gfx_icon_picture(ICON_ROUND, px);
-            for (s = 0; s < SIGN_COUNT; s++) {
-                padart_draw_sign(s, ICON_SIZE, px);
-                gfx_icon_picture(ICON_SIGN + s, px);
-            }
-            memset(px, 255, ICON_SIZE * ICON_SIZE * 4);
-            gfx_icon_picture(ICON_WHITE, px);
-        }
         s_drawn = v.family;
     }
     picture(ICON_DEVICE, x, y, w, w * PADART_H / PADART_W, 0xFFFFFF, 1);
     for (i = 0; i < n; i++) {
         const PadPart* q = &p[i];
         f32 px0 = x + q->x * k, py0 = y + q->y * k, pw = q->w * k, ph = q->h * k, a = 0;
-        unsigned back, ink;
+        unsigned back, ink, lit = 0xFFFFFF;
         int sign = padart_sign(v.family, q->id), used = 0, stick = kind() && (q->id & (GP_LS | GP_RS));
         int down = kind() ? (b & q->id) != 0 : pc_pad_try_key((int)q->id);
         if (stick && !down) {
@@ -222,31 +235,41 @@ static void device(f32 x, f32 y, f32 w) {
             if (fabsf(t[0]) + fabsf(t[1]) > 0.35f) px0 += t[0] * 3, py0 -= t[1] * 3, a = 0.45f;
         }
         for (r = 0; r < rows && !used; r++) used = row_has(r, q->id);
-        if (pc_pad_bind_capturing(v.pidx)) a = v.slot >= 0 && padart_same_key(pc_pad_bind_id(v.who, kind(), v.row, v.slot), q->id) ? 0.85f : kind() ? 0.18f : 0;
-        else if (v.what == I_SLOT && !v.trying && !v.first && row_has(v.a, q->id)) a = 0.55f;
-        else if (!kind() && used) a = 0.30f;
-        if (down) a = 0.95f;
-        if (a > 0) picture(q->r >= q->w / 2 - 0.1f && q->w == q->h ? ICON_ROUND : ICON_WHITE, px0, py0, pw, ph, a == 0.30f ? GOLD : 0x8A4CF0, a);
+        if (v.trying) {
+            if (down && !v.on[i]) v.since[i] = v.shone;
+            v.on[i] = (char)down;
+            v.glow[i] = down ? 1 : v.glow[i];
+            if (v.glow[i] * 0.95f > a) a = v.glow[i] * 0.95f;
+        } else if (down) {
+            a = 0.95f;
+        }
+        {
+            int shape = q->r >= q->w / 2 - 0.1f && q->w == q->h ? ICON_ROUND : ICON_WHITE;
+            f32 flash = v.trying && v.since[i] > 0 ? 1 - (f32)(v.shone - v.since[i]) / 0.18f : 0;
+            if (!kind() && used && a < 0.30f) picture(shape, px0, py0, pw, ph, GOLD, 0.30f);
+            if (a > 0) picture(shape, px0, py0, pw, ph, 0x8A4CF0, a);
+            if (flash > 0.4f) lit = PURPLE;
+            if (flash > 0) picture(shape, px0 - 2 * flash, py0 - 2 * flash, pw + 4 * flash, ph + 4 * flash, 0xFFFFFF, flash * 0.8f);
+        }
         padart_colours(v.family, q->id, &back, &ink);
-        if (a > 0.5f) ink = 0xFFFFFF;
+        if (a > 0.5f) ink = lit;
         if (sign >= 0) picture(ICON_SIGN + sign, px0 + pw * 0.2f, py0 + ph * 0.2f, pw * 0.6f, ph * 0.6f, ink, 1);
-        else if (!stick && (kind() ? w > 250 || pw < 13 || (q->id & (GP_LT | GP_RT | GP_LB | GP_RB)) : (used || down) && q->id >= 8 && q->id < 256))
+        else if (!stick && (kind() ? w > 200 || pw < 13 || (q->id & (GP_LT | GP_RT | GP_LB | GP_RB)) : (used || down) && q->id >= 8 && q->id < 256))
             words(px0 + pw / 2, middle(py0, ph, kind() ? k * 0.95f : 0.26f), kind() ? k * 0.95f : 0.26f, ink, pw - 1, 1, label(q->id, room, sizeof room));
     }
 }
 
 /* the window with the hero; black where there is no model */
 static void window(f32 x, f32 y, f32 w, f32 h) {
-    static const struct { unsigned bit; const char* name; u32 rgb; } doing[] = {
-        {HERO_COMBO, "Team Combo", 0xFF5030}, {HERO_MAGIC, "Magic", 0x4080FF}, {HERO_HEAVY, "Heavy Attack", 0}, {HERO_ATTACK, "Attack", 0},
-        {HERO_ITEM, "Items", 0x40C060}, {HERO_CHARGE, "Charge", 0}, {HERO_TURBO, "Turbo and Block", 0xFFB020}, {HERO_STRAFE, "Strafe", 0}};
+    static const struct { unsigned bit; const char* name; } doing[] = {
+        {HERO_COMBO, "Team Combo"}, {HERO_MAGIC, "Magic"}, {HERO_HEAVY, "Heavy Attack"}, {HERO_ATTACK, "Attack"},
+        {HERO_ITEM, "Items"}, {HERO_CHARGE, "Charge"}, {HERO_TURBO, "Turbo and Block"}, {HERO_STRAFE, "Strafe"}};
     int i, now = hero_view_doing(), which = hero_view_picture();
     frame(x - 1, y - 1, w + 2, h + 2, v.trying ? 0xB58CFF : 0x9A7030);
     box(x, y, w, h, 0x100C0A, 1);
     if (which) picture(which, x, y, w, h, 0xFFFFFF, 1);
     for (i = 0; i < (int)(sizeof doing / sizeof doing[0]); i++) {
         if (!(now & doing[i].bit)) continue;
-        if (which && doing[i].rgb) picture(ICON_WHITE, x, y, w, h, doing[i].rgb, 0.16f);   /* stands for its light */
         words(x + w / 2, y + h - 14, 0.44f, 0xFFFFFF, w - 8, 1, doing[i].name);
         return;
     }
@@ -257,10 +280,14 @@ static Item* put(int what, int a, int b, f32 x, f32 y, f32 w, f32 h) {
     Item* t = &v.item[v.items < ITEMS - 1 ? v.items++ : ITEMS - 1];
     t->what = what; t->a = a; t->b = b;
     t->x = x; t->y = y; t->w = w; t->h = h;
+    t->line = v.line;
     return t;
 }
 static int at(const Item* t) { return t->what == v.what && t->a == v.a && t->b == v.b; }
-static void go(const Item* t) { v.what = t->what; v.a = t->a; v.b = t->b; }
+static void go(const Item* t) {
+    v.what = t->what; v.a = t->a; v.b = t->b;
+    if (t->what == I_SLOT) v.col = t->b;
+}
 static void go_to(int what, int a, int b) { v.what = what; v.a = a; v.b = b; }
 static void plate(const Item* t, int chosen, const char* text) {   /* a button of the page */
     int on = at(t);
@@ -268,21 +295,36 @@ static void plate(const Item* t, int chosen, const char* text) {   /* a button o
     frame(t->x, t->y, t->w, t->h, on ? 0xD8BEFF : chosen ? GOLD : 0x6A5030);
     words(t->x + t->w / 2, middle(t->y, t->h, 0.44f), 0.44f, on || chosen ? 0xFFFFFF : INK, t->w - 6, 1, text);
 }
-static void move(int dx, int dy) {
-    int i, best = -1, from = 0;
-    f32 cx, cy, least = 1e9f;
-    for (i = 0; i < v.items; i++)
-        if (at(&v.item[i])) from = i;
-    cx = v.item[from].x + v.item[from].w / 2;
-    cy = v.item[from].y + v.item[from].h / 2;
-    for (i = 0; i < v.items; i++) {
-        const Item* t = &v.item[i];
-        f32 x = t->x + t->w / 2 - cx, y = t->y + t->h / 2 - cy, on = x * dx + y * dy, off = fabsf(dx ? y : x);
-        if (i == from || on < 4) continue;
-        if (dy) off = off - t->w / 2 > 0 ? off - t->w / 2 : off * 0.2f;   /* wide ones are above and below a lot */
-        if (on + off * 3 < least) least = on + off * 3, best = i;
+/* where the player comes to on a line: the same box as on the last row, what is chosen now, or the first one */
+static int first_choice(const Item* t) {
+    switch (t->what) {
+    case I_SLOT: return t->b == v.col ? 100 : t->b < v.col ? t->b : -1;
+    case I_TAB: return t->a == v.family;
+    case I_LAYOUT: return t->a == pc_pad_layout(v.who);
+    case I_TRY: return 1;
     }
-    if (best >= 0) go(&v.item[best]);
+    return 0;
+}
+static void move(int dx, int dy) {
+    int i, from = 0, best = -1, line, last = 0;
+    for (i = 0; i < v.items; i++) {
+        if (at(&v.item[i])) from = i;
+        if (v.item[i].line > last) last = v.item[i].line;
+    }
+    if (dx) {
+        i = from + dx;   /* they were put from left to right */
+        if (i >= 0 && i < v.items && v.item[i].line == v.item[from].line) go(&v.item[i]);
+        return;
+    }
+    line = (v.item[from].line + dy + last + 1) % (last + 1);   /* from the last line on to the first */
+    if (line == v.item[from].line) return;
+    for (i = 0; i < v.items; i++)
+        if (v.item[i].line == line && (best < 0 || first_choice(&v.item[i]) > first_choice(&v.item[best]))) best = i;
+    if (best >= 0) {
+        int col = v.col;
+        go(&v.item[best]);
+        v.col = col;
+    }
 }
 
 static void note(const char* fmt, const char* a, const char* b, const char* c) {
@@ -290,29 +332,25 @@ static void note(const char* fmt, const char* a, const char* b, const char* c) {
     v.noted = host_seconds();
 }
 static const char* row_name(int row) {
-    return row == ROW_MOVE ? "Move" : row == ROW_AIM ? "Aim" : pc_pad_bind_name(v.pidx, kind(), row);
+    return row == ROW_MOVE ? "Move" : pc_pad_bind_name(v.pidx, kind(), row);
 }
 
-/* one column of actions with their boxes */
-static void column(const signed char* rows, f32 x, f32 y, f32 w, f32 pitch) {
-    int k, n = pc_pad_bind_slots(kind());
-    f32 h = pitch - 3, bh = kind() ? 16 : 13, bw = (w - 6) / n, by;
-    for (; *rows != ROW_END; rows++, y += pitch) {
-        int row = *rows, mine = v.what == I_SLOT && v.a == row && !v.trying, live = row >= 0 && (v.trying || (kind() && v.trying == 0)) && held(row);
-        box(x, y, w, h, live ? 0x4A2390 : mine ? 0x3A2A48 : 0x1C130E, live ? 1 : 0.85f);
-        words(x + 5, y + 2, 0.40f, live || mine ? 0xFFFFFF : INK, w - 10, 0, row_name(row));
-        by = y + h - bh - 2;
-        if (row < 0) {
-            words(x + 5, middle(by, bh, 0.40f), 0.40f, DIM, w - 10, 0, row == ROW_MOVE ? "Left Stick" : "Right Stick");
-            continue;
-        }
+/* the actions, one on a line, with their boxes */
+#define LIST_X 72.0f
+#define LIST_W 368.0f
+static void list(const signed char* rows, f32 y, f32 pitch) {
+    int k, i, n = pc_pad_bind_slots(kind());
+    f32 h = pitch - 2, room = kind() ? 184 : 232, bw = room / n;
+    for (i = 0; *rows != ROW_END; rows++, y += pitch, i++) {
+        int row = *rows, asked = v.busy && v.row == row, mine = asked || (!v.busy && v.what == I_SLOT && v.a == row);
+        box(LIST_X, y, LIST_W, h, mine ? 0x4A2390 : i % 2 ? 0x17100C : 0x211711, 1);
+        words(LIST_X + 8, middle(y, h, 0.46f), 0.46f, mine ? 0xFFFFFF : v.busy ? DIM : INK, LIST_W - room - 14, 0, row_name(row));
         for (k = 0; k < n; k++) {
             unsigned id = pc_pad_bind_id(v.who, kind(), row, k);
-            int asks = v.busy && v.row == row && v.slot == k, on;
+            int asks = asked && v.slot == k;
             Item* t;
             if (!id && k > 0 && !pc_pad_bind_id(v.who, kind(), row, k - 1) && !asks) break;   /* one empty box is enough */
-            t = put(I_SLOT, row, k, x + 3 + k * bw, by, bw - 2, bh);
-            on = at(t) && !v.trying;
+            t = put(I_SLOT, row, k, LIST_X + LIST_W - room + k * bw, y + 1, bw - 4, h - 2);
             if (asks) {
                 box(t->x, t->y, t->w, t->h, host_frame_number() / 12 % 2 ? PURPLE : 0x8A4CF0, 1);
                 words(t->x + t->w / 2, middle(t->y, t->h, 0.44f), 0.44f, 0xFFFFFF, t->w, 1, "...");
@@ -322,8 +360,12 @@ static void column(const signed char* rows, f32 x, f32 y, f32 w, f32 pitch) {
                 box(t->x, t->y, t->w, t->h, 0x34281E, 1);
                 words(t->x + t->w / 2, middle(t->y, t->h, 0.44f), 0.44f, DIM, t->w, 1, "+");
             }
-            if (on) frame(t->x - 1, t->y - 1, t->w + 2, t->h + 2, 0xE2CCFF);
+            if (!v.busy && at(t)) {
+                frame(t->x - 1, t->y - 1, t->w + 2, t->h + 2, 0xFFFFFF);
+                frame(t->x - 2, t->y - 2, t->w + 4, t->h + 4, 0xE2CCFF);
+            }
         }
+        v.line++;
     }
 }
 
@@ -381,6 +423,13 @@ int bind_view_first_due(void) {
     return !g_game.controls_seen;
 }
 
+static void dark(void) {   /* no light is on */
+    memset(v.glow, 0, sizeof v.glow);
+    memset(v.lit, 0, sizeof v.lit);
+    memset(v.since, 0, sizeof v.since);
+    memset(v.on, 0, sizeof v.on);
+}
+
 static int select_item(const Item* t) {
     switch (t->what) {
     case I_TAB:
@@ -395,6 +444,9 @@ static int select_item(const Item* t) {
         break;
     case I_TRY:
         v.trying = 1;
+        v.own = v.family;
+        v.shone = 0;
+        dark();
         v.note[0] = 0;
         host_log("bind screen: the hero is played\n");
         break;
@@ -438,22 +490,22 @@ void bind_view_read(int pidx, int who, int pad, unsigned not, HeroInput* in) {
     if (pad && pc_pad_scheme(pidx) == 2 && fabsf(axes[2]) + fabsf(axes[3]) > 0) in->aim_x = axes[2], in->aim_y = axes[3];
 }
 
-#define WINDOW_X 164.0f   /* the hero's window on the page */
-#define WINDOW_Y 154.0f
-#define WINDOW_W 184.0f
-#define WINDOW_H 138.0f
-/* what the player holds goes to the hero; outside Try It only what does nothing in a menu */
+/* the hero's window on the Try It Out page: as wide as the screen */
+#define WINDOW_H 256.0f
+static f32 window_w(void) { return 512 * gfx_wide_factor(); }
+/* what the player holds goes to the hero; on the first-time page only what does nothing in a menu */
 static void play(void) {
     HeroInput in = {0, 0, 0, 0, 0};
-    if (!v.busy && (kind() || v.trying)) {
-        bind_view_read(v.pidx, v.who, kind(), v.trying ? 0 : pc_pad_menu_buttons() | GP_A | GP_B | GP_DUP | GP_DDOWN | GP_DLEFT | GP_DRIGHT, &in);
+    if (kind() || v.trying) {
+        bind_view_read(v.pidx, v.who, kind(), v.trying ? pc_items_try_keep(v.pidx) : pc_pad_menu_buttons() | GP_A | GP_B | GP_DUP | GP_DDOWN | GP_DLEFT | GP_DRIGHT, &in);
+        if (v.trying) pc_items_try(v.pidx, kind(), &in.held);
         if (!v.trying) in.move_x = in.move_y = 0;
         else if (!kind() && pc_pad_cursor_aim() && (in.held & (HERO_ATTACK | HERO_HEAVY))) {   /* toward the pointer, as in a level */
             const PcMouse* m = pc_mouse();
             float x, y, far;
             hero_view_where(&x, &y);
-            x = (m->x - WINDOW_X - x * WINDOW_W) / WINDOW_H;
-            y = (WINDOW_Y + y * WINDOW_H - m->y) * 2 / WINDOW_H;   /* the floor is seen from above, but low */
+            x = (m->x - (256 - window_w() / 2) - x * window_w()) / WINDOW_H;
+            y = (y * WINDOW_H - m->y) * 2 / WINDOW_H;   /* the floor is seen from above, but low */
             far = __builtin_sqrtf(x * x + y * y);
             if (far > 0.02f) in.aim_x = x / far, in.aim_y = y / far;
         }
@@ -487,46 +539,68 @@ static void bind_page(void) {
     static const char* const layouts[2] = {"Original", "Thumbs on Sticks"};
     f32 x, w;
     int i, busy = pc_pad_bind_capturing(v.pidx);
-    char t[96], name[48];
-    unsigned id;
+    char t[96];
     words(256, 4, 0.72f, GOLD, 300, 1, "Bind Controls");
-    if (v.trying) go_to(I_TRY, 0, 0);
     for (i = 0, x = 60; i < PADART_FAMILIES; i++, x += 79) {
-        Item* p;
-        if (busy) break;   /* nothing else can be picked now */
-        p = put(I_TAB, i, 0, x, 25, 76, 16);
-        plate(p, i == v.family, padart_family(i));
+        if (!busy) plate(put(I_TAB, i, 0, x, 28, 76, 16), i == v.family, padart_family(i));   /* nothing else can be picked now */
     }
-    if (busy) v.items = 0;
-    device(158, 48, 196);
-    column(kind() ? s_pad_left : s_key_left, 4, 46, 148, kind() ? 38 : 29.5f);
-    column(kind() ? s_pad_right : s_key_right, 360, 46, 148, kind() ? 38 : 29.5f);
-    if (busy) v.items = 0;
-    window(WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H);
+    v.line++;
+    if (kind()) {
+        int now = pc_pad_layout(v.who);
+        if (!busy) {
+            words(LIST_X + 8, middle(50, 16, 0.46f), 0.46f, INK, 160, 0, "Layout");
+            for (i = 0, x = LIST_X + LIST_W - 184, w = 70; i < 2; i++, x += w + 4, w = 106) plate(put(I_LAYOUT, i, 0, x, 50, w, 16), now == i, layouts[i]);
+        }
+        v.line++;
+    }
+    list(kind() ? s_pad_rows : s_key_rows, kind() ? 72 : 50, kind() ? 20 : 14.6f);
     if (busy) {
+        v.items = 0;
         snprintf(t, sizeof t, kind() ? "Press a button for %s" : "Press a key or mouse button for %s", row_name(v.row));
-        words(256, 318, 0.56f, 0xFFFFFF, 480, 1, t);
+        words(256, 317, 0.52f, 0xFFFFFF, 480, 1, t);
         plate(put(I_REMOVE, 0, 0, 176, 336, 76, 18), 0, "Remove");
         plate(put(I_CANCEL, 0, 0, 260, 336, 76, 18), 0, "Cancel");
         return;
     }
-    if (v.trying) {
-        id = pc_pad_bind_id(v.who, kind(), kind() ? PAD_PAUSE : KEY_PAUSE, 0);
-        snprintf(t, sizeof t, "Play your hero. Press %s to stop", id && padart_sign(v.family, id) < 0 ? label(id, name, sizeof name) : "Esc");
-        words(256, 318, 0.50f, 0xFFFFFF, 480, 1, t);
-        return;
-    }
-    plate(put(I_TRY, 0, 0, 216, 296, 80, 17), 0, "Try It");
-    words(256, 317, 0.42f, INK, 480, 1,
-          v.note[0] && host_seconds() - v.noted < 6 ? v.note : v.what == I_TRY ? "All buttons go to your hero until you pause"
+    words(256, 318, 0.42f, INK, 480, 1,
+          v.note[0] && host_seconds() - v.noted < 6 ? v.note : v.what == I_TRY ? "Play your hero with these controls"
           : v.who < 0 ? "Pick a box to change it. Counts for every hero" : "Pick a box to change it. Only for this hero");
-    plate(put(I_BACK, 0, 0, 4, 336, 70, 18), 0, "Back");
-    if (kind()) {
-        int now = pc_pad_layout(v.who);
-        words(118, middle(336, 18, 0.44f), 0.44f, INK, 60, 1, "Layout");
-        for (i = 0, x = 146, w = 90; i < 2; i++, x += w + 4, w = 130) plate(put(I_LAYOUT, i, 0, x, 336, w, 18), now == i, layouts[i]);
+    plate(put(I_BACK, 0, 0, LIST_X, 336, 80, 18), 0, "Back");
+    plate(put(I_TRY, 0, 0, 196, 334, 120, 22), 1, "Try It Out");
+    plate(put(I_RESET, 0, 0, LIST_X + LIST_W - 80, 336, 80, 18), 0, "Reset");
+}
+
+/* the hero, and below the device that is used, with every press on it */
+static void try_page(void) {
+    f32 w = window_w(), past = (f32)(host_seconds() - v.shone);
+    int i, n = 0, rows = pc_pad_bind_count(kind());
+    char t[96], name[48];
+    unsigned id = pc_pad_bind_id(v.who, kind(), kind() ? PAD_PAUSE : KEY_PAUSE, 0);
+    if (past < 0 || past > 0.1f) past = 0.1f;
+    v.shone = host_seconds();
+    for (i = 0; i < PADART_PARTS; i++) v.glow[i] = v.glow[i] > past * 4 ? v.glow[i] - past * 4 : 0;
+    window(256 - w / 2, 0, w, WINDOW_H);
+    pc_items_try_draw(256 + w / 2 - 8, 8, 1);
+    words(256, 6, 0.72f, GOLD, 300, 1, "Try It Out");
+    device(151, 264, 210);
+    for (i = 0; i < rows && i < ROWS; i++) {
+        int k, slots = pc_pad_bind_slots(kind());
+        f32 y = 268 + n * 21;
+        v.lit[i] = held(i) ? 1 : v.lit[i] > past * 2.5f ? v.lit[i] - past * 2.5f : 0;
+        if (v.lit[i] <= 0 || n == 5) continue;
+        for (k = 0, id = 0; k < slots; k++) {   /* the button of it that is held, or the last one that was */
+            unsigned b = pc_pad_bind_id(v.who, kind(), i, k);
+            if (b && (!id || down(b))) id = b;
+        }
+        if (id) button(id, 4, y, 44, 17, held(i));
+        words(54, middle(y, 17, 0.46f), 0.46f, held(i) ? 0xFFFFFF : DIM, 92, 0, row_name(i));
+        n++;
     }
-    plate(put(I_RESET, 0, 0, 438, 336, 70, 18), 0, "Reset");
+    if (n == 0) words(4, 306, 0.46f, DIM, 142, 0, kind() ? "Press any button" : "Press any key");
+    id = pc_pad_bind_id(v.who, kind(), kind() ? PAD_PAUSE : KEY_PAUSE, 0);
+    snprintf(t, sizeof t, "%s", id && padart_sign(v.family, id) < 0 ? label(id, name, sizeof name) : "Esc");
+    words(438, 296, 0.46f, INK, 140, 1, "To go back, press");
+    words(438, 312, 0.56f, 0xFFFFFF, 140, 1, t);
 }
 
 static void first_page(void) {
@@ -578,6 +652,25 @@ static int steer(int key) {
     return frame - v.pressed > 3 ? key : BINDVIEW_NONE;
 }
 
+/* Try It Out shows the device that is used, where a player may have both */
+static void use_family(void) {
+    PadPart p[PADART_PARTS];
+    float axes[4];
+    int i, n, now = v.family;
+    if (v.who >= 0) return;
+    if (!kind()) {
+        if (pc_pad_try_buttons(v.pidx, axes) || fabsf(axes[0]) + fabsf(axes[1]) + fabsf(axes[2]) + fabsf(axes[3]) > 0.5f)
+            now = v.own != PADART_KEYS ? v.own : pc_pad_family(v.pidx);
+    } else {
+        n = padart_parts(PADART_KEYS, p);
+        for (i = 0; i < n; i++)
+            if (pc_pad_try_key((int)p[i].id)) now = PADART_KEYS;
+    }
+    if (now == v.family) return;
+    v.family = now;
+    dark();
+}
+
 int bind_view_frame(int key, float in) {
     const PcMouse* m = pc_mouse();
     int i, busy = pc_pad_bind_capturing(v.pidx), out = BINDVIEW_STAY;
@@ -588,23 +681,30 @@ int bind_view_frame(int key, float in) {
     if (busy || v.trying) v.late = 0;
     key = steer(key);
     if (v.trying) {
-        int stop = held(kind() ? PAD_PAUSE : KEY_PAUSE) || pc_pad_try_key(0x1B);
+        int stop;
+        use_family();
+        stop = held(kind() ? PAD_PAUSE : KEY_PAUSE) || pc_pad_try_key(0x1B);
         if (v.trying == 1) pc_pad_try_hold(v.pidx);
         if (v.trying == 1 && !stop && v.was == 0) v.was = 1;   /* the press that began it is over */
         if (v.trying == 1 && stop && v.was) {
             v.trying = 0;
             v.was = 0;
+            v.family = v.own;
             host_log("bind screen: the hero stands again\n");
         }
         key = BINDVIEW_NONE;
     } else {
         v.was = 0;
     }
+    small_pictures();
     box(256 - side - 2, -2, 2 * side + 4, 388, 0x0A0705, 0.94f);
-    v.items = 0;
+    v.items = v.line = 0;
+    g_view_h = v.trying ? 720 : 960;
+    g_view_w = v.trying ? (int)(g_view_h * window_w() / WINDOW_H + 1) & ~1 : 1280;
     if (v.first) first_page();
+    else if (v.trying) try_page();
     else bind_page();
-    play();
+    if (v.first || v.trying) play();
     if (v.trying) return out;
     if (m->inside && (m->moved || m->lclick))
         for (i = 0; i < v.items; i++) {

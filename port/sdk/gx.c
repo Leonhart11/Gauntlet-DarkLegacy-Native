@@ -49,6 +49,7 @@ static struct {
     PcTlutObj tluts[1024];
     /* the open draw */
     int open, prim, vfmt, nverts;
+    int changed;              /* something the renderer's state is made of was set since the last draw */
 } g;
 
 static void gx_init(void);
@@ -170,13 +171,53 @@ static void log_draw(const GfxState* st, const GfxVtx* v, int n) {
     (void)k;
 }
 
+static int plain_format(const AttrFmt* f) {
+    int a;
+    if (g.desc[GX_VA_POS] != GX_DIRECT || f[GX_VA_POS].cnt == GX_POS_XY || f[GX_VA_POS].type != GX_F32) return 0;
+    for (a = GX_VA_PNMTXIDX; a <= GX_VA_TEX7; a++) {
+        if (g.desc[a] == GX_NONE || a == GX_VA_POS || a == GX_VA_CLR0) continue;
+        if ((a != GX_VA_TEX0 && a != GX_VA_TEX1) || f[a].cnt == GX_TEX_S || f[a].type != GX_F32) return 0;
+    }
+    return 1;
+}
+
+/* what the renderer is told with the draws: made anew only after something was set, and compared, since the game sets most
+ * things again for every piece without changing them. Draws whose state is the same can go to the graphics driver together. */
+static GfxState s_st;
+static GfxTex s_tex[GFX_MAPS];
+static int s_st_made, s_turn;     /* s_turn: the triangles go round the other way */
+static int update_state(void) {   /* 1: the same as for the draw before */
+    GfxState st;
+    GfxTex tex[GFX_MAPS];
+    int i, used = 0, same = s_st_made, turn;
+    if (!g.changed && s_st_made) return 1;
+    build_state(&st);
+    /* a strip's triangles face forwards and backwards by turns, and the game changes the side it leaves out with every strip:
+     * in the 3D view it is always the back here, and the triangles are turned instead */
+    turn = st.mvp_proj[14] == -1 && st.cull == GX_CULL_FRONT;
+    if (turn) st.cull = GX_CULL_BACK;
+    for (i = 0; i < st.nstages; i++)
+        if ((unsigned)st.order[i][1] < GFX_MAPS) used |= 1 << st.order[i][1];
+    for (i = 0; i < GFX_MAPS; i++) bound_tex(&tex[i], i);
+    if (same) same = !memcmp(&st, &s_st, sizeof st);
+    for (i = 0; same && i < GFX_MAPS; i++)
+        if ((used & 1 << i) && memcmp(&tex[i], &s_tex[i], sizeof tex[i])) same = 0;
+    if (!same) {
+        s_st = st;
+        memcpy(s_tex, tex, sizeof tex);
+    }
+    s_turn = turn;
+    s_st_made = 1;
+    g.changed = 0;
+    return same;
+}
+
 static void flush(void) {
     int nslots = (int)(gx_pc_wp - s_slots), per = 0, ncolors = 0, cslots = 0, n = g.nverts, i, a, out = 0, prim = GFX_TRIS;
     const volatile PPCWGPipe* s = s_slots;
     AttrFmt* f = g.fmt[g.vfmt & 7];
     GfxVtx* raw;
-    GfxState st;
-    GfxTex tex[GFX_MAPS];
+    int same;
     gx_pc_wp = s_slots;
     if (!g.open) return;
     g.open = 0;
@@ -208,7 +249,23 @@ static void flush(void) {
     }
     if (n > 65536) n = 65536;
     raw = s_vtx + 65536 * 3;    /* the vertices as written; the triangles go to the front of s_vtx */
-    for (i = 0; i < n; i++) {
+    if (plain_format(f)) {      /* the game's models, particles and letters: floats and a whole colour */
+        int col = g.desc[GX_VA_CLR0] != GX_NONE, t0 = g.desc[GX_VA_TEX0] != GX_NONE, t1 = g.desc[GX_VA_TEX1] != GX_NONE;
+        for (i = 0; i < n; i++) {
+            GfxVtx* v = &raw[i];
+            v->pos[0] = s[0].f32; v->pos[1] = s[1].f32; v->pos[2] = s[2].f32;
+            s += 3;
+            if (col && cslots == 4) { v->col[0] = s[0].u8; v->col[1] = s[1].u8; v->col[2] = s[2].u8; v->col[3] = s[3].u8; s += 4; }
+            else if (col) { decode_color(s, cslots, f[GX_VA_CLR0].type, v->col); s += cslots; }
+            else v->col[0] = v->col[1] = v->col[2] = v->col[3] = 255;
+            v->tc[0][0] = v->tc[0][1] = v->tc[1][0] = v->tc[1][1] = 0;
+            if (t0) { v->tc[0][0] = s[0].f32; v->tc[0][1] = s[1].f32; s += 2; }
+            if (t1) { v->tc[1][0] = s[0].f32; v->tc[1][1] = s[1].f32; s += 2; }
+            if (!g.chan_mat[0]) memcpy(v->col, g.matc, 3);
+            if (!g.chan_mat[1]) v->col[3] = g.matc[3];
+            if (g.nchans == 0) memset(v->col, 0, 4);
+        }
+    } else for (i = 0; i < n; i++) {
         GfxVtx* v = &raw[i];
         memset(v, 0, sizeof *v);
         v->col[0] = v->col[1] = v->col[2] = v->col[3] = 255;
@@ -280,16 +337,23 @@ static void flush(void) {
         for (i = 0; i < n; i++) s_vtx[out++] = raw[i];
     }
     if (!out) return;
-    build_state(&st);
-    if (g_host.gfxlog && host_frame_number() + 1 == g_host.gfxlog) log_draw(&st, raw, n);
-    for (i = 0; i < GFX_MAPS; i++) bound_tex(&tex[i], i);
-    gfx_draw(prim, s_vtx, out, &st, tex);
+    same = update_state();
+    if (g_host.gfxlog && host_frame_number() + 1 == g_host.gfxlog) log_draw(&s_st, raw, n);
+    if (s_turn && prim == GFX_TRIS)
+        for (i = 0; i + 2 < out; i += 3) {
+            GfxVtx v = s_vtx[i + 1];
+            s_vtx[i + 1] = s_vtx[i + 2];
+            s_vtx[i + 2] = v;
+        }
+    gfx_draw(prim, s_vtx, out, &s_st, s_tex, same);
 }
 
 /* every state change ends the open draw first */
 #define STATE() do { if (g.open) flush(); else gx_pc_wp = s_slots; if (!g.init) gx_init(); } while (0)
+/* ... and these also change what the renderer is told with a draw */
+#define SET() do { STATE(); g.changed = 1; } while (0)
 
-void gx_pc_end_frame(void) { STATE(); }
+void gx_pc_end_frame(void) { STATE(); gfx_flush(); }
 void gx_pc_clear_color(u8 out[4], u32* z) { STATE(); memcpy(out, g.clear, 4); *z = g.clear_z; }
 
 void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {
@@ -311,19 +375,19 @@ void GXSetVtxAttrFmt(GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType typ
     }
 }
 void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc src_param, u32 mtx, GXBool normalize, u32 pt_texmtx) {
-    STATE();
+    SET();
     if ((unsigned)dst_coord < 8) g.texgen[dst_coord] = src_param == GX_TG_TEX0 ? 0 : src_param == GX_TG_TEX1 ? 1 : -1;
 }
-void GXSetNumTexGens(u8 nTexGens) { STATE(); g.ntexgens = nTexGens; }
+void GXSetNumTexGens(u8 nTexGens) { SET(); g.ntexgens = nTexGens; }
 
 /* ---- transform ---- */
 void GXLoadPosMtxImm(f32 mtx[3][4], u32 id) {
-    STATE();
+    SET();
     if (id / 3 < 10) memcpy(g.pnmtx[id / 3], mtx, 12 * sizeof(float));
 }
 /* only the entries the hardware takes; the bottom row is (0 0 -1 0) for perspective, (0 0 0 1) for orthographic */
 void GXSetProjection(f32 mtx[4][4], GXProjectionType type) {
-    STATE();
+    SET();
     memset(g.proj, 0, sizeof g.proj);
     g.proj[0] = mtx[0][0];
     g.proj[5] = mtx[1][1];
@@ -340,12 +404,12 @@ void GXSetProjection(f32 mtx[4][4], GXProjectionType type) {
     }
 }
 void GXSetViewport(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {
-    STATE();
+    SET();
     g.vp[0] = left; g.vp[1] = top; g.vp[2] = wd; g.vp[3] = ht; g.vp[4] = nearz; g.vp[5] = farz;
 }
 void GXGetViewportv(f32* vp) { STATE(); memcpy(vp, g.vp, sizeof g.vp); }
-void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht) { STATE(); g.sc[0] = left; g.sc[1] = top; g.sc[2] = wd; g.sc[3] = ht; }
-void GXSetCullMode(GXCullMode mode) { STATE(); g.cull = mode; }
+void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht) { SET(); g.sc[0] = left; g.sc[1] = top; g.sc[2] = wd; g.sc[3] = ht; }
+void GXSetCullMode(GXCullMode mode) { SET(); g.cull = mode; }
 
 /* ---- colour channels ---- */
 void GXSetNumChans(u8 nChans) { STATE(); g.nchans = nChans; }
@@ -367,21 +431,21 @@ void GXSetChanMatColor(GXChannelID chan, GXColor mat_color) {
 void pc_GXSetChanMatColorPtr(GXChannelID chan, GXColor* mat_color) { GXSetChanMatColor(chan, *mat_color); }
 
 /* ---- TEV ---- */
-void GXSetNumTevStages(u8 nStages) { STATE(); g.nstages = nStages; }
+void GXSetNumTevStages(u8 nStages) { SET(); g.nstages = nStages; }
 void GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a, GXTevColorArg b, GXTevColorArg c, GXTevColorArg d) {
-    STATE();
+    SET();
     g.cin[stage & 15][0] = a; g.cin[stage & 15][1] = b; g.cin[stage & 15][2] = c; g.cin[stage & 15][3] = d;
 }
 void GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d) {
-    STATE();
+    SET();
     g.ain[stage & 15][0] = a; g.ain[stage & 15][1] = b; g.ain[stage & 15][2] = c; g.ain[stage & 15][3] = d;
 }
 void GXSetTevColorOp(GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp, GXTevRegID out_reg) {
-    STATE();
+    SET();
     g.cop[stage & 15][0] = op; g.cop[stage & 15][1] = bias; g.cop[stage & 15][2] = scale; g.cop[stage & 15][3] = (clamp ? 1 : 0) | out_reg << 1;
 }
 void GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp, GXTevRegID out_reg) {
-    STATE();
+    SET();
     g.aop[stage & 15][0] = op; g.aop[stage & 15][1] = bias; g.aop[stage & 15][2] = scale; g.aop[stage & 15][3] = (clamp ? 1 : 0) | out_reg << 1;
 }
 /* as the SDK's GXSetTevOp: stage 0 takes the rasterized colour where later stages take the previous stage's */
@@ -413,39 +477,39 @@ void GXSetTevOp(GXTevStageID id, GXTevMode mode) {
     GXSetTevAlphaOp(id, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
 }
 void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map, GXChannelID color) {
-    STATE();
+    SET();
     g.order[stage & 15][0] = coord;
     g.order[stage & 15][1] = map;
     g.order[stage & 15][2] = color;
 }
 void GXSetTevColor(GXTevRegID id, GXColor color) {
-    STATE();
+    SET();
     g.treg[id & 3][0] = color.r / 255.f; g.treg[id & 3][1] = color.g / 255.f;
     g.treg[id & 3][2] = color.b / 255.f; g.treg[id & 3][3] = color.a / 255.f;
 }
 void GXSetTevKColor(GXTevKColorID id, GXColor color) {
-    STATE();
+    SET();
     g.kcol[id & 3][0] = color.r / 255.f; g.kcol[id & 3][1] = color.g / 255.f;
     g.kcol[id & 3][2] = color.b / 255.f; g.kcol[id & 3][3] = color.a / 255.f;
 }
-void GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) { STATE(); g.order[stage & 15][3] = sel; }
-void GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) { STATE(); g.kasel[stage & 15] = sel; }
+void GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) { SET(); g.order[stage & 15][3] = sel; }
+void GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) { SET(); g.kasel[stage & 15] = sel; }
 
 /* ---- pixel processing ---- */
 void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp op, GXCompare comp1, u8 ref1) {
-    STATE();
+    SET();
     g.ac[0] = comp0; g.ac[1] = ref0; g.ac[2] = op; g.ac[3] = comp1; g.ac[4] = ref1;
 }
 void GXSetBlendMode(GXBlendMode type, GXBlendFactor src_factor, GXBlendFactor dst_factor, GXLogicOp op) {
-    STATE();
+    SET();
     g.bl_type = type; g.bl_src = src_factor; g.bl_dst = dst_factor; g.bl_logic = op;
 }
 void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {
-    STATE();
+    SET();
     g.z_on = compare_enable; g.z_func = func; g.z_upd = update_enable;
 }
 void GXSetZCompLoc(GXBool before_tex) {}
-void GXSetColorUpdate(GXBool update_enable) { STATE(); g.color_upd = update_enable; }
+void GXSetColorUpdate(GXBool update_enable) { SET(); g.color_upd = update_enable; }
 void GXSetAlphaUpdate(GXBool update_enable) {}   /* the frame buffer has no alpha (RGB8, as the game sets it up) */
 void GXSetCopyClear(GXColor clear_clr, u32 clear_z) {
     STATE();
@@ -477,18 +541,18 @@ void GXInitTexObjUserData(GXTexObj* obj, void* user_data) { ((PcTexObj*)obj)->us
 /* mb_blit.c: the button pictures drawn from here on are the ones on this player's device (1-8; 0: player 1's) */
 void gx_pc_prompt_player(int player) {
     if (player == g.prompt_player) return;
-    STATE();
+    SET();
     g.prompt_player = player;
 }
 void GXLoadTexObj(GXTexObj* obj, GXTexMapID id) {
-    STATE();
+    SET();
     if ((unsigned)id < 8) g.bound[id] = *(PcTexObj*)obj;
 }
 void GXInitTlutObj(GXTlutObj* tlut_obj, void* lut, GXTlutFmt fmt, u16 n_entries) {
     PcTlutObj* t = (PcTlutObj*)tlut_obj;
     t->lut = lut; t->fmt = (u16)fmt; t->n = n_entries;
 }
-void GXLoadTlut(GXTlutObj* tlut_obj, u32 tlut_name) { STATE(); g.tluts[tlut_name & 1023] = *(PcTlutObj*)tlut_obj; }
+void GXLoadTlut(GXTlutObj* tlut_obj, u32 tlut_name) { SET(); g.tluts[tlut_name & 1023] = *(PcTlutObj*)tlut_obj; }
 void GXInitTlutRegion(GXTlutRegion* region, u32 tmem_addr, GXTlutSize tlut_size) {}
 GXTlutRegionCallback GXSetTlutRegionCallback(GXTlutRegionCallback f) { return 0; }
 void GXInvalidateTexAll(void) { STATE(); gfx_invalidate_textures(); }

@@ -87,6 +87,7 @@
 #ifdef PLATFORM_PC
 #include "../../../port/host/coop.h"
 #include "../../../port/host/net_game.h"
+#include "../../../port/host/spectate.h"
 #include "../../../port/host/cols.h"
 #include "../../../port/host/recolor.h"
 #include "../../../port/host/items_pc.h"
@@ -1163,7 +1164,13 @@ void write_health_and_items(s32 num) {
 #ifdef PLATFORM_PC
     {
         const char *fallen; /* co-op Revive: the hero can come back here; B still quits, A is not needed */
-        if (game_mode == 0x4010 && p->state == 0xB && coop_fallen_text(num, &fallen)) {
+        const char *play;
+        if (game_mode == 0x4010 && p->state == 0xB && pc_spectate_text(num, &fallen, &play)) {
+            hidename = 1;
+            pc_late_panel(num, 0x150, -1, player_pal[p->class_id], fallen);
+            pc_late_panel(num, 0x164, button_x_tex, 0xFFFFFF, play);
+            timer = 0;
+        } else if (game_mode == 0x4010 && p->state == 0xB && coop_fallen_text(num, &fallen)) {
             hidename = 1;
             pc_panel_line(num, 0x150, -1, (char *)fallen);
             if (p->motion_state == 1) {
@@ -1731,6 +1738,11 @@ s32 AddExp(s32 player, s32 xp, s32 close) {
             ((Player *)p)->health += 100.0;
         }
     }
+#ifdef PLATFORM_PC
+    if (close >= 0 && ((Player *)p)->grab_partner != NULL && net_combo_xp(player, ((Player *)p)->grab_partner->index, value)) {
+        return result;   /* online: the partner's own PC gives them their part */
+    }
+#endif
     if (close >= 0 && ((Player *)p)->grab_partner != NULL) {
         AddExp(*(s32 *)((Player *)p)->grab_partner, value, -1);
     }
@@ -2528,6 +2540,9 @@ s32 do_players(void) {
         do_got_it();
         DoTimestopSound();
     }
+#ifdef PLATFORM_PC
+    advance_flag = pc_spectate_ends(advance_flag);
+#endif
     return advance_flag;
 }
 #pragma pop
@@ -3227,6 +3242,19 @@ static inline void player_dies(s32 i) {
 }
 
 
+#ifdef PLATFORM_PC
+/* spectate.c: out of the level like a fallen hero, who may come back; nothing is dropped, and what they carry is with spectate.c */
+void pc_player_stow(int num) {
+    Player* p = PT(num);
+    p->state = 0xB;
+    p->motion_state = 0;
+    p->keys = 0;
+    player_dies(num);
+    memset(p->powerup_state, 0, sizeof p->powerup_state);
+    setup_player_display(num);
+}
+#endif
+
 static inline void restore_inactive_player(s32 i) {
     Player* p = PT(i);
     f32 cap;
@@ -3316,6 +3344,9 @@ void inactivate_player(s32 num) {
     Player* p = &players[num];
     f32 mtx[16];
 
+#ifdef PLATFORM_PC
+    net_combo_break(num);   /* a partner would go on hanging on this hero's hand */
+#endif
     p->intower = 0;
     p->state = 0;
     p->motion_state = 0;

@@ -509,6 +509,7 @@ static inline void end_audioslider(AUDIO_SLIDER *slider) {
 #include "../../../port/host/coop.h"
 #include "../../../port/host/net_game.h"
 #include "../../../port/host/net.h"
+#include "../../../port/host/spectate.h"
 int pc_menulog(void);
 void host_log(const char *fmt, ...);
 
@@ -552,9 +553,18 @@ static OPTMENU_ENTRY pc_tower_menu_online[8] = {
     {"Quit Game", 37, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
 };
-static OPTMENU_ENTRY pc_game_menu_online[5] = {
+#define PC_SPECTATE_ITEM 0x77   /* port/host/spectate.c; "Back to Play" while they watch */
+static OPTMENU_ENTRY pc_game_menu_online[6] = {
     {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
     {"Online", 0x76, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Spectate", PC_SPECTATE_ITEM, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
+};
+static OPTMENU_ENTRY pc_game_menu_party[5] = {   /* several players on this PC */
+    {"Settings", 12, 0, 0, 0x0, 0, 0, 0, 0},
+    {"Spectate", PC_SPECTATE_ITEM, 0, 0, 0x0, 0, 0, 0, 0},
     {"Change Input", PC_CHANGE_INPUT, 0, 0, 0x0, 0, 0, 0, 0},
     {"Quit Level", 38, 0, 0, 0x0, 0, 0, 0, 0},
     {0, 0, 0, 0, 0x0, 0, 0, 0, 0},
@@ -920,10 +930,11 @@ static s32 pc_opts_player(s32 slot) {
 /* port/host/items_pc.h: the hero's own choice for the device they play with, and the items kept in their boxes */
 int pc_hero_pad(int num);
 int pc_pad_bind_device(int port);
-int pc_items_style(int num) {
+int pc_items_style_on(int num, int pad) {
     const GamePlayerSettings *o = &g_game.player[pc_opts_player(num)];
-    return pc_pad_bind_device(pc_hero_pad(num)) == 0 ? o->items_kb : o->items_pad;
+    return pad ? o->items_pad : o->items_kb;
 }
+int pc_items_style(int num) { return pc_items_style_on(num, pc_pad_bind_device(pc_hero_pad(num)) != 0); }
 const int *pc_items_slots(int num) { return g_game.player[pc_opts_player(num)].slot; }
 /* controls.c ReadControls, every frame: the settings take effect, and changes are written */
 void pc_prefs_frame(void) {
@@ -2577,6 +2588,11 @@ s32 DoOptions(void) {
         pc_pad_change_input(pidx);
         act = -1;   /* the menu closes as with Back; the notice says what to press */
     }
+    if (optmenu_active == 4 && act == PC_SPECTATE_ITEM) {
+        AudioCursorSelect();
+        pc_spectate_ask(pidx);
+        act = -1;
+    }
     if ((optmenu_active == 3 || optmenu_active == 4) && act == PC_SESSION_ITEM) {
         pc_on_open(&pc_on_session, pidx);
         return 1;
@@ -3165,7 +3181,7 @@ s32 OptionsStart(s32 pidx) {
 #ifdef PLATFORM_PC
     tower_menu.entries = net_on() ? pc_tower_menu_online : pc_tower_menu_entries;
     tower_menu.scale = net_on() ? 0.85f : 1.0f;
-    game_menu.entries = net_on() ? pc_game_menu_online : pc_game_menu_entries;
+    game_menu.entries = net_on() ? pc_game_menu_online : pc_spectate_offered() ? pc_game_menu_party : pc_game_menu_entries;
     tower_menu.nentries = game_menu.nentries = 0;
 #endif
     switch (game_mode) {
@@ -3184,6 +3200,14 @@ s32 OptionsStart(s32 pidx) {
                     break;
                 }
                 switch (e->arg) {
+#ifdef PLATFORM_PC
+                case PC_SPECTATE_ITEM: {
+                    s32 can = pc_spectate_menu(pidx);
+                    e->desc = can >= 2 ? "Back to Play" : "Spectate";
+                    e->sel = can == 1 || can == 2 ? 0 : -1;   /* grey: not now */
+                    break;
+                }
+#endif
                 case 0x26:
 #ifdef PLATFORM_PC
                     /* not out of a secret level, and online the host gives a level up: then Yes is grey, only the program can be left */

@@ -5,14 +5,18 @@
 #include "code/game/clock.h"
 #include "code/game/gamemain.h"
 #include "code/game/player.h"
+#include "code/mb/mb_blit.h"
 #include "code/mb/mb_camera.h"
 #include "code/mb/mb_main.h"
+#include "code/mb/mb_model.h"
 #include "code/mb/mb_particle.h"
 #include "code/mb/mb_window.h"
 #include "code/mb/ml_fmath.h"
 #include "code/mb/pb_utils.h"
 #include "dolphin/pad.h"
 #include "game/gamemode.h"
+#include "game/mbobject.h"
+#include "gfx.h"
 #include "heroview.h"
 #include "items_pc.h"
 #include "tryout.h"
@@ -103,8 +107,9 @@ void pc_tryout_run(void) {
     MBWindowZoom(1.0471976f);
     for (;;) {
         PADStatus pads[8];
-        HeroInput in = {0, 0, 0, 0, 0};
+        HeroInput in = {0, 0, 0, 0, 0}, keys;
         float x, y, hx, hy;
+        static int last;
         static float mx = 0.5f, my = 0.5f;
         static int aims;
         pbPulseTime();
@@ -112,9 +117,16 @@ void pc_tryout_run(void) {
         PADRead(pads);
         if (tryout_mouse(&x, &y)) mx = x, my = y, aims = 1;
         if (s->active) {
-            bind_view_read(0, -1, 1, 0, &in);
-            if (in.held || in.move_x || in.move_y || in.aim_x || in.aim_y) aims = 0;
-            bind_view_read(0, -1, 0, 0, &in);
+            static int pad;
+            bind_view_read(0, -1, 1, pc_items_try_keep(0), &in);
+            if (in.held || in.move_x || in.move_y || in.aim_x || in.aim_y) aims = 0, pad = 1;
+            keys.held = 0;
+            keys.move_x = keys.move_y = keys.aim_x = keys.aim_y = 0;
+            bind_view_read(0, -1, 0, 0, &keys);
+            if (keys.held || keys.move_x || keys.move_y) pad = 0;
+            in.held |= keys.held;
+            if (keys.move_x || keys.move_y) in.move_x = keys.move_x, in.move_y = keys.move_y;
+            last = pad;
             if (aims && pc_pad_cursor_aim() && (in.held & (HERO_ATTACK | HERO_HEAVY))) {   /* toward the pointer, as in the game */
                 hero_view_where(&hx, &hy);
                 x = (mx - hx) * 16 / 9;
@@ -126,7 +138,14 @@ void pc_tryout_run(void) {
                 }
             }
         }
+        pc_items_try(0, last, &in.held);
         hero_view_frame(0, &in);
+        if (hero_view_picture()) {   /* the whole picture is the hero's, with the items over it */
+            int half = (int)(256 * gfx_wide_factor()) + 1;
+            MBBlit* b = MBNewTempBlit((s32)MBOX_FindTexture("KEY_ICON", 0), 256 - half, 0, 2 * half, 384);
+            b->prompt_player = ICON_BASE + ICON_HERO;
+            pc_items_try_draw(256 + half - 12, 12, 1.35f);
+        }
         MBCameraUpdate(zerovector, (f32*)unitmat);
         MBEndFrame();
         if (hero_view_picture() && !s->state) {

@@ -49,7 +49,10 @@ typedef struct GfxState {
 enum { GFX_TRIS, GFX_LINES, GFX_POINTS };
 
 int gfx_init(int headless);     /* 0: no OpenGL (draws are dropped) */
-void gfx_draw(int prim, const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS]);
+/* same: state and textures are those of the draw before */
+void gfx_draw(int prim, const GfxVtx* v, int n, const GfxState* st, const GfxTex tex[GFX_MAPS], int same);
+void gfx_kick(void);            /* the view is drawn: the graphics chip starts on it */
+void gfx_flush(void);           /* draws of the 3D view wait to be handed over together: hands them over now */
 void gfx_present(const unsigned char clear_rgba[4], unsigned clear_z, int frame);
 void gfx_pump(void);            /* window messages; between frames too (loading, card waits) */
 int gfx_focused(void);

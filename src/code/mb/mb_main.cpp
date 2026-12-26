@@ -119,9 +119,11 @@ extern "C" int gfx_paces_frames(void);
 extern "C" int pc_tryout_loading(void);
 extern "C" int gfx_game_fps(void);
 extern "C" void gfx_frame_wait(void);
+extern "C" void gfx_kick(void);
 extern "C" void party_draw(void);
 extern "C" void item_icons_render(void);   /* port/host/itemicon.c */
 extern "C" void hero_view_render(void);    /* port/host/heroview.c */
+#include "../../../port/host/perf.h"
 #endif
 /* Present the last frame, wait until 0x22 sSeconds ticks have passed since the
  * previous present, then set up and render the next frame (pbTreeTraverse). */
@@ -132,6 +134,7 @@ void MBEndFrame(void) {
     DEMOSwapBuffers();
     /* frame pacing: at least 0x22 ticks since the last present */
 #ifdef PLATFORM_PC
+    perf_in(PERF_WAIT);
     /* above 30 fps the PC's DEMOSwapBuffers shows blended pictures until the game's next frame is due */
     if (gfx_paces_frames()) {
         pbPulseTime();
@@ -146,6 +149,9 @@ void MBEndFrame(void) {
         pbPulseTime();
     }
     LastFrame = sSeconds;
+#ifdef PLATFORM_PC
+    perf_in(PERF_GAME);
+#endif
 
     if (wg->frame_p->mode == 1) {
         MBClearText();
@@ -205,17 +211,25 @@ void MBEndFrame(void) {
 
     pbResetTextures();
     InitFrontFaceYaw(&MboxWinPtr->worldcammat.mat[8]);
+#ifdef PLATFORM_PC
+    perf_in(PERF_SCENE);
+#endif
     pbTreeTraverse();
 #ifdef PLATFORM_PC
+    perf_in(PERF_WINDOWS);
     party_draw(); /* Party Cameras: the windows of heroes away from the main view */
     item_icons_render();
     hero_view_render(); /* the hero on the bind screen */
+    perf_in(PERF_GAME);
 #endif
     MBClearText();
     MBResetBlits();
     pbGetTime();
     DEMODoneRender();
     GXSetZMode(GX_TRUE, GX_GEQUAL, GX_TRUE);
+#ifdef PLATFORM_PC
+    gfx_kick();   /* the graphics chip starts now, while the game works out the next frame */
+#endif
 }
 
 /* First call: pbInitGlobal and friends; later calls: pbResetGlobal. Either

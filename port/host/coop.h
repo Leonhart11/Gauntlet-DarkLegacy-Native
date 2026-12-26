@@ -42,6 +42,9 @@ extern int g_coop_test_class;   /* TestClass=N: player p is class p+N-1 */
 extern int g_coop_test_level;   /* TestLevel=N: every hero is of that level */
 extern int g_coop_test_join;    /* TestJoin: -join waits until this frame */
 extern int g_coop_test_door, g_coop_test_open;   /* TestDoor, TestOpen: the host closes and opens the room at these frames */
+extern int g_coop_test_combo;   /* TestCombo=N: every N frames this PC's first hero starts a team combo with the nearest other one (negative: only writes them down) */
+extern int g_coop_test_watch;   /* TestWatch=N: N frames into each level this PC's first hero spectates; again whenever they can */
+extern int g_coop_test_fall;    /* TestFall=N, online: every N frames an enemy appears by the host's hero and falls, each in another way */
 extern int g_coop_test_party;   /* TestParty: Veteran Mode counts this many heroes */
 
 void coop_settings_load(void);   /* settings.c: coop.ini, then -coop "Key=Value,..." */

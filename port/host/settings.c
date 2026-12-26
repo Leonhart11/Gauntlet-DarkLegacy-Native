@@ -104,7 +104,7 @@ void gfx_settings_save(void) {
 
 /* ---- coop.ini (coop.h) ---- */
 CoopSettings g_coop;
-int g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next, g_coop_test_wave, g_coop_test_party, g_coop_test_god, g_coop_test_tour, g_coop_test_join, g_coop_test_exit, g_coop_test_movies, g_coop_test_far, g_coop_test_level, g_coop_test_class, g_coop_test_find, g_coop_test_quit, g_coop_test_boss, g_coop_test_weak, g_coop_test_secret, g_coop_test_door, g_coop_test_open, g_coop_test_scroll, g_coop_test_prompts, g_coop_test_slow, g_coop_test_item, g_coop_test_sounds;
+int g_coop_test_fall, g_coop_test_watch, g_coop_test_kill, g_coop_test_loot, g_coop_test_go, g_coop_test_next, g_coop_test_wave, g_coop_test_party, g_coop_test_god, g_coop_test_tour, g_coop_test_join, g_coop_test_exit, g_coop_test_movies, g_coop_test_far, g_coop_test_level, g_coop_test_class, g_coop_test_find, g_coop_test_quit, g_coop_test_boss, g_coop_test_weak, g_coop_test_secret, g_coop_test_door, g_coop_test_open, g_coop_test_scroll, g_coop_test_prompts, g_coop_test_slow, g_coop_test_item, g_coop_test_sounds, g_coop_test_combo;
 static const struct { const char* key; int* v; int hi; } s_coop_keys[] = {   /* hi 0: a switch */
     {"Revive", &g_coop.revive}, {"SharedLoot", &g_coop.shared_loot}, {"SharedXP", &g_coop.shared_xp},
     {"VeteranMode", &g_coop.veteran},   /* "Veteran" and "Scaling" were its keys while it was off by default: not read any more */
@@ -138,6 +138,8 @@ void coop_settings_load(void) {
         if (g_host.headless) {
             int v = (int)strtol(eq + 1, NULL, 0);
             if (!_stricmp(p, "TestKill")) g_coop_test_kill = v;
+            if (!_stricmp(p, "TestWatch")) g_coop_test_watch = v;
+            if (!_stricmp(p, "TestFall")) g_coop_test_fall = v;
             if (!_stricmp(p, "TestLoot")) g_coop_test_loot = v;
             if (!_stricmp(p, "TestGo")) g_coop_test_go = v;
             if (!_stricmp(p, "TestNext")) g_coop_test_next = v;
@@ -160,6 +162,7 @@ void coop_settings_load(void) {
             if (!_stricmp(p, "TestSounds")) g_coop_test_sounds = v;
             if (!_stricmp(p, "TestSlow")) g_coop_test_slow = v;
             if (!_stricmp(p, "TestItem")) g_coop_test_item = v;
+            if (!_stricmp(p, "TestCombo")) g_coop_test_combo = v;
             if (!_stricmp(p, "TestSecret")) g_coop_test_secret = v;
             if (!_stricmp(p, "TestWeak")) g_coop_test_weak = v;
             if (!_stricmp(p, "TestQuit")) g_coop_test_quit = v;
