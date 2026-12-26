@@ -12,7 +12,7 @@ typedef struct HostConfig {
     unsigned seed;       /* -seed N: the random numbers start from N instead of the clock (tests) */
     int handheld;        /* -handheld: as on a Steam Deck, the keys and mouse belong to the built-in controller's player (pad.c) */
     int frames;          /* -frames N: quit after N frames (0: run until closed) */
-    int log;             /* -log, or Logs=1: write gdl.log beside the program */
+    int log;             /* -log: write gdl.log beside the program */
     char game_dir[512];  /* -game <dir>: the disc's files (the folder that holds gauntlet/ and check.txt) */
     char input[1024];    /* -input "30:down,45:a": scripted presses on controller 1 (frame:button, held 4 frames) */
     char input2[1024];   /* -input2: the same for controller 2 */

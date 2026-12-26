@@ -86,6 +86,8 @@ DWORD GetLastError(void);
 UINT SetErrorMode(UINT mode);
 #define MB_OK 0
 #define MB_ICONERROR 0x10
+#define MB_SETFOREGROUND 0x10000
+#define MB_TOPMOST 0x40000
 int MessageBoxA(HWND w, LPCSTR text, LPCSTR title, UINT type);
 int GetTimeFormatA(DWORD locale, DWORD flags, const void* time, LPCSTR format, LPSTR out, int size);
 int wsprintfA(LPSTR out, LPCSTR fmt, ...);

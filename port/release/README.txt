@@ -62,7 +62,8 @@ Hero colors: on the hero pick screen, up and down change the color. There are ei
 each original color followed by its new one: yellow, white, blue, purple, red, orange, green, teal.
 Volume: 100% on the Music and Sfx bars is as loud as 50% was in 1.0.0-beta1. If the game is too quiet after an update, turn
 them up.
-Online: up to 8 players. 1.0.0-beta5 can also play with beta3 and beta4, but not with beta1 or beta2. Best is the same
+Online: up to 8 players. 1.0.0-beta6 can also play with beta3 and beta4, but not with beta1 or beta2. Nobody in a match should
+use beta5: it crashes when another player's hero appears in the tower. Best is the same
 version for everybody: some fixes only work when the host has them.
 A level starts once everyone has loaded it. The game waits up to a minute for a slow PC, which then comes in later.
 Online chat: while it is open, drag it to another place with the left mouse button or pull its lower right corner to
@@ -93,9 +94,10 @@ KNOWN ISSUES
   the project page.
 - A hero saved in one of the four new colors (teal, purple, orange, white) can't be loaded in 1.0.0-beta1.
 
-Reporting a bug: turn on the log on the launcher's Log page, make the bug happen again, and include gdl.log and
-gdl_game.log from the GauntletDL-Native folder. If the setup failed, include setup.log. The logs can contain folder
-names from your PC, so look through them before you post them.
+Reporting a bug: include gdl.log, gdl_game.log and gdl_error.txt from the GauntletDL-Native folder. If you have started the
+game again since, the first two are called gdl_previous.log and gdl_previous_game.log. If the setup failed, include
+setup.log. The logs can contain folder names from your PC and the names of players, so look through them before you post
+them. No passwords, chat texts or internet addresses are in them. The launcher's Log page turns the logs off.
 
 
 CREDITS AND LICENSE

@@ -31,7 +31,7 @@ static const struct { const char *file, *live, *what; } s_sets[SV_NSETS] = {   /
     { "controls.ini", "controls.ini", "controls" }, { "graphics.ini", "graphics.ini", "graphics" }, { "game.ini", "game.ini", "sound and game options" },
     { "options.gdlopts", "save/heroes/options.gdlopts", "sound and game options" },   /* the original game's own options (memcard.c) */
     { "coop.ini", "coop.ini", "coop rules" }, { "online.ini", "online.ini", "online" }, { "launcher.ini", NULL, "launcher" } };
-static const struct { const char *sec, *key; int def; } s_keys[] = { { "Launcher", "Logs", 0 }, { "Launcher", "TextSize", 1 }, { "Launcher", "CheckUpdates", 1 },
+static const struct { const char *sec, *key; int def; } s_keys[] = { { "Launcher", "Logs", 1 }, { "Launcher", "TextSize", 1 }, { "Launcher", "CheckUpdates", 1 },
     { "Music", "Play", 1 }, { "Music", "Volume", 50 }, { "Music", "Mute", 0 } };
 #define NKEYS (int)(sizeof s_keys / sizeof s_keys[0])
 static char g_ini[PATHMAX]; static unsigned g_set[SV_NSETS];

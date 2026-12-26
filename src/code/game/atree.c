@@ -614,7 +614,13 @@ atreeheader *AtreeMatch(atreelist *list, char *desc, s32 warn) {
     atreeinfo *base;
 
 #ifdef PC_PTR8
-    list = ATREE_LIST(list);
+    if (list != NULL) {
+        list = ATREE_LIST(list);
+        if (list == NULL) {   /* a buffer no file was read into yet (activate_player looks a hero's effects up before
+                                 its model is loaded): all zeros on the GameCube, a list without trees */
+            return NULL;
+        }
+    }
 #endif
     if (list == NULL) {
         FatalErrorC("AtreeMatch with NULL atree", 0x804060);

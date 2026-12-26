@@ -35,6 +35,48 @@ static void exe_dir(char* out, int n) {
 
 int host_frame_number(void) { return s_frame; }
 
+/* ---- the logs beside the program (the launcher starts the game with -log unless they are switched off) ----
+   gdl.log, and gdl_game.log for the game's own messages; at the next start they become gdl_previous.log and
+   gdl_previous_game.log. A log that gets too long keeps its beginning: what follows goes to gdl_more.log, which starts again
+   whenever it is full, so it holds the latest. */
+#define LOG_MAX (8 << 20)
+
+static void log_open(const char* dir) {
+    static const char* const old[3][2] = {{"gdl.log", "gdl_previous.log"}, {"gdl_game.log", "gdl_previous_game.log"}, {"gdl_more.log", "gdl_previous_more.log"}};
+    char path[MAX_PATH], to[MAX_PATH];
+    int i;
+    for (i = 0; i < 3; i++) {
+        snprintf(path, sizeof path, "%s%s", dir, old[i][0]);
+        snprintf(to, sizeof to, "%s%s", dir, old[i][1]);
+        DeleteFileA(to);        /* also when there is no newer one: the three are of one session */
+        MoveFileExA(path, to, MOVEFILE_REPLACE_EXISTING);
+    }
+    snprintf(path, sizeof path, "%sgdl.log", dir);
+    s_log = fopen(path, "w");
+    /* the game's own messages (printf from LogfilePrintf and friends) */
+    snprintf(path, sizeof path, "%sgdl_game.log", dir);
+    freopen(path, "w", stdout);
+    setvbuf(stdout, NULL, _IONBF, 0);
+}
+
+/* freopen keeps the same FILE, which other threads may be writing to */
+static void log_limit(void) {
+    char path[MAX_PATH];
+    int n;
+    if (!s_log || g_host.headless || s_frame % 256) return;
+    exe_dir(path, sizeof path);
+    n = (int)strlen(path);
+    if (ftell(s_log) > LOG_MAX) {
+        host_log("this log is full: it goes on in gdl_more.log\n");
+        snprintf(path + n, sizeof path - n, "gdl_more.log");
+        s_log = freopen(path, "w", s_log);
+    }
+    if (ftell(stdout) > LOG_MAX) {
+        snprintf(path + n, sizeof path - n, "gdl_game.log");
+        if (freopen(path, "w", stdout)) setvbuf(stdout, NULL, _IONBF, 0);
+    }
+}
+
 double host_seconds(void) {
     LARGE_INTEGER t;
     QueryPerformanceCounter(&t);
@@ -51,10 +93,10 @@ void host_log(const char* fmt, ...) {
     fflush(s_log);
 }
 
-/* the game gives up (ml_error.c): it shows the reason and stops there; a test run ends */
+/* the game gives up (ml_error.c). On the GameCube it shows the reason and stands still for good; here that would be a frozen
+ * window without a word, so it says why, writes gdl_error.txt and ends */
 void pc_fatal_error(const char* text) {
-    if (g_host.headless) host_fatal("The game gave up: %s", text);
-    host_log("the game gave up: %s\n", text);
+    host_fatal("The game gave up: %s", text);
 }
 
 void host_fatal(const char* fmt, ...) {
@@ -67,8 +109,14 @@ void host_fatal(const char* fmt, ...) {
     host_log("FATAL: %s\n", msg);
     {   /* who gave up: exe offsets */
         void* bt[16];
-        int i, n = RtlCaptureStackBackTrace(1, 16, bt, NULL);
-        for (i = 0; i < n; i++) host_log("  from 0x%X\n", (unsigned)((size_t)bt[i] - (size_t)GetModuleHandleA(NULL)));
+        int i, n = RtlCaptureStackBackTrace(1, 16, bt, NULL), noted = s_crash_note[0] != 0;   /* on_crash has said where */
+        size_t at = 0;
+        for (i = 0; i < n; i++) {
+            unsigned from = (unsigned)((size_t)bt[i] - (size_t)GetModuleHandleA(NULL));
+            host_log("  from 0x%X\n", from);
+            if (!noted && at < sizeof s_crash_note - 32)
+                at += snprintf(s_crash_note + at, sizeof s_crash_note - at, "%s 0x%X", i ? "" : "called from (exe offsets):", from);
+        }
     }
     if (pc_tryout()) {   /* the launcher says it */
         tryout_error(msg);
@@ -84,13 +132,14 @@ void host_fatal(const char* fmt, ...) {
     /* may run before the command line is read (a start-up check in a constructor) */
     if (!g_host.headless && strstr(GetCommandLineA(), "-headless")) g_host.headless = 1;
     gamepad_rumble_all_off();
-    if (!g_host.headless) MessageBoxA(NULL, msg, "Gauntlet Dark Legacy", MB_OK | MB_ICONERROR);
+    if (!g_host.headless) MessageBoxA(NULL, msg, "Gauntlet Dark Legacy", MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
     ExitProcess(1);
 }
 
 void host_frame(void) {
     s_frame++;
     low_tick();
+    log_limit();
     if (game_mode != s_last_mode) {
         host_log("frame %d: game_mode 0x%04X\n", s_frame, game_mode & 0xFFFF);
         s_last_mode = game_mode;
@@ -247,7 +296,7 @@ static int file_exists(const char* p) {
 }
 
 __attribute__((constructor)) static void host_init(void) {
-    int argc, i;
+    int argc, i, no_log = 0;
     LPWSTR* wargv = CommandLineToArgvW(GetCommandLineW(), &argc);
     char dir[MAX_PATH], arg[1024], probe[MAX_PATH + 32];
 
@@ -261,6 +310,7 @@ __attribute__((constructor)) static void host_init(void) {
         else if (!strcmp(arg, "-seed") && i + 1 < argc) g_host.seed = (unsigned)_wtoi(wargv[++i]);
         else if (!strcmp(arg, "-handheld")) g_host.handheld = 1;
         else if (!strcmp(arg, "-log")) g_host.log = 1;
+        else if (!strcmp(arg, "-nolog")) no_log = 1;     /* switched off in the launcher */
         else if (!strcmp(arg, "-wav")) g_host.wav = 1;
         else if (!strcmp(arg, "-nomovies")) g_host.nomovies = 1;
         else if (!strcmp(arg, "-pace")) g_host.pace = 1;
@@ -323,16 +373,8 @@ __attribute__((constructor)) static void host_init(void) {
         }
     }
     if (g_host.headless && !g_host.stack_at) g_host.stack_at = 150;
-    if (getenv("GDL_LOG")) g_host.log = 1;
-    if (g_host.log) {
-        char path[MAX_PATH];
-        snprintf(path, sizeof path, "%sgdl.log", dir);
-        s_log = fopen(path, "w");
-        /* the game's own messages (printf from LogfilePrintf and friends) go to the same place */
-        snprintf(path, sizeof path, "%sgdl_game.log", dir);
-        freopen(path, "w", stdout);
-        setvbuf(stdout, NULL, _IONBF, 0);
-    }
+    if (getenv("GDL_LOG") && !no_log) g_host.log = 1;
+    if (g_host.log && !pc_tryout()) log_open(dir);      /* the launcher's small window leaves the game's logs alone */
     if (!g_host.game_dir[0]) {
         /* default: game\files beside the program, as the setup will lay it out */
         snprintf(g_host.game_dir, sizeof g_host.game_dir, "%sgame\\files", dir);

@@ -230,7 +230,7 @@ def boss_wad(with_part):
 def hero_wad():
     values = [0.0] + [100, 900] * 4 + [5, 1.5, 4.4, 2.5, 1] + [1.0] * 73
     data = pack("<hhII", 4, 4, 0, 0).ljust(0x24, b"\0") + pack("<%df" % len(values), *values)
-    effects = pack("<4i", 0, -1, -1, -1).ljust(0x50, b"\0") * 4      # no row leads to another
+    effects = (pack("<4i", 0, -1, -1, -1) + b"HEROFX").ljust(0x50, b"\0") * 4      # no row leads to another; the name is looked up as a hero joins
     damage = b"".join(pack("<hhI16f8h", 4, 0, 33, 3, 5, 0, .25, 0, 1, 1, 1, 0, 0, 0, 2, 30, 10, 20, 1, i, -1, -1, -1, 6, 20, 0, 0) for i in range(4))
     return wad([("PDAT", data, 1), ("SFXX", effects, 4), ("DAMG", damage, 4)])
 

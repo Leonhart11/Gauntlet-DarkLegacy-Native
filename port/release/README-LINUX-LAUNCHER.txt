@@ -38,6 +38,7 @@ the setup again keeps them, and so does an update. The Save files page makes bac
 For a newer version press the update button, or copy a new release's files over this folder; then run the setup once more.
 Never share the game folder: "game" in it holds the files of your disc.
 If something goes wrong, send gdl.log, gdl_game.log and gdl_error.txt from the game folder.
+After another start of the game the first two are called gdl_previous.log and gdl_previous_game.log.
 
 
 THIRD-PARTY PARTS

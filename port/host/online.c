@@ -284,7 +284,7 @@ static void register_tick(void) {
                 s_live_wait = 0;
                 s_live_at = lobby_get(t, "live", live, sizeof live) ? now : now + 1e9;   /* an older lobby has none */
             }
-            host_log("online: in the match list with code %s\n", s_reg_code);
+            host_log("online: in the match list with code %s\n", g_host.headless ? s_reg_code : "(not logged)");
         } else {
             s_reg = REG_FAIL;
             lobby_problem(s_reg_req, s_reg_problem, sizeof s_reg_problem);

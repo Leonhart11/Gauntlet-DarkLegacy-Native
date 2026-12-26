@@ -622,7 +622,7 @@ int net_join(const char* address) {
             closesocket(s_sock);
             s_sock = INVALID_SOCKET;
         }
-        sprintf(s_problem, "%.60s was not found", name);
+        strcpy(s_problem, "That address was not found");      /* it is logged: without the address */
         s_state = NET_LOST;
         return 0;
     }

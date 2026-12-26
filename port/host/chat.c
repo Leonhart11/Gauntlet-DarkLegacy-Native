@@ -113,7 +113,8 @@ void chat_add(int slot, const char* name, const char* text, int own) {
     c = hero_colour(slot);
     s->colour = c >= 0 ? c : slot & 7;
     s->left = (own ? AFTER_SENT : AFTER_HEARD) + FADE;
-    host_log("chat: %s %s: %s (color %d)\n", s->when, s->who, s->text, s->colour);
+    if (g_host.headless) host_log("chat: %s %s: %s (color %d)\n", s->when, s->who, s->text, s->colour);
+    else host_log("chat: a message from player %d\n", slot + 1);    /* players send their logs to others: not what was said */
 }
 
 /* ---- where it may be ---- */

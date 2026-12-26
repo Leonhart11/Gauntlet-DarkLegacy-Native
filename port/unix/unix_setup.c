@@ -386,7 +386,7 @@ static void first_settings(const char* dir) {
         if (strncmp(name, "Jupiter", 7) && strncmp(name, "Galileo", 7)) return;
         setenv("SteamDeck", "1", 1);        /* started without Steam: pad.c asks for it too */
     }
-    setenv("GDL_LOG", "1", 0);      /* while the Deck version is being tested: gdl.log says which of the controls sent what */
+    setenv("GDL_LOG", "1", 0);      /* also without the launcher: gdl.log says which of the controls sent what */
     snprintf(path, sizeof path, "%s/graphics.ini", dir);
     f = fopen(path, "rb");
     if (f) { fclose(f); return; }

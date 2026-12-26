@@ -191,7 +191,7 @@ static void heroes(float x, float y, Game *g) {
 
 /* ---- pages ---- */
 static int setup_have(void); static int setup_update(Game *g, char *have, char *want, int cap); static void read_line(const char *dir, const char *rel, char *out, int cap);
-static char *log_args(char *out, int cap) { snprintf(out, cap, "%s", ini_geti(g_cfg, "Launcher", "Logs", 0) ? "-log" : ""); return out; }
+static char *log_args(char *out, int cap) { snprintf(out, cap, "%s", ini_geti(g_cfg, "Launcher", "Logs", 1) ? "-log" : "-nolog"); return out; }
 static void play_page(void) {
     Game *g = &g_games[g_sel];
     int art = g->art_logo.w > 0;
@@ -211,7 +211,7 @@ static void play_page(void) {
     }
     y += TWRAP(F_REG, 16.5f, 27, ix, y, 640, C_TEXT2, g->blurb) + 18;
     float cx = ix;
-    if (g->state == G_READY) { chip(&cx, y, "Game files found", C_OK); if (ini_geti(g_cfg, "Launcher", "Logs", 0)) chip(&cx, y, "Writing logs", C_WARN);
+    if (g->state == G_READY) { chip(&cx, y, "Game files found", C_OK); if (!ini_geti(g_cfg, "Launcher", "Logs", 1)) chip(&cx, y, "Logs are off", C_WARN);
         char a[64], b[64]; if (setup_update(g, a, b, sizeof a)) chip(&cx, y, "Update not finished: see Set up", C_WARN); }
     else if (g->state == G_NEEDS_FOLDER) chip(&cx, y, setup_have() ? "Not set up yet" : "Game folder not set", C_WARN);
     else chip(&cx, y, "Not supported yet", C_DIM);
@@ -1203,12 +1203,12 @@ static void simple_page(const char *eb, const char *title, const char *body) {
 static void log_page(void) {
     float x = 276, y = 44, w = LW - 276 - 56; eyebrow(x, y, "LOG"); T(F_BOLD, 40, 0, x, y + 22, C_PAPER, "Log");
     Game *g = &g_games[g_sel];
-    static const Setting lg = { "Write log files", "Off for normal play. Turn it on before reporting a problem, play until it happens, then send gdl.log from the game folder.", "Launcher", "Logs", S_TOGGLE, 0 };
+    static const Setting lg = { "Write log files", "If something goes wrong, send gdl.log from the game folder. After another start of the game it is called gdl_previous.log.", "Launcher", "Logs", S_TOGGLE, 1 };
     setting_row(1200, x, y + 84, w, &lg); y += 70;
     R(x, y + 90, w, LH - y - 140, 4, HEX(0x0e0d10, 235)); FR(x, y + 90, w, LH - y - 140, 4, 1, HEX(0x37333e, 255));
     if (g->state != G_READY) { T(F_MONO, 13, 0, x + 20, y + 110, C_DIM, "Choose the game folder on the Set up page first."); return; }
     char p[PATHMAX + 64]; snprintf(p, sizeof p, "%s/gdl.log", g->install);
-    FILE *f = fopen(p, "rb"); if (!f) { T(F_MONO, 13, 0, x + 20, y + 110, C_DIM, "No log. One is written only while the switch above is on."); return; }
+    FILE *f = fopen(p, "rb"); if (!f) { T(F_MONO, 13, 0, x + 20, y + 110, C_DIM, "No log yet. The game writes one while the switch above is on."); return; }
     static char buf[16384]; fseek(f, 0, SEEK_END); long n = ftell(f); long st = n > 16000 ? n - 16000 : 0; fseek(f, st, SEEK_SET);
     size_t got = fread(buf, 1, 16000, f); buf[got] = 0; fclose(f);
     char *lines[64]; int nl = 0; char *s = buf; char *nlp;
